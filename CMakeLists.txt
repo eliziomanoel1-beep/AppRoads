@@ -10,6 +10,13 @@ qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
     src/main.cpp
+    src/Geometry.h
+    src/Entity.h
+    src/Entity.cpp
+    src/Document.h
+    src/Document.cpp
+    src/ToolManager.h
+    src/ToolManager.cpp
     src/MainWindow.h
     src/MainWindow.cpp
     src/DrawingView.h
@@ -27,4 +34,18 @@ target_link_libraries(AppRoads PRIVATE
 if(MSVC)
     # /utf-8: textos em português com acentos no código-fonte
     target_compile_options(AppRoads PRIVATE /W4 /utf-8 /permissive-)
+endif()
+
+# Teste automático dos comandos (sem janela)
+qt_add_executable(tools_test
+    tests/tools_test.cpp
+    src/Entity.cpp
+    src/Document.cpp
+    src/ToolManager.cpp
+    src/Document.h
+    src/ToolManager.h
+)
+target_link_libraries(tools_test PRIVATE Qt6::Gui)
+if(MSVC)
+    target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Entity.h"
+
 #include <QColor>
 #include <QOpenGLBuffer>
 #include <QOpenGLFunctions>
@@ -8,17 +10,14 @@
 #include <QOpenGLWidget>
 #include <QPointF>
 
+#include <optional>
 #include <vector>
 
-// Coordenada do mundo (metros). Sempre em double: coordenadas UTM chegam
-// a 10.000.000 m e float não teria precisão suficiente.
-struct WorldPoint
-{
-    double x = 0.0; // Este (E)
-    double y = 0.0; // Norte (N)
-};
+class Document;
+class QPainter;
+class ToolManager;
 
-// Área de desenho: grade, zoom e pan.
+// Área de desenho: grade, objetos, seleção, zoom, pan e precisão (snaps).
 //
 // Precisão: a GPU trabalha em float. Para não perder precisão com
 // coordenadas grandes, cada vértice é enviado relativo ao centro da vista
@@ -29,7 +28,7 @@ class DrawingView : public QOpenGLWidget, protected QOpenGLFunctions
     Q_OBJECT
 
 public:
-    explicit DrawingView(QWidget* parent = nullptr);
+    explicit DrawingView(Document* doc, ToolManager* tools, QWidget* parent = nullptr);
     ~DrawingView() override;
 
     WorldPoint screenToWorld(const QPointF& screen) const;
@@ -39,13 +38,31 @@ public:
     void zoomIn();
     void zoomOut();
     void zoomHome();
+    void zoomExtents();
     void panTo(const WorldPoint& center);
 
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
 
+    // Modos de desenho (como na barra de status dos programas CAD)
+    bool gridVisible() const { return m_gridVisible; }
+    bool gridLabelsVisible() const { return m_gridLabelsVisible; }
+    bool snapEnabled() const { return m_snapEnabled; }
+    double snapSpacing() const { return m_snapSpacing; }
+    bool orthoEnabled() const { return m_orthoEnabled; }
+    bool osnapEnabled() const { return m_osnapEnabled; }
+
+public slots:
+    void setGridVisible(bool on);
+    void setGridLabelsVisible(bool on);
+    void setSnapEnabled(bool on);
+    void setSnapSpacing(double spacing);
+    void setOrthoEnabled(bool on);
+    void setOsnapEnabled(bool on);
+
 signals:
     void cursorMoved(double east, double north);
     void viewChanged(double pixelsPerMeter);
+    void enterRequested();
 
 protected:
     void initializeGL() override;
@@ -69,17 +86,45 @@ private:
 
     void addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
                  const QColor& color) const;
+    void addEntity(std::vector<Vertex>& out, const Entity& e, const QColor& color) const;
     void buildGrid(std::vector<Vertex>& out) const;
     void buildCursor(std::vector<Vertex>& out) const;
-    void notifyCursor();
+
+    void drawTexts(QPainter& painter) const;
+    void drawText(QPainter& painter, const TextEntity& text, const QColor& color) const;
+    void drawGridLabels(QPainter& painter) const;
+    void drawNorthArrow(QPainter& painter) const;
+    void drawSnapMarker(QPainter& painter) const;
+    void drawSelectionWindow(QPainter& painter) const;
+
+    double gridMinorSpacing() const;
+    void updateCursorPoint();
+    void pickAt(const QPointF& screen, bool remove);
+    void selectWindow(const QPointF& a, const QPointF& b, bool remove);
+
+    Document* m_doc;
+    ToolManager* m_tools;
 
     WorldPoint m_center;
     double m_pixelsPerMeter = 1.0;
 
+    bool m_gridVisible = true;
+    bool m_gridLabelsVisible = true;
+    bool m_snapEnabled = false;
+    double m_snapSpacing = 1.0;
+    bool m_orthoEnabled = false;
+    bool m_osnapEnabled = true;
+
     bool m_panning = false;
+    bool m_dragging = false;
     bool m_mouseInside = false;
     QPointF m_lastMouse;
+    QPointF m_dragStart;
     QPointF m_mouse;
+
+    // Ponto efetivo do cursor (depois de snap/orto) e o snap encontrado.
+    WorldPoint m_cursorPoint;
+    std::optional<SnapPoint> m_activeSnap;
 
     QOpenGLShaderProgram* m_program = nullptr;
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};
