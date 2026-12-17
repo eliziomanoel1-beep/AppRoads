@@ -6,25 +6,29 @@
 #include "ToolManager.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QFile>
-#include <QTextStream>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QStatusBar>
+#include <QTextStream>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
 
+// User interface texts are written in English (the default language, like
+// AutoCAD). The Portuguese translation lives in translations/approads_pt_BR.ts.
+
 namespace {
 
-const QLocale kLocale(QLocale::Portuguese, QLocale::Brazil);
-
-// Lê "E,N" ou "E N" (ponto como separador decimal, como nos programas CAD).
+// Reads "E,N" or "E N" (dot as decimal separator, as in CAD programs).
 bool parseCoordinate(const QString& text, double& east, double& north)
 {
     const QStringList parts =
@@ -37,12 +41,20 @@ bool parseCoordinate(const QString& text, double& east, double& north)
     return okE && okN;
 }
 
+bool isOneOf(const QString& name, std::initializer_list<const char*> names)
+{
+    for (const char* n : names)
+        if (name == QLatin1String(n))
+            return true;
+    return false;
+}
+
 } // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
-    setWindowTitle(tr("AppRoads"));
+    setWindowTitle(QStringLiteral("AppRoads"));
 
     m_doc = new Document(this);
     m_tools = new ToolManager(m_doc, this);
@@ -70,12 +82,12 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_commandLine, &CommandLine::redoPressed, this, &MainWindow::redo);
     connect(m_commandLine, &CommandLine::deletePressed, this, [this] {
         if (!m_tools->isActive() && !m_doc->selection().empty())
-            runCommand(QStringLiteral("APAGAR"));
+            runCommand(QStringLiteral("ERASE"));
     });
     connect(m_tools, &ToolManager::message, m_commandLine, &CommandLine::print);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::updateSelectionLabel);
 
-    m_commandLine->print(tr("AppRoads 0.2 — digite AJUDA para ver os comandos."));
+    m_commandLine->print(tr("AppRoads %1 — type HELP to list the commands.").arg(QApplication::applicationVersion()));
     m_commandLine->focusInput();
 }
 
@@ -88,24 +100,24 @@ void MainWindow::createActions()
         action->setChecked(on);
         action->setShortcut(key);
         action->setShortcutContext(Qt::ApplicationShortcut);
-        action->setToolTip(tr("%1 (%2)").arg(text, key.toString(QKeySequence::NativeText)));
+        action->setToolTip(QStringLiteral("%1 (%2)").arg(name, key.toString(QKeySequence::NativeText)));
         connect(action, &QAction::toggled, m_view, setter);
         connect(action, &QAction::toggled, this, [this, name](bool checked) {
-            m_commandLine->print(checked ? tr("<%1 ligado>").arg(name) : tr("<%1 desligado>").arg(name));
+            m_commandLine->print(checked ? tr("<%1 on>").arg(name) : tr("<%1 off>").arg(name));
         });
         return action;
     };
 
-    m_gridAction = makeToggle(tr("GRADE"), QKeySequence(Qt::Key_F7), m_view->gridVisible(),
-                              &DrawingView::setGridVisible, tr("Grade"));
+    m_gridAction = makeToggle(tr("GRID"), QKeySequence(Qt::Key_F7), m_view->gridVisible(),
+                              &DrawingView::setGridVisible, tr("Grid"));
     m_snapAction = makeToggle(tr("SNAP"), QKeySequence(Qt::Key_F9), m_view->snapEnabled(),
-                              &DrawingView::setSnapEnabled, tr("Snap na grade"));
-    m_orthoAction = makeToggle(tr("ORTO"), QKeySequence(Qt::Key_F8), m_view->orthoEnabled(),
-                               &DrawingView::setOrthoEnabled, tr("Orto"));
+                              &DrawingView::setSnapEnabled, tr("Grid snap"));
+    m_orthoAction = makeToggle(tr("ORTHO"), QKeySequence(Qt::Key_F8), m_view->orthoEnabled(),
+                               &DrawingView::setOrthoEnabled, tr("Ortho"));
     m_osnapAction = makeToggle(tr("OSNAP"), QKeySequence(Qt::Key_F3), m_view->osnapEnabled(),
-                               &DrawingView::setOsnapEnabled, tr("Snap de objeto"));
+                               &DrawingView::setOsnapEnabled, tr("Object snap"));
 
-    m_gridLabelsAction = new QAction(tr("Coordenadas N/E na grade"), this);
+    m_gridLabelsAction = new QAction(tr("N/E coordinates on grid"), this);
     m_gridLabelsAction->setCheckable(true);
     m_gridLabelsAction->setChecked(m_view->gridLabelsVisible());
     connect(m_gridLabelsAction, &QAction::toggled, m_view, &DrawingView::setGridLabelsVisible);
@@ -113,62 +125,104 @@ void MainWindow::createActions()
 
 void MainWindow::createMenus()
 {
-    QMenu* fileMenu = menuBar()->addMenu(tr("&Arquivo"));
-    QAction* quit = fileMenu->addAction(tr("&Sair"), this, &QWidget::close);
+    QMenu* fileMenu = menuBar()->addMenu(tr("&File"));
+    QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
 
-    // Ctrl+Z / Ctrl+Y são tratados pela linha de comando; o texto só mostra o atalho.
-    QMenu* editMenu = menuBar()->addMenu(tr("&Editar"));
-    editMenu->addAction(tr("Desfazer\tCtrl+Z"), this, &MainWindow::undo);
-    editMenu->addAction(tr("Refazer\tCtrl+Y"), this, &MainWindow::redo);
+    // Ctrl+Z / Ctrl+Y are handled by the command line; the text only shows the shortcut.
+    QMenu* editMenu = menuBar()->addMenu(tr("&Edit"));
+    editMenu->addAction(tr("Undo\tCtrl+Z"), this, &MainWindow::undo);
+    editMenu->addAction(tr("Redo\tCtrl+Y"), this, &MainWindow::redo);
     editMenu->addSeparator();
-    editMenu->addAction(tr("Limpar seleção\tEsc"), this, &MainWindow::onEscape);
+    editMenu->addAction(tr("Clear selection\tEsc"), this, &MainWindow::onEscape);
 
-    QMenu* viewMenu = menuBar()->addMenu(tr("E&xibir"));
-    QAction* zoomIn = viewMenu->addAction(tr("Aproximar"), m_view, &DrawingView::zoomIn);
+    QMenu* viewMenu = menuBar()->addMenu(tr("&View"));
+    QAction* zoomIn = viewMenu->addAction(tr("Zoom in"), m_view, &DrawingView::zoomIn);
     zoomIn->setShortcut(QKeySequence::ZoomIn);
-    QAction* zoomOut = viewMenu->addAction(tr("Afastar"), m_view, &DrawingView::zoomOut);
+    QAction* zoomOut = viewMenu->addAction(tr("Zoom out"), m_view, &DrawingView::zoomOut);
     zoomOut->setShortcut(QKeySequence::ZoomOut);
-    viewMenu->addAction(tr("Zoom em tudo (ZOOM E)"), m_view, &DrawingView::zoomExtents);
-    viewMenu->addAction(tr("Vista inicial"), m_view, &DrawingView::zoomHome);
+    viewMenu->addAction(tr("Zoom extents (Z E)"), m_view, &DrawingView::zoomExtents);
+    viewMenu->addAction(tr("Initial view"), m_view, &DrawingView::zoomHome);
+    viewMenu->addAction(tr("Pan (P)"), this, [this] { runFromMenu(QStringLiteral("PAN")); });
     viewMenu->addSeparator();
     viewMenu->addAction(m_gridAction);
     viewMenu->addAction(m_gridLabelsAction);
 
-    QMenu* drawMenu = menuBar()->addMenu(tr("&Desenho"));
+    QMenu* drawMenu = menuBar()->addMenu(tr("&Draw"));
     const std::pair<QString, QString> drawItems[] = {
-        {tr("Ponto (PO)"), QStringLiteral("PONTO")},
-        {tr("Linha (L)"), QStringLiteral("LINHA")},
-        {tr("Polilinha (PL)"), QStringLiteral("POLILINHA")},
-        {tr("Arco por 3 pontos (A)"), QStringLiteral("ARCO")},
-        {tr("Círculo (C)"), QStringLiteral("CIRCULO")},
-        {tr("Texto (T)"), QStringLiteral("TEXTO")},
+        {tr("Point (PO)"), QStringLiteral("POINT")},
+        {tr("Line (L)"), QStringLiteral("LINE")},
+        {tr("Polyline (PL)"), QStringLiteral("PLINE")},
+        {tr("Rectangle (REC)"), QStringLiteral("RECTANG")},
+        {tr("Polygon (POL)"), QStringLiteral("POLYGON")},
+        {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
+        {tr("Circle (C)"), QStringLiteral("CIRCLE")},
+        {tr("Text (T)"), QStringLiteral("TEXT")},
     };
     for (const auto& [label, command] : drawItems)
         drawMenu->addAction(label, this, [this, command] { runFromMenu(command); });
 
-    QMenu* modifyMenu = menuBar()->addMenu(tr("&Modificar"));
+    QMenu* modifyMenu = menuBar()->addMenu(tr("&Modify"));
     const std::pair<QString, QString> modifyItems[] = {
-        {tr("Mover (M)"), QStringLiteral("MOVER")},
-        {tr("Copiar (CO)"), QStringLiteral("COPIAR")},
-        {tr("Girar (RO)"), QStringLiteral("GIRAR")},
-        {tr("Apagar (E / Delete)"), QStringLiteral("APAGAR")},
+        {tr("Move (M)"), QStringLiteral("MOVE")},
+        {tr("Copy (CO)"), QStringLiteral("COPY")},
+        {tr("Rotate (RO)"), QStringLiteral("ROTATE")},
+        {tr("Mirror (MI)"), QStringLiteral("MIRROR")},
+        {tr("Scale (SC)"), QStringLiteral("SCALE")},
+        {tr("Erase (E / Delete)"), QStringLiteral("ERASE")},
     };
     for (const auto& [label, command] : modifyItems)
         modifyMenu->addAction(label, this, [this, command] { runFromMenu(command); });
 
-    QMenu* toolsMenu = menuBar()->addMenu(tr("&Ferramentas"));
+    QMenu* toolsMenu = menuBar()->addMenu(tr("&Tools"));
+    toolsMenu->addAction(tr("Distance (DI)"), this, [this] { runFromMenu(QStringLiteral("DIST")); });
+    toolsMenu->addSeparator();
     toolsMenu->addAction(m_osnapAction);
     toolsMenu->addAction(m_orthoAction);
     toolsMenu->addAction(m_snapAction);
+    toolsMenu->addSeparator();
 
-    QMenu* helpMenu = menuBar()->addMenu(tr("A&juda"));
-    helpMenu->addAction(tr("Comandos"), this, &MainWindow::showHelp);
-    helpMenu->addAction(tr("Sobre o AppRoads"), this, [this] {
-        QMessageBox::about(this, tr("Sobre o AppRoads"),
-                           tr("AppRoads %1\nProjeto de rodovias, ruas e infraestrutura.")
+    // Language: English is the default; Portuguese is optional.
+    QMenu* languageMenu = toolsMenu->addMenu(tr("Language / Idioma"));
+    auto* languageGroup = new QActionGroup(this);
+    const QString current = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    const std::pair<QString, QString> languages[] = {
+        {QStringLiteral("English"), QStringLiteral("en")},
+        {QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR")},
+    };
+    for (const auto& [label, code] : languages) {
+        QAction* action = languageMenu->addAction(label);
+        action->setCheckable(true);
+        action->setChecked(code == current);
+        languageGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, code = code] { changeLanguage(code); });
+    }
+
+    QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
+    helpMenu->addAction(tr("Commands"), this, &MainWindow::showHelp);
+    helpMenu->addAction(tr("About AppRoads"), this, [this] {
+        QMessageBox::about(this, tr("About AppRoads"),
+                           tr("AppRoads %1\nDesign of highways, streets and infrastructure.")
                                .arg(QApplication::applicationVersion()));
     });
+}
+
+void MainWindow::changeLanguage(const QString& code)
+{
+    QSettings settings;
+    if (settings.value(QStringLiteral("language"), QStringLiteral("en")).toString() == code)
+        return;
+    settings.setValue(QStringLiteral("language"), code);
+    settings.sync();
+
+    const auto answer = QMessageBox::question(
+        this, tr("Language / Idioma"),
+        tr("The new language will be used after AppRoads restarts.\nRestart now?\n\n"
+           "O novo idioma será usado depois de reiniciar o AppRoads.\nReiniciar agora?"));
+    if (answer == QMessageBox::Yes) {
+        QProcess::startDetached(QApplication::applicationFilePath(), {});
+        QApplication::quit();
+    }
 }
 
 void MainWindow::createStatusBar()
@@ -181,7 +235,7 @@ void MainWindow::createStatusBar()
     statusBar()->addWidget(m_coordLabel);
     statusBar()->addWidget(m_selectionLabel);
 
-    // Botões liga/desliga, como na barra de status dos programas CAD.
+    // On/off buttons, like the status bar of CAD programs.
     for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction}) {
         auto* button = new QToolButton(this);
         button->setDefaultAction(action);
@@ -198,35 +252,35 @@ void MainWindow::createStatusBar()
 
 void MainWindow::updateCursorLabel(double east, double north)
 {
-    m_coordLabel->setText(tr("E: %1   N: %2")
-                              .arg(kLocale.toString(east, 'f', 3))
-                              .arg(kLocale.toString(north, 'f', 3)));
+    const QLocale locale;
+    m_coordLabel->setText(tr("E: %1   N: %2").arg(locale.toString(east, 'f', 3), locale.toString(north, 'f', 3)));
 }
 
 void MainWindow::updateScaleLabel(double pixelsPerMeter)
 {
-    const double metersPerPixel = 1.0 / pixelsPerMeter;
-    m_scaleLabel->setText(tr("1 pixel = %1 m").arg(kLocale.toString(metersPerPixel, 'g', 4)));
+    m_scaleLabel->setText(tr("1 pixel = %1 m").arg(QLocale().toString(1.0 / pixelsPerMeter, 'g', 4)));
 }
 
 void MainWindow::updateSelectionLabel()
 {
     const int n = int(m_doc->selection().size());
-    m_selectionLabel->setText(n ? tr("%n objeto(s) selecionado(s)", nullptr, n) : QString());
+    m_selectionLabel->setText(n ? tr("%n object(s) selected", nullptr, n) : QString());
 }
 
 void MainWindow::showHelp()
 {
     const QStringList lines = {
-        tr("DESENHO:  PONTO (PO)  LINHA (L)  POLILINHA (PL)  ARCO (A)  CIRCULO (C)  TEXTO (T)"),
-        tr("MODIFICAR:  MOVER (M)  COPIAR (CO)  GIRAR (RO)  APAGAR (E ou Delete)"),
-        tr("EDITAR:  DESFAZER (U ou Ctrl+Z)  REFAZER (Ctrl+Y)   Esc = cancelar / limpar seleção"),
-        tr("VISTA:  ZOOM E (tudo)  ZOOM +  ZOOM -  ZOOM I (inicial)  IR E,N"),
-        tr("MODOS:  GRADE (F7)  ORTO (F8)  SNAP [espaçamento] (F9)  OSNAP (F3)"),
-        tr("Pontos: clique na tela ou digite E,N (ex.: 712345.5,7456789.25). Enter ou botão direito = terminar."),
-        tr("Mouse: roda = zoom; arrastar com botão do meio = mover a vista; duplo clique no botão do meio = zoom em tudo."),
-        tr("Seleção: clique no objeto, ou arraste uma janela (esquerda→direita: só o que estiver dentro;"
-           " direita→esquerda: tudo que tocar). Shift + clique tira da seleção."),
+        tr("DRAW:  POINT (PO)  LINE (L)  PLINE (PL)  RECTANG (REC)  POLYGON (POL)  ARC (A)  CIRCLE (C)  TEXT (T)"),
+        tr("MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)"),
+        tr("INQUIRY:  DIST (DI)      EDIT:  UNDO (U or Ctrl+Z)  REDO (Ctrl+Y)   Esc = cancel / clear selection"),
+        tr("VIEW:  ZOOM E (extents)  ZOOM +  ZOOM -  ZOOM I (initial)  PAN (P)  GOTO E,N"),
+        tr("MODES:  GRID (F7)  ORTHO (F8)  SNAP [spacing] (F9)  OSNAP (F3)"),
+        tr("Points: click on screen or type E,N  (absolute)   @dE,dN  (relative)   @distance<angle  (polar)."),
+        tr("Enter or right click = finish. Mouse wheel = zoom; drag with middle button = pan;"
+           " double click middle button = zoom extents."),
+        tr("Selection: click an object, or drag a window (left to right: only what is fully inside;"
+           " right to left: everything it touches). Shift + click removes from the selection."),
+        tr("Portuguese command names also work (LINHA, CIRCULO, MOVER...)."),
     };
     for (const QString& line : lines)
         m_commandLine->print(line);
@@ -236,7 +290,7 @@ bool MainWindow::runScript(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        m_commandLine->print(tr("Não foi possível abrir o script: %1").arg(path));
+        m_commandLine->print(tr("Could not open the script: %1").arg(path));
         return false;
     }
     QTextStream in(&file);
@@ -244,7 +298,7 @@ bool MainWindow::runScript(const QString& path)
     while (!in.atEnd()) {
         const QString line = in.readLine().trimmed();
         if (line.startsWith(QLatin1Char(';')))
-            continue; // comentário
+            continue; // comment
         runCommand(line);
     }
     return true;
@@ -263,10 +317,10 @@ void MainWindow::undo()
         m_tools->cancel();
     QUndoStack* stack = m_doc->undoStack();
     if (!stack->canUndo()) {
-        m_commandLine->print(tr("Nada para desfazer."));
+        m_commandLine->print(tr("Nothing to undo."));
         return;
     }
-    m_commandLine->print(tr("Desfeito: %1").arg(stack->undoText()));
+    m_commandLine->print(tr("Undo: %1").arg(stack->undoText()));
     stack->undo();
 }
 
@@ -276,10 +330,10 @@ void MainWindow::redo()
         m_tools->cancel();
     QUndoStack* stack = m_doc->undoStack();
     if (!stack->canRedo()) {
-        m_commandLine->print(tr("Nada para refazer."));
+        m_commandLine->print(tr("Nothing to redo."));
         return;
     }
-    m_commandLine->print(tr("Refeito: %1").arg(stack->redoText()));
+    m_commandLine->print(tr("Redo: %1").arg(stack->redoText()));
     stack->redo();
 }
 
@@ -295,17 +349,17 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
 {
     const QString a = args.toUpper();
     auto toggle = [&](QAction* action) {
-        if (a == QLatin1String("LIGA") || a == QLatin1String("ON"))
+        if (isOneOf(a, {"ON", "LIGA"}))
             action->setChecked(true);
-        else if (a == QLatin1String("DESLIGA") || a == QLatin1String("OFF"))
+        else if (isOneOf(a, {"OFF", "DESLIGA"}))
             action->setChecked(false);
         else
             action->setChecked(!action->isChecked());
     };
 
-    if (name == QLatin1String("GRADE") || name == QLatin1String("GRID")) {
+    if (isOneOf(name, {"GRID", "GRADE"})) {
         toggle(m_gridAction);
-    } else if (name == QLatin1String("ORTO") || name == QLatin1String("ORTHO")) {
+    } else if (isOneOf(name, {"ORTHO", "ORTO"})) {
         toggle(m_orthoAction);
     } else if (name == QLatin1String("OSNAP")) {
         toggle(m_osnapAction);
@@ -315,7 +369,7 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         if (ok && spacing > 0.0) {
             m_view->setSnapSpacing(spacing);
             m_snapAction->setChecked(true);
-            m_commandLine->print(tr("Espaçamento do snap: %1 m").arg(kLocale.toString(spacing, 'g', 6)));
+            m_commandLine->print(tr("Snap spacing: %1 m").arg(QLocale().toString(spacing, 'g', 6)));
         } else {
             toggle(m_snapAction);
         }
@@ -327,7 +381,7 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
 
 void MainWindow::runCommand(const QString& text)
 {
-    // Comando em andamento: a entrada vai para ele.
+    // A command is running: the input goes to it.
     if (m_tools->isActive()) {
         if (text.isEmpty()) {
             m_tools->enter();
@@ -335,18 +389,18 @@ void MainWindow::runCommand(const QString& text)
             m_commandLine->print(QStringLiteral("> ") + text);
             if (m_tools->input(text))
                 return;
-            m_tools->cancel(); // era outro comando: cancela o atual e segue abaixo
+            m_tools->cancel(); // it was another command: cancel this one and run it below
         }
         if (text.isEmpty() || m_tools->isActive())
             return;
     }
 
-    // Enter vazio repete o último comando, como nos programas CAD.
+    // Empty Enter repeats the last command, as in CAD programs.
     const QString command = text.isEmpty() ? m_lastCommand : text;
     if (command.isEmpty())
         return;
     m_lastCommand = command;
-    m_commandLine->print(tr("Comando: %1").arg(command));
+    m_commandLine->print(tr("Command: %1").arg(command));
 
     const QString name = command.section(QLatin1Char(' '), 0, 0).toUpper();
     const QString args = command.section(QLatin1Char(' '), 1).trimmed();
@@ -357,9 +411,9 @@ void MainWindow::runCommand(const QString& text)
     if (runModeCommand(name, args))
         return;
 
-    if (name == QLatin1String("AJUDA") || name == QLatin1String("?")) {
+    if (isOneOf(name, {"HELP", "AJUDA", "?"})) {
         showHelp();
-    } else if (name == QLatin1String("Z") || name == QLatin1String("ZOOM")) {
+    } else if (isOneOf(name, {"Z", "ZOOM"})) {
         if (args.isEmpty() || argsUpper == QLatin1String("E"))
             m_view->zoomExtents();
         else if (argsUpper == QLatin1String("I"))
@@ -369,26 +423,26 @@ void MainWindow::runCommand(const QString& text)
         else if (args == QLatin1String("-"))
             m_view->zoomOut();
         else
-            m_commandLine->print(tr("Opção de ZOOM não reconhecida. Use ZOOM E, ZOOM I, ZOOM + ou ZOOM -."));
-    } else if (name == QLatin1String("IR")) {
+            m_commandLine->print(tr("Unknown ZOOM option. Use ZOOM E, ZOOM I, ZOOM + or ZOOM -."));
+    } else if (isOneOf(name, {"GOTO", "IR"})) {
         double east = 0.0, north = 0.0;
         if (parseCoordinate(args, east, north)) {
             m_view->panTo({east, north});
-            m_commandLine->print(tr("Vista centralizada em E %1, N %2.")
-                                     .arg(kLocale.toString(east, 'f', 3))
-                                     .arg(kLocale.toString(north, 'f', 3)));
+            const QLocale locale;
+            m_commandLine->print(tr("View centered at E %1, N %2.")
+                                     .arg(locale.toString(east, 'f', 3), locale.toString(north, 'f', 3)));
         } else {
-            m_commandLine->print(tr("Use: IR E,N   (exemplo: IR 712345.5,7456789.25)"));
+            m_commandLine->print(tr("Usage: GOTO E,N   (example: GOTO 712345.5,7456789.25)"));
         }
-    } else if (name == QLatin1String("DESFAZER") || name == QLatin1String("U")) {
+    } else if (isOneOf(name, {"UNDO", "U", "DESFAZER"})) {
         undo();
-    } else if (name == QLatin1String("REFAZER")) {
+    } else if (isOneOf(name, {"REDO", "REFAZER"})) {
         redo();
     } else if (name == QLatin1String("SCRIPT")) {
         runScript(args);
-    } else if (name == QLatin1String("SAIR")) {
+    } else if (isOneOf(name, {"EXIT", "QUIT", "SAIR"})) {
         close();
     } else {
-        m_commandLine->print(tr("Comando desconhecido: %1. Digite AJUDA.").arg(name));
+        m_commandLine->print(tr("Unknown command: %1. Type HELP.").arg(name));
     }
 }

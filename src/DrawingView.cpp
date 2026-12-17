@@ -59,18 +59,17 @@ const QColor kSelectedColor(90, 170, 255);
 const QColor kPreviewColor(255, 196, 80);
 const QColor kSnapColor(255, 220, 0);
 
-const QLocale kLocale(QLocale::Portuguese, QLocale::Brazil);
 
 QString snapName(SnapType t)
 {
     switch (t) {
-    case SnapType::Endpoint: return QObject::tr("Extremidade");
-    case SnapType::Midpoint: return QObject::tr("Meio");
-    case SnapType::Center: return QObject::tr("Centro");
-    case SnapType::Quadrant: return QObject::tr("Quadrante");
-    case SnapType::Intersection: return QObject::tr("Interseção");
+    case SnapType::Endpoint: return QObject::tr("Endpoint");
+    case SnapType::Midpoint: return QObject::tr("Midpoint");
+    case SnapType::Center: return QObject::tr("Center");
+    case SnapType::Quadrant: return QObject::tr("Quadrant");
+    case SnapType::Intersection: return QObject::tr("Intersection");
     case SnapType::Perpendicular: return QObject::tr("Perpendicular");
-    case SnapType::Node: return QObject::tr("Ponto");
+    case SnapType::Node: return QObject::tr("Node");
     }
     return {};
 }
@@ -513,7 +512,7 @@ void DrawingView::drawGridLabels(QPainter& painter) const
     if (j1 - j0 < 200) {
         for (long long j = j0; j <= j1; ++j) {
             const double n = j * step;
-            const QString label = QStringLiteral("N ") + kLocale.toString(n, 'f', decimals);
+            const QString label = QStringLiteral("N ") + QLocale().toString(n, 'f', decimals);
             const double y = worldToScreen({0.0, n}).y();
             const double w = fm.horizontalAdvance(label);
             painter.drawText(QPointF(width() - w - 6, y - 3), label);
@@ -525,7 +524,7 @@ void DrawingView::drawGridLabels(QPainter& painter) const
     if (i1 - i0 < 200) {
         for (long long i = i0; i <= i1; ++i) {
             const double e = i * step;
-            const QString label = QStringLiteral("E ") + kLocale.toString(e, 'f', decimals);
+            const QString label = QStringLiteral("E ") + QLocale().toString(e, 'f', decimals);
             const double x = worldToScreen({e, 0.0}).x();
             painter.save();
             painter.translate(x - 3, height() - 6);
@@ -645,7 +644,10 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         emit enterRequested();
     } else if (event->button() == Qt::LeftButton) {
         updateCursorPoint();
-        if (m_tools->wantsPoint()) {
+        if (m_tools->isPanMode()) {
+            m_panning = true;
+            m_lastMouse = m_mouse;
+        } else if (m_tools->wantsPoint()) {
             m_tools->pointPicked(m_cursorPoint);
             updateCursorPoint();
         } else {
@@ -675,7 +677,7 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
 
 void DrawingView::mouseReleaseEvent(QMouseEvent* event)
 {
-    if (event->button() == Qt::MiddleButton)
+    if (event->button() == Qt::MiddleButton || (event->button() == Qt::LeftButton && m_panning))
         m_panning = false;
 
     if (event->button() == Qt::LeftButton && m_dragging) {

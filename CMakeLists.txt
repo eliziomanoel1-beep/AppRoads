@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -30,6 +30,9 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::OpenGL
     Qt6::OpenGLWidgets
 )
+
+# Tradução para português (o inglês é o idioma do código-fonte)
+qt_add_translations(AppRoads TS_FILES translations/approads_pt_BR.ts)
 
 if(MSVC)
     # /utf-8: textos em português com acentos no código-fonte

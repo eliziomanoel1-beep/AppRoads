@@ -5,6 +5,8 @@
 #include <QLocale>
 #include <QRegularExpression>
 
+#include <map>
+
 namespace {
 
 // Número com ponto decimal (ex.: 2.5).
@@ -15,23 +17,45 @@ bool parseNumber(const QString& text, double& value)
     return ok;
 }
 
-// Ponto "E,N" ou "E N" (ponto decimal, vírgula ou espaço separando).
-bool parsePoint(const QString& text, WorldPoint& p)
-{
-    const QStringList parts =
-        text.split(QRegularExpression(QStringLiteral("[,;\\s]+")), Qt::SkipEmptyParts);
-    if (parts.size() != 2)
-        return false;
-    return parseNumber(parts[0], p.x) && parseNumber(parts[1], p.y);
-}
-
 QString formatNumber(double v, int decimals)
 {
-    return QLocale(QLocale::Portuguese, QLocale::Brazil).toString(v, 'f', decimals);
+    return QLocale().toString(v, 'f', decimals);
 }
 
 double toDegrees(double rad) { return rad * 180.0 / kPi; }
 double toRadians(double deg) { return deg * kPi / 180.0; }
+
+// Ponto digitado, como no AutoCAD:
+//   E,N        absoluto
+//   @dE,dN     relativo ao último ponto
+//   @dist<ang  polar: distância e ângulo em graus (anti-horário a partir do Leste)
+bool parsePoint(const QString& raw, const std::optional<WorldPoint>& last, WorldPoint& p)
+{
+    QString text = raw.trimmed();
+    const bool relative = text.startsWith(QLatin1Char('@'));
+    if (relative) {
+        if (!last)
+            return false;
+        text = text.mid(1).trimmed();
+        if (text.contains(QLatin1Char('<'))) {
+            double dist = 0.0, angle = 0.0;
+            const QStringList parts = text.split(QLatin1Char('<'));
+            if (parts.size() != 2 || !parseNumber(parts[0], dist) || !parseNumber(parts[1], angle))
+                return false;
+            p = {last->x + dist * std::cos(toRadians(angle)), last->y + dist * std::sin(toRadians(angle))};
+            return true;
+        }
+    }
+    const QStringList parts =
+        text.split(QRegularExpression(QStringLiteral("[,;\\s]+")), Qt::SkipEmptyParts);
+    if (parts.size() != 2)
+        return false;
+    WorldPoint v;
+    if (!parseNumber(parts[0], v.x) || !parseNumber(parts[1], v.y))
+        return false;
+    p = relative ? WorldPoint{last->x + v.x, last->y + v.y} : v;
+    return true;
+}
 
 } // namespace
 
@@ -41,36 +65,61 @@ ToolManager::ToolManager(Document* doc, QObject* parent)
 {
 }
 
+// ---------------------------------------------------------------- nomes
+
+ToolManager::Tool ToolManager::toolFromName(const QString& name)
+{
+    // Nome em português, atalho do AutoCAD e nome em inglês.
+    static const std::map<QString, Tool> names = {
+        {QStringLiteral("PONTO"), Tool::Point}, {QStringLiteral("PO"), Tool::Point}, {QStringLiteral("POINT"), Tool::Point},
+        {QStringLiteral("LINHA"), Tool::Line}, {QStringLiteral("L"), Tool::Line}, {QStringLiteral("LINE"), Tool::Line},
+        {QStringLiteral("POLILINHA"), Tool::Polyline}, {QStringLiteral("PL"), Tool::Polyline}, {QStringLiteral("PLINE"), Tool::Polyline},
+        {QStringLiteral("CIRCULO"), Tool::Circle}, {QStringLiteral("CÍRCULO"), Tool::Circle}, {QStringLiteral("C"), Tool::Circle}, {QStringLiteral("CIRCLE"), Tool::Circle},
+        {QStringLiteral("ARCO"), Tool::Arc}, {QStringLiteral("A"), Tool::Arc}, {QStringLiteral("ARC"), Tool::Arc},
+        {QStringLiteral("TEXTO"), Tool::Text}, {QStringLiteral("T"), Tool::Text}, {QStringLiteral("TEXT"), Tool::Text}, {QStringLiteral("MTEXT"), Tool::Text},
+        {QStringLiteral("RETANGULO"), Tool::Rectangle}, {QStringLiteral("RETÂNGULO"), Tool::Rectangle}, {QStringLiteral("REC"), Tool::Rectangle}, {QStringLiteral("RECTANG"), Tool::Rectangle}, {QStringLiteral("RECTANGLE"), Tool::Rectangle},
+        {QStringLiteral("POLIGONO"), Tool::Polygon}, {QStringLiteral("POLÍGONO"), Tool::Polygon}, {QStringLiteral("POL"), Tool::Polygon}, {QStringLiteral("POLYGON"), Tool::Polygon},
+        {QStringLiteral("MOVER"), Tool::Move}, {QStringLiteral("M"), Tool::Move}, {QStringLiteral("MOVE"), Tool::Move},
+        {QStringLiteral("COPIAR"), Tool::Copy}, {QStringLiteral("CO"), Tool::Copy}, {QStringLiteral("CP"), Tool::Copy}, {QStringLiteral("COPY"), Tool::Copy},
+        {QStringLiteral("GIRAR"), Tool::Rotate}, {QStringLiteral("RO"), Tool::Rotate}, {QStringLiteral("ROTATE"), Tool::Rotate},
+        {QStringLiteral("APAGAR"), Tool::Erase}, {QStringLiteral("E"), Tool::Erase}, {QStringLiteral("ERASE"), Tool::Erase},
+        {QStringLiteral("ESPELHAR"), Tool::Mirror}, {QStringLiteral("MI"), Tool::Mirror}, {QStringLiteral("MIRROR"), Tool::Mirror},
+        {QStringLiteral("ESCALA"), Tool::Scale}, {QStringLiteral("SC"), Tool::Scale}, {QStringLiteral("SCALE"), Tool::Scale},
+        {QStringLiteral("DIST"), Tool::Distance}, {QStringLiteral("DI"), Tool::Distance}, {QStringLiteral("DISTANCIA"), Tool::Distance}, {QStringLiteral("DISTÂNCIA"), Tool::Distance},
+        {QStringLiteral("PAN"), Tool::Pan}, {QStringLiteral("P"), Tool::Pan},
+    };
+    const auto it = names.find(name.toUpper());
+    return it == names.end() ? Tool::None : it->second;
+}
+
+bool ToolManager::isCommandName(const QString& name)
+{
+    static const QStringList others = {
+        QStringLiteral("ZOOM"), QStringLiteral("Z"), QStringLiteral("IR"), QStringLiteral("AJUDA"),
+        QStringLiteral("GRADE"), QStringLiteral("GRID"), QStringLiteral("SNAP"), QStringLiteral("ORTO"),
+        QStringLiteral("ORTHO"), QStringLiteral("OSNAP"), QStringLiteral("DESFAZER"), QStringLiteral("U"),
+        QStringLiteral("UNDO"), QStringLiteral("REFAZER"), QStringLiteral("REDO"), QStringLiteral("SAIR"),
+        QStringLiteral("SCRIPT"),
+    };
+    return toolFromName(name) != Tool::None || others.contains(name.toUpper());
+}
+
+bool ToolManager::needsSelection(Tool tool)
+{
+    return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
+           || tool == Tool::Mirror || tool == Tool::Scale;
+}
+
 bool ToolManager::start(const QString& name)
 {
-    const QString n = name.toUpper();
-    Tool tool = Tool::None;
-    if (n == QLatin1String("PONTO") || n == QLatin1String("PO"))
-        tool = Tool::Point;
-    else if (n == QLatin1String("LINHA") || n == QLatin1String("L"))
-        tool = Tool::Line;
-    else if (n == QLatin1String("POLILINHA") || n == QLatin1String("PL"))
-        tool = Tool::Polyline;
-    else if (n == QLatin1String("CIRCULO") || n == QStringLiteral("CÍRCULO") || n == QLatin1String("C"))
-        tool = Tool::Circle;
-    else if (n == QLatin1String("ARCO") || n == QLatin1String("A"))
-        tool = Tool::Arc;
-    else if (n == QLatin1String("TEXTO") || n == QLatin1String("T"))
-        tool = Tool::Text;
-    else if (n == QLatin1String("MOVER") || n == QLatin1String("M"))
-        tool = Tool::Move;
-    else if (n == QLatin1String("COPIAR") || n == QLatin1String("CO") || n == QLatin1String("CP"))
-        tool = Tool::Copy;
-    else if (n == QLatin1String("GIRAR") || n == QLatin1String("RO") || n == QLatin1String("G"))
-        tool = Tool::Rotate;
-    else if (n == QLatin1String("APAGAR") || n == QLatin1String("E") || n == QLatin1String("AP"))
-        tool = Tool::Erase;
-    else
+    const Tool tool = toolFromName(name);
+    if (tool == Tool::None)
         return false;
-
     begin(tool);
     return true;
 }
+
+// ---------------------------------------------------------------- ciclo do comando
 
 void ToolManager::begin(Tool tool)
 {
@@ -79,11 +128,9 @@ void ToolManager::begin(Tool tool)
     m_step = 0;
     m_points.clear();
 
-    const bool needsSelection =
-        tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase;
-    if (needsSelection && m_doc->selection().empty()) {
+    if (needsSelection(tool) && m_doc->selection().empty()) {
         m_selecting = true;
-        emit message(tr("Selecione os objetos (clique ou janela) e tecle Enter:"));
+        emit message(tr("Select objects (click or window) and press Enter:"));
         return;
     }
     if (tool == Tool::Erase) {
@@ -106,7 +153,7 @@ void ToolManager::cancel()
 {
     if (!isActive())
         return;
-    emit message(tr("*Cancelado*"));
+    emit message(tr("*Cancel*"));
     finish();
 }
 
@@ -115,44 +162,75 @@ void ToolManager::prompt()
     QString text;
     switch (m_tool) {
     case Tool::Point:
-        text = tr("Clique o ponto ou digite E,N (Enter = terminar):");
+        text = tr("Specify point or type E,N (Enter = finish):");
         break;
     case Tool::Line:
-        text = m_step == 0 ? tr("Primeiro ponto:")
-                           : tr("Próximo ponto (F = fechar, Enter = terminar):");
+        text = m_step == 0 ? tr("Specify first point:")
+                           : tr("Specify next point or [Close] (Enter = finish):");
         break;
     case Tool::Polyline:
-        text = m_step == 0 ? tr("Primeiro ponto:")
-                           : tr("Próximo ponto (D = desfazer ponto, F = fechar, Enter = terminar):");
+        text = m_step == 0 ? tr("Specify first point:")
+                           : tr("Specify next point or [Close/Undo] (Enter = finish):");
         break;
     case Tool::Circle:
-        text = m_step == 0 ? tr("Centro do círculo:") : tr("Raio (número ou clique um ponto):");
+        text = m_step == 0 ? tr("Specify center point for circle:") : tr("Specify radius (number or click a point):");
         break;
     case Tool::Arc:
-        text = m_step == 0   ? tr("Ponto inicial do arco:")
-               : m_step == 1 ? tr("Segundo ponto (por onde o arco passa):")
-                             : tr("Ponto final do arco:");
+        text = m_step == 0   ? tr("Specify start point of arc:")
+               : m_step == 1 ? tr("Specify second point of arc (it passes through it):")
+                             : tr("Specify end point of arc:");
         break;
     case Tool::Text:
         if (m_step == 0)
-            text = tr("Ponto de inserção do texto:");
+            text = tr("Specify start point of text:");
         else if (m_step == 1)
-            text = tr("Altura do texto <%1> (número, clique ou Enter):").arg(formatNumber(m_textHeight, 2));
+            text = tr("Specify height <%1> (number, click or Enter):").arg(formatNumber(m_textHeight, 2));
         else if (m_step == 2)
-            text = tr("Ângulo em graus <%1> (número, clique ou Enter):")
+            text = tr("Specify rotation angle in degrees <%1> (number, click or Enter):")
                        .arg(formatNumber(toDegrees(m_textAngle), 2));
         else
-            text = tr("Digite o texto:");
+            text = tr("Enter text:");
+        break;
+    case Tool::Rectangle:
+        text = m_step == 0 ? tr("Specify first corner point:") : tr("Specify other corner point (or @width,height):");
+        break;
+    case Tool::Polygon:
+        if (m_step == 0)
+            text = tr("Enter number of sides <%1>:").arg(m_polygonSides);
+        else if (m_step == 1)
+            text = tr("Specify center of polygon:");
+        else if (m_step == 2)
+            text = tr("Enter an option [Inscribed in circle/Circumscribed about circle] <%1>:")
+                       .arg(m_polygonInscribed ? QStringLiteral("I") : QStringLiteral("C"));
+        else
+            text = tr("Specify radius of circle (number or click a point):");
         break;
     case Tool::Move:
-        text = m_step == 0 ? tr("Ponto base:") : tr("Ponto de destino:");
+        text = m_step == 0 ? tr("Specify base point:") : tr("Specify second point:");
         break;
     case Tool::Copy:
-        text = m_step == 0 ? tr("Ponto base:") : tr("Ponto de destino (Enter = terminar):");
+        text = m_step == 0 ? tr("Specify base point:") : tr("Specify second point (Enter = finish):");
         break;
     case Tool::Rotate:
-        text = m_step == 0 ? tr("Ponto base (centro do giro):")
-                           : tr("Ângulo em graus, anti-horário (ou clique um ponto):");
+        text = m_step == 0 ? tr("Specify base point (center of rotation):")
+                           : tr("Specify rotation angle in degrees, counterclockwise (or click a point):");
+        break;
+    case Tool::Mirror:
+        if (m_step == 0)
+            text = tr("Specify first point of mirror line:");
+        else if (m_step == 1)
+            text = tr("Specify second point of mirror line:");
+        else
+            text = tr("Erase source objects? [Yes/No] <N>:");
+        break;
+    case Tool::Scale:
+        text = m_step == 0 ? tr("Specify base point:") : tr("Specify scale factor (e.g. 2 or 0.5):");
+        break;
+    case Tool::Distance:
+        text = m_step == 0 ? tr("Specify first point (DIST):") : tr("Specify second point (DIST):");
+        break;
+    case Tool::Pan:
+        text = tr("Drag with the left button to pan. Esc or Enter to exit.");
         break;
     default:
         return;
@@ -168,17 +246,14 @@ std::optional<WorldPoint> ToolManager::referencePoint() const
     case Tool::Line:
     case Tool::Polyline:
     case Tool::Arc:
+    case Tool::Distance:
         return m_points.back();
-    case Tool::Circle:
-    case Tool::Text:
-    case Tool::Move:
-    case Tool::Copy:
-    case Tool::Rotate:
-        return m_points.front();
     default:
-        return std::nullopt;
+        return m_points.front();
     }
 }
+
+// ---------------------------------------------------------------- pontos
 
 void ToolManager::pointPicked(const WorldPoint& p)
 {
@@ -187,12 +262,12 @@ void ToolManager::pointPicked(const WorldPoint& p)
 
     switch (m_tool) {
     case Tool::Point:
-        m_doc->addEntities({std::make_shared<PointEntity>(p)}, tr("Ponto"));
+        m_doc->addEntities({std::make_shared<PointEntity>(p)}, tr("Point"));
         break;
 
     case Tool::Line:
         if (m_step > 0 && distance(m_points.back(), p) > 0.0)
-            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), p)}, tr("Linha"));
+            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), p)}, tr("Line"));
         m_points.push_back(p);
         m_step = 1;
         break;
@@ -207,13 +282,11 @@ void ToolManager::pointPicked(const WorldPoint& p)
         if (m_step == 0) {
             m_points = {p};
             m_step = 1;
-        } else {
-            const double r = distance(m_points.front(), p);
-            if (r > 0.0) {
-                m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), r)}, tr("Círculo"));
-                finish();
-                return;
-            }
+        } else if (distance(m_points.front(), p) > 0.0) {
+            m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), distance(m_points.front(), p))},
+                               tr("Circle"));
+            finish();
+            return;
         }
         break;
 
@@ -222,11 +295,11 @@ void ToolManager::pointPicked(const WorldPoint& p)
         if (m_points.size() == 3) {
             auto arc = ArcEntity::fromThreePoints(m_points[0], m_points[1], m_points[2]);
             if (!arc) {
-                emit message(tr("Os três pontos estão alinhados. Escolha outro ponto final."));
+                emit message(tr("The three points are aligned. Choose another end point."));
                 m_points.pop_back();
                 break;
             }
-            m_doc->addEntities({arc}, tr("Arco"));
+            m_doc->addEntities({arc}, tr("Arc"));
             finish();
             return;
         }
@@ -248,24 +321,46 @@ void ToolManager::pointPicked(const WorldPoint& p)
         }
         break;
 
+    case Tool::Rectangle:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+        } else if (p.x != m_points.front().x && p.y != m_points.front().y) {
+            m_doc->addEntities({rectangle(m_points.front(), p)}, tr("Rectangle"));
+            finish();
+            return;
+        }
+        break;
+
+    case Tool::Polygon:
+        if (m_step == 1) {
+            m_points = {p};
+            m_step = 2;
+        } else if (m_step == 3) {
+            const double r = distance(m_points.front(), p);
+            if (r > 0.0) {
+                const double angle = std::atan2(p.y - m_points.front().y, p.x - m_points.front().x);
+                m_doc->addEntities({polygon(m_points.front(), r, angle)}, tr("Polygon"));
+                finish();
+                return;
+            }
+        }
+        break;
+
     case Tool::Move:
     case Tool::Copy:
         if (m_step == 0) {
             m_points = {p};
             m_step = 1;
         } else {
-            const double dx = p.x - m_points.front().x, dy = p.y - m_points.front().y;
-            const std::vector<EntityPtr> moved = transformedSelection(dx, dy, 0.0);
+            const std::vector<EntityPtr> moved =
+                transformedSelection(p.x - m_points.front().x, p.y - m_points.front().y, 0.0);
             if (m_tool == Tool::Move) {
-                std::vector<std::pair<quint64, EntityPtr>> list;
-                size_t i = 0;
-                for (quint64 id : m_doc->selection())
-                    list.emplace_back(id, moved[i++]);
-                m_doc->replaceEntities(list, tr("Mover"));
+                replaceSelection(moved, tr("Move"));
                 finish();
                 return;
             }
-            m_doc->addEntities(moved, tr("Copiar"));
+            m_doc->addEntities(moved, tr("Copy"));
         }
         break;
 
@@ -279,6 +374,37 @@ void ToolManager::pointPicked(const WorldPoint& p)
         }
         break;
 
+    case Tool::Mirror:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+        } else if (m_step == 1 && distance(m_points.front(), p) > 0.0) {
+            m_points.push_back(p);
+            m_step = 2;
+        }
+        break;
+
+    case Tool::Scale:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+        } else if (distance(m_points.front(), p) > 0.0) {
+            applyScale(distance(m_points.front(), p));
+            return;
+        }
+        break;
+
+    case Tool::Distance:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+        } else {
+            reportDistance(m_points.front(), p);
+            finish();
+            return;
+        }
+        break;
+
     default:
         break;
     }
@@ -286,6 +412,8 @@ void ToolManager::pointPicked(const WorldPoint& p)
     prompt();
     emit previewChanged();
 }
+
+// ---------------------------------------------------------------- texto digitado
 
 bool ToolManager::input(const QString& raw)
 {
@@ -295,20 +423,21 @@ bool ToolManager::input(const QString& raw)
     // Passo em que qualquer texto vale (o conteúdo do texto).
     if (m_tool == Tool::Text && m_step == 3) {
         if (!text.isEmpty())
-            m_doc->addEntities({std::make_shared<TextEntity>(m_points.front(), m_textHeight,
-                                                             m_textAngle, text)},
-                               tr("Texto"));
+            m_doc->addEntities({std::make_shared<TextEntity>(m_points.front(), m_textHeight, m_textAngle, text)},
+                               tr("Text"));
         finish();
         return true;
     }
 
     if (m_selecting) {
-        emit message(tr("Selecione com o mouse e tecle Enter para continuar."));
+        if (isCommandName(upper.section(QLatin1Char(' '), 0, 0)))
+            return false;
+        emit message(tr("Select with the mouse and press Enter to continue."));
         return true;
     }
 
-    // Opções de letra
-    if (m_tool == Tool::Polyline && upper == QLatin1String("D")) {
+    // Opções de letra (inglês como no AutoCAD, e as letras em português)
+    if (m_tool == Tool::Polyline && (upper == QLatin1String("U") || upper == QLatin1String("D"))) {
         if (!m_points.empty())
             m_points.pop_back();
         if (m_points.empty())
@@ -317,16 +446,31 @@ bool ToolManager::input(const QString& raw)
         emit previewChanged();
         return true;
     }
-    if (m_tool == Tool::Polyline && upper == QLatin1String("F")) {
+    if (m_tool == Tool::Polyline && (upper == QLatin1String("C") || upper == QLatin1String("F"))) {
         commitPolyline(true);
         return true;
     }
-    if (m_tool == Tool::Line && upper == QLatin1String("F")) {
+    if (m_tool == Tool::Line && (upper == QLatin1String("C") || upper == QLatin1String("F"))) {
         if (m_points.size() >= 3)
-            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), m_points.front())},
-                               tr("Linha"));
+            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), m_points.front())}, tr("Line"));
         finish();
         return true;
+    }
+    if (m_tool == Tool::Polygon && m_step == 2 && (upper == QLatin1String("I") || upper == QLatin1String("C"))) {
+        m_polygonInscribed = upper == QLatin1String("I");
+        m_step = 3;
+        prompt();
+        return true;
+    }
+    if (m_tool == Tool::Mirror && m_step == 2) {
+        if (upper == QLatin1String("S") || upper == QLatin1String("Y") || upper == QLatin1String("SIM")) {
+            applyMirror(true);
+            return true;
+        }
+        if (upper == QLatin1String("N") || upper == QLatin1String("NAO") || upper == QStringLiteral("NÃO")) {
+            applyMirror(false);
+            return true;
+        }
     }
 
     // Passos que aceitam um número
@@ -334,10 +478,10 @@ bool ToolManager::input(const QString& raw)
     if (parseNumber(text, value)) {
         if (m_tool == Tool::Circle && m_step == 1) {
             if (value > 0.0) {
-                m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), value)}, tr("Círculo"));
+                m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), value)}, tr("Circle"));
                 finish();
             } else {
-                emit message(tr("O raio precisa ser maior que zero."));
+                emit message(tr("The radius must be greater than zero."));
             }
             return true;
         }
@@ -346,7 +490,7 @@ bool ToolManager::input(const QString& raw)
                 m_textHeight = value;
                 m_step = 2;
             } else {
-                emit message(tr("A altura precisa ser maior que zero."));
+                emit message(tr("The height must be greater than zero."));
             }
             prompt();
             return true;
@@ -361,11 +505,40 @@ bool ToolManager::input(const QString& raw)
             applyRotation(toRadians(value));
             return true;
         }
+        if (m_tool == Tool::Polygon && m_step == 0) {
+            const int sides = int(std::lround(value));
+            if (sides >= 3 && sides <= 1024) {
+                m_polygonSides = sides;
+                m_step = 1;
+            } else {
+                emit message(tr("Use 3 to 1024 sides."));
+            }
+            prompt();
+            return true;
+        }
+        if (m_tool == Tool::Polygon && m_step == 3) {
+            if (value > 0.0) {
+                // Raio digitado: lado de baixo na horizontal, como no AutoCAD.
+                const double angle = m_polygonInscribed ? -kPi / 2.0 + kPi / m_polygonSides : -kPi / 2.0;
+                m_doc->addEntities({polygon(m_points.front(), value, angle)}, tr("Polygon"));
+                finish();
+            } else {
+                emit message(tr("The radius must be greater than zero."));
+            }
+            return true;
+        }
+        if (m_tool == Tool::Scale && m_step == 1) {
+            if (value > 0.0)
+                applyScale(value);
+            else
+                emit message(tr("The factor must be greater than zero."));
+            return true;
+        }
     }
 
-    // Coordenada digitada
+    // Coordenada digitada (absoluta, @relativa ou @polar)
     WorldPoint p;
-    if (parsePoint(text, p)) {
+    if (parsePoint(text, referencePoint(), p)) {
         pointPicked(p);
         return true;
     }
@@ -374,25 +547,9 @@ bool ToolManager::input(const QString& raw)
     if (isCommandName(upper.section(QLatin1Char(' '), 0, 0)))
         return false;
 
-    emit message(tr("Entrada não reconhecida: %1").arg(text));
+    emit message(tr("Invalid input: %1").arg(text));
     prompt();
     return true;
-}
-
-bool ToolManager::isCommandName(const QString& name)
-{
-    static const QStringList names = {
-        QStringLiteral("PONTO"), QStringLiteral("PO"), QStringLiteral("LINHA"), QStringLiteral("L"),
-        QStringLiteral("POLILINHA"), QStringLiteral("PL"), QStringLiteral("CIRCULO"), QStringLiteral("CÍRCULO"),
-        QStringLiteral("C"), QStringLiteral("ARCO"), QStringLiteral("A"), QStringLiteral("TEXTO"),
-        QStringLiteral("T"), QStringLiteral("MOVER"), QStringLiteral("M"), QStringLiteral("COPIAR"),
-        QStringLiteral("CO"), QStringLiteral("CP"), QStringLiteral("GIRAR"), QStringLiteral("RO"),
-        QStringLiteral("G"), QStringLiteral("APAGAR"), QStringLiteral("E"), QStringLiteral("AP"),
-        QStringLiteral("ZOOM"), QStringLiteral("Z"), QStringLiteral("IR"), QStringLiteral("AJUDA"),
-        QStringLiteral("GRADE"), QStringLiteral("SNAP"), QStringLiteral("ORTO"), QStringLiteral("OSNAP"),
-        QStringLiteral("DESFAZER"), QStringLiteral("U"), QStringLiteral("REFAZER"), QStringLiteral("SAIR"),
-    };
-    return names.contains(name);
 }
 
 void ToolManager::enter()
@@ -402,7 +559,7 @@ void ToolManager::enter()
 
     if (m_selecting) {
         if (m_doc->selection().empty()) {
-            emit message(tr("Nada selecionado."));
+            emit message(tr("Nothing selected."));
             finish();
             return;
         }
@@ -426,17 +583,32 @@ void ToolManager::enter()
             return;
         }
         break;
+    case Tool::Polygon:
+        if (m_step == 0 || m_step == 2) {
+            ++m_step; // mantém o valor sugerido
+            prompt();
+            return;
+        }
+        break;
+    case Tool::Mirror:
+        if (m_step == 2) {
+            applyMirror(false);
+            return;
+        }
+        break;
     default:
         break;
     }
     finish();
 }
 
+// ---------------------------------------------------------------- ações
+
 void ToolManager::eraseSelection()
 {
     const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
-    m_doc->removeEntities(ids, tr("Apagar"));
-    emit message(tr("%n objeto(s) apagado(s).", nullptr, int(ids.size())));
+    m_doc->removeEntities(ids, tr("Erase"));
+    emit message(tr("%n object(s) erased.", nullptr, int(ids.size())));
     finish();
 }
 
@@ -444,20 +616,54 @@ void ToolManager::commitPolyline(bool closed)
 {
     if (m_points.size() >= 2)
         m_doc->addEntities({std::make_shared<PolylineEntity>(m_points, closed && m_points.size() > 2)},
-                           tr("Polilinha"));
+                           tr("Polyline"));
     finish();
+}
+
+void ToolManager::replaceSelection(const std::vector<EntityPtr>& replacements, const QString& description)
+{
+    std::vector<std::pair<quint64, EntityPtr>> list;
+    size_t i = 0;
+    for (quint64 id : m_doc->selection())
+        if (i < replacements.size())
+            list.emplace_back(id, replacements[i++]);
+    m_doc->replaceEntities(list, description);
 }
 
 void ToolManager::applyRotation(double angle)
 {
-    const std::vector<EntityPtr> rotated = transformedSelection(0.0, 0.0, angle);
-    std::vector<std::pair<quint64, EntityPtr>> list;
-    size_t i = 0;
-    for (quint64 id : m_doc->selection())
-        list.emplace_back(id, rotated[i++]);
-    m_doc->replaceEntities(list, tr("Girar"));
-    emit message(tr("Girado %1°.").arg(formatNumber(toDegrees(angle), 4)));
+    replaceSelection(transformedSelection(0.0, 0.0, angle), tr("Rotate"));
+    emit message(tr("Rotated %1°.").arg(formatNumber(toDegrees(angle), 4)));
     finish();
+}
+
+void ToolManager::applyScale(double factor)
+{
+    replaceSelection(scaledSelection(factor), tr("Scale"));
+    emit message(tr("Scale factor applied: %1.").arg(formatNumber(factor, 4)));
+    finish();
+}
+
+void ToolManager::applyMirror(bool eraseOriginals)
+{
+    const std::vector<EntityPtr> mirrored = mirroredSelection(m_points[0], m_points[1]);
+    if (eraseOriginals)
+        replaceSelection(mirrored, tr("Mirror"));
+    else
+        m_doc->addEntities(mirrored, tr("Mirror"));
+    finish();
+}
+
+void ToolManager::reportDistance(const WorldPoint& a, const WorldPoint& b)
+{
+    const double dE = b.x - a.x, dN = b.y - a.y;
+    const double dist = std::hypot(dE, dN);
+    const double angle = toDegrees(normalizeAngle(std::atan2(dN, dE)));
+    // Azimute: a partir do Norte, sentido horário (usado em topografia).
+    const double azimuth = toDegrees(normalizeAngle(std::atan2(dE, dN)));
+    emit message(tr("Distance = %1 m   Angle = %2°   Azimuth = %3°")
+                     .arg(formatNumber(dist, 3), formatNumber(angle, 4), formatNumber(azimuth, 4)));
+    emit message(tr("ΔE = %1 m   ΔN = %2 m").arg(formatNumber(dE, 3), formatNumber(dN, 3)));
 }
 
 std::vector<EntityPtr> ToolManager::transformedSelection(double dx, double dy, double angle) const
@@ -477,6 +683,53 @@ std::vector<EntityPtr> ToolManager::transformedSelection(double dx, double dy, d
     return out;
 }
 
+std::vector<EntityPtr> ToolManager::scaledSelection(double factor) const
+{
+    std::vector<EntityPtr> out;
+    for (quint64 id : m_doc->selection()) {
+        if (const EntityPtr e = m_doc->entity(id)) {
+            std::shared_ptr<Entity> copy = e->clone();
+            copy->scale(m_points.front(), factor);
+            out.push_back(copy);
+        }
+    }
+    return out;
+}
+
+std::vector<EntityPtr> ToolManager::mirroredSelection(const WorldPoint& a, const WorldPoint& b) const
+{
+    std::vector<EntityPtr> out;
+    for (quint64 id : m_doc->selection()) {
+        if (const EntityPtr e = m_doc->entity(id)) {
+            std::shared_ptr<Entity> copy = e->clone();
+            copy->mirror(a, b);
+            out.push_back(copy);
+        }
+    }
+    return out;
+}
+
+std::shared_ptr<PolylineEntity> ToolManager::rectangle(const WorldPoint& a, const WorldPoint& b) const
+{
+    return std::make_shared<PolylineEntity>(std::vector<WorldPoint>{a, {b.x, a.y}, b, {a.x, b.y}}, true);
+}
+
+std::shared_ptr<PolylineEntity> ToolManager::polygon(const WorldPoint& center, double radius, double angle) const
+{
+    // Inscrito: o ponto dado é um vértice. Circunscrito: é o meio de um lado.
+    const int n = m_polygonSides;
+    const double r = m_polygonInscribed ? radius : radius / std::cos(kPi / n);
+    const double start = m_polygonInscribed ? angle : angle + kPi / n;
+    std::vector<WorldPoint> pts;
+    for (int i = 0; i < n; ++i) {
+        const double a = start + 2.0 * kPi * i / n;
+        pts.push_back({center.x + r * std::cos(a), center.y + r * std::sin(a)});
+    }
+    return std::make_shared<PolylineEntity>(pts, true);
+}
+
+// ---------------------------------------------------------------- prévia
+
 void ToolManager::setCursor(const WorldPoint& p)
 {
     m_cursor = p;
@@ -491,6 +744,7 @@ std::vector<EntityPtr> ToolManager::preview() const
         return out;
 
     const WorldPoint& c = m_cursor;
+    const WorldPoint& base = m_points.front();
     switch (m_tool) {
     case Tool::Line:
         out.push_back(std::make_shared<LineEntity>(m_points.back(), c));
@@ -502,9 +756,9 @@ std::vector<EntityPtr> ToolManager::preview() const
         break;
     }
     case Tool::Circle:
-        out.push_back(std::make_shared<LineEntity>(m_points.front(), c));
-        if (distance(m_points.front(), c) > 0.0)
-            out.push_back(std::make_shared<CircleEntity>(m_points.front(), distance(m_points.front(), c)));
+        out.push_back(std::make_shared<LineEntity>(base, c));
+        if (distance(base, c) > 0.0)
+            out.push_back(std::make_shared<CircleEntity>(base, distance(base, c)));
         break;
     case Tool::Arc:
         if (m_points.size() == 1) {
@@ -518,22 +772,47 @@ std::vector<EntityPtr> ToolManager::preview() const
         break;
     case Tool::Text:
         if (m_step == 1 || m_step == 2)
-            out.push_back(std::make_shared<LineEntity>(m_points.front(), c));
+            out.push_back(std::make_shared<LineEntity>(base, c));
+        break;
+    case Tool::Rectangle:
+        out.push_back(rectangle(base, c));
+        break;
+    case Tool::Polygon:
+        if (m_step == 3 && distance(base, c) > 0.0) {
+            out.push_back(std::make_shared<LineEntity>(base, c));
+            out.push_back(polygon(base, distance(base, c), std::atan2(c.y - base.y, c.x - base.x)));
+        }
         break;
     case Tool::Move:
     case Tool::Copy: {
-        out.push_back(std::make_shared<LineEntity>(m_points.front(), c));
-        const auto moved = transformedSelection(c.x - m_points.front().x, c.y - m_points.front().y, 0.0);
+        out.push_back(std::make_shared<LineEntity>(base, c));
+        const auto moved = transformedSelection(c.x - base.x, c.y - base.y, 0.0);
         out.insert(out.end(), moved.begin(), moved.end());
         break;
     }
     case Tool::Rotate: {
-        out.push_back(std::make_shared<LineEntity>(m_points.front(), c));
-        const double angle = std::atan2(c.y - m_points.front().y, c.x - m_points.front().x);
-        const auto rotated = transformedSelection(0.0, 0.0, angle);
+        out.push_back(std::make_shared<LineEntity>(base, c));
+        const auto rotated = transformedSelection(0.0, 0.0, std::atan2(c.y - base.y, c.x - base.x));
         out.insert(out.end(), rotated.begin(), rotated.end());
         break;
     }
+    case Tool::Mirror:
+        if (m_step == 1 && distance(base, c) > 0.0) {
+            out.push_back(std::make_shared<LineEntity>(base, c));
+            const auto mirrored = mirroredSelection(base, c);
+            out.insert(out.end(), mirrored.begin(), mirrored.end());
+        }
+        break;
+    case Tool::Scale:
+        if (distance(base, c) > 0.0) {
+            out.push_back(std::make_shared<LineEntity>(base, c));
+            const auto scaled = scaledSelection(distance(base, c));
+            out.insert(out.end(), scaled.begin(), scaled.end());
+        }
+        break;
+    case Tool::Distance:
+        out.push_back(std::make_shared<LineEntity>(base, c));
+        break;
     default:
         break;
     }

@@ -3,6 +3,9 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QLocale>
+#include <QSettings>
+#include <QTranslator>
 #include <QSurfaceFormat>
 #include <QTimer>
 
@@ -19,6 +22,18 @@ int main(int argc, char* argv[])
     QApplication::setApplicationName(QStringLiteral("AppRoads"));
     QApplication::setApplicationVersion(QStringLiteral("0.2.0"));
     QApplication::setOrganizationName(QStringLiteral("AppRoads"));
+
+    // Idioma: inglês é o padrão (como o AutoCAD); português é opcional
+    // (menu Tools > Language). A escolha fica salva nas configurações.
+    QTranslator translator;
+    const QString language = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    if (language == QLatin1String("pt_BR")) {
+        QLocale::setDefault(QLocale(QLocale::Portuguese, QLocale::Brazil));
+        if (translator.load(QStringLiteral(":/i18n/approads_pt_BR.qm")))
+            QApplication::installTranslator(&translator);
+    } else {
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    }
 
     // Opções para testes automáticos:
     //   --script arquivo.txt      roda os comandos do arquivo ao abrir

@@ -50,6 +50,9 @@ public:
 
     virtual void move(double dx, double dy) = 0;
     virtual void rotate(const WorldPoint& center, double angle) = 0;
+    // Espelha em relação à reta que passa por a e b.
+    virtual void mirror(const WorldPoint& a, const WorldPoint& b) = 0;
+    virtual void scale(const WorldPoint& center, double factor) = 0;
 };
 
 class PointEntity : public Entity
@@ -64,6 +67,8 @@ public:
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     WorldPoint position;
 };
@@ -79,6 +84,8 @@ public:
     void snapPoints(std::vector<SnapPoint>& out) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     WorldPoint start;
     WorldPoint end;
@@ -95,6 +102,8 @@ public:
     void snapPoints(std::vector<SnapPoint>& out) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     std::vector<WorldPoint> points;
     bool closed = false;
@@ -112,6 +121,8 @@ public:
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     WorldPoint center;
     double radius = 0.0;
@@ -134,6 +145,8 @@ public:
     void snapPoints(std::vector<SnapPoint>& out) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     WorldPoint pointAt(double angle) const;
 
@@ -160,6 +173,8 @@ public:
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
 
     static constexpr int kFontPixelSize = 100;
     static QFont font();

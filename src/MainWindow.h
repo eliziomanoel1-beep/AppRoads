@@ -34,6 +34,7 @@ private:
     void updateScaleLabel(double pixelsPerMeter);
     void updateSelectionLabel();
     void showHelp();
+    void changeLanguage(const QString& code);
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;

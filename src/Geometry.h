@@ -36,6 +36,23 @@ inline WorldPoint rotatePoint(const WorldPoint& p, const WorldPoint& center, dou
     return {center.x + dx * c - dy * s, center.y + dx * s + dy * c};
 }
 
+// Reflexão de P na reta que passa por A e B.
+inline WorldPoint reflectPoint(const WorldPoint& p, const WorldPoint& a, const WorldPoint& b)
+{
+    const double dx = b.x - a.x, dy = b.y - a.y;
+    const double len2 = dx * dx + dy * dy;
+    if (len2 <= 0.0)
+        return p;
+    const double t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
+    const WorldPoint foot{a.x + t * dx, a.y + t * dy};
+    return {2.0 * foot.x - p.x, 2.0 * foot.y - p.y};
+}
+
+inline WorldPoint scalePoint(const WorldPoint& p, const WorldPoint& c, double f)
+{
+    return {c.x + (p.x - c.x) * f, c.y + (p.y - c.y) * f};
+}
+
 // Ângulo em [0, 2π)
 inline double normalizeAngle(double a)
 {

@@ -294,3 +294,61 @@ void TextEntity::rotate(const WorldPoint& center, double a)
     position = rotatePoint(position, center, a);
     angle = normalizeAngle(angle + a);
 }
+
+// ---------------------------------------------------------------- espelhar e escala
+
+void PointEntity::mirror(const WorldPoint& a, const WorldPoint& b) { position = reflectPoint(position, a, b); }
+void PointEntity::scale(const WorldPoint& c, double f) { position = scalePoint(position, c, f); }
+
+void LineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    start = reflectPoint(start, a, b);
+    end = reflectPoint(end, a, b);
+}
+void LineEntity::scale(const WorldPoint& c, double f)
+{
+    start = scalePoint(start, c, f);
+    end = scalePoint(end, c, f);
+}
+
+void PolylineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    for (WorldPoint& p : points)
+        p = reflectPoint(p, a, b);
+}
+void PolylineEntity::scale(const WorldPoint& c, double f)
+{
+    for (WorldPoint& p : points)
+        p = scalePoint(p, c, f);
+}
+
+void CircleEntity::mirror(const WorldPoint& a, const WorldPoint& b) { center = reflectPoint(center, a, b); }
+void CircleEntity::scale(const WorldPoint& c, double f)
+{
+    center = scalePoint(center, c, f);
+    radius *= f;
+}
+
+void ArcEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    // O espelho inverte o sentido: o fim refletido vira o novo início.
+    const double lineAngle = std::atan2(b.y - a.y, b.x - a.x);
+    center = reflectPoint(center, a, b);
+    startAngle = normalizeAngle(2.0 * lineAngle - (startAngle + sweep));
+}
+void ArcEntity::scale(const WorldPoint& c, double f)
+{
+    center = scalePoint(center, c, f);
+    radius *= f;
+}
+
+void TextEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    // Como o AutoCAD (MIRRTEXT = 0): o texto muda de lugar, mas continua legível.
+    position = reflectPoint(position, a, b);
+}
+void TextEntity::scale(const WorldPoint& c, double f)
+{
+    position = scalePoint(position, c, f);
+    height *= f;
+}

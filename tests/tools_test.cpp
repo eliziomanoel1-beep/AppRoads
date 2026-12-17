@@ -146,6 +146,66 @@ int main(int argc, char* argv[])
     CHECK(inside >= 2);
     CHECK(crossing > inside);
 
+    // RETÂNGULO com canto relativo @20,10
+    tools.start("REC");
+    tools.pointPicked({E, N});
+    tools.input("@20,10");
+    const auto* rect = lastOf<PolylineEntity>(doc);
+    CHECK(rect && rect->closed && rect->points.size() == 4 && near(rect->points[2].x, E + 20) && near(rect->points[2].y, N + 10));
+
+    // LINHA com coordenada polar @10<90
+    tools.start("LINE");
+    tools.pointPicked({E, N});
+    tools.input("@10<90");
+    tools.enter();
+    const auto* polar = lastOf<LineEntity>(doc);
+    CHECK(polar && near(polar->end.x, E, 1e-9) && near(polar->end.y, N + 10, 1e-9));
+
+    // POLÍGONO hexágono inscrito raio 5
+    tools.start("POL");
+    tools.input("6");
+    tools.pointPicked({E, N});
+    tools.enter(); // inscrito (padrão)
+    tools.input("5");
+    const auto* hex = lastOf<PolylineEntity>(doc);
+    CHECK(hex && hex->points.size() == 6 && near(distance(hex->points[0], {E, N}), 5.0));
+
+    // ESCALA 2x no círculo, em torno do centro dele
+    doc.clearSelection();
+    doc.select({circleId});
+    const double r0 = static_cast<const CircleEntity*>(doc.entity(circleId).get())->radius;
+    const WorldPoint c0 = static_cast<const CircleEntity*>(doc.entity(circleId).get())->center;
+    tools.start("SC");
+    tools.pointPicked(c0);
+    tools.input("2");
+    CHECK(near(static_cast<const CircleEntity*>(doc.entity(circleId).get())->radius, 2 * r0));
+
+    // ESPELHAR mantendo o original (eixo vertical em E)
+    const size_t before = doc.entities().size();
+    tools.start("MI");
+    tools.pointPicked({E, N});
+    tools.pointPicked({E, N + 1});
+    tools.input("N");
+    CHECK(doc.entities().size() == before + 1);
+    const auto* mirrored = lastOf<CircleEntity>(doc);
+    CHECK(mirrored && near(mirrored->center.x, 2 * E - c0.x, 1e-6));
+
+    // ESPELHAR um arco: extremos refletidos
+    {
+        ArcEntity a({0, 0}, 1.0, 0.0, kPi / 2); // de (1,0) a (0,1)
+        a.mirror({0, 0}, {0, 1});               // espelho no eixo vertical
+        const WorldPoint s = a.pointAt(a.startAngle), e = a.pointAt(a.startAngle + a.sweep);
+        CHECK(near(s.x, 0.0, 1e-9) && near(s.y, 1.0, 1e-9)); // começa em (0,1)
+        CHECK(near(e.x, -1.0, 1e-9) && near(e.y, 0.0, 1e-9)); // termina em (-1,0)
+    }
+
+    // DIST não cria objetos
+    const size_t beforeDist = doc.entities().size();
+    tools.start("DI");
+    tools.pointPicked({E, N});
+    tools.pointPicked({E + 3, N + 4});
+    CHECK(doc.entities().size() == beforeDist && !tools.isActive());
+
     // Outro comando digitado no meio: input() devolve falso
     tools.start("PL");
     tools.pointPicked({E, N});

@@ -22,12 +22,12 @@ CommandLine::CommandLine(QWidget* parent)
     m_history->setFont(mono);
     m_history->setFixedHeight(QFontMetrics(mono).lineSpacing() * 5 + 10);
 
-    m_prompt = new QLabel(tr("Comando:"), this);
+    m_prompt = new QLabel(tr("Command:"), this);
     m_prompt->setFont(mono);
 
     m_input = new QLineEdit(this);
     m_input->setFont(mono);
-    m_input->setPlaceholderText(tr("Digite um comando (AJUDA para ver a lista)"));
+    m_input->setPlaceholderText(tr("Type a command (HELP for the list)"));
     m_input->installEventFilter(this);
 
     auto* inputRow = new QHBoxLayout;
