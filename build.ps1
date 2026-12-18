@@ -26,15 +26,38 @@ $qt = Get-ChildItem 'C:\Qt' -Directory -ErrorAction SilentlyContinue |
 if (-not $qt) { throw 'Qt não encontrado em C:\Qt.' }
 Write-Host "Usando Qt em $($qt.FullName)"
 
-# 3. Configura e compila
+# 3. Se o AppRoads estiver aberto, o .exe fica travado: renomeia o antigo
+#    (ele continua rodando) e apaga cópias antigas que já foram fechadas.
+$exe = Join-Path $out 'AppRoads.exe'
+Get-ChildItem $out -Filter 'AppRoads.old*.exe' -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-Item $_.FullName -ErrorAction SilentlyContinue }
+if (Test-Path $exe) {
+    try { [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None').Close() }
+    catch { Rename-Item $exe ("AppRoads.old" + (Get-Date -Format 'yyyyMMddHHmmss') + '.exe') }
+}
+
+# 4. Configura e compila
 cmake -S $root -B $out -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$($qt.FullName)"
 if ($LASTEXITCODE) { throw 'Falha ao configurar o projeto.' }
 cmake --build $out
 if ($LASTEXITCODE) { throw 'Falha ao compilar.' }
 
-# 4. Copia as DLLs do Qt para junto do .exe
+# 5. Copia as DLLs do Qt para junto do .exe
 & "$($qt.FullName)\bin\windeployqt.exe" --release --no-translations "$out\AppRoads.exe" | Out-Null
 if ($LASTEXITCODE) { throw 'Falha ao copiar as bibliotecas do Qt.' }
+
+# 6. Atalho na área de trabalho (só na pasta principal): sempre aponta para
+#    AppRoads.exe, nunca para uma cópia antiga renomeada.
+if ($BuildDir -eq 'build') {
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'AppRoads.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $sc = $shell.CreateShortcut($lnk)
+    $sc.TargetPath = $exe
+    $sc.WorkingDirectory = $out
+    $sc.IconLocation = "$exe,0"
+    $sc.Description = 'AppRoads'
+    $sc.Save()
+}
 
 Write-Host ''
 Write-Host "Pronto! Abra o programa em: $BuildDir\AppRoads.exe" -ForegroundColor Green
