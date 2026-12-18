@@ -102,13 +102,20 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | DXF abrir e salvar (conferido no AutoCAD 2023) | ✅ |
 | Layouts e viewports (abas, LAYOUT, MVIEW, MSPACE/PSPACE, PAGESETUP, VPSCALE, escala da viewport) | ✅ |
 | PLOT / PDF (PLOT, PAGESETUP, PUBLISH, EXPORTPDF, -PLOT, -PUBLISH, tabelas CTB, LWT, impressoras do Windows) | ✅ |
-| Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 (próximo) |
+| VPLOCK (cadeado da viewport) e aviso de viewport aberta | ✅ |
+| Planilha Excel de layers (baixar modelo com listas e importar .xlsx/.csv) | ✅ |
+| Editor de blocos (BEDIT, blocos dinâmicos com parâmetros e ações) | 🔜 (próximo) |
+| Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 (depois do BEDIT) |
 | Instalador | ⏳ |
 
 ## Consulta
 
 | Comando | Situação |
 |---|---|
+| CAL e 'CAL (calculadora na linha de comando, também dentro de outro comando) | ✅ |
+| QUICKCALC / QC (Ctrl+8: teclado, científica, conversão de unidades, variáveis, pegar pontos) | ✅ |
+| Desfazer por comando inteiro e histórico do Desfazer/Refazer (lista lá em cima) | ✅ |
+| Seleção: janela com dois cliques e laço ao arrastar (azul janela, verde cruzado) | ✅ |
 | DIST | ✅ |
 | AREA | ⏳ |
 | ID | ⏳ |

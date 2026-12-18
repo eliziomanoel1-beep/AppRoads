@@ -19,9 +19,36 @@ RibbonPanel::RibbonPanel(const QString& title, QWidget* parent)
     : QFrame(parent)
 {
     setObjectName(QStringLiteral("RibbonPanel"));
-    auto* layout = new QVBoxLayout(this);
+    auto* outer = new QHBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    m_content = new QWidget(this);
+    outer->addWidget(m_content);
+    auto* layout = new QVBoxLayout(m_content);
     layout->setContentsMargins(4, 3, 4, 1);
     layout->setSpacing(1);
+
+    // Botão do grupo recolhido (tela estreita).
+    m_collapsedButton = new QToolButton(this);
+    m_collapsedButton->setObjectName(QStringLiteral("RibbonLarge"));
+    m_collapsedButton->setText(title + QStringLiteral(" \u25BE"));
+    m_collapsedButton->setToolTip(title);
+    m_collapsedButton->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    m_collapsedButton->setIconSize(QSize(30, 30));
+    m_collapsedButton->setAutoRaise(true);
+    m_collapsedButton->setFocusPolicy(Qt::NoFocus);
+    m_collapsedButton->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    m_collapsedButton->hide();
+    outer->addWidget(m_collapsedButton);
+    m_popup = new QFrame(this, Qt::Popup);
+    m_popup->setObjectName(QStringLiteral("RibbonPopup"));
+    auto* popupLayout = new QHBoxLayout(m_popup);
+    popupLayout->setContentsMargins(2, 2, 2, 2);
+    connect(m_collapsedButton, &QToolButton::clicked, this, [this] {
+        m_popup->adjustSize();
+        m_popup->move(m_collapsedButton->mapToGlobal(QPoint(0, m_collapsedButton->height())));
+        m_popup->show();
+    });
 
     m_grid = new QGridLayout;
     m_grid->setContentsMargins(0, 0, 0, 0);
@@ -29,7 +56,7 @@ RibbonPanel::RibbonPanel(const QString& title, QWidget* parent)
     m_grid->setVerticalSpacing(1);
     layout->addLayout(m_grid, 1);
 
-    auto* label = new QLabel(title, this);
+    auto* label = new QLabel(title, m_content);
     label->setObjectName(QStringLiteral("RibbonPanelTitle"));
     label->setAlignment(Qt::AlignCenter);
     layout->addWidget(label);
@@ -40,7 +67,7 @@ QToolButton* RibbonPanel::addLarge(const QIcon& icon, const QString& text, const
 {
     if (m_row > 0)
         newColumn();
-    auto* b = new QToolButton(this);
+    auto* b = new QToolButton(m_content);
     b->setObjectName(QStringLiteral("RibbonLarge"));
     b->setIcon(icon);
     b->setText(text);
@@ -76,7 +103,7 @@ void RibbonPanel::placeSmall(QWidget* widget, int columnSpan)
 QToolButton* RibbonPanel::addSmall(const QIcon& icon, const QString& text, const QString& tip,
                                    const std::function<void()>& onClick)
 {
-    auto* b = new QToolButton(this);
+    auto* b = new QToolButton(m_content);
     b->setObjectName(QStringLiteral("RibbonSmall"));
     b->setIcon(icon);
     b->setText(text);
@@ -93,7 +120,7 @@ QToolButton* RibbonPanel::addSmall(const QIcon& icon, const QString& text, const
 
 QToolButton* RibbonPanel::addAction(QAction* action)
 {
-    auto* b = new QToolButton(this);
+    auto* b = new QToolButton(m_content);
     b->setObjectName(QStringLiteral("RibbonSmall"));
     b->setDefaultAction(action);
     b->setIconSize(QSize(16, 16));
@@ -103,6 +130,42 @@ QToolButton* RibbonPanel::addAction(QAction* action)
     b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     placeSmall(b);
     return b;
+}
+
+void RibbonPanel::setCollapsed(bool collapsed)
+{
+    if (collapsed == m_collapsed)
+        return;
+    m_collapsed = collapsed;
+    if (collapsed) {
+        // O primeiro ícone grande do grupo vira o ícone do botão.
+        for (QToolButton* b : m_content->findChildren<QToolButton*>())
+            if (b->objectName() == QLatin1String("RibbonLarge") || !b->icon().isNull()) {
+                m_collapsedButton->setIcon(b->icon());
+                break;
+            }
+        layout()->removeWidget(m_content);
+        m_popup->layout()->addWidget(m_content);
+        m_content->show();
+        m_collapsedButton->show();
+    } else {
+        m_popup->hide();
+        m_popup->layout()->removeWidget(m_content);
+        m_content->setParent(this);
+        static_cast<QHBoxLayout*>(layout())->insertWidget(0, m_content);
+        m_content->show();
+        m_collapsedButton->hide();
+    }
+}
+
+int RibbonPanel::expandedWidth() const
+{
+    return m_content->sizeHint().width() + 2;
+}
+
+int RibbonPanel::collapsedWidth() const
+{
+    return std::max(64, m_collapsedButton->sizeHint().width()) + 2;
 }
 
 void RibbonPanel::addWidget(QWidget* widget, int columnSpan)
@@ -119,8 +182,45 @@ Ribbon::Ribbon(QWidget* parent)
     setObjectName(QStringLiteral("Ribbon"));
     setDocumentMode(true);
     setFocusPolicy(Qt::NoFocus);
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); // nunca empurra a janela nem o painel lateral
+    setMinimumWidth(200);
     setFixedHeight(122);
+    connect(this, &QTabWidget::currentChanged, this, [this] { fitPanels(); });
+}
+
+void Ribbon::resizeEvent(QResizeEvent* event)
+{
+    QTabWidget::resizeEvent(event);
+    fitPanels();
+}
+
+void Ribbon::showEvent(QShowEvent* event)
+{
+    QTabWidget::showEvent(event);
+    fitPanels();
+}
+
+void Ribbon::fitPanels()
+{
+    QWidget* w = currentWidget();
+    const auto it = m_panels.find(w);
+    if (it == m_panels.end())
+        return;
+    const std::vector<RibbonPanel*>& panels = it->second;
+    const int available = width() - 12;
+    const int spacing = 2;
+    // Primeiro tudo aberto; depois recolhe da direita para a esquerda até caber.
+    std::vector<bool> collapsed(panels.size(), false);
+    auto total = [&] {
+        int sum = 0;
+        for (size_t i = 0; i < panels.size(); ++i)
+            sum += (collapsed[i] ? panels[i]->collapsedWidth() : panels[i]->expandedWidth()) + spacing;
+        return sum;
+    };
+    for (size_t i = panels.size(); i-- > 0 && total() > available;)
+        collapsed[i] = true;
+    for (size_t i = 0; i < panels.size(); ++i)
+        panels[i]->setCollapsed(collapsed[i]);
 }
 
 QWidget* Ribbon::page(const QString& tab)
@@ -145,5 +245,6 @@ RibbonPanel* Ribbon::addPanel(const QString& tab, const QString& title)
     auto* panel = new RibbonPanel(title, w);
     auto* layout = static_cast<QHBoxLayout*>(w->layout());
     layout->insertWidget(layout->count() - 1, panel);
+    m_panels[w].push_back(panel);
     return panel;
 }

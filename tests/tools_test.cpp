@@ -1,7 +1,9 @@
 ﻿// Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
+#include "../src/Calc.h"
 #include "../src/Document.h"
+#include "../src/LayerSheet.h"
 #include "../src/Dxf.h"
 #include "../src/Plot.h"
 #include "../src/ToolManager.h"
@@ -50,6 +52,12 @@ int main(int argc, char* argv[])
     tools.pointPicked({E + 10, N + 10});
     tools.enter();
     CHECK(!tools.isActive());
+    CHECK(doc.entities().size() == 2);
+    // Ctrl+Z desfaz o comando LINE inteiro (os 2 segmentos) de uma vez.
+    CHECK(doc.undoStack()->count() == 1);
+    doc.undoStack()->undo();
+    CHECK(doc.entities().empty());
+    doc.undoStack()->redo();
     CHECK(doc.entities().size() == 2);
 
     // POLILINHA com D (desfazer ponto) e F (fechar)
@@ -943,6 +951,79 @@ int main(int argc, char* argv[])
         d.setPlotSettings(0, ms);
         CHECK(readDxfData(writeDxfData(d), dx, &error) && !dx.tables.modelPlot.fit
               && near(dx.tables.modelPlot.scaleDenominator, 2000));
+    }
+
+    // Calculadora (CAL / QUICKCALC)
+    {
+        Calc calc;
+        auto val = [&](const char* e) { const auto v = calc.evaluate(QString::fromLatin1(e)); return v ? v->x : -999.0; };
+        CHECK(near(val("2*(3+4)"), 14));
+        CHECK(near(val("2^3^2"), 512));
+        CHECK(near(val("-3+10/4"), -0.5));
+        CHECK(near(val("sin(30)"), 0.5));
+        CHECK(near(val("dist([0,0],[3,4])"), 5));
+        CHECK(near(val("az([0,0],[1,1])"), 45));
+        CHECK(near(val("ang([0,0],[0,1])"), 90));
+        CHECK(near(val("az([0,0],[-1,0])"), 270));
+        CHECK(near(val("lado = 12.5"), 12.5));
+        CHECK(near(val("LADO*2 + ans"), 37.5));
+        const auto polar = calc.evaluate(QStringLiteral("[0,0]+[10<90]"));
+        CHECK(polar && polar->point && near(polar->x, 0) && near(polar->y, 10));
+        const auto mid = calc.evaluate(QStringLiteral("mid([500000,7500000],[500010,7500020])"));
+        CHECK(mid && Calc::formatInput(*mid) == QStringLiteral("500005,7500010"));
+        QString err;
+        CHECK(!calc.evaluate(QStringLiteral("2+"), &err) && !err.isEmpty());
+        CHECK(!calc.evaluate(QStringLiteral("1/0"), &err));
+        CHECK(!calc.evaluate(QStringLiteral("foo(1)"), &err));
+    }
+
+    // Planilha de layers (Excel): grava, lê de volta e entende valores digitados à mão.
+    {
+        CHECK(LayerSheet::parseColor(QStringLiteral("180")) == Color::fromIndex(180));
+        CHECK(LayerSheet::parseColor(QStringLiteral("vermelho")) == Color::fromIndex(1));
+        CHECK(LayerSheet::parseColor(QStringLiteral("255,128,0")) == Color::fromRgb(QColor(255, 128, 0)));
+        CHECK(!LayerSheet::parseColor(QStringLiteral("300")));
+        CHECK(LayerSheet::parseLineweight(QStringLiteral("0,35")) == 35);
+        CHECK(LayerSheet::parseLineweight(QStringLiteral("25")) == 25);
+        CHECK(LayerSheet::parseLineweight(QStringLiteral("Padrão")) == kLineweightDefault);
+        CHECK(LayerSheet::parseYesNo(QStringLiteral("Não")) == false);
+        CHECK(LayerSheet::parseYesNo(QStringLiteral("sim")) == true);
+        std::vector<Layer> in(2);
+        in[0].name = QStringLiteral("0");
+        in[1].name = QStringLiteral("EIXO_PISTA");
+        in[1].color = Color::fromIndex(204);
+        in[1].linetype = QStringLiteral("CENTER");
+        in[1].lineweight = 50;
+        in[1].plot = false;
+        in[1].frozen = true;
+        in[1].description = QStringLiteral("Eixo & bordo <teste>");
+        const QStringList lts = {QStringLiteral("Continuous"), QStringLiteral("CENTER"), QStringLiteral("DASHED")};
+        const QString xlsx = QDir::temp().filePath(QStringLiteral("approads_layers_test.xlsx"));
+        QString err;
+        CHECK(LayerSheet::write(xlsx, in, lts, &err));
+        QStringList warnings;
+        const auto back = LayerSheet::read(xlsx, lts, &warnings, &err);
+        CHECK(back && back->size() == 2 && warnings.isEmpty());
+        if (back && back->size() == 2)
+            CHECK((*back)[1] == in[1]);
+        // CSV escrito à mão (Excel em português usa ponto e vírgula).
+        const QString csv = QDir::temp().filePath(QStringLiteral("approads_layers_test.csv"));
+        QFile f(csv);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write("Nome;Cor;Tipo de linha;Espessura;Plotar;Ligado;Congelado;Travado;Descri\xc3\xa7\xc3\xa3o\n"
+                    "BORDO;3;dashed;0,25;Sim;Sim;N\xc3\xa3o;N\xc3\xa3o;Bordo da pista\n"
+                    "COTA;999;XYZ;0.13;talvez;;;;\n");
+            f.close();
+        }
+        warnings.clear();
+        const auto fromCsv = LayerSheet::read(csv, lts, &warnings, &err);
+        CHECK(fromCsv && fromCsv->size() == 2);
+        if (fromCsv && fromCsv->size() == 2) {
+            CHECK((*fromCsv)[0].color == Color::fromIndex(3) && (*fromCsv)[0].linetype == QStringLiteral("DASHED")
+                  && (*fromCsv)[0].lineweight == 25 && (*fromCsv)[0].description == QStringLiteral("Bordo da pista"));
+            CHECK((*fromCsv)[1].lineweight == 13);
+        }
+        CHECK(warnings.size() == 3); // cor 999, tipo XYZ, "talvez"
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

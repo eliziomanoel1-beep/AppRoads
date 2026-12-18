@@ -27,9 +27,19 @@ public:
     void addWidget(QWidget* widget, int columnSpan = 1);
     void newColumn();
 
+    // Tela estreita: o grupo vira um botão só, que abre o grupo inteiro embaixo.
+    void setCollapsed(bool collapsed);
+    bool isCollapsed() const { return m_collapsed; }
+    int expandedWidth() const;
+    int collapsedWidth() const;
+
 private:
     void placeSmall(QWidget* widget, int columnSpan = 1);
 
+    QWidget* m_content = nullptr;      // botões + título
+    QToolButton* m_collapsedButton = nullptr;
+    QFrame* m_popup = nullptr;
+    bool m_collapsed = false;
     QGridLayout* m_grid = nullptr;
     int m_column = 0;
     int m_row = 0;
@@ -45,8 +55,17 @@ public:
     explicit Ribbon(QWidget* parent = nullptr);
 
     RibbonPanel* addPanel(const QString& tab, const QString& title);
+    // Pequeno de propósito: a faixa estica até a largura da janela e recolhe grupos se faltar espaço.
+    QSize sizeHint() const override { return {240, 122}; }
+    QSize minimumSizeHint() const override { return {200, 122}; }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
+    void fitPanels(); // recolhe grupos da direita para a esquerda se não couber
     QWidget* page(const QString& tab);
     std::map<QString, QWidget*> m_pages;
+    std::map<QWidget*, std::vector<RibbonPanel*>> m_panels;
 };

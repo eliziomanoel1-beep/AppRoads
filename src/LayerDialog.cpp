@@ -1,4 +1,12 @@
 #include "LayerDialog.h"
+#include "LayerSheet.h"
+#include <QStandardPaths>
+#include <QUrl>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
+#include <QFileDialog>
+#include <QSettings>
 
 #include "ColorDialog.h"
 #include "Document.h"
@@ -33,6 +41,16 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     tools->addWidget(deleteButton);
     tools->addWidget(currentButton);
     tools->addStretch();
+    auto* exportButton = new QPushButton(Icons::get(QStringLiteral("excel")), tr("Download Excel sheet"), this);
+    exportButton->setToolTip(tr("Saves an Excel sheet with these layers and drop-down lists (ACI color, linetype, "
+                                "lineweight, plot, on, freeze, lock). Fill it in and import it back."));
+    auto* importButton = new QPushButton(Icons::get(QStringLiteral("excel")), tr("Import Excel sheet"), this);
+    importButton->setToolTip(tr("Reads the layers of an Excel sheet (.xlsx) or .csv: new names are created, "
+                                "existing ones are updated. Press OK to keep the changes."));
+    tools->addWidget(exportButton);
+    tools->addWidget(importButton);
+    connect(exportButton, &QPushButton::clicked, this, &LayerDialog::exportSheet);
+    connect(importButton, &QPushButton::clicked, this, &LayerDialog::importSheet);
     layout->addLayout(tools);
 
     m_table = new QTableWidget(this);
@@ -295,4 +313,78 @@ bool LayerDialog::apply()
         return false;
     }
     return true;
+}
+
+namespace {
+
+QStringList linetypeNames()
+{
+    QStringList names;
+    for (const LinetypeDef& lt : linetypes())
+        names << lt.name;
+    return names;
+}
+
+} // namespace
+
+void LayerDialog::exportSheet()
+{
+    QSettings settings;
+    const QString dir = settings.value(QStringLiteral("layerSheetDir"), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
+    const QString path = QFileDialog::getSaveFileName(this, tr("Download Excel sheet"), dir + QStringLiteral("/Layers.xlsx"),
+                                                      tr("Excel spreadsheet (*.xlsx)"));
+    if (path.isEmpty())
+        return;
+    settings.setValue(QStringLiteral("layerSheetDir"), QFileInfo(path).absolutePath());
+    std::vector<Layer> layers;
+    for (const Row& r : m_rows)
+        layers.push_back(r.layer);
+    QString error;
+    if (!LayerSheet::write(path, layers, linetypeNames(), &error)) {
+        QMessageBox::warning(this, tr("Download Excel sheet"), error);
+        return;
+    }
+    m_info->setText(tr("Sheet saved: %1. Fill it in Excel and use \"Import Excel sheet\".").arg(QDir::toNativeSeparators(path)));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+void LayerDialog::importSheet()
+{
+    QSettings settings;
+    const QString dir = settings.value(QStringLiteral("layerSheetDir"), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
+    const QString path = QFileDialog::getOpenFileName(this, tr("Import Excel sheet"), dir,
+                                                      tr("Spreadsheets (*.xlsx *.csv)"));
+    if (path.isEmpty())
+        return;
+    settings.setValue(QStringLiteral("layerSheetDir"), QFileInfo(path).absolutePath());
+    QStringList warnings;
+    QString error;
+    const auto layers = LayerSheet::read(path, linetypeNames(), &warnings, &error);
+    if (!layers) {
+        QMessageBox::warning(this, tr("Import Excel sheet"), error);
+        return;
+    }
+    int added = 0, updated = 0;
+    for (const Layer& l : *layers) {
+        auto it = std::find_if(m_rows.begin(), m_rows.end(),
+                               [&](const Row& r) { return r.layer.name.compare(l.name, Qt::CaseInsensitive) == 0; });
+        if (it != m_rows.end()) {
+            const QString keepName = it->layer.name;
+            it->layer = l;
+            it->layer.name = keepName;
+            ++updated;
+        } else {
+            m_rows.push_back({l, QString()});
+            ++added;
+        }
+    }
+    rebuild();
+    QString text = tr("%1 new layer(s), %2 updated. Press OK or Apply to keep.").arg(added).arg(updated);
+    m_info->setText(text);
+    if (!warnings.isEmpty()) {
+        QStringList shown = warnings.mid(0, 15);
+        if (warnings.size() > 15)
+            shown << tr("... and %1 more.").arg(warnings.size() - 15);
+        QMessageBox::information(this, tr("Import Excel sheet"), text + QStringLiteral("\n\n") + shown.join(QLatin1Char('\n')));
+    }
 }

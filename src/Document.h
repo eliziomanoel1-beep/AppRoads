@@ -88,6 +88,9 @@ public:
     Box bounds(double pixelsPerMeter) const;
 
     QUndoStack* undoStack() { return &m_undoStack; }
+    // Um comando inteiro (ex.: LINE com vários segmentos) vira um passo só no Ctrl+Z.
+    void beginUndoGroup() { m_groupWanted = true; }
+    void endUndoGroup();
 
     // Cada operação abaixo vira um passo de desfazer.
     std::vector<quint64> addEntities(const std::vector<EntityPtr>& list, const QString& description);
@@ -204,4 +207,6 @@ private:
     int m_space = 0;
     quint64 m_activeViewport = 0;
     QUndoStack m_undoStack;
+    bool m_groupWanted = false;
+    bool m_groupOpen = false;
 };

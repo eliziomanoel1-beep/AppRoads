@@ -47,6 +47,8 @@ public:
     void setTextEditor(std::function<void(const WorldPoint&)> editor) { m_textEditor = std::move(editor); }
     // Pede dois cantos de janela (ex.: área de impressão) e chama done.
     void startPickWindow(std::function<void(const WorldPoint&, const WorldPoint&)> done);
+    // Pede pontos (um por mensagem) e chama done com todos (ex.: calculadora).
+    void startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done);
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
     // Ponto de referência do ORTO (o retângulo não usa ORTO, como no AutoCAD).
@@ -72,7 +74,7 @@ private:
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
-        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow
+        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -169,5 +171,7 @@ private:
     std::function<quint64(const WorldPoint&)> m_picker;
     std::function<void(const WorldPoint&)> m_textEditor;
     std::function<void(const WorldPoint&, const WorldPoint&)> m_windowDone;
+    std::function<void(const std::vector<WorldPoint>&)> m_pointsDone;
+    QStringList m_pickPrompts;
     bool m_textByCommandLine = false;
 };

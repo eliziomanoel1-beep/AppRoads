@@ -21,9 +21,14 @@ public:
     void print(const QString& text);
     void setPrompt(const QString& text);
     void focusInput();
+    void insertText(const QString& text);
     // Espaço funciona como Enter (como no AutoCAD), exceto quando isto
     // devolve falso (ao digitar um texto com espaços).
     void setSpaceAsEnter(std::function<bool()> predicate) { m_spaceAsEnter = std::move(predicate); }
+    // Flutua sobre o desenho: arrastar pela alça da esquerda move; as bordas mudam o tamanho.
+    // A posição fica guardada (relativa à área de desenho).
+    void makeFloating();
+    void resetPlacement();
 
 signals:
     void commandEntered(const QString& text); // pode ser vazio (Enter sozinho)
@@ -34,8 +39,20 @@ signals:
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
 
 private:
+    int edgesAt(const QPoint& p) const;
+    void applyPlacement();
+    void savePlacement();
+    QWidget* m_grip = nullptr;
+    QRectF m_rel;            // x, y, largura, altura em frações da área de desenho (vazio = padrão)
+    int m_dragEdges = 0;     // 1 esquerda, 2 direita, 4 cima, 8 baixo, 16 mover
+    QPoint m_pressGlobal;
+    QRect m_pressGeometry;
     QPlainTextEdit* m_history = nullptr;
     QLabel* m_prompt = nullptr;
     QLineEdit* m_input = nullptr;

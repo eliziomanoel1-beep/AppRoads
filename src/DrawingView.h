@@ -111,6 +111,7 @@ signals:
     void entityDoubleClicked(quint64 id);
     void compassMenuRequested(const QPoint& globalPos);
     void viewRotated(double upAzimuthDegrees);
+    void message(const QString& text);
 
 protected:
     void initializeGL() override;
@@ -177,6 +178,8 @@ private:
     void drawSnapMarker(QPainter& painter) const;
     void drawSelectionWindow(QPainter& painter) const;
     void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const;
+    void drawActiveViewport(QPainter& painter) const;
+    QRectF activeViewportScreenRect() const;
     void onSpaceChanged();
     void syncActiveViewport();
     ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle}; }
@@ -187,6 +190,8 @@ private:
     void updateCursorPoint();
     void pickAt(const QPointF& screen, bool remove);
     void selectWindow(const QPointF& a, const QPointF& b, bool remove);
+    void selectLasso(const QPolygonF& lasso, bool crossing, bool remove); // laço (arrastar), como no AutoCAD
+    bool lassoCrossing() const;
 
     Document* m_doc;
     ToolManager* m_tools;
@@ -195,7 +200,7 @@ private:
     double m_pixelsPerMeter = 1.0;
 
     bool m_gridVisible = true;
-    bool m_gridLabelsVisible = true;
+    bool m_gridLabelsVisible = false; // coordenadas E/N nas bordas (opção)
     bool m_snapEnabled = false;
     double m_snapSpacing = 1.0;
     bool m_orthoEnabled = false;
@@ -210,6 +215,9 @@ private:
     bool m_mouseInside = false;
     QPointF m_lastMouse;
     QPointF m_dragStart;
+    QPolygonF m_lasso;          // caminho do arrasto (laço)
+    double m_dragFarthest = 0;  // maior distância do ponto inicial durante o arrasto
+    qint64 m_pressTime = 0;
     WorldPoint m_dragStartWorld; // canto inicial da janela (fica no lugar com zoom/pan)
     QPointF m_mouse;
 
@@ -254,4 +262,5 @@ private:
     mutable const Box* m_clip = nullptr; // recorte das linhas (conteúdo de viewport)
     mutable bool m_paperColors = false;  // branco vira preto (papel branco)
     bool m_syncing = false;
+    mutable QRectF m_lockRect; // cadeado da viewport ativa (clique troca travar/destravar)
 };

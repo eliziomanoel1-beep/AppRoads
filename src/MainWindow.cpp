@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 #include "PlotDialog.h"
+#include "Calc.h"
+#include "QuickCalc.h"
 
 #include "ColorDialog.h"
 #include "CommandLine.h"
@@ -39,6 +41,7 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QMessageBox>
 #include <QProcess>
 #include <QRegularExpression>
@@ -47,6 +50,7 @@
 #include <QStatusBar>
 #include <QTextStream>
 #include <QToolButton>
+#include <QToolBar>
 
 #include <functional>
 #include <QUndoStack>
@@ -96,29 +100,64 @@ MainWindow::MainWindow(QWidget* parent)
     grid->setContentsMargins(0, 0, 0, 0);
     grid->addWidget(m_view, 0, 0);
     m_commandLine = new CommandLine(canvas);
-    m_commandLine->setMaximumWidth(1100);
-    auto* floating = new QWidget(canvas);
-    auto* floatingLayout = new QHBoxLayout(floating);
-    floatingLayout->setContentsMargins(110, 0, 110, 14);
-    floatingLayout->addWidget(m_commandLine, 1);
-    grid->addWidget(floating, 0, 0, Qt::AlignBottom);
+    m_commandLine->makeFloating();
 
+    // Faixa de cima numa barra fixa: ocupa a largura toda, e os painéis laterais
+    // (Propriedades) ficam só na área de desenho, abaixo dela.
     m_ribbon = new Ribbon(this);
-    auto* central = new QWidget(this);
-    auto* layout = new QVBoxLayout(central);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-    layout->addWidget(m_ribbon);
-    layout->addWidget(canvas, 1);
-    setCentralWidget(central);
+    auto* ribbonBar = new QToolBar(tr("Ribbon"), this);
+    ribbonBar->setObjectName(QStringLiteral("RibbonBar"));
+    ribbonBar->setMovable(false);
+    ribbonBar->setFloatable(false);
+    ribbonBar->setAllowedAreas(Qt::TopToolBarArea);
+    ribbonBar->setContentsMargins(0, 0, 0, 0);
+    ribbonBar->layout()->setContentsMargins(0, 0, 0, 0);
+    ribbonBar->layout()->setSpacing(0);
+    ribbonBar->toggleViewAction()->setVisible(false);
+    ribbonBar->addWidget(m_ribbon);
+    addToolBar(Qt::TopToolBarArea, ribbonBar);
+    setCentralWidget(canvas);
 
     // Painel de propriedades à direita (PR / Ctrl+1)
     m_properties = new PropertiesPanel(m_doc, this);
     m_propertiesDock = new QDockWidget(tr("Properties"), this);
     m_propertiesDock->setObjectName(QStringLiteral("PropertiesDock"));
     m_propertiesDock->setWidget(m_properties);
-    m_propertiesDock->setMinimumWidth(270);
+    m_propertiesDock->setMinimumWidth(240);
+    m_propertiesDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea | Qt::TopDockWidgetArea
+                                      | Qt::BottomDockWidgetArea);
+    m_propertiesDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable
+                                  | QDockWidget::DockWidgetClosable);
     addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
+
+    // Calculadora (QUICKCALC / Ctrl+8), junto do painel de propriedades.
+    m_quickCalc = new QuickCalc(this);
+    m_quickCalcDock = new QDockWidget(tr("QuickCalc"), this);
+    m_quickCalcDock->setObjectName(QStringLiteral("QuickCalcDock"));
+    m_quickCalcDock->setWidget(m_quickCalc);
+    m_quickCalcDock->setMinimumWidth(240);
+    m_quickCalcDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    addDockWidget(Qt::RightDockWidgetArea, m_quickCalcDock);
+    tabifyDockWidget(m_propertiesDock, m_quickCalcDock);
+    m_propertiesDock->raise();
+    m_quickCalcDock->hide();
+    m_quickCalc->setPointPicker([this](const QStringList& prompts, QuickCalc::PointsCallback done) {
+        if (m_tools->isActive())
+            m_tools->cancel();
+        m_tools->startPickPoints(prompts, [this, done](const std::vector<WorldPoint>& pts) {
+            done(pts);
+            showQuickCalc();
+        });
+        m_commandLine->focusInput();
+    });
+    connect(m_quickCalc, &QuickCalc::pasteToCommandLine, this, [this](const QString& value) {
+        m_commandLine->print(tr("QuickCalc: %1").arg(value));
+        if (m_tools->isActive())
+            runCommand(value);
+        else
+            m_commandLine->insertText(value);
+        m_commandLine->focusInput();
+    });
 
     connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
     m_view->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
@@ -134,6 +173,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
     connect(m_view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
     connect(m_view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
+    connect(m_view, &DrawingView::message, this, [this](const QString& t) { m_commandLine->print(t); });
     connect(m_textEditor, &TextEditor::canceled, this, [this] {
         m_editingTextId = 0;
         m_view->setHiddenEntity(0);
@@ -244,8 +284,11 @@ void MainWindow::createActions()
 
     m_gridLabelsAction = new QAction(tr("N/E coordinates on grid"), this);
     m_gridLabelsAction->setCheckable(true);
+    m_view->setGridLabelsVisible(QSettings().value(QStringLiteral("gridLabels"), false).toBool());
     m_gridLabelsAction->setChecked(m_view->gridLabelsVisible());
     connect(m_gridLabelsAction, &QAction::toggled, m_view, &DrawingView::setGridLabelsVisible);
+    connect(m_gridLabelsAction, &QAction::toggled, this,
+            [](bool on) { QSettings().setValue(QStringLiteral("gridLabels"), on); });
     m_gridLabelsAction->setIcon(Icons::get(QStringLiteral("grid")));
     m_gridAction->setIcon(Icons::get(QStringLiteral("grid")));
 
@@ -262,6 +305,16 @@ void MainWindow::createActions()
     propertiesToggle->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
     propertiesToggle->setShortcutContext(Qt::ApplicationShortcut);
     addAction(propertiesToggle);
+    auto* quickCalcShortcut = new QAction(this);
+    quickCalcShortcut->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_8));
+    quickCalcShortcut->setShortcutContext(Qt::ApplicationShortcut);
+    connect(quickCalcShortcut, &QAction::triggered, this, [this] {
+        if (m_quickCalcDock->isVisible() && !m_quickCalcDock->visibleRegion().isEmpty())
+            m_quickCalcDock->hide();
+        else
+            showQuickCalc();
+    });
+    addAction(quickCalcShortcut);
 
     const QString current = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
     auto* languageGroup = new QActionGroup(this);
@@ -281,6 +334,7 @@ void MainWindow::createActions()
 
 void MainWindow::createMenus()
 {
+    createQuickAccess();
     QMenu* fileMenu = menuBar()->addMenu(tr("&File"));
     fileMenu->addAction(Icons::get(QStringLiteral("new")), tr("&New"), this, &MainWindow::newDrawing)->setShortcut(QKeySequence::New);
     fileMenu->addAction(Icons::get(QStringLiteral("open")), tr("&Open..."), this, [this] { openDrawing(); })->setShortcut(QKeySequence::Open);
@@ -323,6 +377,7 @@ void MainWindow::createMenus()
     viewMenu->addAction(m_gridLabelsAction);
     viewMenu->addSeparator();
     viewMenu->addAction(m_propertiesDock->toggleViewAction());
+    viewMenu->addAction(Icons::get(QStringLiteral("calc")), tr("QuickCalc\tCtrl+8"), this, &MainWindow::showQuickCalc);
     viewMenu->addAction(m_commandLineAction);
 
     QMenu* drawMenu = menuBar()->addMenu(tr("&Draw"));
@@ -475,6 +530,14 @@ void MainWindow::createStatusBar()
     m_vpScaleCombo->setMinimumWidth(150);
     connect(m_vpScaleCombo, &QComboBox::textActivated, this, &MainWindow::applyViewportScale);
     m_vpScaleCombo->setVisible(false);
+    // Cadeado: trava a vista da viewport (como o "Viewport lock" do AutoCAD).
+    m_vpLockButton = new QToolButton(this);
+    m_vpLockButton->setAutoRaise(true);
+    m_vpLockButton->setFocusPolicy(Qt::NoFocus);
+    m_vpLockButton->setIcon(Icons::get(QStringLiteral("unlock")));
+    m_vpLockButton->setToolTip(tr("Lock / unlock the viewport (VPLOCK)"));
+    m_vpLockButton->setVisible(false);
+    connect(m_vpLockButton, &QToolButton::clicked, this, [this] { toggleViewportLock(-1); });
     statusBar()->addWidget(m_coordLabel);
     statusBar()->addWidget(m_selectionLabel);
 
@@ -492,6 +555,7 @@ void MainWindow::createStatusBar()
         button->setObjectName(QStringLiteral("StatusToggle"));
         statusBar()->addPermanentWidget(button);
     }
+    statusBar()->addPermanentWidget(m_vpLockButton);
     statusBar()->addPermanentWidget(m_vpScaleCombo);
     statusBar()->addPermanentWidget(m_scaleLabel);
     refreshLayoutTabs();
@@ -559,6 +623,25 @@ bool MainWindow::runScript(const QString& path)
         const QString line = in.readLine().trimmed();
         if (line.startsWith(QLatin1Char(';')))
             continue; // comment
+        if (line.startsWith(QLatin1Char('@'))) {
+            // Teste: @PRESS x y / @MOVE x y / @RELEASE x y / @DBL x y (mouse esquerdo, pixels da vista).
+            const QStringList f = line.mid(1).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            if (f.size() == 3) {
+                const QPointF pos(f[1].toDouble(), f[2].toDouble());
+                const QString kind = f[0].toUpper();
+                const QEvent::Type type = kind == QLatin1String("PRESS")     ? QEvent::MouseButtonPress
+                                          : kind == QLatin1String("RELEASE") ? QEvent::MouseButtonRelease
+                                          : kind == QLatin1String("DBL")     ? QEvent::MouseButtonDblClick
+                                                                             : QEvent::MouseMove;
+                const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+                const Qt::MouseButtons buttons = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::MouseButtons(m_scriptButtons);
+                QMouseEvent ev(type, pos, m_view->mapToGlobal(pos), button,
+                               type == QEvent::MouseButtonPress ? Qt::LeftButton : buttons, Qt::NoModifier);
+                m_scriptButtons = type == QEvent::MouseButtonPress ? 1 : type == QEvent::MouseButtonRelease ? 0 : m_scriptButtons;
+                QCoreApplication::sendEvent(m_view, &ev);
+            }
+            continue;
+        }
         runCommand(line);
     }
     return true;
@@ -650,6 +733,33 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
 
 void MainWindow::runCommand(const QString& text)
 {
+    // Calculadora: CAL esperando a expressão, ou 'CAL dentro de um comando (transparente).
+    if (m_calPending) {
+        m_calPending = false;
+        if (!text.isEmpty()) {
+            m_commandLine->print(QStringLiteral(">> ") + text);
+            runCal(text);
+        }
+        return;
+    }
+    {
+        const QString up = text.trimmed().toUpper();
+        if (up == QLatin1String("'CAL") || (m_tools->isActive() && up == QLatin1String("CAL"))) {
+            m_calPending = true;
+            m_commandLine->print(tr(">> Expression:"));
+            return;
+        }
+        if (up.startsWith(QLatin1String("'CAL ")) || (m_tools->isActive() && up.startsWith(QLatin1String("CAL ")))) {
+            m_commandLine->print(QStringLiteral("> ") + text);
+            runCal(text.trimmed().mid(up.indexOf(QLatin1Char(' ')) + 1));
+            return;
+        }
+        if (up == QLatin1String("'QUICKCALC") || up == QLatin1String("'QC")) {
+            showQuickCalc();
+            return;
+        }
+    }
+
     // Snap só para este ponto: END, MID, CEN... (como no AutoCAD).
     if (m_tools->wantsPoint() && trySnapOverride(text))
         return;
@@ -819,6 +929,15 @@ void MainWindow::runCommand(const QString& text)
         openLayerManager();
     } else if (isOneOf(name, {"PR", "PROPERTIES", "PROPRIEDADES", "CH", "PROPS"})) {
         showProperties();
+    } else if (isOneOf(name, {"QUICKCALC", "QC", "CALCULADORA"})) {
+        showQuickCalc();
+    } else if (isOneOf(name, {"CAL"})) {
+        if (args.trimmed().isEmpty()) {
+            m_calPending = true;
+            m_commandLine->print(tr(">> Expression:"));
+        } else {
+            runCal(args);
+        }
     } else if (isOneOf(name, {"LTSCALE", "LTS"})) {
         bool ok = false;
         const double v = QLocale::c().toDouble(args, &ok);
@@ -1020,6 +1139,8 @@ void MainWindow::createRibbon()
     navigate->addSmall(icon("home"), tr("Initial View"), tr("Initial view"), [this] { m_view->zoomHome(); });
     RibbonPanel* palettes = m_ribbon->addPanel(viewTab, tr("Palettes"));
     palettes->addLarge(icon("properties"), tr("Properties"), tr("Properties (Ctrl+1)"), [this] { showProperties(); });
+    palettes->addLarge(icon("calc"), tr("QuickCalc"), tr("Calculator (QUICKCALC, Ctrl+8; CAL on the command line)"),
+                       [this] { showQuickCalc(); });
     palettes->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
                        [this] { openLayerManager(); });
     palettes->addAction(m_commandLineAction);
@@ -1701,15 +1822,17 @@ void MainWindow::refreshViewportScale()
         return;
     const bool paper = m_doc->currentSpace() != 0;
     m_vpScaleCombo->setVisible(paper);
+    m_vpLockButton->setVisible(paper);
     if (!paper)
         return;
-    quint64 id = m_doc->activeViewport();
-    if (!id)
-        for (quint64 sel : m_doc->selection())
-            if (const EntityPtr e = m_doc->entity(sel); e && e->type() == EntityType::Viewport)
-                id = sel;
+    const quint64 id = targetViewport();
     const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
     m_vpScaleCombo->setEnabled(vp != nullptr);
+    m_vpLockButton->setEnabled(vp != nullptr);
+    m_vpLockButton->setIcon(Icons::get(vp && vp->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
+    m_vpLockButton->setToolTip(vp ? (vp->locked ? tr("Viewport locked - click to unlock (VPLOCK)")
+                                                : tr("Viewport unlocked - click to lock (VPLOCK)"))
+                                  : tr("Lock / unlock the viewport: double-click inside one or select its border"));
     const QSignalBlocker block(m_vpScaleCombo);
     m_vpScaleCombo->setEditText(vp ? QStringLiteral("1:%1").arg(QLocale::c().toString(vp->scaleDenominator(), 'g', 8))
                                    : tr("(no viewport)"));
@@ -1807,6 +1930,11 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
         }
         return true;
     }
+    if (isOneOf(name, {"VPLOCK", "TRAVARVP", "-VPORTS"})) {
+        const QString a = args.trimmed().toUpper();
+        toggleViewportLock(isOneOf(a, {"ON", "LIGA", "S", "SIM"}) ? 1 : isOneOf(a, {"OFF", "DESLIGA", "N", "NAO"}) ? 0 : -1);
+        return true;
+    }
     if (isOneOf(name, {"VPSCALE", "ESCALAVP"})) {
         if (args.isEmpty())
             m_commandLine->print(tr("Usage: VPSCALE 1:1000 (with a viewport active or selected)"));
@@ -1846,4 +1974,124 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
         return true;
     }
     return false;
+}
+
+quint64 MainWindow::targetViewport() const
+{
+    if (const quint64 id = m_doc->activeViewport())
+        return id;
+    quint64 id = 0;
+    for (quint64 sel : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(sel); e && e->type() == EntityType::Viewport)
+            id = sel;
+    return id;
+}
+
+void MainWindow::toggleViewportLock(int mode)
+{
+    const quint64 id = targetViewport();
+    const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
+    if (!vp) {
+        m_commandLine->print(tr("Double-click inside a viewport (or select its border) first."));
+        return;
+    }
+    const bool lock = mode < 0 ? !vp->locked : mode == 1;
+    if (lock != vp->locked) {
+        auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
+        copy->locked = lock;
+        m_doc->replaceEntities({{id, copy}}, lock ? tr("Lock Viewport") : tr("Unlock Viewport"));
+    }
+    m_commandLine->print(lock ? tr("Viewport locked: zoom and pan move the whole sheet, the scale stays.")
+                              : tr("Viewport unlocked: zoom and pan change the view inside it."));
+    refreshViewportScale();
+}
+
+// Barra de acesso rápido (lá em cima, à direita do menu): Desfazer e Refazer com
+// a lista do histórico, como no AutoCAD. Clicar num item volta o desenho até ali.
+void MainWindow::createQuickAccess()
+{
+    auto* bar = new QWidget(this);
+    auto* row = new QHBoxLayout(bar);
+    row->setContentsMargins(0, 0, 6, 0);
+    row->setSpacing(2);
+    auto makeButton = [&](const QString& iconName, const QString& tip, bool undoSide) {
+        auto* b = new QToolButton(bar);
+        b->setIcon(Icons::get(iconName));
+        b->setToolTip(tip);
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setPopupMode(QToolButton::MenuButtonPopup);
+        auto* menu = new QMenu(b);
+        b->setMenu(menu);
+        connect(b, &QToolButton::clicked, this, [this, undoSide] { undoSide ? undo() : redo(); });
+        connect(menu, &QMenu::aboutToShow, this, [this, menu, undoSide] {
+            menu->clear();
+            QUndoStack* stack = m_doc->undoStack();
+            const int index = stack->index();
+            int shown = 0;
+            if (undoSide) {
+                for (int i = index - 1; i >= 0 && shown < 40; --i, ++shown) {
+                    const int steps = index - i;
+                    QAction* a = menu->addAction(tr("%1  (undo %n)", nullptr, steps).arg(stack->text(i)));
+                    connect(a, &QAction::triggered, this, [this, i] { undoTo(i); });
+                }
+                if (!shown)
+                    menu->addAction(tr("Nothing to undo."))->setEnabled(false);
+            } else {
+                for (int i = index; i < stack->count() && shown < 40; ++i, ++shown) {
+                    const int steps = i - index + 1;
+                    QAction* a = menu->addAction(tr("%1  (redo %n)", nullptr, steps).arg(stack->text(i)));
+                    connect(a, &QAction::triggered, this, [this, i] { undoTo(i + 1); });
+                }
+                if (!shown)
+                    menu->addAction(tr("Nothing to redo."))->setEnabled(false);
+            }
+        });
+        row->addWidget(b);
+        return b;
+    };
+    makeButton(QStringLiteral("undo"), tr("Undo (Ctrl+Z) - arrow: history"), true);
+    makeButton(QStringLiteral("redo"), tr("Redo (Ctrl+Y) - arrow: history"), false);
+    menuBar()->setCornerWidget(bar, Qt::TopRightCorner);
+}
+
+void MainWindow::undoTo(int index)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    QUndoStack* stack = m_doc->undoStack();
+    index = std::clamp(index, 0, stack->count());
+    const int from = stack->index();
+    if (index == from)
+        return;
+    stack->setIndex(index);
+    if (index < from)
+        m_commandLine->print(tr("Undo: %n command(s), back to before \"%1\".", nullptr, from - index)
+                                 .arg(stack->text(index)));
+    else
+        m_commandLine->print(tr("Redo: %n command(s).", nullptr, index - from));
+}
+
+bool MainWindow::runCal(const QString& expression)
+{
+    QString error;
+    const auto v = Calc::shared().evaluate(expression, &error);
+    if (!v) {
+        m_commandLine->print(tr("CAL: %1").arg(error));
+        return false;
+    }
+    if (expression.contains(QLatin1Char('=')))
+        Calc::shared().save();
+    m_commandLine->print(Calc::format(*v));
+    // Transparente: o resultado vira a resposta do comando que está esperando.
+    if (m_tools->isActive())
+        runCommand(Calc::formatInput(*v));
+    return true;
+}
+
+void MainWindow::showQuickCalc()
+{
+    m_quickCalcDock->show();
+    m_quickCalcDock->raise();
+    m_quickCalc->focusInput();
 }

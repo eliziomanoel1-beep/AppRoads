@@ -3,7 +3,9 @@
 #include "Document.h"
 #include "ToolManager.h"
 
+#include <QDateTime>
 #include <QDebug>
+#include <QPolygonF>
 #include <QEnterEvent>
 #include <QFontMetricsF>
 #include <QLocale>
@@ -625,6 +627,8 @@ void DrawingView::paintGL()
         drawCompass(painter);
         drawUcsIcon(painter);
     }
+    if (paper)
+        drawActiveViewport(painter);
     drawSelectionWindow(painter);
     drawSnapMarker(painter);
 }
@@ -1149,7 +1153,7 @@ bool DrawingView::compassPress(QMouseEvent* event)
 void DrawingView::drawUcsIcon(QPainter& painter) const
 {
     // Ícone dos eixos no canto inferior esquerdo: X = Este, Y = Norte.
-    const QPointF o(60.0, height() - 150.0);
+    const QPointF o(26.0, height() - 26.0); // encostado no canto, como no AutoCAD
     const double len = 48.0;
     painter.save();
     auto axis = [&](const QPointF& tip, const QColor& color, const QString& label, const QPointF& labelOffset) {
@@ -1185,6 +1189,26 @@ void DrawingView::drawSelectionWindow(QPainter& painter) const
 {
     if (!m_dragging)
         return;
+    if (!m_windowPending) {
+        // Arrastando: laço (como no AutoCAD). Desenhado de novo a cada quadro, sem rastro.
+        if (m_lasso.size() < 3 || m_dragFarthest < 8.0)
+            return;
+        const bool crossing = lassoCrossing();
+        QPolygonF poly = m_lasso;
+        poly << m_mouse;
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        if (crossing) {
+            painter.setPen(QPen(QColor(110, 220, 110), 1, Qt::DashLine));
+            painter.setBrush(QColor(110, 220, 110, 40));
+        } else {
+            painter.setPen(QPen(QColor(90, 160, 255), 1));
+            painter.setBrush(QColor(90, 160, 255, 40));
+        }
+        painter.drawPolygon(poly, Qt::OddEvenFill);
+        painter.restore();
+        return;
+    }
     const QRectF rect = QRectF(worldToScreen(m_dragStartWorld), m_mouse).normalized();
     const bool crossing = m_mouse.x() < worldToScreen(m_dragStartWorld).x();
     if (crossing) {
@@ -1360,6 +1384,19 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         return;
     if (!m_dragging && !m_panning && !inPaper() && compassPress(event))
         return;
+    // Cadeado da viewport ativa: trava/destrava a vista (escala e posição).
+    if (event->button() == Qt::LeftButton && inPaper() && m_doc->activeViewport() && m_lockRect.contains(m_mouse)) {
+        const quint64 id = m_doc->activeViewport();
+        if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id))) {
+            auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
+            copy->locked = !vp->locked;
+            m_doc->replaceEntities({{id, copy}}, copy->locked ? tr("Lock Viewport") : tr("Unlock Viewport"));
+            emit message(copy->locked ? tr("Viewport locked: zoom and pan move the whole sheet, the scale stays.")
+                                      : tr("Viewport unlocked: zoom and pan change the view inside it."));
+        }
+        update();
+        return;
+    }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
         m_lastMouse = m_mouse;
@@ -1387,6 +1424,10 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
             m_dragging = true;
             m_dragStart = m_mouse;
             m_dragStartWorld = screenToWorld(m_mouse);
+            m_lasso.clear();
+            m_lasso << m_mouse;
+            m_dragFarthest = 0.0;
+            m_pressTime = QDateTime::currentMSecsSinceEpoch();
         }
     }
     update();
@@ -1413,6 +1454,14 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
         emit viewChanged(m_pixelsPerMeter);
     }
 
+    if (m_dragging && !m_windowPending) {
+        const QPointF d = m_mouse - m_dragStart;
+        m_dragFarthest = std::max(m_dragFarthest, std::hypot(d.x(), d.y()));
+        const QPointF last = m_lasso.isEmpty() ? m_dragStart : m_lasso.back();
+        if (std::hypot(m_mouse.x() - last.x(), m_mouse.y() - last.y()) >= 3.0)
+            m_lasso << m_mouse;
+    }
+
     updateCursorPoint();
     update();
 }
@@ -1432,7 +1481,11 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
         m_dragging = false;
         const bool remove = event->modifiers() & Qt::ShiftModifier;
         const QPointF d = event->position() - m_dragStart;
-        if (std::abs(d.x()) + std::abs(d.y()) < 5.0) {
+        m_dragFarthest = std::max(m_dragFarthest, std::hypot(d.x(), d.y()));
+        // Clique (mesmo com a mão mexendo um pouco no touchpad) ou arrasto de verdade?
+        const qint64 held = QDateTime::currentMSecsSinceEpoch() - m_pressTime;
+        const bool click = m_dragFarthest < 8.0 || (held < 220 && m_dragFarthest < 20.0);
+        if (click) {
             // Clique sobre um objeto seleciona; clique no vazio começa uma
             // janela que termina no próximo clique (como no AutoCAD).
             if (entityAt(screenToWorld(event->position()))) {
@@ -1442,7 +1495,10 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
                 m_windowPending = true;
             }
         } else {
-            selectWindow(m_dragStart, event->position(), remove);
+            m_lasso << event->position();
+            if (m_lasso.size() >= 3)
+                selectLasso(m_lasso, lassoCrossing(), remove);
+            m_lasso.clear();
         }
         update();
     }
@@ -1689,6 +1745,13 @@ void DrawingView::syncActiveViewport()
     const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id));
     if (!vp || m_paperView.pixelsPerMeter <= 0.0)
         return;
+    if (vp->locked) {
+        // Viewport travada: a escala e a vista ficam; o zoom/pan move a folha inteira.
+        const double s = vp->viewScale;
+        m_paperView.pixelsPerMeter = m_pixelsPerMeter / s;
+        m_paperView.center = vp->center + (m_center - vp->viewCenter) * s;
+        return;
+    }
     // A folha fica parada; a viewport ganha a nova escala e o novo centro.
     const double s = m_pixelsPerMeter / m_paperView.pixelsPerMeter;
     auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
@@ -1730,4 +1793,148 @@ void DrawingView::setLineweightsShown(bool on)
 {
     m_showLineweights = on;
     update();
+}
+
+QRectF DrawingView::activeViewportScreenRect() const
+{
+    const quint64 id = m_doc->activeViewport();
+    const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
+    if (!vp || id != m_viewViewport)
+        return {};
+    const Box b = vp->paperBox();
+    const QPointF a = worldToScreen(m_paperToView.apply({b.minX, b.maxY}));
+    const QPointF c = worldToScreen(m_paperToView.apply({b.maxX, b.minY}));
+    return QRectF(a, c).normalized();
+}
+
+void DrawingView::drawActiveViewport(QPainter& painter) const
+{
+    m_lockRect = QRectF();
+    const quint64 id = m_doc->activeViewport();
+    const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
+    const QRectF r = activeViewportScreenRect();
+    if (!vp || r.isEmpty())
+        return;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    // Borda grossa: deixa claro que a viewport está aberta (MSPACE).
+    const QColor accent = vp->locked ? QColor(230, 150, 40) : QColor(40, 140, 255);
+    painter.setPen(QPen(accent, 3));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(r.adjusted(-1, -1, 1, 1));
+
+    // Etiqueta com cadeado no canto de cima à esquerda.
+    QFont f = painter.font();
+    f.setPixelSize(12);
+    f.setBold(true);
+    painter.setFont(f);
+    const QString text = tr("VIEWPORT OPEN  1:%1  -  double-click outside to close")
+                             .arg(QLocale().toString(vp->scaleDenominator(), 'g', 8));
+    const double tw = QFontMetricsF(f).horizontalAdvance(text);
+    QRectF badge(r.left() - 1, r.top() - 26, 30 + tw + 12, 24);
+    if (badge.top() < 2)
+        badge.moveTop(r.top() + 3);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(accent);
+    painter.drawRoundedRect(badge, 4, 4);
+
+    // Cadeado (fechado = travada, aberto = destravada).
+    const QRectF lock(badge.left() + 6, badge.top() + 3, 18, 18);
+    m_lockRect = lock.adjusted(-4, -4, 4, 4);
+    painter.setBrush(Qt::white);
+    const QRectF body(lock.left() + 2, lock.top() + 8, 14, 10);
+    painter.drawRoundedRect(body, 2, 2);
+    painter.setPen(QPen(Qt::white, 2.2));
+    painter.setBrush(Qt::NoBrush);
+    QPainterPath shackle;
+    const double sx = body.left() + 3, ex = body.right() - 3, top = lock.top() + 1;
+    if (vp->locked) {
+        shackle.moveTo(sx, body.top());
+        shackle.lineTo(sx, top + 4);
+        shackle.arcTo(QRectF(sx, top, ex - sx, 8), 180, -180);
+        shackle.lineTo(ex, body.top());
+    } else {
+        shackle.moveTo(sx, body.top());
+        shackle.lineTo(sx, top + 1);
+        shackle.arcTo(QRectF(sx, top - 3, ex - sx, 8), 180, -180);
+        shackle.lineTo(ex, top + 2);
+    }
+    painter.drawPath(shackle);
+
+    painter.setPen(Qt::white);
+    painter.drawText(QRectF(lock.right() + 8, badge.top(), tw + 8, badge.height()), Qt::AlignVCenter | Qt::AlignLeft,
+                     text);
+    painter.restore();
+}
+
+// Laço: começando para a esquerda = cruzado (verde); para a direita = janela (azul).
+bool DrawingView::lassoCrossing() const
+{
+    for (const QPointF& p : m_lasso)
+        if (std::abs(p.x() - m_dragStart.x()) >= 6.0)
+            return p.x() < m_dragStart.x();
+    return m_mouse.x() < m_dragStart.x();
+}
+
+namespace {
+
+bool segmentsCross(const QPointF& a, const QPointF& b, const QPointF& c, const QPointF& d)
+{
+    auto cross = [](const QPointF& o, const QPointF& p, const QPointF& q) {
+        return (p.x() - o.x()) * (q.y() - o.y()) - (p.y() - o.y()) * (q.x() - o.x());
+    };
+    const double d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+    return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
+}
+
+} // namespace
+
+void DrawingView::selectLasso(const QPolygonF& lasso, bool crossing, bool remove)
+{
+    QPolygonF poly = lasso;
+    if (poly.first() != poly.last())
+        poly << poly.first();
+    const QRectF bounds = poly.boundingRect();
+    std::vector<quint64> ids;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        std::vector<Segment> segs;
+        e->hitSegments(segs, m_pixelsPerMeter);
+        if (segs.empty())
+            continue;
+        bool allInside = true, anyCross = false;
+        for (const Segment& s : segs) {
+            const QPointF p = worldToScreen(s.a), q = worldToScreen(s.b);
+            const bool pin = poly.containsPoint(p, Qt::OddEvenFill), qin = poly.containsPoint(q, Qt::OddEvenFill);
+            if (!pin || !qin)
+                allInside = false;
+            if (pin || qin) {
+                anyCross = true;
+            } else if (!anyCross && QRectF(p, q).normalized().adjusted(-1, -1, 1, 1).intersects(bounds)) {
+                for (int i = 0; i + 1 < poly.size(); ++i)
+                    if (segmentsCross(p, q, poly[i], poly[i + 1])) {
+                        anyCross = true;
+                        allInside = false;
+                        break;
+                    }
+            }
+            if (!allInside && (!crossing || anyCross))
+                break;
+        }
+        if (allInside) {
+            // Pontas dentro mas o objeto pode sair do laço (laço côncavo): confere as bordas.
+            for (const Segment& s : segs) {
+                const QPointF p = worldToScreen(s.a), q = worldToScreen(s.b);
+                for (int i = 0; i + 1 < poly.size() && allInside; ++i)
+                    if (segmentsCross(p, q, poly[i], poly[i + 1]))
+                        allInside = false;
+                if (!allInside)
+                    break;
+            }
+        }
+        if (allInside || (crossing && anyCross))
+            ids.push_back(id);
+    }
+    m_doc->select(ids, remove);
 }

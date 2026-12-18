@@ -1,6 +1,69 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_BR">
 <context>
+    <name>Calc</name>
+    <message>
+        <source>Unexpected "%1".</source>
+        <translation>"%1" inesperado.</translation>
+    </message>
+    <message>
+        <source>%1 needs a number, not a point.</source>
+        <translation>%1 precisa de um número, não de um ponto.</translation>
+    </message>
+    <message>
+        <source>%1 needs a point [E,N].</source>
+        <translation>%1 precisa de um ponto [E,N].</translation>
+    </message>
+    <message>
+        <source>Cannot add a number and a point.</source>
+        <translation>Não dá para somar um número com um ponto.</translation>
+    </message>
+    <message>
+        <source>Cannot subtract a number and a point.</source>
+        <translation>Não dá para subtrair um número de um ponto.</translation>
+    </message>
+    <message>
+        <source>Division by zero.</source>
+        <translation>Divisão por zero.</translation>
+    </message>
+    <message>
+        <source>Result is not a number.</source>
+        <translation>O resultado não é um número.</translation>
+    </message>
+    <message>
+        <source>The expression is incomplete.</source>
+        <translation>A expressão está incompleta.</translation>
+    </message>
+    <message>
+        <source>Missing ")".</source>
+        <translation>Falta ")".</translation>
+    </message>
+    <message>
+        <source>Missing "]".</source>
+        <translation>Falta "]".</translation>
+    </message>
+    <message>
+        <source>Unknown name "%1".</source>
+        <translation>Nome desconhecido "%1".</translation>
+    </message>
+    <message>
+        <source>Invalid number "%1".</source>
+        <translation>Número inválido "%1".</translation>
+    </message>
+    <message>
+        <source>%1 takes %2 value(s).</source>
+        <translation>%1 usa %2 valor(es).</translation>
+    </message>
+    <message>
+        <source>The two points are the same.</source>
+        <translation>Os dois pontos são iguais.</translation>
+    </message>
+    <message>
+        <source>Unknown function "%1".</source>
+        <translation>Função desconhecida "%1".</translation>
+    </message>
+</context>
+<context>
     <name>Color</name>
     <message>
         <source>Color %1</source>
@@ -67,6 +130,10 @@
     <message>
         <source>Type a command (HELP for the list)</source>
         <translation>Digite um comando (AJUDA para ver a lista)</translation>
+    </message>
+    <message>
+        <source>Drag to move the command line. Drag the edges to resize. Double-click to reset.</source>
+        <translation>Arraste para mover a linha de comando. Arraste as bordas para mudar o tamanho. Duplo clique volta ao padrão.</translation>
     </message>
 </context>
 <context>
@@ -165,6 +232,26 @@
     <message>
         <source>Parallel</source>
         <translation>Paralelo</translation>
+    </message>
+    <message>
+        <source>Lock Viewport</source>
+        <translation>Travar viewport</translation>
+    </message>
+    <message>
+        <source>Unlock Viewport</source>
+        <translation>Destravar viewport</translation>
+    </message>
+    <message>
+        <source>Viewport locked: zoom and pan move the whole sheet, the scale stays.</source>
+        <translation>Viewport travada: o zoom e o pan movem a folha inteira, a escala não muda.</translation>
+    </message>
+    <message>
+        <source>Viewport unlocked: zoom and pan change the view inside it.</source>
+        <translation>Viewport destravada: o zoom e o pan mudam a vista dentro dela.</translation>
+    </message>
+    <message>
+        <source>VIEWPORT OPEN  1:%1  -  double-click outside to close</source>
+        <translation>VIEWPORT ABERTA  1:%1  -  dois cliques fora para fechar</translation>
     </message>
 </context>
 <context>
@@ -315,6 +402,233 @@
     <message>
         <source>Could not apply: check the layer names.</source>
         <translation>Não foi possível aplicar: confira os nomes dos layers.</translation>
+    </message>
+    <message>
+        <source>Download Excel sheet</source>
+        <translation>Baixar planilha Excel</translation>
+    </message>
+    <message>
+        <source>Saves an Excel sheet with these layers and drop-down lists (ACI color, linetype, lineweight, plot, on, freeze, lock). Fill it in and import it back.</source>
+        <translation>Salva uma planilha Excel com estes layers e listas suspensas (cor ACI, tipo de linha, espessura, plotar, ligado, congelado, travado). Preencha e importe de volta.</translation>
+    </message>
+    <message>
+        <source>Import Excel sheet</source>
+        <translation>Importar planilha Excel</translation>
+    </message>
+    <message>
+        <source>Reads the layers of an Excel sheet (.xlsx) or .csv: new names are created, existing ones are updated. Press OK to keep the changes.</source>
+        <translation>Lê os layers de uma planilha Excel (.xlsx) ou .csv: nomes novos são criados e os que já existem são atualizados. Clique em OK para manter.</translation>
+    </message>
+    <message>
+        <source>Excel spreadsheet (*.xlsx)</source>
+        <translation>Planilha Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Sheet saved: %1. Fill it in Excel and use "Import Excel sheet".</source>
+        <translation>Planilha salva: %1. Preencha no Excel e use "Importar planilha Excel".</translation>
+    </message>
+    <message>
+        <source>Spreadsheets (*.xlsx *.csv)</source>
+        <translation>Planilhas (*.xlsx *.csv)</translation>
+    </message>
+    <message>
+        <source>%1 new layer(s), %2 updated. Press OK or Apply to keep.</source>
+        <translation>%1 layer(s) novo(s), %2 atualizado(s). Clique em OK ou Aplicar para manter.</translation>
+    </message>
+    <message>
+        <source>... and %1 more.</source>
+        <translation>... e mais %1.</translation>
+    </message>
+</context>
+<context>
+    <name>LayerSheet</name>
+    <message>
+        <source>Red</source>
+        <translation>Vermelho</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Amarelo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Cyan</source>
+        <translation>Ciano</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Azul</translation>
+    </message>
+    <message>
+        <source>Magenta</source>
+        <translation>Magenta</translation>
+    </message>
+    <message>
+        <source>White/Black</source>
+        <translation>Branco/Preto</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Could not open the spreadsheet (is it open in Excel?).</source>
+        <translation>Não foi possível abrir a planilha (ela está aberta no Excel?).</translation>
+    </message>
+    <message>
+        <source>The file is not an Excel spreadsheet (.xlsx).</source>
+        <translation>O arquivo não é uma planilha Excel (.xlsx).</translation>
+    </message>
+    <message>
+        <source>Could not open the file.</source>
+        <translation>Não foi possível abrir o arquivo.</translation>
+    </message>
+    <message>
+        <source>Lists</source>
+        <translation>Listas</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Color (ACI 1-255)</source>
+        <translation>Cor (ACI 1-255)</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight (mm)</source>
+        <translation>Espessura (mm)</translation>
+    </message>
+    <message>
+        <source>Plot</source>
+        <translation>Plotar</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Ligado</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation>Congelar</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Travar</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>ACI color number 1 to 255 (see the Lists sheet). True color: R,G,B</source>
+        <translation>Número da cor ACI de 1 a 255 (veja a aba Listas). Cor RGB: R,G,B</translation>
+    </message>
+    <message>
+        <source>Choose the linetype</source>
+        <translation>Escolha o tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Lineweight in mm</source>
+        <translation>Espessura em mm</translation>
+    </message>
+    <message>
+        <source>Print this layer?</source>
+        <translation>Imprimir este layer?</translation>
+    </message>
+    <message>
+        <source>Layer turned on?</source>
+        <translation>Layer ligado?</translation>
+    </message>
+    <message>
+        <source>Layer frozen?</source>
+        <translation>Layer congelado?</translation>
+    </message>
+    <message>
+        <source>Layer locked?</source>
+        <translation>Layer travado?</translation>
+    </message>
+    <message>
+        <source>ACI</source>
+        <translation>ACI</translation>
+    </message>
+    <message>
+        <source>Sample</source>
+        <translation>Amostra</translation>
+    </message>
+    <message>
+        <source>Color name</source>
+        <translation>Nome da cor</translation>
+    </message>
+    <message>
+        <source>Linetypes</source>
+        <translation>Tipos de linha</translation>
+    </message>
+    <message>
+        <source>Lineweights</source>
+        <translation>Espessuras</translation>
+    </message>
+    <message>
+        <source>Yes/No</source>
+        <translation>Sim/Não</translation>
+    </message>
+    <message>
+        <source>Could not save the file (is it open in Excel?).</source>
+        <translation>Não foi possível salvar o arquivo (ele está aberto no Excel?).</translation>
+    </message>
+    <message>
+        <source>Could not save the file.</source>
+        <translation>Não foi possível salvar o arquivo.</translation>
+    </message>
+    <message>
+        <source>Row %1: invalid layer name "%2" (skipped).</source>
+        <translation>Linha %1: nome de layer inválido "%2" (ignorado).</translation>
+    </message>
+    <message>
+        <source>Row %1: color "%2" not understood, using 7.</source>
+        <translation>Linha %1: cor "%2" não entendida, usando 7.</translation>
+    </message>
+    <message>
+        <source>Row %1: linetype "%2" not found, using Continuous.</source>
+        <translation>Linha %1: tipo de linha "%2" não encontrado, usando Continuous.</translation>
+    </message>
+    <message>
+        <source>Row %1: lineweight "%2" not understood, using Default.</source>
+        <translation>Linha %1: espessura "%2" não entendida, usando Padrão.</translation>
+    </message>
+    <message>
+        <source>Row %1: "%2" in %3 is not Yes/No.</source>
+        <translation>Linha %1: "%2" em %3 não é Sim/Não.</translation>
+    </message>
+    <message>
+        <source>Row %1: layer "%2" repeated, the last row wins.</source>
+        <translation>Linha %1: layer "%2" repetido, vale a última linha.</translation>
+    </message>
+    <message>
+        <source>No layers found. Fill in the Name column (first sheet, from row 2).</source>
+        <translation>Nenhum layer encontrado. Preencha a coluna Nome (primeira aba, a partir da linha 2).</translation>
     </message>
 </context>
 <context>
@@ -1445,6 +1759,94 @@ Restart now?</translation>
         <source>sheets</source>
         <translation>pranchas</translation>
     </message>
+    <message>
+        <source>Ribbon</source>
+        <translation>Faixa de ferramentas</translation>
+    </message>
+    <message>
+        <source>QuickCalc</source>
+        <translation>Calculadora</translation>
+    </message>
+    <message>
+        <source>QuickCalc: %1</source>
+        <translation>Calculadora: %1</translation>
+    </message>
+    <message>
+        <source>QuickCalc	Ctrl+8</source>
+        <translation>Calculadora	Ctrl+8</translation>
+    </message>
+    <message>
+        <source>Lock / unlock the viewport (VPLOCK)</source>
+        <translation>Travar / destravar a viewport (VPLOCK)</translation>
+    </message>
+    <message>
+        <source>&gt;&gt; Expression:</source>
+        <translation>&gt;&gt; Expressão:</translation>
+    </message>
+    <message>
+        <source>Calculator (QUICKCALC, Ctrl+8; CAL on the command line)</source>
+        <translation>Calculadora (QUICKCALC, Ctrl+8; CAL na linha de comando)</translation>
+    </message>
+    <message>
+        <source>Viewport locked - click to unlock (VPLOCK)</source>
+        <translation>Viewport travada - clique para destravar (VPLOCK)</translation>
+    </message>
+    <message>
+        <source>Viewport unlocked - click to lock (VPLOCK)</source>
+        <translation>Viewport destravada - clique para travar (VPLOCK)</translation>
+    </message>
+    <message>
+        <source>Lock / unlock the viewport: double-click inside one or select its border</source>
+        <translation>Travar / destravar a viewport: dê dois cliques dentro dela ou selecione a borda</translation>
+    </message>
+    <message>
+        <source>Double-click inside a viewport (or select its border) first.</source>
+        <translation>Primeiro dê dois cliques dentro de uma viewport (ou selecione a borda dela).</translation>
+    </message>
+    <message>
+        <source>Lock Viewport</source>
+        <translation>Travar viewport</translation>
+    </message>
+    <message>
+        <source>Unlock Viewport</source>
+        <translation>Destravar viewport</translation>
+    </message>
+    <message>
+        <source>Viewport locked: zoom and pan move the whole sheet, the scale stays.</source>
+        <translation>Viewport travada: o zoom e o pan movem a folha inteira, a escala não muda.</translation>
+    </message>
+    <message>
+        <source>Viewport unlocked: zoom and pan change the view inside it.</source>
+        <translation>Viewport destravada: o zoom e o pan mudam a vista dentro dela.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1  (undo %n)</source>
+        <translation><numerusform>%1  (desfaz %n)</numerusform><numerusform>%1  (desfaz %n)</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%1  (redo %n)</source>
+        <translation><numerusform>%1  (refaz %n)</numerusform><numerusform>%1  (refaz %n)</numerusform></translation>
+    </message>
+    <message>
+        <source>Undo (Ctrl+Z) - arrow: history</source>
+        <translation>Desfazer (Ctrl+Z) - seta: histórico</translation>
+    </message>
+    <message>
+        <source>Redo (Ctrl+Y) - arrow: history</source>
+        <translation>Refazer (Ctrl+Y) - seta: histórico</translation>
+    </message>
+    <message numerus="yes">
+        <source>Undo: %n command(s), back to before "%1".</source>
+        <translation><numerusform>Desfazer: %n comando, voltou para antes de "%1".</numerusform><numerusform>Desfazer: %n comandos, voltou para antes de "%1".</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Redo: %n command(s).</source>
+        <translation><numerusform>Refazer: %n comando.</numerusform><numerusform>Refazer: %n comandos.</numerusform></translation>
+    </message>
+    <message>
+        <source>CAL: %1</source>
+        <translation>CAL: %1</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -2093,6 +2495,373 @@ Restart now?</translation>
     <message>
         <source>This is not a valid DXF file (line %1).</source>
         <translation>Este não é um arquivo DXF válido (linha %1).</translation>
+    </message>
+</context>
+<context>
+    <name>QuickCalc</name>
+    <message>
+        <source>Meters</source>
+        <translation>Metros</translation>
+    </message>
+    <message>
+        <source>Kilometers</source>
+        <translation>Quilômetros</translation>
+    </message>
+    <message>
+        <source>Centimeters</source>
+        <translation>Centímetros</translation>
+    </message>
+    <message>
+        <source>Millimeters</source>
+        <translation>Milímetros</translation>
+    </message>
+    <message>
+        <source>Feet</source>
+        <translation>Pés</translation>
+    </message>
+    <message>
+        <source>US Survey Feet</source>
+        <translation>Pés topográficos (EUA)</translation>
+    </message>
+    <message>
+        <source>Inches</source>
+        <translation>Polegadas</translation>
+    </message>
+    <message>
+        <source>Yards</source>
+        <translation>Jardas</translation>
+    </message>
+    <message>
+        <source>Miles</source>
+        <translation>Milhas</translation>
+    </message>
+    <message>
+        <source>Nautical miles</source>
+        <translation>Milhas náuticas</translation>
+    </message>
+    <message>
+        <source>Square meters</source>
+        <translation>Metros quadrados</translation>
+    </message>
+    <message>
+        <source>Hectares</source>
+        <translation>Hectares</translation>
+    </message>
+    <message>
+        <source>Square kilometers</source>
+        <translation>Quilômetros quadrados</translation>
+    </message>
+    <message>
+        <source>Square centimeters</source>
+        <translation>Centímetros quadrados</translation>
+    </message>
+    <message>
+        <source>Square millimeters</source>
+        <translation>Milímetros quadrados</translation>
+    </message>
+    <message>
+        <source>Square feet</source>
+        <translation>Pés quadrados</translation>
+    </message>
+    <message>
+        <source>Square inches</source>
+        <translation>Polegadas quadradas</translation>
+    </message>
+    <message>
+        <source>Acres</source>
+        <translation>Acres</translation>
+    </message>
+    <message>
+        <source>Alqueire paulista (24,200 m2)</source>
+        <translation>Alqueire paulista (24.200 m²)</translation>
+    </message>
+    <message>
+        <source>Alqueire mineiro (48,400 m2)</source>
+        <translation>Alqueire mineiro (48.400 m²)</translation>
+    </message>
+    <message>
+        <source>Cubic meters</source>
+        <translation>Metros cúbicos</translation>
+    </message>
+    <message>
+        <source>Liters</source>
+        <translation>Litros</translation>
+    </message>
+    <message>
+        <source>Cubic centimeters</source>
+        <translation>Centímetros cúbicos</translation>
+    </message>
+    <message>
+        <source>Cubic feet</source>
+        <translation>Pés cúbicos</translation>
+    </message>
+    <message>
+        <source>Cubic yards</source>
+        <translation>Jardas cúbicas</translation>
+    </message>
+    <message>
+        <source>US gallons</source>
+        <translation>Galões (EUA)</translation>
+    </message>
+    <message>
+        <source>Degrees</source>
+        <translation>Graus</translation>
+    </message>
+    <message>
+        <source>Radians</source>
+        <translation>Radianos</translation>
+    </message>
+    <message>
+        <source>Grads</source>
+        <translation>Grados</translation>
+    </message>
+    <message>
+        <source>Minutes</source>
+        <translation>Minutos</translation>
+    </message>
+    <message>
+        <source>Seconds</source>
+        <translation>Segundos</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <source>Clear the expression</source>
+        <translation>Limpa a expressão</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Get coordinates: pick a point in the drawing</source>
+        <translation>Pegar coordenadas: clique num ponto do desenho</translation>
+    </message>
+    <message>
+        <source>QuickCalc - pick a point:</source>
+        <translation>Calculadora - clique num ponto:</translation>
+    </message>
+    <message>
+        <source>Dist</source>
+        <translation>Dist</translation>
+    </message>
+    <message>
+        <source>Distance between two points of the drawing</source>
+        <translation>Distância entre dois pontos do desenho</translation>
+    </message>
+    <message>
+        <source>QuickCalc - first point:</source>
+        <translation>Calculadora - primeiro ponto:</translation>
+    </message>
+    <message>
+        <source>QuickCalc - second point:</source>
+        <translation>Calculadora - segundo ponto:</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Angle of a line given by two points (degrees from East, counterclockwise)</source>
+        <translation>Ângulo de uma linha dada por dois pontos (graus a partir do Este, anti-horário)</translation>
+    </message>
+    <message>
+        <source>QuickCalc - first point of the line:</source>
+        <translation>Calculadora - primeiro ponto da linha:</translation>
+    </message>
+    <message>
+        <source>QuickCalc - second point of the line:</source>
+        <translation>Calculadora - segundo ponto da linha:</translation>
+    </message>
+    <message>
+        <source>Inters.</source>
+        <translation>Interseç.</translation>
+    </message>
+    <message>
+        <source>Intersection of two lines given by four points</source>
+        <translation>Interseção de duas linhas dadas por quatro pontos</translation>
+    </message>
+    <message>
+        <source>QuickCalc - first point of line 1:</source>
+        <translation>Calculadora - primeiro ponto da linha 1:</translation>
+    </message>
+    <message>
+        <source>QuickCalc - second point of line 1:</source>
+        <translation>Calculadora - segundo ponto da linha 1:</translation>
+    </message>
+    <message>
+        <source>QuickCalc - first point of line 2:</source>
+        <translation>Calculadora - primeiro ponto da linha 2:</translation>
+    </message>
+    <message>
+        <source>QuickCalc - second point of line 2:</source>
+        <translation>Calculadora - segundo ponto da linha 2:</translation>
+    </message>
+    <message>
+        <source>The lines are parallel.</source>
+        <translation>As linhas são paralelas.</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <source>Paste the result into the command line</source>
+        <translation>Cola o resultado na linha de comando</translation>
+    </message>
+    <message>
+        <source>History. Double-click to use the expression again.</source>
+        <translation>Histórico. Duplo clique para usar a expressão de novo.</translation>
+    </message>
+    <message>
+        <source>Expression, e.g. 2*(3+4)  or  dist([0,0],[3,4])</source>
+        <translation>Expressão, ex.: 2*(3+4)  ou  dist([0,0],[3,4])</translation>
+    </message>
+    <message>
+        <source>Number Pad</source>
+        <translation>Teclado numérico</translation>
+    </message>
+    <message>
+        <source>Store the result in memory</source>
+        <translation>Guarda o resultado na memória</translation>
+    </message>
+    <message>
+        <source>Add the result to the memory</source>
+        <translation>Soma o resultado à memória</translation>
+    </message>
+    <message>
+        <source>Recall the memory</source>
+        <translation>Usa o valor da memória</translation>
+    </message>
+    <message>
+        <source>Clear the memory</source>
+        <translation>Limpa a memória</translation>
+    </message>
+    <message>
+        <source>Last result</source>
+        <translation>Último resultado</translation>
+    </message>
+    <message>
+        <source>Memory: %1</source>
+        <translation>Memória: %1</translation>
+    </message>
+    <message>
+        <source>Memory cleared.</source>
+        <translation>Memória limpa.</translation>
+    </message>
+    <message>
+        <source>Scientific (angles in degrees)</source>
+        <translation>Científica (ângulos em graus)</translation>
+    </message>
+    <message>
+        <source>Units Conversion</source>
+        <translation>Conversão de unidades</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Área</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>Angular</source>
+        <translation>Angular</translation>
+    </message>
+    <message>
+        <source>Use in calculator</source>
+        <translation>Usar na calculadora</translation>
+    </message>
+    <message>
+        <source>Put the converted value in the expression</source>
+        <translation>Coloca o valor convertido na expressão</translation>
+    </message>
+    <message>
+        <source>Units type</source>
+        <translation>Tipo de unidade</translation>
+    </message>
+    <message>
+        <source>Convert from</source>
+        <translation>Converter de</translation>
+    </message>
+    <message>
+        <source>Convert to</source>
+        <translation>Converter para</translation>
+    </message>
+    <message>
+        <source>Value to convert</source>
+        <translation>Valor a converter</translation>
+    </message>
+    <message>
+        <source>Converted value</source>
+        <translation>Valor convertido</translation>
+    </message>
+    <message>
+        <source>Variables</source>
+        <translation>Variáveis</translation>
+    </message>
+    <message>
+        <source>Double-click to use the variable in the expression.</source>
+        <translation>Duplo clique para usar a variável na expressão.</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nova</translation>
+    </message>
+    <message>
+        <source>New variable</source>
+        <translation>Nova variável</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Edit the selected variable</source>
+        <translation>Edita a variável selecionada</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Delete the selected variable</source>
+        <translation>Apaga a variável selecionada</translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation>Erro: %1</translation>
+    </message>
+    <message>
+        <source>New Variable</source>
+        <translation>Nova variável</translation>
+    </message>
+    <message>
+        <source>Edit Variable</source>
+        <translation>Editar variável</translation>
+    </message>
+    <message>
+        <source>Number, point [E,N] or expression</source>
+        <translation>Número, ponto [E,N] ou expressão</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>Use letters, digits and _ in the name (start with a letter).</source>
+        <translation>Use letras, números e _ no nome (comece com uma letra).</translation>
     </message>
 </context>
 <context>
@@ -2767,6 +3536,10 @@ Restart now?</translation>
     <message>
         <source>Specify first corner of the plot window:</source>
         <translation>Primeiro canto da janela de impressão:</translation>
+    </message>
+    <message>
+        <source>Specify point:</source>
+        <translation>Indique o ponto:</translation>
     </message>
 </context>
 <context>

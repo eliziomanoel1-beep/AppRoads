@@ -47,6 +47,9 @@ void applyDarkTheme(QApplication& app)
         QTabWidget#Ribbon > QTabBar::tab:hover { color: white; }
         QWidget#RibbonPage { background: #3b4453; }
         QFrame#RibbonPanel { background: #343c4a; border: 1px solid #2a313c; border-radius: 3px; }
+        QWidget#CommandGrip { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #5b6577, stop:0.3 #5b6577, stop:0.31 transparent, stop:0.69 transparent, stop:0.7 #5b6577, stop:1 #5b6577); margin: 2px 2px; }
+        QToolBar#RibbonBar { border: none; padding: 0px; spacing: 0px; background: #2b323d; }
+        QFrame#RibbonPopup { background: #343c4a; border: 1px solid #5b6577; }
         QLabel#RibbonPanelTitle { color: #aab3c0; background: #2e3542; padding: 1px; font-size: 8pt; }
         QToolButton#RibbonLarge, QToolButton#RibbonSmall { color: #e1e6ee; padding: 2px; border: 1px solid transparent; border-radius: 3px; }
         QToolButton#RibbonLarge:hover, QToolButton#RibbonSmall:hover { background: #4a5568; border-color: #5b6577; }

@@ -84,6 +84,10 @@ void Document::commit(std::vector<EntityChange> changes, std::optional<DocTables
     std::optional<DocTables> before;
     if (newTables)
         before = m_tables;
+    if (m_groupWanted && !m_groupOpen) {
+        m_undoStack.beginMacro(description);
+        m_groupOpen = true;
+    }
     m_undoStack.push(new ChangeCommand(this, std::move(changes), std::move(before), std::move(newTables),
                                        description));
 }
@@ -762,6 +766,7 @@ void Document::notifyChanged(bool tablesWereChanged)
 
 void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, double ltscale)
 {
+    endUndoGroup();
     m_undoStack.clear();
     m_entities.clear();
     m_selection.clear();
@@ -795,4 +800,13 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
 void Document::clear()
 {
     load(DocTables(), {}, 1.0);
+}
+
+void Document::endUndoGroup()
+{
+    m_groupWanted = false;
+    if (m_groupOpen) {
+        m_groupOpen = false;
+        m_undoStack.endMacro();
+    }
 }

@@ -10,6 +10,12 @@ qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
     src/main.cpp
+    src/Calc.h
+    src/Calc.cpp
+    src/QuickCalc.h
+    src/QuickCalc.cpp
+    src/LayerSheet.h
+    src/LayerSheet.cpp
     src/Geometry.h
     src/Properties.h
     src/Properties.cpp
@@ -57,6 +63,7 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::OpenGL
     Qt6::OpenGLWidgets
     Qt6::PrintSupport
+    Qt6::GuiPrivate
 )
 
 # Tradução para português (o inglês é o idioma do código-fonte)
@@ -70,6 +77,8 @@ endif()
 # Teste automático dos comandos (sem janela)
 qt_add_executable(tools_test
     tests/tools_test.cpp
+    src/Calc.cpp
+    src/LayerSheet.cpp
     src/Properties.cpp
     src/Boundary.cpp
     src/Dxf.cpp
@@ -82,7 +91,7 @@ qt_add_executable(tools_test
     src/Document.h
     src/ToolManager.h
 )
-target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::PrintSupport)
+target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport)
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()

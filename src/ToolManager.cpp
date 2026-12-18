@@ -127,7 +127,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
-        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"),
+        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
         QStringLiteral("MODEL"), QStringLiteral("MODELO"), QStringLiteral("MSPACE"), QStringLiteral("MS"), QStringLiteral("PSPACE"),
         QStringLiteral("PS"), QStringLiteral("PAGESETUP"), QStringLiteral("CONFIGPAGINA"), QStringLiteral("VPSCALE"),
         QStringLiteral("ESCALAVP"), QStringLiteral("LAYOUT"), QStringLiteral("LO"), QStringLiteral("-LAYOUT"),
@@ -171,6 +171,13 @@ void ToolManager::startPickWindow(std::function<void(const WorldPoint&, const Wo
     m_windowDone = std::move(done);
 }
 
+void ToolManager::startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done)
+{
+    m_pickPrompts = prompts;
+    m_pointsDone = std::move(done);
+    begin(Tool::PickPoints);
+}
+
 bool ToolManager::start(const QString& name)
 {
     const Tool tool = toolFromName(name);
@@ -197,9 +204,11 @@ bool ToolManager::start(const QString& name)
 void ToolManager::begin(Tool tool)
 {
     finish();
+    m_doc->endUndoGroup();
     m_tool = tool;
     m_step = 0;
     m_points.clear();
+    m_doc->beginUndoGroup();
 
     if (needsSelection(tool) && m_doc->selection().empty()) {
         m_selecting = true;
@@ -235,6 +244,7 @@ void ToolManager::begin(Tool tool)
 
 void ToolManager::finish()
 {
+    m_doc->endUndoGroup();
     m_tool = Tool::None;
     m_selecting = false;
     m_step = 0;

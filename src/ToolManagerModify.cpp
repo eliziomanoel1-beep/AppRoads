@@ -156,6 +156,9 @@ bool ToolManager::modifyPrompt(QString& text) const
     case Tool::Viewport:
         text = m_step == 0 ? tr("Specify first corner of viewport:") : tr("Specify opposite corner:");
         return true;
+    case Tool::PickPoints:
+        text = m_step < m_pickPrompts.size() ? m_pickPrompts[m_step] : tr("Specify point:");
+        return true;
     case Tool::PickWindow:
         text = m_step == 0 ? tr("Specify first corner of the plot window:") : tr("Specify opposite corner:");
         return true;
@@ -249,6 +252,19 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
         }
         return true;
 
+    case Tool::PickPoints: {
+        m_points.push_back(p);
+        if (++m_step < m_pickPrompts.size()) {
+            prompt();
+            return true;
+        }
+        auto done = std::move(m_pointsDone);
+        const std::vector<WorldPoint> pts = m_points;
+        finish();
+        if (done)
+            done(pts);
+        return true;
+    }
     case Tool::PickWindow: {
         if (m_step == 0) {
             m_points = {p};
@@ -676,6 +692,8 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
             if (auto copy = modify::offset(*e, d, m_cursor))
                 out.push_back(copy);
         }
+    } else if (m_tool == Tool::PickPoints && !m_points.empty()) {
+        out.push_back(std::make_shared<LineEntity>(m_points.back(), m_cursor));
     } else if (m_tool == Tool::Offset && m_step == 10 && !m_points.empty()) {
         out.push_back(std::make_shared<LineEntity>(m_points.front(), m_cursor));
     } else if ((m_tool == Tool::Stretch || m_tool == Tool::Viewport || m_tool == Tool::PickWindow) && m_step == 1

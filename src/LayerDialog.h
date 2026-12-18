@@ -37,6 +37,8 @@ private:
     void newLayer();
     void deleteLayer();
     void setCurrent();
+    void exportSheet();
+    void importSheet();
     bool apply();
     int selectedRow() const;
 

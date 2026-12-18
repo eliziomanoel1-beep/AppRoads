@@ -15,6 +15,7 @@ class QDockWidget;
 class QLabel;
 class QMenu;
 class QTabBar;
+class QToolButton;
 class Ribbon;
 class TextEditor;
 class ToolManager;
@@ -49,6 +50,8 @@ private:
     void runFromMenu(const QString& command);
     bool runModeCommand(const QString& name, const QString& args);
     void undo();
+    void undoTo(int index); // volta (ou refaz) até esse ponto do histórico
+    void createQuickAccess();
     void redo();
     void onEscape();
     void updateCursorLabel(double east, double north);
@@ -92,12 +95,21 @@ private:
     Ribbon* m_ribbon = nullptr;
     PropertiesPanel* m_properties = nullptr;
     QDockWidget* m_propertiesDock = nullptr;
+    QDockWidget* m_quickCalcDock = nullptr;
+    class QuickCalc* m_quickCalc = nullptr;
+    bool m_calPending = false; // CAL esperando a expressão
+    bool runCal(const QString& expression); // calcula e, se um comando espera, entrega o resultado
+    void showQuickCalc();
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;
     QLabel* m_selectionLabel = nullptr;
     QTabBar* m_layoutTabs = nullptr;
     QComboBox* m_vpScaleCombo = nullptr;
+    QToolButton* m_vpLockButton = nullptr;
+    int m_scriptButtons = 0; // teste de mouse por script
+    quint64 targetViewport() const; // ativa ou selecionada
+    void toggleViewportLock(int mode); // 1 trava, 0 destrava, -1 inverte
     bool m_updatingTabs = false;
     QComboBox* m_layerCombo = nullptr;
     QComboBox* m_colorCombo = nullptr;

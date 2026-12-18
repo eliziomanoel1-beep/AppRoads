@@ -134,6 +134,42 @@ void paint(QPainter& p, const QString& name)
                 p.setPen(QPen(r == 0 && c == 0 ? kStroke : kAccent, 3));
                 p.drawRect(QRectF(8 + c * 18, 8 + r * 18, 12, 12));
             }
+    } else if (name == QLatin1String("excel")) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(33, 115, 70));
+        p.drawRoundedRect(QRectF(10, 8, 44, 48), 5, 5);
+        p.setPen(QPen(Qt::white, 6, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(22, 20), QPointF(42, 44));
+        p.drawLine(QPointF(42, 20), QPointF(22, 44));
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("calc")) {
+        p.setPen(QPen(QColor(200, 205, 215), 3));
+        p.setBrush(QColor(55, 62, 75));
+        p.drawRoundedRect(QRectF(14, 6, 36, 52), 5, 5);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(120, 200, 140));
+        p.drawRect(QRectF(19, 11, 26, 11));
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) {
+                p.setBrush(r == 2 && c == 2 ? QColor(240, 170, 60) : QColor(200, 205, 215));
+                p.drawRect(QRectF(19 + c * 9.5, 27 + r * 9.5, 7, 7));
+            }
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("lock") || name == QLatin1String("unlock")) {
+        const bool closed = name == QLatin1String("lock");
+        p.setPen(QPen(closed ? QColor(240, 170, 60) : QColor(200, 205, 215), 6, Qt::SolidLine, Qt::RoundCap));
+        QPainterPath sh;
+        sh.moveTo(20, 30);
+        sh.lineTo(20, closed ? 20 : 14);
+        sh.arcTo(QRectF(20, closed ? 6 : 0, 24, 26), 180, -180);
+        sh.lineTo(44, closed ? 30 : 18);
+        p.drawPath(sh);
+        p.setPen(Qt::NoPen);
+        p.setBrush(closed ? QColor(240, 170, 60) : QColor(200, 205, 215));
+        p.drawRoundedRect(QRectF(12, 28, 40, 30), 5, 5);
+        p.setBrush(QColor(40, 45, 55));
+        p.drawEllipse(QPointF(32, 41), 4, 4);
+        p.setBrush(Qt::NoBrush);
     } else if (name == QLatin1String("plot")) {
         // Impressora com folha saindo.
         p.setBrush(QColor(90, 100, 115));
