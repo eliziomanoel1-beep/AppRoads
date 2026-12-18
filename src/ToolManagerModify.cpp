@@ -1,0 +1,630 @@
+// Comandos de edição do AutoCAD: TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY e STRETCH.
+#include "ToolManager.h"
+
+#include "Document.h"
+#include "Modify.h"
+
+#include <QLocale>
+
+#include <cmath>
+
+namespace {
+
+bool number(const QString& text, double& value)
+{
+    bool ok = false;
+    value = QLocale::c().toDouble(QString(text.trimmed()).replace(QLatin1Char(','), QLatin1Char('.')), &ok);
+    return ok;
+}
+
+QString fmt(double v, int decimals = 4) { return QLocale().toString(v, 'f', decimals); }
+
+bool isOption(const QString& upper, std::initializer_list<const char*> words)
+{
+    for (const char* w : words)
+        if (upper == QLatin1String(w))
+            return true;
+    return false;
+}
+
+} // namespace
+
+bool ToolManager::wantsObjectPick() const
+{
+    if (!isActive() || m_selecting)
+        return false;
+    switch (m_tool) {
+    case Tool::Trim:
+    case Tool::Extend: return m_step == 0;
+    case Tool::Offset: return m_step == 1;
+    case Tool::Fillet:
+    case Tool::Chamfer: return m_step == 0 || m_step == 1;
+    case Tool::Stretch: return m_step == 0 || m_step == 1;
+    case Tool::MatchProp: return true;
+    default: return false;
+    }
+}
+
+bool ToolManager::isValueStep() const
+{
+    if (!isActive() || m_selecting)
+        return false;
+    switch (m_tool) {
+    case Tool::Fillet: return m_step == 5;
+    case Tool::Chamfer: return m_step == 5 || m_step == 6;
+    case Tool::Array: return m_step != 11;
+    default: return false;
+    }
+}
+
+quint64 ToolManager::pickAt(const WorldPoint& p) const
+{
+    if (m_picker)
+        return m_picker(p);
+    // Sem área de desenho (testes): o objeto mais perto, até 10 pixels.
+    quint64 best = 0;
+    double bestDist = 10.0 / std::max(m_viewScale, 1e-9);
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        const double d = e->distanceTo(p, m_viewScale);
+        if (d <= bestDist) {
+            bestDist = d;
+            best = id;
+        }
+    }
+    return best;
+}
+
+void ToolManager::modifyBegin()
+{
+    m_firstId = 0;
+    m_offsetSource = 0;
+    if (m_tool == Tool::Array && m_arrayRowSpacing == 0.0) {
+        // Espaçamento sugerido: o tamanho da seleção mais metade (como o AutoCAD).
+        Box box;
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id))
+                box.add(e->bounds(m_viewScale));
+        if (box.valid()) {
+            m_arrayRowSpacing = std::max(box.maxY - box.minY, 1.0) * 1.5;
+            m_arrayColumnSpacing = std::max(box.maxX - box.minX, 1.0) * 1.5;
+        } else {
+            m_arrayRowSpacing = m_arrayColumnSpacing = 10.0;
+        }
+    }
+}
+
+bool ToolManager::modifyPrompt(QString& text) const
+{
+    switch (m_tool) {
+    case Tool::Trim:
+        text = tr("Select object to trim (click the part to remove; Enter = finish):");
+        return true;
+    case Tool::Extend:
+        text = tr("Select object to extend (click near the end to extend; Enter = finish):");
+        return true;
+    case Tool::Offset:
+        if (m_step == 0)
+            text = tr("Specify offset distance or [Through] <%1>:")
+                       .arg(m_offsetDistance < 0.0 ? tr("Through") : fmt(m_offsetDistance));
+        else if (m_step == 10)
+            text = tr("Specify second point:");
+        else if (m_step == 1)
+            text = tr("Select object to offset (Enter = finish):");
+        else
+            text = m_offsetDistance < 0.0 ? tr("Specify through point:") : tr("Specify point on side to offset:");
+        return true;
+    case Tool::Fillet:
+        if (m_step == 0)
+            text = tr("Select first object or [Radius] <radius = %1>:").arg(fmt(m_filletRadius));
+        else if (m_step == 1)
+            text = tr("Select second object:");
+        else
+            text = tr("Specify fillet radius <%1>:").arg(fmt(m_filletRadius));
+        return true;
+    case Tool::Chamfer:
+        if (m_step == 0)
+            text = tr("Select first line or [Distance] <distances = %1, %2>:").arg(fmt(m_chamferD1), fmt(m_chamferD2));
+        else if (m_step == 1)
+            text = tr("Select second line:");
+        else if (m_step == 5)
+            text = tr("Specify first chamfer distance <%1>:").arg(fmt(m_chamferD1));
+        else
+            text = tr("Specify second chamfer distance <%1>:").arg(fmt(m_chamferD1));
+        return true;
+    case Tool::Array:
+        switch (m_step) {
+        case 0: text = tr("Enter array type [Rectangular/Polar] <%1>:").arg(m_arrayPolar ? QStringLiteral("P") : QStringLiteral("R")); break;
+        case 1: text = tr("Enter the number of rows (---) <%1>:").arg(m_arrayRows); break;
+        case 2: text = tr("Enter the number of columns (|||) <%1>:").arg(m_arrayColumns); break;
+        case 3: text = tr("Enter the distance between rows (negative = down) <%1>:").arg(fmt(m_arrayRowSpacing)); break;
+        case 4: text = tr("Specify the distance between columns (negative = left) <%1>:").arg(fmt(m_arrayColumnSpacing)); break;
+        case 11: text = tr("Specify center point of array:"); break;
+        case 12: text = tr("Enter the number of items in the array <%1>:").arg(m_arrayItems); break;
+        case 13: text = tr("Specify the angle to fill (+ = counterclockwise, - = clockwise) <%1>:").arg(fmt(m_arrayFill, 2)); break;
+        default: text = tr("Rotate arrayed objects? [Yes/No] <Y>:"); break;
+        }
+        return true;
+    case Tool::Stretch:
+        if (m_step == 0)
+            text = tr("Select objects to stretch by crossing window. Specify first corner:");
+        else if (m_step == 1)
+            text = tr("Specify opposite corner:");
+        else if (m_step == 2)
+            text = tr("Specify base point:");
+        else
+            text = tr("Specify second point:");
+        return true;
+    default:
+        return false;
+    }
+}
+
+// ---------------------------------------------------------------- cliques
+
+bool ToolManager::modifyPointPicked(const WorldPoint& p)
+{
+    switch (m_tool) {
+    case Tool::Trim:
+    case Tool::Extend:
+        trimOrExtendAt(p);
+        prompt();
+        return true;
+
+    case Tool::Offset:
+        if (m_step == 0) { // distância por dois pontos
+            m_points = {p};
+            m_step = 10;
+        } else if (m_step == 10) {
+            const double d = distance(m_points.front(), p);
+            m_points.clear();
+            if (d > 0.0) {
+                m_offsetDistance = d;
+                m_step = 1;
+            }
+        } else if (m_step == 1) {
+            const quint64 id = pickAt(p);
+            const EntityPtr e = id ? m_doc->entity(id) : nullptr;
+            if (!e) {
+                emit message(tr("No object found there."));
+            } else if (modify::offsetDistance(*e, p) < 0.0) {
+                emit message(tr("Cannot offset that object (use lines, polylines, circles or arcs)."));
+            } else {
+                m_offsetSource = id;
+                m_step = 2;
+            }
+        } else {
+            const EntityPtr e = m_doc->entity(m_offsetSource);
+            if (e) {
+                const double d = m_offsetDistance < 0.0 ? modify::offsetDistance(*e, p) : m_offsetDistance;
+                if (auto copy = modify::offset(*e, d, p))
+                    m_doc->addEntities({copy}, tr("Offset"));
+                else
+                    emit message(tr("Cannot offset to that side (distance too large or point on the object)."));
+            }
+            m_offsetSource = 0;
+            m_step = 1;
+        }
+        prompt();
+        return true;
+
+    case Tool::Fillet:
+    case Tool::Chamfer: {
+        const quint64 id = pickAt(p);
+        if (!id) {
+            emit message(tr("No object found there."));
+            prompt();
+            return true;
+        }
+        if (m_step == 0) {
+            m_firstId = id;
+            m_firstPick = p;
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        applyCorner(id, p);
+        return true;
+    }
+
+    case Tool::Array:
+        if (m_step == 11) {
+            m_points = {p};
+            m_step = 12;
+            prompt();
+        }
+        return true;
+
+    case Tool::Stretch:
+        m_points.push_back(p);
+        if (m_step < 3) {
+            ++m_step;
+            prompt();
+        } else {
+            commitStretch(p);
+        }
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+void ToolManager::trimOrExtendAt(const WorldPoint& p)
+{
+    const quint64 id = pickAt(p);
+    const EntityPtr target = id ? m_doc->entity(id) : nullptr;
+    if (!target) {
+        emit message(tr("No object found there."));
+        return;
+    }
+    // Todos os outros objetos visíveis servem de aresta (modo rápido do AutoCAD).
+    std::vector<modify::Prim> edges;
+    for (const auto& [otherId, e] : m_doc->entities())
+        if (otherId != id && m_doc->isVisible(*e))
+            modify::primitives(*e, edges, m_viewScale);
+
+    if (m_tool == Tool::Extend) {
+        auto result = modify::extend(*target, p, edges);
+        if (!result) {
+            emit message(tr("No boundary found in that direction."));
+            return;
+        }
+        m_doc->replaceEntities({{id, result}}, tr("Extend"));
+        return;
+    }
+
+    const modify::TrimResult r = modify::trim(*target, p, edges);
+    if (!r.ok) {
+        emit message(r.error);
+        return;
+    }
+    std::vector<EntityPtr> extra;
+    for (size_t i = 1; i < r.pieces.size(); ++i)
+        extra.push_back(r.pieces[i]);
+    m_doc->modifyEntities({{id, r.pieces.empty() ? nullptr : EntityPtr(r.pieces.front())}}, extra, tr("Trim"));
+    if (r.pieces.empty())
+        emit message(tr("No cutting edge crosses it: object erased."));
+}
+
+void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
+{
+    const EntityPtr e1 = m_doc->entity(m_firstId);
+    const EntityPtr e2 = m_doc->entity(secondId);
+    if (!e1 || !e2) {
+        finish();
+        return;
+    }
+    const bool same = m_firstId == secondId;
+    if (same && e1->type() != EntityType::Polyline) {
+        emit message(tr("Select two different objects."));
+        m_step = 1;
+        prompt();
+        return;
+    }
+    const bool isFillet = m_tool == Tool::Fillet;
+    const modify::CornerResult r =
+        isFillet ? modify::fillet(*e1, m_firstPick, *e2, secondPick, m_filletRadius, same)
+                 : modify::chamfer(*e1, m_firstPick, *e2, secondPick, m_chamferD1, m_chamferD2, same);
+    if (!r.ok) {
+        emit message(r.error);
+        finish();
+        return;
+    }
+    std::vector<std::pair<quint64, EntityPtr>> replace{{m_firstId, r.first}};
+    if (!same && r.second)
+        replace.emplace_back(secondId, r.second);
+    std::vector<EntityPtr> add;
+    if (r.joint)
+        add.push_back(r.joint);
+    m_doc->modifyEntities(replace, add, isFillet ? tr("Fillet") : tr("Chamfer"));
+    finish();
+}
+
+// ---------------------------------------------------------------- texto digitado
+
+bool ToolManager::modifyInput(const QString& text, const QString& upper)
+{
+    double value = 0.0;
+    const bool isNumber = number(text, value);
+    switch (m_tool) {
+    case Tool::Offset:
+        if (m_step == 0) {
+            if (isOption(upper, {"T", "THROUGH", "A", "ATRAVES", "ATRAVÉS"})) {
+                m_offsetDistance = -1.0;
+                m_step = 1;
+                prompt();
+                return true;
+            }
+            if (isNumber) {
+                if (value > 0.0) {
+                    m_offsetDistance = value;
+                    m_step = 1;
+                } else {
+                    emit message(tr("The distance must be greater than zero."));
+                }
+                prompt();
+                return true;
+            }
+        }
+        return false;
+
+    case Tool::Fillet:
+        if (m_step == 0 && isOption(upper, {"R", "RADIUS", "RAIO"})) {
+            m_step = 5;
+            prompt();
+            return true;
+        }
+        if (m_step == 5 && isNumber) {
+            if (value >= 0.0) {
+                m_filletRadius = value;
+                m_step = 0;
+            } else {
+                emit message(tr("The radius cannot be negative."));
+            }
+            prompt();
+            return true;
+        }
+        return m_step == 5 ? (emit message(tr("Enter a number.")), true) : false;
+
+    case Tool::Chamfer:
+        if (m_step == 0 && isOption(upper, {"D", "DISTANCE", "DISTANCIA", "DISTÂNCIA"})) {
+            m_step = 5;
+            prompt();
+            return true;
+        }
+        if ((m_step == 5 || m_step == 6) && isNumber) {
+            if (value < 0.0) {
+                emit message(tr("The distance cannot be negative."));
+            } else if (m_step == 5) {
+                m_chamferD1 = value;
+                m_step = 6;
+            } else {
+                m_chamferD2 = value;
+                m_step = 0;
+            }
+            prompt();
+            return true;
+        }
+        return (m_step == 5 || m_step == 6) ? (emit message(tr("Enter a number.")), true) : false;
+
+    case Tool::Array: {
+        if (m_step == 0) {
+            if (isOption(upper, {"R", "RECTANGULAR", "RETANGULAR"})) {
+                m_arrayPolar = false;
+                m_step = 1;
+            } else if (isOption(upper, {"P", "POLAR"})) {
+                m_arrayPolar = true;
+                m_step = 11;
+            } else {
+                emit message(tr("Type R (rectangular) or P (polar)."));
+            }
+            prompt();
+            return true;
+        }
+        if (m_step == 14) {
+            if (isOption(upper, {"Y", "YES", "S", "SIM"}) || isOption(upper, {"N", "NO", "NAO", "NÃO"})) {
+                m_points.push_back(m_points.front()); // 2 pontos = girar; 3 = não girar
+                if (upper.startsWith(QLatin1Char('N')))
+                    m_points.push_back(m_points.front());
+                commitArray();
+                return true;
+            }
+            emit message(tr("Type Y (yes) or N (no)."));
+            prompt();
+            return true;
+        }
+        if (m_step == 11)
+            return false; // ponto digitado: segue o fluxo normal
+        if (!isNumber) {
+            emit message(tr("Enter a number."));
+            prompt();
+            return true;
+        }
+        switch (m_step) {
+        case 1:
+        case 2: {
+            const int n = int(std::lround(value));
+            if (n < 1 || n > 10000) {
+                emit message(tr("Use 1 to 10000."));
+            } else if (m_step == 1) {
+                m_arrayRows = n;
+                m_step = 2;
+            } else {
+                m_arrayColumns = n;
+                m_step = m_arrayRows > 1 ? 3 : 4;
+            }
+            break;
+        }
+        case 3:
+            m_arrayRowSpacing = value;
+            m_step = 4;
+            break;
+        case 4:
+            m_arrayColumnSpacing = value;
+            commitArray();
+            return true;
+        case 12: {
+            const int n = int(std::lround(value));
+            if (n < 2 || n > 10000)
+                emit message(tr("Use 2 to 10000."));
+            else {
+                m_arrayItems = n;
+                m_step = 13;
+            }
+            break;
+        }
+        case 13:
+            if (value == 0.0 || std::abs(value) > 360.0)
+                emit message(tr("Use an angle between -360 and 360 (not 0)."));
+            else {
+                m_arrayFill = value;
+                m_step = 14;
+            }
+            break;
+        default:
+            break;
+        }
+        prompt();
+        return true;
+    }
+
+    default:
+        return false;
+    }
+}
+
+bool ToolManager::modifyEnter()
+{
+    switch (m_tool) {
+    case Tool::Offset:
+        if (m_step == 0) {
+            m_step = 1; // mantém a distância atual
+            prompt();
+            return true;
+        }
+        if (m_step == 2) {
+            m_offsetSource = 0;
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        return false;
+    case Tool::Fillet:
+    case Tool::Chamfer:
+        if (m_step == 5) {
+            if (m_tool == Tool::Chamfer) {
+                m_step = 6;
+            } else {
+                m_step = 0;
+            }
+            prompt();
+            return true;
+        }
+        if (m_step == 6) {
+            m_chamferD2 = m_chamferD1;
+            m_step = 0;
+            prompt();
+            return true;
+        }
+        return false;
+    case Tool::Array:
+        switch (m_step) {
+        case 0: m_step = m_arrayPolar ? 11 : 1; break;
+        case 1: m_step = 2; break;
+        case 2: m_step = m_arrayRows > 1 ? 3 : 4; break;
+        case 3: m_step = 4; break;
+        case 4: commitArray(); return true;
+        case 12: m_step = 13; break;
+        case 13: m_step = 14; break;
+        case 14:
+            m_points.push_back(m_points.front());
+            commitArray();
+            return true;
+        default: return false;
+        }
+        prompt();
+        return true;
+    default:
+        return false;
+    }
+}
+
+// ---------------------------------------------------------------- ARRAY e STRETCH
+
+void ToolManager::commitArray()
+{
+    std::vector<EntityPtr> copies;
+    std::vector<EntityPtr> sources;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id))
+            sources.push_back(e);
+    if (!m_arrayPolar) {
+        for (int r = 0; r < m_arrayRows; ++r)
+            for (int c = 0; c < m_arrayColumns; ++c) {
+                if (r == 0 && c == 0)
+                    continue;
+                for (const EntityPtr& e : sources) {
+                    auto copy = e->clone();
+                    copy->move(c * m_arrayColumnSpacing, r * m_arrayRowSpacing);
+                    copies.push_back(copy);
+                }
+            }
+    } else if (!m_points.empty()) {
+        // m_points: centro, e uma marca extra se respondeu "Não" para girar.
+        const WorldPoint center = m_points.front();
+        const bool rotateItems = m_points.size() < 3;
+        const bool full = std::abs(std::abs(m_arrayFill) - 360.0) < 1e-9;
+        const double step = (m_arrayFill * kPi / 180.0) / (full ? m_arrayItems : m_arrayItems - 1);
+        Box box;
+        for (const EntityPtr& e : sources)
+            box.add(e->bounds(m_viewScale));
+        const WorldPoint ref = box.valid() ? WorldPoint{(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0}
+                                           : center;
+        for (int i = 1; i < m_arrayItems; ++i) {
+            const double a = step * i;
+            for (const EntityPtr& e : sources) {
+                auto copy = e->clone();
+                if (rotateItems) {
+                    copy->rotate(center, a);
+                } else {
+                    const WorldPoint moved = rotatePoint(ref, center, a);
+                    copy->move(moved.x - ref.x, moved.y - ref.y);
+                }
+                copies.push_back(copy);
+            }
+        }
+    }
+    m_doc->addEntities(copies, tr("Array"));
+    emit message(tr("%n copies created.", nullptr, int(copies.size())));
+    m_doc->clearSelection();
+    finish();
+}
+
+void ToolManager::commitStretch(const WorldPoint& to)
+{
+    if (m_points.size() < 3) {
+        finish();
+        return;
+    }
+    const Box window = Box::fromCorners(m_points[0], m_points[1]);
+    const WorldPoint base = m_points[2];
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        if (auto s = modify::stretch(*e, window, to.x - base.x, to.y - base.y))
+            changes.emplace_back(id, s);
+    }
+    m_doc->replaceEntities(changes, tr("Stretch"));
+    emit message(tr("%n object(s) stretched.", nullptr, int(changes.size())));
+    finish();
+}
+
+void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
+{
+    if (!isActive())
+        return;
+    if (m_tool == Tool::Offset && m_step == 2) {
+        if (const EntityPtr e = m_doc->entity(m_offsetSource)) {
+            const double d = m_offsetDistance < 0.0 ? modify::offsetDistance(*e, m_cursor) : m_offsetDistance;
+            if (auto copy = modify::offset(*e, d, m_cursor))
+                out.push_back(copy);
+        }
+    } else if (m_tool == Tool::Offset && m_step == 10 && !m_points.empty()) {
+        out.push_back(std::make_shared<LineEntity>(m_points.front(), m_cursor));
+    } else if (m_tool == Tool::Stretch && m_step == 1 && !m_points.empty()) {
+        const WorldPoint a = m_points.front(), b = m_cursor;
+        out.push_back(std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{a, {b.x, a.y}, b, {a.x, b.y}}, true));
+    } else if (m_tool == Tool::Stretch && m_step == 3 && m_points.size() >= 3) {
+        const Box window = Box::fromCorners(m_points[0], m_points[1]);
+        const WorldPoint base = m_points[2];
+        for (const auto& [id, e] : m_doc->entities())
+            if (m_doc->isSelectable(*e))
+                if (auto s = modify::stretch(*e, window, m_cursor.x - base.x, m_cursor.y - base.y))
+                    out.push_back(s);
+        out.push_back(std::make_shared<LineEntity>(base, m_cursor));
+    }
+}

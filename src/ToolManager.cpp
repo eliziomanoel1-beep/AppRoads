@@ -99,6 +99,13 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("ATTDEF"), Tool::AttDef}, {QStringLiteral("ATT"), Tool::AttDef}, {QStringLiteral("-ATTDEF"), Tool::AttDef}, {QStringLiteral("ATRIBUTO"), Tool::AttDef},
         {QStringLiteral("EXPLODE"), Tool::Explode}, {QStringLiteral("X"), Tool::Explode}, {QStringLiteral("EXPLODIR"), Tool::Explode},
         {QStringLiteral("HATCH"), Tool::Hatch}, {QStringLiteral("H"), Tool::Hatch}, {QStringLiteral("-HATCH"), Tool::Hatch}, {QStringLiteral("BH"), Tool::Hatch}, {QStringLiteral("BHATCH"), Tool::Hatch}, {QStringLiteral("HACHURA"), Tool::Hatch},
+        {QStringLiteral("TRIM"), Tool::Trim}, {QStringLiteral("TR"), Tool::Trim}, {QStringLiteral("APARAR"), Tool::Trim},
+        {QStringLiteral("EXTEND"), Tool::Extend}, {QStringLiteral("EX"), Tool::Extend}, {QStringLiteral("ESTENDER"), Tool::Extend},
+        {QStringLiteral("OFFSET"), Tool::Offset}, {QStringLiteral("O"), Tool::Offset}, {QStringLiteral("DESLOCAR"), Tool::Offset}, {QStringLiteral("PARALELA"), Tool::Offset},
+        {QStringLiteral("FILLET"), Tool::Fillet}, {QStringLiteral("F"), Tool::Fillet}, {QStringLiteral("CONCORDAR"), Tool::Fillet}, {QStringLiteral("CONCORDANCIA"), Tool::Fillet},
+        {QStringLiteral("CHAMFER"), Tool::Chamfer}, {QStringLiteral("CHA"), Tool::Chamfer}, {QStringLiteral("CHANFRO"), Tool::Chamfer}, {QStringLiteral("CHANFRAR"), Tool::Chamfer},
+        {QStringLiteral("ARRAY"), Tool::Array}, {QStringLiteral("AR"), Tool::Array}, {QStringLiteral("-ARRAY"), Tool::Array}, {QStringLiteral("ARRAYCLASSIC"), Tool::Array}, {QStringLiteral("ARRAYRECT"), Tool::Array}, {QStringLiteral("ARRAYPOLAR"), Tool::Array}, {QStringLiteral("MATRIZ"), Tool::Array},
+        {QStringLiteral("STRETCH"), Tool::Stretch}, {QStringLiteral("S"), Tool::Stretch}, {QStringLiteral("ESTICAR"), Tool::Stretch},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -126,7 +133,7 @@ bool ToolManager::isCommandName(const QString& name)
 bool ToolManager::needsSelection(Tool tool)
 {
     return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
-           || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode;
+           || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array;
 }
 
 bool ToolManager::expectsText() const
@@ -160,7 +167,17 @@ bool ToolManager::start(const QString& name)
         return false;
     // -TEXT: texto todo pela linha de comando (scripts); os outros usam a caixa de texto.
     m_textByCommandLine = name.compare(QLatin1String("-TEXT"), Qt::CaseInsensitive) == 0;
+    const QString upperName = name.toUpper();
+    if (upperName == QLatin1String("ARRAYRECT"))
+        m_arrayPolar = false;
     begin(tool);
+    // ARRAYRECT / ARRAYPOLAR já escolhem o tipo.
+    if (tool == Tool::Array && (upperName == QLatin1String("ARRAYRECT") || upperName == QLatin1String("ARRAYPOLAR"))) {
+        m_arrayPolar = upperName == QLatin1String("ARRAYPOLAR");
+        m_step = m_arrayPolar ? 11 : 1;
+        if (!m_selecting)
+            prompt();
+    }
     return true;
 }
 
@@ -201,6 +218,7 @@ void ToolManager::begin(Tool tool)
         m_doc->clearSelection();
     if (tool == Tool::Hatch)
         m_hatchLoops.clear();
+    modifyBegin();
     prompt();
 }
 
@@ -358,7 +376,9 @@ void ToolManager::prompt()
     case Tool::Explode:
         return;
     default:
-        return;
+        if (!modifyPrompt(text))
+            return;
+        break;
     }
     emit message(text);
 }
@@ -372,6 +392,7 @@ std::optional<WorldPoint> ToolManager::referencePoint() const
     case Tool::Polyline:
     case Tool::Arc:
     case Tool::Distance:
+    case Tool::Stretch:
         return m_points.back();
     default:
         return m_points.front();
@@ -391,6 +412,10 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
+    if (modifyPointPicked(p)) {
+        emit previewChanged();
+        return;
+    }
 
     switch (m_tool) {
     case Tool::Point:
@@ -648,6 +673,9 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
+    if (!m_selecting && modifyInput(text, upper))
+        return true;
+
     if (m_tool == Tool::Hatch && !m_selecting && m_step == 0) {
         if (upper == QLatin1String("S") || upper == QLatin1String("SELECT") || upper == QLatin1String("SELECIONAR")) {
             m_selecting = true;
@@ -886,6 +914,9 @@ void ToolManager::enter()
         return;
     }
 
+    if (modifyEnter())
+        return;
+
     switch (m_tool) {
     case Tool::Polyline:
         commitPolyline(false);
@@ -1070,7 +1101,7 @@ std::shared_ptr<PolylineEntity> ToolManager::polygon(const WorldPoint& center, d
 void ToolManager::setCursor(const WorldPoint& p)
 {
     m_cursor = p;
-    if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert))
+    if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert || m_tool == Tool::Offset))
         emit previewChanged();
 }
 
@@ -1123,6 +1154,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     std::vector<EntityPtr> out;
     if (m_tool == Tool::Hatch && !m_hatchLoops.empty())
         out.push_back(std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle));
+    modifyPreview(out);
+    if (m_tool >= Tool::Trim)
+        return out;
     if (m_tool == Tool::Insert && m_insertBlock) {
         if (m_step == 1)
             out.push_back(insertPreview(m_cursor, m_insertRotation));

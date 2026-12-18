@@ -1149,6 +1149,78 @@ Restart now?</translation>
         <source>Tip: click a letter or drag the ring to rotate</source>
         <translation>Dica: clique numa letra ou arraste o anel para girar</translation>
     </message>
+    <message>
+        <source>Trim (TR)</source>
+        <translation>Aparar (TR)</translation>
+    </message>
+    <message>
+        <source>Extend (EX)</source>
+        <translation>Estender (EX)</translation>
+    </message>
+    <message>
+        <source>Offset (O)</source>
+        <translation>Deslocar paralela (O)</translation>
+    </message>
+    <message>
+        <source>Fillet (F)</source>
+        <translation>Concordância (F)</translation>
+    </message>
+    <message>
+        <source>Chamfer (CHA)</source>
+        <translation>Chanfro (CHA)</translation>
+    </message>
+    <message>
+        <source>Rectangular array (AR)</source>
+        <translation>Matriz retangular (AR)</translation>
+    </message>
+    <message>
+        <source>Polar array</source>
+        <translation>Matriz polar</translation>
+    </message>
+    <message>
+        <source>Stretch (S)</source>
+        <translation>Esticar (S)</translation>
+    </message>
+    <message>
+        <source>Trim</source>
+        <translation>Aparar</translation>
+    </message>
+    <message>
+        <source>Trim (TR): click the part to remove</source>
+        <translation>Aparar (TR): clique na parte que vai sair</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Estender</translation>
+    </message>
+    <message>
+        <source>Extend (EX): click near the end</source>
+        <translation>Estender (EX): clique perto da ponta</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Paralela</translation>
+    </message>
+    <message>
+        <source>Fillet</source>
+        <translation>Concordância</translation>
+    </message>
+    <message>
+        <source>Chamfer</source>
+        <translation>Chanfro</translation>
+    </message>
+    <message>
+        <source>Array</source>
+        <translation>Matriz</translation>
+    </message>
+    <message>
+        <source>Array (AR)</source>
+        <translation>Matriz (AR)</translation>
+    </message>
+    <message>
+        <source>Stretch</source>
+        <translation>Esticar</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -1895,6 +1967,245 @@ Restart now?</translation>
     <message>
         <source>Unknown pattern: %1</source>
         <translation>Padrão desconhecido: %1</translation>
+    </message>
+    <message>
+        <source>Select object to trim (click the part to remove; Enter = finish):</source>
+        <translation>Clique na parte do objeto que vai sair (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Select object to extend (click near the end to extend; Enter = finish):</source>
+        <translation>Clique perto da ponta do objeto que vai estender (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Specify offset distance or [Through] &lt;%1&gt;:</source>
+        <translation>Distância da paralela ou [Através] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Through</source>
+        <translation>Através</translation>
+    </message>
+    <message>
+        <source>Select object to offset (Enter = finish):</source>
+        <translation>Selecione o objeto para a paralela (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Specify through point:</source>
+        <translation>Clique no ponto por onde a paralela passa:</translation>
+    </message>
+    <message>
+        <source>Specify point on side to offset:</source>
+        <translation>Clique do lado em que vai a paralela:</translation>
+    </message>
+    <message>
+        <source>Select first object or [Radius] &lt;radius = %1&gt;:</source>
+        <translation>Selecione o primeiro objeto ou [Raio] &lt;raio = %1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select second object:</source>
+        <translation>Selecione o segundo objeto:</translation>
+    </message>
+    <message>
+        <source>Specify fillet radius &lt;%1&gt;:</source>
+        <translation>Raio da concordância &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select first line or [Distance] &lt;distances = %1, %2&gt;:</source>
+        <translation>Selecione a primeira linha ou [Distância] &lt;distâncias = %1, %2&gt;:</translation>
+    </message>
+    <message>
+        <source>Select second line:</source>
+        <translation>Selecione a segunda linha:</translation>
+    </message>
+    <message>
+        <source>Specify first chamfer distance &lt;%1&gt;:</source>
+        <translation>Primeira distância do chanfro &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second chamfer distance &lt;%1&gt;:</source>
+        <translation>Segunda distância do chanfro &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter array type [Rectangular/Polar] &lt;%1&gt;:</source>
+        <translation>Tipo de matriz [Retangular/Polar] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter the number of rows (---) &lt;%1&gt;:</source>
+        <translation>Número de linhas (---) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter the number of columns (|||) &lt;%1&gt;:</source>
+        <translation>Número de colunas (|||) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter the distance between rows (negative = down) &lt;%1&gt;:</source>
+        <translation>Distância entre as linhas (negativo = para baixo) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the distance between columns (negative = left) &lt;%1&gt;:</source>
+        <translation>Distância entre as colunas (negativo = para a esquerda) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify center point of array:</source>
+        <translation>Centro da matriz:</translation>
+    </message>
+    <message>
+        <source>Enter the number of items in the array &lt;%1&gt;:</source>
+        <translation>Número de itens da matriz &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the angle to fill (+ = counterclockwise, - = clockwise) &lt;%1&gt;:</source>
+        <translation>Ângulo a preencher (+ = anti-horário, - = horário) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Rotate arrayed objects? [Yes/No] &lt;Y&gt;:</source>
+        <translation>Girar os objetos da matriz? [Sim/Não] &lt;S&gt;:</translation>
+    </message>
+    <message>
+        <source>Select objects to stretch by crossing window. Specify first corner:</source>
+        <translation>Janela cruzada dos objetos a esticar. Primeiro canto:</translation>
+    </message>
+    <message>
+        <source>Specify opposite corner:</source>
+        <translation>Canto oposto:</translation>
+    </message>
+    <message>
+        <source>Cannot offset that object (use lines, polylines, circles or arcs).</source>
+        <translation>Não dá para fazer paralela desse objeto (use linhas, polilinhas, círculos ou arcos).</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Paralela</translation>
+    </message>
+    <message>
+        <source>Cannot offset to that side (distance too large or point on the object).</source>
+        <translation>Não dá para fazer a paralela desse lado (distância grande demais ou ponto em cima do objeto).</translation>
+    </message>
+    <message>
+        <source>No boundary found in that direction.</source>
+        <translation>Nenhum limite encontrado nessa direção.</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Estender</translation>
+    </message>
+    <message>
+        <source>Trim</source>
+        <translation>Aparar</translation>
+    </message>
+    <message>
+        <source>No cutting edge crosses it: object erased.</source>
+        <translation>Nada corta esse objeto: ele foi apagado.</translation>
+    </message>
+    <message>
+        <source>Select two different objects.</source>
+        <translation>Selecione dois objetos diferentes.</translation>
+    </message>
+    <message>
+        <source>Fillet</source>
+        <translation>Concordância</translation>
+    </message>
+    <message>
+        <source>Chamfer</source>
+        <translation>Chanfro</translation>
+    </message>
+    <message>
+        <source>The distance must be greater than zero.</source>
+        <translation>A distância tem que ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>The radius cannot be negative.</source>
+        <translation>O raio não pode ser negativo.</translation>
+    </message>
+    <message>
+        <source>Enter a number.</source>
+        <translation>Digite um número.</translation>
+    </message>
+    <message>
+        <source>The distance cannot be negative.</source>
+        <translation>A distância não pode ser negativa.</translation>
+    </message>
+    <message>
+        <source>Type R (rectangular) or P (polar).</source>
+        <translation>Digite R (retangular) ou P (polar).</translation>
+    </message>
+    <message>
+        <source>Type Y (yes) or N (no).</source>
+        <translation>Digite S (sim) ou N (não).</translation>
+    </message>
+    <message>
+        <source>Use 1 to 10000.</source>
+        <translation>Use de 1 a 10000.</translation>
+    </message>
+    <message>
+        <source>Use 2 to 10000.</source>
+        <translation>Use de 2 a 10000.</translation>
+    </message>
+    <message>
+        <source>Use an angle between -360 and 360 (not 0).</source>
+        <translation>Use um ângulo entre -360 e 360 (sem ser 0).</translation>
+    </message>
+    <message>
+        <source>Array</source>
+        <translation>Matriz</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n copies created.</source>
+        <translation><numerusform>%n cópia criada.</numerusform><numerusform>%n cópias criadas.</numerusform></translation>
+    </message>
+    <message>
+        <source>Stretch</source>
+        <translation>Esticar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) stretched.</source>
+        <translation><numerusform>%n objeto esticado.</numerusform><numerusform>%n objetos esticados.</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>modify</name>
+    <message>
+        <source>Only an end segment of an open polyline can be changed. Use EXPLODE (X) first.</source>
+        <translation>Só dá para mudar o segmento da ponta de uma polilinha aberta. Use EXPLODIR (X) antes.</translation>
+    </message>
+    <message>
+        <source>The lines are parallel.</source>
+        <translation>As linhas são paralelas.</translation>
+    </message>
+    <message>
+        <source>Select lines or polyline segments.</source>
+        <translation>Selecione linhas ou segmentos de polilinha.</translation>
+    </message>
+    <message>
+        <source>Select two different segments.</source>
+        <translation>Selecione dois segmentos diferentes.</translation>
+    </message>
+    <message>
+        <source>Radius too large for these lines.</source>
+        <translation>Raio grande demais para essas linhas.</translation>
+    </message>
+    <message>
+        <source>Distance too large for these lines.</source>
+        <translation>Distância grande demais para essas linhas.</translation>
+    </message>
+    <message>
+        <source>The two segments must be next to each other.</source>
+        <translation>Os dois segmentos têm que ser vizinhos.</translation>
+    </message>
+    <message>
+        <source>Rounded corners inside a polyline are not supported yet. Use EXPLODE (X) first.</source>
+        <translation>Canto arredondado dentro de polilinha ainda não. Use EXPLODIR (X) antes.</translation>
+    </message>
+    <message>
+        <source>A circle needs two cutting edges to be trimmed.</source>
+        <translation>Para aparar um círculo, ele precisa ser cortado em dois pontos.</translation>
+    </message>
+    <message>
+        <source>A closed polyline needs two cutting edges to be trimmed.</source>
+        <translation>Para aparar uma polilinha fechada, ela precisa ser cortada em dois pontos.</translation>
+    </message>
+    <message>
+        <source>This object cannot be trimmed (use lines, polylines, circles or arcs).</source>
+        <translation>Esse objeto não pode ser aparado (use linhas, polilinhas, círculos ou arcos).</translation>
     </message>
 </context>
 </TS>

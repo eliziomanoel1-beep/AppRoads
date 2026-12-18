@@ -233,7 +233,8 @@ void DrawingView::updateCursorPoint()
     const WorldPoint raw = screenToWorld(m_mouse);
     m_activeSnap.reset();
     WorldPoint p = raw;
-    const bool picking = m_tools->wantsPoint();
+    // Escolher objeto (TRIM, OFFSET...): sem OSNAP, SNAP nem ORTO.
+    const bool picking = m_tools->wantsPoint() && !m_tools->wantsObjectPick();
     const std::optional<WorldPoint> ref = m_tools->referencePoint();
 
     m_activeSnapFrom.reset();
@@ -829,7 +830,7 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
     const double mx = m.x(), my = m.y();
     auto w = [&](double sx, double sy) { return screenToWorld(QPointF(sx, sy)); };
 
-    if (m_tools->wantsPoint()) {
+    if (m_tools->wantsPoint() && !m_tools->wantsObjectPick()) {
         addLine(out, w(mx - arm, my), w(mx + arm, my), kCursorColor);
         addLine(out, w(mx, my - arm), w(mx, my + arm), kCursorColor);
         return;

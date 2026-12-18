@@ -629,6 +629,163 @@ int main(int argc, char* argv[])
         CHECK(std::any_of(a.tables.layers.begin(), a.tables.layers.end(), [](const Layer& l) { return l.name == "PISTA"; }));
     }
 
+    // ---------------------------------------------------------------- lote de edição
+    {
+        QUndoStack s5;
+        Document d(&s5);
+        ToolManager t(&d);
+        auto add = [&](std::shared_ptr<Entity> e) { return d.addEntities({e}, "add").front(); };
+        auto lineOf = [&](quint64 id) { return dynamic_cast<const LineEntity*>(d.entity(id).get()); };
+
+        // TRIM: linha horizontal cortada por duas verticais; clica no meio -> 2 pedaços.
+        const quint64 h = add(std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 30, N}));
+        add(std::make_shared<LineEntity>(WorldPoint{E + 10, N - 5}, WorldPoint{E + 10, N + 5}));
+        add(std::make_shared<LineEntity>(WorldPoint{E + 20, N - 5}, WorldPoint{E + 20, N + 5}));
+        CHECK(t.start("TR"));
+        t.pointPicked({E + 15, N});
+        t.enter();
+        CHECK(!d.entity(h) || lineOf(h)->end.x <= E + 10 + 1e-6);
+        int pieces = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto l = dynamic_cast<const LineEntity*>(e.get()); l && near(l->start.y, N) && near(l->end.y, N))
+                ++pieces;
+        CHECK(pieces == 2);
+        CHECK(lineOf(h) && near(lineOf(h)->start.x, E) && near(lineOf(h)->end.x, E + 10));
+        d.undoStack()->undo();
+        CHECK(lineOf(h) && near(lineOf(h)->end.x, E + 30));
+        d.undoStack()->redo();
+
+        // TRIM na ponta: tira o pedaço de E+20 a E+30.
+        quint64 right = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto l = dynamic_cast<const LineEntity*>(e.get()); l && near(l->start.x, E + 20) && near(l->start.y, N))
+                right = id;
+        CHECK(right != 0);
+        t.start("TRIM");
+        t.pointPicked({E + 25, N});
+        t.enter();
+        CHECK(!d.entity(right));
+
+        // TRIM em círculo: duas linhas cortam, sobra um arco.
+        const quint64 circ = add(std::make_shared<CircleEntity>(WorldPoint{E + 100, N}, 10.0));
+        add(std::make_shared<LineEntity>(WorldPoint{E + 95, N - 20}, WorldPoint{E + 95, N + 20}));
+        t.start("TR");
+        t.pointPicked({E + 90, N}); // lado esquerdo do círculo
+        t.enter();
+        const auto* arcLeft = dynamic_cast<const ArcEntity*>(d.entity(circ).get());
+        CHECK(arcLeft && near(arcLeft->radius, 10.0) && near(arcLeft->sweep, 2 * std::acos(-0.5), 1e-9));
+
+        // EXTEND: linha curta até a vertical em E+60.
+        const quint64 wall = add(std::make_shared<LineEntity>(WorldPoint{E + 60, N + 40}, WorldPoint{E + 60, N + 60}));
+        const quint64 shortLine = add(std::make_shared<LineEntity>(WorldPoint{E + 40, N + 50}, WorldPoint{E + 50, N + 50}));
+        CHECK(t.start("EX"));
+        t.pointPicked({E + 49, N + 50});
+        t.enter();
+        CHECK(lineOf(shortLine) && near(lineOf(shortLine)->end.x, E + 60) && near(lineOf(shortLine)->start.x, E + 40));
+        (void)wall;
+
+        // OFFSET 5 para cima de uma linha e de um círculo para dentro; polilinha (retângulo) para fora.
+        const quint64 base = add(std::make_shared<LineEntity>(WorldPoint{E, N + 200}, WorldPoint{E + 50, N + 200}));
+        size_t before = d.entities().size();
+        CHECK(t.start("O"));
+        t.input("5");
+        t.pointPicked({E + 25, N + 200});
+        t.pointPicked({E + 25, N + 210});
+        const auto* off = dynamic_cast<const LineEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(d.entities().size() == before + 1 && off && near(off->start.y, N + 205) && near(off->end.x, E + 50));
+        const quint64 rect = add(std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{{E, N + 300}, {E + 20, N + 300}, {E + 20, N + 310}, {E, N + 310}}, true));
+        t.pointPicked({E + 10, N + 300});
+        t.pointPicked({E + 10, N + 290});
+        t.enter();
+        const auto* bigger = dynamic_cast<const PolylineEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(bigger && bigger->closed && bigger->points.size() == 4 && near(bigger->area(), 30.0 * 20.0));
+        (void)base;
+        (void)rect;
+
+        // OFFSET "Através" de um círculo, por um ponto a 3 m para fora.
+        const quint64 c2 = add(std::make_shared<CircleEntity>(WorldPoint{E + 500, N}, 4.0));
+        t.start("OFFSET");
+        t.input("T");
+        t.pointPicked({E + 504, N});
+        t.pointPicked({E + 507, N});
+        t.enter();
+        const auto* c3 = dynamic_cast<const CircleEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(c3 && near(c3->radius, 7.0) && d.entity(c2));
+
+        // FILLET raio 2 em duas linhas que se cruzam em canto (L).
+        const quint64 fa = add(std::make_shared<LineEntity>(WorldPoint{E + 1000, N}, WorldPoint{E + 1012, N}));
+        const quint64 fb = add(std::make_shared<LineEntity>(WorldPoint{E + 1010, N - 2}, WorldPoint{E + 1010, N + 10}));
+        before = d.entities().size();
+        CHECK(t.start("F"));
+        t.input("R");
+        t.input("2");
+        t.pointPicked({E + 1002, N});
+        t.pointPicked({E + 1010, N + 8});
+        CHECK(!t.isActive() && d.entities().size() == before + 1);
+        CHECK(lineOf(fa) && near(lineOf(fa)->end.x, E + 1008) && near(lineOf(fa)->start.x, E + 1000));
+        CHECK(lineOf(fb) && near(lineOf(fb)->start.y, N + 2) && near(lineOf(fb)->end.y, N + 10));
+        const auto* fil = dynamic_cast<const ArcEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(fil && near(fil->radius, 2.0) && near(fil->center.x, E + 1008) && near(fil->center.y, N + 2)
+              && near(fil->sweep, kPi / 2));
+
+        // FILLET raio 0: estende as duas até o canto.
+        const quint64 ga = add(std::make_shared<LineEntity>(WorldPoint{E + 2000, N}, WorldPoint{E + 2005, N}));
+        const quint64 gb = add(std::make_shared<LineEntity>(WorldPoint{E + 2010, N + 3}, WorldPoint{E + 2010, N + 9}));
+        t.start("F");
+        t.input("R");
+        t.input("0");
+        t.pointPicked({E + 2001, N});
+        t.pointPicked({E + 2010, N + 8});
+        CHECK(lineOf(ga) && near(lineOf(ga)->end.x, E + 2010));
+        CHECK(lineOf(gb) && near(lineOf(gb)->start.y, N));
+
+        // CHAMFER 3 e 4 num retângulo (dois segmentos da mesma polilinha).
+        const quint64 box = add(std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{{E + 3000, N}, {E + 3020, N}, {E + 3020, N + 10}, {E + 3000, N + 10}}, true));
+        CHECK(t.start("CHA"));
+        t.input("D");
+        t.input("3");
+        t.input("4");
+        t.pointPicked({E + 3010, N});      // segmento de baixo
+        t.pointPicked({E + 3020, N + 5});  // segmento da direita
+        const auto* ch = dynamic_cast<const PolylineEntity*>(d.entity(box).get());
+        CHECK(ch && ch->points.size() == 5 && near(ch->points[1].x, E + 3017) && near(ch->points[2].y, N + 4));
+
+        // ARRAY retangular 2 x 3 (espaços 10 e 20) de um ponto; polar com 4 itens.
+        const quint64 pt = add(std::make_shared<PointEntity>(WorldPoint{E + 4000, N}));
+        before = d.entities().size();
+        d.select({pt});
+        CHECK(t.start("AR"));
+        t.input("R");
+        t.input("2");
+        t.input("3");
+        t.input("10");
+        t.input("20");
+        CHECK(!t.isActive() && d.entities().size() == before + 5);
+        const auto* corner = dynamic_cast<const PointEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(corner && near(corner->position.x, E + 4040) && near(corner->position.y, N + 10));
+        before = d.entities().size();
+        d.select({pt});
+        t.start("ARRAYPOLAR");
+        t.pointPicked({E + 3990, N});
+        t.input("4");
+        t.enter();   // 360
+        t.enter();   // girar = sim
+        CHECK(d.entities().size() == before + 3);
+        const auto* polarLast = dynamic_cast<const PointEntity*>(std::prev(d.entities().end())->second.get());
+        CHECK(polarLast && near(polarLast->position.x, E + 3990, 1e-6) && near(polarLast->position.y, N - 10, 1e-6));
+
+        // STRETCH: janela pega só a ponta direita da linha e o canto do retângulo.
+        const quint64 sl = add(std::make_shared<LineEntity>(WorldPoint{E + 5000, N}, WorldPoint{E + 5010, N}));
+        CHECK(t.start("S"));
+        t.pointPicked({E + 5008, N - 1});
+        t.pointPicked({E + 5012, N + 1});
+        t.pointPicked({E + 5010, N});
+        t.pointPicked({E + 5015, N});
+        CHECK(!t.isActive() && lineOf(sl) && near(lineOf(sl)->end.x, E + 5015) && near(lineOf(sl)->start.x, E + 5000));
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

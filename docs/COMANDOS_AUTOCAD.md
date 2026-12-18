@@ -41,13 +41,13 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | ERASE | E | ✅ |
 | EXPLODE | X | ✅ |
 | MATCHPROP | MA | ✅ |
-| TRIM | TR | 🔜 |
-| EXTEND | EX | 🔜 |
-| OFFSET | O | 🔜 |
-| FILLET | F | 🔜 |
-| CHAMFER | CHA | 🔜 |
-| ARRAY | AR | 🔜 |
-| STRETCH | S | 🔜 |
+| TRIM | TR | ✅ (modo rápido: todos os objetos cortam) |
+| EXTEND | EX | ✅ |
+| OFFSET | O | ✅ (distância ou Através) |
+| FILLET | F | ✅ (linhas; arco dentro de polilinha ⏳) |
+| CHAMFER | CHA | ✅ |
+| ARRAY | AR | ✅ (retangular e polar, sem associação) |
+| STRETCH | S | ✅ |
 | BREAK | BR | ⏳ |
 | JOIN | J | ⏳ |
 | LENGTHEN | LEN | ⏳ |
@@ -100,7 +100,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Recurso | Situação |
 |---|---|
 | DXF abrir e salvar (conferido no AutoCAD 2023) | ✅ |
-| Layouts e viewports | ⏳ |
+| Layouts e viewports | 🔜 (próximo, pedido do Elizio) |
 | PLOT / PDF | ⏳ |
 | Instalador | ⏳ |
 

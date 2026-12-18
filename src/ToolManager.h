@@ -27,7 +27,14 @@ public:
     bool isActive() const { return m_tool != Tool::None; }
     bool isSelecting() const { return m_selecting; }
     bool isPanMode() const { return m_tool == Tool::Pan; }
-    bool wantsPoint() const { return isActive() && !m_selecting && m_tool != Tool::Pan && !expectsText(); }
+    bool wantsPoint() const
+    {
+        return isActive() && !m_selecting && m_tool != Tool::Pan && !expectsText() && !isValueStep();
+    }
+    // O clique é para escolher um objeto (sem OSNAP; cursor de seleção).
+    bool wantsObjectPick() const;
+    // O passo atual pede só um número ou uma opção (sem clique).
+    bool isValueStep() const;
     // O passo atual espera um texto livre (nome, valor de atributo...)?
     bool expectsText() const;
     // Espaço faz parte do que se digita (conteúdo de texto, valores)? Senão é Enter.
@@ -62,7 +69,8 @@ private:
     enum class Tool {
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
-        Block, Insert, AttDef, Explode, MatchProp, Hatch
+        Block, Insert, AttDef, Explode, MatchProp, Hatch,
+        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -91,6 +99,19 @@ private:
     void applyMatchProps();
     void addHatchLoopsFromSelection();
     void commitHatch();
+
+    // TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY, STRETCH (ToolManagerModify.cpp)
+    void modifyBegin();
+    bool modifyPrompt(QString& text) const;
+    bool modifyPointPicked(const WorldPoint& p);
+    bool modifyInput(const QString& text, const QString& upper);
+    bool modifyEnter();
+    void modifyPreview(std::vector<EntityPtr>& out) const;
+    quint64 pickAt(const WorldPoint& p) const;
+    void trimOrExtendAt(const WorldPoint& p);
+    void applyCorner(quint64 secondId, const WorldPoint& secondPick);
+    void commitArray();
+    void commitStretch(const WorldPoint& to);
 
     Document* m_doc;
     Tool m_tool = Tool::None;
@@ -126,6 +147,22 @@ private:
     double m_hatchAngle = 0.0;
     std::vector<std::vector<WorldPoint>> m_hatchLoops;
     double m_viewScale = 1.0;
+
+    // OFFSET (distância < 0 = "Através"), FILLET, CHAMFER, ARRAY, STRETCH
+    double m_offsetDistance = -1.0;
+    quint64 m_offsetSource = 0;
+    double m_filletRadius = 0.0;
+    double m_chamferD1 = 0.0;
+    double m_chamferD2 = 0.0;
+    quint64 m_firstId = 0;
+    WorldPoint m_firstPick;
+    bool m_arrayPolar = false;
+    int m_arrayRows = 3;
+    int m_arrayColumns = 4;
+    double m_arrayRowSpacing = 0.0;
+    double m_arrayColumnSpacing = 0.0;
+    int m_arrayItems = 6;
+    double m_arrayFill = 360.0;
 
     std::function<quint64(const WorldPoint&)> m_picker;
     std::function<void(const WorldPoint&)> m_textEditor;

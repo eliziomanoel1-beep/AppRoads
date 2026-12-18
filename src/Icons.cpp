@@ -102,6 +102,44 @@ void paint(QPainter& p, const QString& name)
         p.drawPolygon(QPolygonF({QPointF(56, 50), QPointF(38, 50), QPointF(38, 18)}));
         p.setPen(QPen(kAccent2, 3, Qt::DashLine));
         p.drawLine(QPointF(32, 6), QPointF(32, 58));
+    } else if (name == QLatin1String("trim")) {
+        p.drawLine(QPointF(20, 6), QPointF(20, 58));
+        p.drawLine(QPointF(44, 6), QPointF(44, 58));
+        p.drawLine(QPointF(6, 32), QPointF(20, 32));
+        p.drawLine(QPointF(44, 32), QPointF(58, 32));
+        p.setPen(QPen(kRed, 4, Qt::DashLine));
+        p.drawLine(QPointF(22, 32), QPointF(42, 32));
+    } else if (name == QLatin1String("extend")) {
+        p.drawLine(QPointF(50, 6), QPointF(50, 58));
+        p.drawLine(QPointF(8, 32), QPointF(26, 32));
+        arrow(p, {28, 32}, {47, 32}, kAccent);
+    } else if (name == QLatin1String("offset")) {
+        p.drawLine(QPointF(8, 44), QPointF(56, 20));
+        p.setPen(QPen(kAccent, 4));
+        p.drawLine(QPointF(8, 58), QPointF(56, 34));
+        arrow(p, {26, 34}, {32, 46}, kAccent2);
+    } else if (name == QLatin1String("fillet")) {
+        p.drawLine(QPointF(10, 54), QPointF(10, 30));
+        p.drawLine(QPointF(34, 8), QPointF(56, 8));
+        p.setPen(QPen(kAccent, 4));
+        p.drawArc(QRectF(10, 8, 48, 46), 90 * 16, 90 * 16);
+    } else if (name == QLatin1String("chamfer")) {
+        p.drawLine(QPointF(10, 56), QPointF(10, 30));
+        p.drawLine(QPointF(34, 8), QPointF(56, 8));
+        p.setPen(QPen(kAccent, 4));
+        p.drawLine(QPointF(10, 30), QPointF(34, 8));
+    } else if (name == QLatin1String("array")) {
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) {
+                p.setPen(QPen(r == 0 && c == 0 ? kStroke : kAccent, 3));
+                p.drawRect(QRectF(8 + c * 18, 8 + r * 18, 12, 12));
+            }
+    } else if (name == QLatin1String("stretch")) {
+        p.drawPolyline(QPolygonF({QPointF(8, 20), QPointF(30, 20), QPointF(30, 50), QPointF(8, 50)}));
+        p.setPen(QPen(kAccent, 4));
+        p.drawPolyline(QPolygonF({QPointF(30, 20), QPointF(54, 20), QPointF(54, 50), QPointF(30, 50)}));
+        p.setPen(QPen(kAccent2, 2, Qt::DashLine));
+        p.drawRect(QRectF(24, 12, 16, 46));
     } else if (name == QLatin1String("scale")) {
         p.drawRect(QRectF(8, 30, 20, 20));
         p.setPen(QPen(kAccent, 4));

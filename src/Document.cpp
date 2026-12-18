@@ -129,6 +129,27 @@ void Document::replaceEntities(const std::vector<std::pair<quint64, EntityPtr>>&
     commit(std::move(changes), std::nullopt, description);
 }
 
+std::vector<quint64> Document::modifyEntities(const std::vector<std::pair<quint64, EntityPtr>>& replace,
+                                              const std::vector<EntityPtr>& add, const QString& description)
+{
+    std::vector<EntityChange> changes;
+    for (const auto& [id, e] : replace) {
+        const EntityPtr before = entity(id);
+        if (before)
+            changes.push_back({id, before, e});
+    }
+    std::vector<quint64> ids;
+    for (const EntityPtr& e : add) {
+        if (!e)
+            continue;
+        const quint64 id = m_nextId++;
+        ids.push_back(id);
+        changes.push_back({id, nullptr, e});
+    }
+    commit(std::move(changes), std::nullopt, description);
+    return ids;
+}
+
 void Document::removeEntities(const std::vector<quint64>& ids, const QString& description)
 {
     std::vector<EntityChange> changes;

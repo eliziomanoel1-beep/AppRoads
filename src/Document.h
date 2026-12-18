@@ -51,6 +51,10 @@ public:
     void replaceEntities(const std::vector<std::pair<quint64, EntityPtr>>& list,
                          const QString& description);
     void removeEntities(const std::vector<quint64>& ids, const QString& description);
+    // Num passo só de desfazer: troca (ou apaga, se nulo) objetos e acrescenta outros.
+    // Os novos objetos mantêm as propriedades que já têm.
+    std::vector<quint64> modifyEntities(const std::vector<std::pair<quint64, EntityPtr>>& replace,
+                                        const std::vector<EntityPtr>& add, const QString& description);
 
     // ---- seleção
     const std::set<quint64>& selection() const { return m_selection; }

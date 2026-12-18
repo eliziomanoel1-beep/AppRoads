@@ -355,9 +355,22 @@ void MainWindow::createMenus()
         {tr("Erase (E / Delete)"), QStringLiteral("ERASE")},
         {tr("Explode (X)"), QStringLiteral("EXPLODE")},
         {tr("Match Properties (MA)"), QStringLiteral("MATCHPROP")},
+        {QString(), QString()},
+        {tr("Trim (TR)"), QStringLiteral("TRIM")},
+        {tr("Extend (EX)"), QStringLiteral("EXTEND")},
+        {tr("Offset (O)"), QStringLiteral("OFFSET")},
+        {tr("Fillet (F)"), QStringLiteral("FILLET")},
+        {tr("Chamfer (CHA)"), QStringLiteral("CHAMFER")},
+        {tr("Rectangular array (AR)"), QStringLiteral("ARRAYRECT")},
+        {tr("Polar array"), QStringLiteral("ARRAYPOLAR")},
+        {tr("Stretch (S)"), QStringLiteral("STRETCH")},
     };
-    for (const auto& [label, command] : modifyItems)
-        modifyMenu->addAction(label, this, [this, command] { runFromMenu(command); });
+    for (const auto& [label, command] : modifyItems) {
+        if (command.isEmpty())
+            modifyMenu->addSeparator();
+        else
+            modifyMenu->addAction(label, this, [this, command] { runFromMenu(command); });
+    }
 
     QMenu* toolsMenu = menuBar()->addMenu(tr("&Tools"));
     toolsMenu->addAction(tr("Distance (DI)"), this, [this] { runFromMenu(QStringLiteral("DIST")); });
@@ -798,6 +811,13 @@ void MainWindow::createRibbon()
     modify->addSmall(icon("mirror"), tr("Mirror"), tr("Mirror (MI)"), run("MIRROR"));
     modify->addSmall(icon("scale"), tr("Scale"), tr("Scale (SC)"), run("SCALE"));
     modify->addSmall(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
+    modify->addSmall(icon("trim"), tr("Trim"), tr("Trim (TR): click the part to remove"), run("TRIM"));
+    modify->addSmall(icon("extend"), tr("Extend"), tr("Extend (EX): click near the end"), run("EXTEND"));
+    modify->addSmall(icon("offset"), tr("Offset"), tr("Offset (O)"), run("OFFSET"));
+    modify->addSmall(icon("fillet"), tr("Fillet"), tr("Fillet (F)"), run("FILLET"));
+    modify->addSmall(icon("chamfer"), tr("Chamfer"), tr("Chamfer (CHA)"), run("CHAMFER"));
+    modify->addSmall(icon("array"), tr("Array"), tr("Array (AR)"), run("ARRAY"));
+    modify->addSmall(icon("stretch"), tr("Stretch"), tr("Stretch (S)"), run("STRETCH"));
     modify->addSmall(icon("undo"), tr("Undo"), tr("Undo (Ctrl+Z)"), [this] { undo(); });
     modify->addSmall(icon("redo"), tr("Redo"), tr("Redo (Ctrl+Y)"), [this] { redo(); });
 

@@ -23,6 +23,9 @@ qt_add_executable(AppRoads WIN32
     src/OsnapDialog.cpp
     src/TextEditor.h
     src/TextEditor.cpp
+    src/Modify.h
+    src/Modify.cpp
+    src/ToolManagerModify.cpp
     src/Icons.h
     src/Icons.cpp
     src/Document.h
@@ -68,6 +71,8 @@ qt_add_executable(tools_test
     src/Entity.cpp
     src/Document.cpp
     src/ToolManager.cpp
+    src/ToolManagerModify.cpp
+    src/Modify.cpp
     src/Document.h
     src/ToolManager.h
 )
