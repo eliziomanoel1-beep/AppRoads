@@ -12,12 +12,34 @@
 #include <utility>
 #include <vector>
 
-// Tabelas do desenho: layers, layer atual e definições de blocos.
+// Folha de impressão (layout): tamanho do papel em milímetros e margem.
+struct LayoutDef
+{
+    int id = 1;
+    QString name = QStringLiteral("Layout1");
+    QString paper = QStringLiteral("A3");
+    double paperWidth = 420.0;  // já na orientação escolhida
+    double paperHeight = 297.0;
+    double margin = 10.0;       // área de impressão = papel menos a margem
+    bool initialized = false;   // já ganhou a viewport inicial
+};
+
+// Tamanhos de papel (ISO A, em mm, retrato).
+struct PaperSize
+{
+    const char* name;
+    double width;
+    double height;
+};
+const std::vector<PaperSize>& paperSizes();
+
+// Tabelas do desenho: layers, layer atual, definições de blocos e layouts.
 struct DocTables
 {
     std::vector<Layer> layers;
     QString currentLayer = QStringLiteral("0");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
+    std::vector<LayoutDef> layouts{LayoutDef()};
 };
 
 // Uma alteração de objeto: before nulo = não existia; after nulo = foi apagado.
@@ -78,6 +100,27 @@ public:
     // Pode ser selecionado (visível e layer destravado)?
     bool isSelectable(const Entity& e) const;
 
+    // ---- espaços: Model (0) e layouts (folhas)
+    // Aba aberta: 0 = Model, outro = id do layout.
+    int currentSpace() const { return m_space; }
+    void setCurrentSpace(int space);
+    // Onde se desenha e seleciona: igual à aba, ou 0 dentro de uma viewport ativa (MSPACE).
+    int editSpace() const { return m_activeViewport ? 0 : m_space; }
+    quint64 activeViewport() const { return m_activeViewport; }
+    void setActiveViewport(quint64 id);
+    const std::vector<LayoutDef>& layouts() const { return m_tables.layouts; }
+    const LayoutDef* layoutDef(int id) const;
+    const LayoutDef* layoutByName(const QString& name) const;
+    int addLayout(const QString& name, const QString& description);
+    bool renameLayout(int id, const QString& name);
+    bool deleteLayout(int id);
+    bool setLayoutPaper(int id, const QString& paper, bool landscape);
+    // Troca um objeto sem passo de desfazer (zoom/pan dentro da viewport ativa).
+    void updateQuietly(quint64 id, const EntityPtr& e);
+    // Na primeira vez que o layout abre: viewport mostrando todo o Model.
+    void initializeLayout(int id, double pixelsPerMeter);
+    static double standardScaleBelow(double scale); // escala "redonda" (1:N) que cabe
+
     // ---- propriedades para objetos novos (cor, tipo de linha...; o layer é o atual)
     const EntityProps& currentProps() const { return m_currentProps; }
     void setCurrentProps(const EntityProps& props);
@@ -115,6 +158,7 @@ signals:
     void selectionChanged();
     void tablesChanged();     // layers, layer atual ou blocos
     void currentPropsChanged();
+    void spaceChanged();
 
 private:
     // Reescreve todos os objetos (do desenho e de dentro dos blocos) com
@@ -123,11 +167,15 @@ private:
     void rewriteAll(DocTables& tables, const std::function<std::shared_ptr<Entity>(const Entity&)>& rewrite,
                     std::vector<EntityChange>& changes) const;
 
+    EntityPtr inEditSpace(const EntityPtr& e) const;
+
     std::map<quint64, EntityPtr> m_entities;
     std::set<quint64> m_selection;
     quint64 m_nextId = 1;
     DocTables m_tables;
     EntityProps m_currentProps;
     double m_ltscale = 1.0;
+    int m_space = 0;
+    quint64 m_activeViewport = 0;
     QUndoStack m_undoStack;
 };

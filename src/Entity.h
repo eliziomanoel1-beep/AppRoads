@@ -13,7 +13,7 @@
 class Entity;
 using EntityPtr = std::shared_ptr<const Entity>;
 
-enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch };
+enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport };
 
 // Modos de OSNAP, na ordem do menu do AutoCAD.
 enum class SnapType {
@@ -88,6 +88,8 @@ public:
 
     // Layer, cor, tipo de linha, escala do tipo de linha e espessura.
     EntityProps props;
+    // Espaço: 0 = Model; outro número = id do layout (folha) onde o objeto está.
+    int space = 0;
 };
 
 class PointEntity : public Entity
@@ -374,6 +376,40 @@ public:
     QString pattern = QStringLiteral("ANSI31");
     double patternScale = 1.0;
     double patternAngle = 0.0; // radianos
+};
+
+// Viewport (MVIEW): janela retangular numa folha (layout) que mostra o
+// desenho do Model numa escala. Coordenadas da folha em milímetros; as do
+// Model em metros. viewScale = milímetros da folha por metro do Model
+// (1:1000 -> 1; 1:500 -> 2; 1:2000 -> 0,5).
+class ViewportEntity : public Entity
+{
+public:
+    ViewportEntity(const WorldPoint& c, double w, double h, const WorldPoint& view, double s)
+        : center(c), width(w), height(h), viewCenter(view), viewScale(s) {}
+    EntityType type() const override { return EntityType::Viewport; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Viewport"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<ViewportEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+
+    // Do Model (metros) para a folha (milímetros).
+    Affine modelToPaper() const;
+    Affine paperToModel() const;
+    Box paperBox() const;
+    // Denominador da escala (1:N).
+    double scaleDenominator() const { return viewScale > 0.0 ? 1000.0 / viewScale : 0.0; }
+
+    WorldPoint center;   // na folha (mm)
+    double width = 100.0;
+    double height = 100.0;
+    WorldPoint viewCenter; // no Model (m)
+    double viewScale = 1.0;
+    bool locked = false;
 };
 
 // Cópia do objeto com a transformação aplicada. Com escala não uniforme,

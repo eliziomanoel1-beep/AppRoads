@@ -786,6 +786,62 @@ int main(int argc, char* argv[])
         CHECK(!t.isActive() && lineOf(sl) && near(lineOf(sl)->end.x, E + 5015) && near(lineOf(sl)->start.x, E + 5000));
     }
 
+    // Layouts: viewport inicial, objetos da folha, MVIEW, DXF ida e volta.
+    {
+        QUndoStack s6;
+        Document d(&s6);
+        ToolManager t(&d);
+        d.addNewEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 300, N + 150})}, "L");
+        CHECK(d.layouts().size() == 1 && d.layouts()[0].name == "Layout1");
+        d.initializeLayout(1, 1.0);
+        d.setCurrentSpace(1);
+        const ViewportEntity* vp = lastOf<ViewportEntity>(d);
+        CHECK(vp && vp->space == 1 && near(vp->viewCenter.x, E + 150) && near(vp->viewCenter.y, N + 75));
+        // 400 x 277 mm para 300 x 150 m: cabe em 1:1000 (1 mm por metro).
+        CHECK(vp && near(vp->scaleDenominator(), 1000.0) && near(vp->modelToPaper().apply({E + 150, N + 75}).x, 210.0));
+        // Linha nova na folha fica na folha; o Model não a vê.
+        CHECK(t.start("L"));
+        t.pointPicked({20, 20});
+        t.pointPicked({100, 20});
+        t.enter();
+        const LineEntity* pl = lastOf<LineEntity>(d);
+        CHECK(pl && pl->space == 1);
+        // MVIEW: dois cantos.
+        CHECK(t.start("MVIEW"));
+        t.pointPicked({300, 200});
+        t.pointPicked({400, 280});
+        const ViewportEntity* vp2 = lastOf<ViewportEntity>(d);
+        CHECK(vp2 && vp2 != vp && near(vp2->width, 100) && near(vp2->height, 80) && vp2->space == 1);
+        // Nova folha A1 deitada.
+        const int l2 = d.addLayout("Planta", "New");
+        CHECK(l2 == 2 && d.layoutDef(l2) && d.layoutDef(l2)->name == "Planta");
+        d.setLayoutPaper(l2, "A1", true);
+        CHECK(near(d.layoutDef(l2)->paperWidth, 841) && near(d.layoutDef(l2)->paperHeight, 594));
+        d.initializeLayout(l2, 1.0);
+        const size_t count = d.entities().size();
+
+        const QByteArray data = writeDxfData(d);
+        DxfDrawing back;
+        QString error;
+        CHECK(readDxfData(data, back, &error));
+        CHECK(back.entities.size() == count);
+        CHECK(back.tables.layouts.size() == 2 && back.tables.layouts[1].name == "Planta"
+              && back.tables.layouts[1].paper == "A1" && near(back.tables.layouts[1].paperWidth, 841));
+        int vps = 0, onPaper = 0;
+        for (const EntityPtr& e : back.entities) {
+            if (e->type() == EntityType::Viewport) {
+                ++vps;
+                const auto& v = static_cast<const ViewportEntity&>(*e);
+                if (near(v.width, 100))
+                    CHECK(v.space == 1);
+            }
+            if (e->space != 0)
+                ++onPaper;
+        }
+        CHECK(vps == 3 && onPaper == 4);
+        CHECK(data.contains("*Paper_Space0") && data.contains("VIEWPORT"));
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

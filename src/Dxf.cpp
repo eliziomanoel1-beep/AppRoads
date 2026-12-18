@@ -240,6 +240,8 @@ public:
                     readBlocks();
                 else if (name == QLatin1String("ENTITIES"))
                     readEntities(m_modelEntities, true);
+                else if (name == QLatin1String("OBJECTS"))
+                    readObjects();
                 else
                     skipSection();
             } else {
@@ -255,6 +257,7 @@ public:
         // Converte: primeiro os blocos (sob demanda, por causa dos blocos aninhados).
         for (const Raw& r : m_modelEntities)
             convert(r, out.entities);
+        readLayouts(out);
         for (const auto& [key, raw] : m_rawBlocks)
             block(key);
         for (const auto& [key, def] : m_blocks)
@@ -334,6 +337,13 @@ private:
     void readTables(DxfDrawing&)
     {
         while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (atZero(QStringLiteral("BLOCK_RECORD"))) {
+                const Raw r = readRecord();
+                const QString handle = r.str(5).trimmed().toUpper();
+                if (!handle.isEmpty())
+                    m_blockRecords[handle] = decodeDxfText(r.str(2).trimmed()).toUpper();
+                continue;
+            }
             if (atZero(QStringLiteral("LAYER"))) {
                 const Raw r = readRecord();
                 Layer l;
@@ -397,8 +407,10 @@ private:
                     r.children.push_back(readRecord());
                 }
             }
-            if (modelSpace && r.integer(67) == 1)
-                continue; // espaço do papel (layouts): ainda não
+            if (modelSpace && r.integer(67) == 1) {
+                m_paperEntities.push_back(std::move(r)); // folha ativa (*Paper_Space)
+                continue;
+            }
             out.push_back(std::move(r));
         }
     }
@@ -414,8 +426,14 @@ private:
                 b.flags = head.integer(70);
                 readEntities(b.entities, false);
                 const QString upper = b.name.toUpper();
-                if (upper.startsWith(QLatin1String("*MODEL_SPACE")) || upper.startsWith(QLatin1String("*PAPER_SPACE"))
-                    || upper.isEmpty())
+                if (upper.startsWith(QLatin1String("*PAPER_SPACE"))) {
+                    if (upper != QLatin1String("*PAPER_SPACE"))
+                        m_paperBlocks[upper] = std::move(b.entities);
+                    else if (!b.entities.empty())
+                        m_paperEntities = std::move(b.entities);
+                    continue;
+                }
+                if (upper.startsWith(QLatin1String("*MODEL_SPACE")) || upper.isEmpty())
                     continue;
                 if (b.flags & 4) // referência externa (XREF): ainda não
                     b.entities.clear();
@@ -637,6 +655,20 @@ private:
         if (r.integer(60) == 1)
             return; // invisível
         const QString& t = r.type;
+        if (t == QLatin1String("VIEWPORT")) {
+            if (r.integer(69) == 1)
+                return; // viewport geral da folha (o AutoCAD cria sozinho)
+            const double w = r.num(40), hgt = r.num(41), viewH = r.num(45);
+            if (w <= 0.0 || hgt <= 0.0)
+                return;
+            const WorldPoint target = r.point(17);
+            auto vp = std::make_shared<ViewportEntity>(r.point(10), w, hgt,
+                                                       WorldPoint{target.x + r.num(12), target.y + r.num(22)},
+                                                       viewH > 0.0 ? hgt / viewH : 1.0);
+            vp->locked = (r.integer(90) & 16384) != 0;
+            add(out, vp, r, false);
+            return;
+        }
         if (t == QLatin1String("LINE")) {
             add(out, std::make_shared<LineEntity>(r.point(10), r.point(11)), r, false);
         } else if (t == QLatin1String("POINT")) {
@@ -827,6 +859,104 @@ private:
     std::vector<Layer> m_layers;
     QString m_currentLayer = QStringLiteral("0");
     double m_ltscale = 1.0;
+    std::vector<Raw> m_paperEntities;                     // da folha ativa
+    std::map<QString, std::vector<Raw>> m_paperBlocks;    // *PAPER_SPACE0, 1...
+    std::map<QString, QString> m_blockRecords;            // handle -> nome do bloco
+    struct RawLayout
+    {
+        QString name;
+        int order = 0;
+        QString block; // nome do bloco (maiúsculas)
+        double paperW = 0.0, paperH = 0.0, margin = 10.0;
+        int rotation = 0;
+        QString paperName;
+    };
+    std::vector<RawLayout> m_layouts;
+
+    void readObjects()
+    {
+        while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (!atZero(QStringLiteral("LAYOUT"))) {
+                ++m_i;
+                continue;
+            }
+            const Raw r = readRecord();
+            RawLayout l;
+            bool inLayout = false;
+            QString blockHandle;
+            for (const Group& x : r.g) {
+                if (x.first == 100)
+                    inLayout = x.second.trimmed() == QLatin1String("AcDbLayout");
+                else if (inLayout && x.first == 1)
+                    l.name = decodeDxfText(x.second.trimmed());
+                else if (inLayout && x.first == 71)
+                    l.order = x.second.trimmed().toInt();
+                else if (inLayout && x.first == 330)
+                    blockHandle = x.second.trimmed().toUpper();
+                else if (!inLayout && x.first == 44)
+                    l.paperW = toNum(x.second);
+                else if (!inLayout && x.first == 45)
+                    l.paperH = toNum(x.second);
+                else if (!inLayout && x.first == 40)
+                    l.margin = toNum(x.second);
+                else if (!inLayout && x.first == 73)
+                    l.rotation = x.second.trimmed().toInt();
+                else if (!inLayout && x.first == 4)
+                    l.paperName = x.second.trimmed();
+            }
+            if (l.name.isEmpty() || l.name.compare(QLatin1String("Model"), Qt::CaseInsensitive) == 0)
+                continue;
+            const auto rec = m_blockRecords.find(blockHandle);
+            l.block = rec != m_blockRecords.end() ? rec->second : QString();
+            m_layouts.push_back(l);
+        }
+        ++m_i;
+    }
+
+    void readLayouts(DxfDrawing& out)
+    {
+        std::sort(m_layouts.begin(), m_layouts.end(), [](const RawLayout& a, const RawLayout& b) { return a.order < b.order; });
+        if (m_layouts.empty()) { // DXF sem objetos LAYOUT (R12): uma folha só
+            RawLayout l;
+            l.name = QStringLiteral("Layout1");
+            l.block = QStringLiteral("*PAPER_SPACE");
+            m_layouts.push_back(l);
+        }
+        out.tables.layouts.clear();
+        int nextId = 1;
+        for (const RawLayout& l : m_layouts) {
+            LayoutDef def;
+            def.id = nextId++;
+            def.name = l.name;
+            if (l.paperW > 1.0 && l.paperH > 1.0) {
+                double w = l.paperW, h = l.paperH;
+                if (l.rotation == 1 || l.rotation == 3)
+                    std::swap(w, h);
+                def.paperWidth = w;
+                def.paperHeight = h;
+                def.margin = std::clamp(l.margin, 0.0, std::min(w, h) / 4.0);
+                def.paper = QStringLiteral("Custom");
+                for (const PaperSize& ps : paperSizes())
+                    if ((std::abs(ps.width - std::min(w, h)) < 1.0 && std::abs(ps.height - std::max(w, h)) < 1.0))
+                        def.paper = QString::fromLatin1(ps.name);
+            }
+            const std::vector<Raw>* raws = nullptr;
+            if (l.block.isEmpty() || l.block == QLatin1String("*PAPER_SPACE"))
+                raws = &m_paperEntities;
+            else if (const auto it = m_paperBlocks.find(l.block); it != m_paperBlocks.end())
+                raws = &it->second;
+            std::vector<EntityPtr> items;
+            if (raws)
+                for (const Raw& r : *raws)
+                    convert(r, items);
+            def.initialized = !items.empty();
+            for (const EntityPtr& e : items) {
+                const_cast<Entity&>(*e).space = def.id; // recém-criados, ainda não compartilhados
+                out.entities.push_back(e);
+            }
+            out.tables.layouts.push_back(def);
+        }
+    }
     std::vector<Raw> m_modelEntities;
     std::map<QString, RawBlock> m_rawBlocks;
     std::map<QString, BlockDefPtr> m_blocks;
@@ -844,6 +974,14 @@ QString num(double v)
         v = 0.0;
     return QString::number(v, 'g', 16);
 }
+
+struct PaperSpace
+{
+    LayoutDef def;
+    QString record; // handle do BLOCK_RECORD
+    QString layout; // handle do objeto LAYOUT
+    QString block;  // *Paper_Space, *Paper_Space0...
+};
 
 class DxfWriter
 {
@@ -875,6 +1013,21 @@ public:
         m_hLayoutDict = h();
         m_hLayoutModel = h();
         m_hLayoutPaper = h();
+        // Layouts: o primeiro usa *Paper_Space; os outros, *Paper_Space0, 1...
+        for (size_t i = 0; i < m_doc.layouts().size(); ++i) {
+            PaperSpace ps;
+            ps.def = m_doc.layouts()[i];
+            if (i == 0) {
+                ps.record = m_hBrPaper;
+                ps.layout = m_hLayoutPaper;
+                ps.block = QStringLiteral("*Paper_Space");
+            } else {
+                ps.record = h();
+                ps.layout = h();
+                ps.block = QStringLiteral("*Paper_Space%1").arg(i - 1);
+            }
+            m_papers.push_back(ps);
+        }
         for (const auto& [key, def] : m_doc.blocks())
             m_hBlockRecord[key] = h();
 
@@ -1126,13 +1279,15 @@ private:
         p(340, m_hStyle);
         p(0, QStringLiteral("ENDTAB"));
 
-        tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size()) + 2);
+        tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size() + m_papers.size()) + 1);
         record(QStringLiteral("BLOCK_RECORD"), m_hBrModel, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
         p(2, QStringLiteral("*Model_Space"));
         p(340, m_hLayoutModel);
-        record(QStringLiteral("BLOCK_RECORD"), m_hBrPaper, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
-        p(2, QStringLiteral("*Paper_Space"));
-        p(340, m_hLayoutPaper);
+        for (const PaperSpace& ps : m_papers) {
+            record(QStringLiteral("BLOCK_RECORD"), ps.record, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
+            p(2, ps.block);
+            p(340, ps.layout);
+        }
         for (const auto& [key, def] : m_doc.blocks()) {
             record(QStringLiteral("BLOCK_RECORD"), m_hBlockRecord[key], m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
             p(2, encodeDxfText(def->name));
@@ -1177,8 +1332,13 @@ private:
         p(2, QStringLiteral("BLOCKS"));
         blockStart(QStringLiteral("*Model_Space"), m_hBrModel, {0, 0}, false);
         blockEnd(m_hBrModel, false);
-        blockStart(QStringLiteral("*Paper_Space"), m_hBrPaper, {0, 0}, true);
-        blockEnd(m_hBrPaper, true);
+        for (size_t i = 0; i < m_papers.size(); ++i) {
+            const PaperSpace& ps = m_papers[i];
+            blockStart(ps.block, ps.record, {0, 0}, true);
+            if (i > 0)
+                writeSpace(ps);
+            blockEnd(ps.record, true);
+        }
         for (const auto& [key, def] : m_doc.blocks()) {
             const QString owner = m_hBlockRecord[key];
             blockStart(encodeDxfText(def->name), owner, def->base, false);
@@ -1194,8 +1354,72 @@ private:
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("ENTITIES"));
         for (const auto& [id, e] : m_doc.entities())
-            writeEntity(*e, m_hBrModel);
+            if (e->space == 0)
+                writeEntity(*e, m_hBrModel);
+        if (!m_papers.empty())
+            writeSpace(m_papers.front());
         p(0, QStringLiteral("ENDSEC"));
+    }
+
+    // Objetos de uma folha: a viewport geral (id 1, exigida pelo AutoCAD) e depois os desenhos.
+    void writeSpace(const PaperSpace& ps)
+    {
+        m_paper = true;
+        const LayoutDef& d = ps.def;
+        ViewportEntity overall({d.paperWidth / 2.0, d.paperHeight / 2.0}, d.paperWidth * 1.1, d.paperHeight * 1.1,
+                               {d.paperWidth / 2.0, d.paperHeight / 2.0}, 1.0);
+        overall.props.layer = QStringLiteral("0");
+        writeViewport(overall, ps.record, 1);
+        int vpId = 2;
+        for (const auto& [id, e] : m_doc.entities()) {
+            if (e->space != d.id)
+                continue;
+            if (e->type() == EntityType::Viewport)
+                writeViewport(static_cast<const ViewportEntity&>(*e), ps.record, vpId++);
+            else
+                writeEntity(*e, ps.record);
+        }
+        m_paper = false;
+    }
+
+    void writeViewport(const ViewportEntity& v, const QString& owner, int id)
+    {
+        common(QStringLiteral("VIEWPORT"), v, owner);
+        p(100, QStringLiteral("AcDbViewport"));
+        pt(10, v.center);
+        p(40, v.width);
+        p(41, v.height);
+        pi(68, id);
+        pi(69, id);
+        p(12, v.viewCenter.x);
+        p(22, v.viewCenter.y);
+        p(13, 0.0);
+        p(23, 0.0);
+        p(14, 10.0);
+        p(24, 10.0);
+        p(15, 10.0);
+        p(25, 10.0);
+        p(16, 0.0);
+        p(26, 0.0);
+        p(36, 1.0);
+        pt(17, {0, 0});
+        p(42, 50.0);
+        p(43, 0.0);
+        p(44, 0.0);
+        p(45, v.viewScale > 0.0 ? v.height / v.viewScale : v.height); // altura da vista no Model
+        p(50, 0.0);
+        p(51, 0.0);
+        pi(72, 1000);
+        pi(90, 32864 | (v.locked ? 16384 : 0));
+        p(1, QString());
+        pi(281, 0);
+        pi(71, 1);
+        pi(74, 0);
+        pt(110, {0, 0});
+        pt(111, {1, 0});
+        pt(112, {0, 1});
+        pi(79, 0);
+        p(146, 0.0);
     }
 
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
@@ -1205,6 +1429,8 @@ private:
         p(5, handle);
         p(330, owner);
         p(100, QStringLiteral("AcDbEntity"));
+        if (m_paper)
+            pi(67, 1);
         p(8, encodeDxfText(layer.isEmpty() ? e.props.layer : layer));
         const QString& lt = e.props.linetype;
         if (!lt.isEmpty() && lt.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) != 0)
@@ -1469,8 +1695,10 @@ private:
         reactors(m_hRootDict);
         p(100, QStringLiteral("AcDbDictionary"));
         pi(281, 1);
-        p(3, QStringLiteral("Layout1"));
-        p(350, m_hLayoutPaper);
+        for (const PaperSpace& ps : m_papers) {
+            p(3, encodeDxfText(ps.def.name));
+            p(350, ps.layout);
+        }
         p(3, QStringLiteral("Model"));
         p(350, m_hLayoutModel);
 
@@ -1488,16 +1716,24 @@ private:
         p(5, m_hPlaceholder);
         reactors(m_hPlotDict);
 
-        auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model) {
+        auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model,
+                          const LayoutDef& def) {
             p(0, QStringLiteral("LAYOUT"));
             p(5, handle);
             reactors(m_hLayoutDict);
             p(100, QStringLiteral("AcDbPlotSettings"));
             p(1, QString());
             p(2, QStringLiteral("none_device"));
-            p(4, QString());
+            // Papel em retrato; a rotação (73) diz se a folha está deitada.
+            const bool landscape = def.paperWidth > def.paperHeight;
+            const double pw = std::min(def.paperWidth, def.paperHeight), ph = std::max(def.paperWidth, def.paperHeight);
+            p(4, model ? QString() : QStringLiteral("ISO_full_bleed_%1_(%2_x_%3_MM)").arg(def.paper, num(pw), num(ph)));
             p(6, QString());
-            for (int c : {40, 41, 42, 43, 44, 45, 46, 47, 48, 49})
+            for (int c : {40, 41, 42, 43})
+                p(c, model ? 0.0 : def.margin);
+            p(44, model ? 0.0 : pw);
+            p(45, model ? 0.0 : ph);
+            for (int c : {46, 47, 48, 49})
                 p(c, 0.0);
             p(140, 0.0);
             p(141, 0.0);
@@ -1505,7 +1741,7 @@ private:
             p(143, 1.0);
             pi(70, model ? 1712 : 688);
             pi(72, 1);
-            pi(73, 0);
+            pi(73, !model && landscape ? 1 : 0);
             pi(74, 5);
             p(7, QString());
             pi(75, 16);
@@ -1518,11 +1754,11 @@ private:
             pi(71, order);
             p(10, 0.0);
             p(20, 0.0);
-            p(11, 420.0);
-            p(21, 297.0);
+            p(11, def.paperWidth);
+            p(21, def.paperHeight);
             pt(12, {0, 0});
             pt(14, {0, 0});
-            pt(15, {420, 297});
+            pt(15, {def.paperWidth, def.paperHeight});
             p(146, 0.0);
             pt(13, {0, 0});
             pt(16, {1, 0});
@@ -1530,8 +1766,10 @@ private:
             pi(76, 0);
             p(330, blockRecord);
         };
-        layout(m_hLayoutModel, QStringLiteral("Model"), 0, m_hBrModel, true);
-        layout(m_hLayoutPaper, QStringLiteral("Layout1"), 1, m_hBrPaper, false);
+        layout(m_hLayoutModel, QStringLiteral("Model"), 0, m_hBrModel, true, LayoutDef());
+        for (size_t i = 0; i < m_papers.size(); ++i)
+            layout(m_papers[i].layout, encodeDxfText(m_papers[i].def.name), int(i) + 1, m_papers[i].record, false,
+                   m_papers[i].def);
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -1543,6 +1781,8 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
+    std::vector<PaperSpace> m_papers;
+    bool m_paper = false; // escrevendo objetos de folha (código 67 = 1)
 };
 
 } // namespace

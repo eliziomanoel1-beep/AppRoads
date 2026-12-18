@@ -80,6 +80,13 @@ void ToolManager::modifyBegin()
 {
     m_firstId = 0;
     m_offsetSource = 0;
+    if (m_tool == Tool::Viewport && m_doc->editSpace() == 0) {
+        emit message(m_doc->currentSpace() == 0
+                         ? tr("Viewports are created on a layout. Click a layout tab (Layout1) first.")
+                         : tr("Double-click outside the viewport to return to the sheet first."));
+        m_tool = Tool::None;
+        return;
+    }
     if (m_tool == Tool::Array && m_arrayRowSpacing == 0.0) {
         // Espaçamento sugerido: o tamanho da seleção mais metade (como o AutoCAD).
         Box box;
@@ -145,6 +152,9 @@ bool ToolManager::modifyPrompt(QString& text) const
         case 13: text = tr("Specify the angle to fill (+ = counterclockwise, - = clockwise) <%1>:").arg(fmt(m_arrayFill, 2)); break;
         default: text = tr("Rotate arrayed objects? [Yes/No] <Y>:"); break;
         }
+        return true;
+    case Tool::Viewport:
+        text = m_step == 0 ? tr("Specify first corner of viewport:") : tr("Specify opposite corner:");
         return true;
     case Tool::Stretch:
         if (m_step == 0)
@@ -235,6 +245,43 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             prompt();
         }
         return true;
+
+    case Tool::Viewport: {
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        const Box b = Box::fromCorners(m_points.front(), p);
+        const double w = b.maxX - b.minX, h = b.maxY - b.minY;
+        if (w <= 0.0 || h <= 0.0) {
+            emit message(tr("The viewport needs a width and a height."));
+            return true;
+        }
+        // Mostra todo o Model, numa escala redonda.
+        Box model;
+        for (const auto& [id, e] : m_doc->entities())
+            if (e->space == 0) {
+                const Layer* l = m_doc->layer(e->props.layer);
+                if (!l || l->visible())
+                    model.add(e->bounds(1.0));
+            }
+        WorldPoint view{0.0, 0.0};
+        double scale = 1.0;
+        if (model.valid()) {
+            view = {(model.minX + model.maxX) / 2.0, (model.minY + model.maxY) / 2.0};
+            scale = Document::standardScaleBelow(std::min(w / std::max(model.maxX - model.minX, 1e-6),
+                                                          h / std::max(model.maxY - model.minY, 1e-6)) * 0.95);
+        }
+        auto vp = std::make_shared<ViewportEntity>(WorldPoint{(b.minX + b.maxX) / 2.0, (b.minY + b.maxY) / 2.0}, w, h,
+                                                   view, scale);
+        m_doc->addNewEntities({vp}, tr("Viewport"));
+        emit message(tr("Viewport created at 1:%1. Double-click inside it to adjust the view.")
+                         .arg(QLocale().toString(vp->scaleDenominator(), 'g', 8)));
+        finish();
+        return true;
+    }
 
     case Tool::Stretch:
         m_points.push_back(p);
@@ -614,7 +661,7 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
         }
     } else if (m_tool == Tool::Offset && m_step == 10 && !m_points.empty()) {
         out.push_back(std::make_shared<LineEntity>(m_points.front(), m_cursor));
-    } else if (m_tool == Tool::Stretch && m_step == 1 && !m_points.empty()) {
+    } else if ((m_tool == Tool::Stretch || m_tool == Tool::Viewport) && m_step == 1 && !m_points.empty()) {
         const WorldPoint a = m_points.front(), b = m_cursor;
         out.push_back(std::make_shared<PolylineEntity>(
             std::vector<WorldPoint>{a, {b.x, a.y}, b, {a.x, b.y}}, true));

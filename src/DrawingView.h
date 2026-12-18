@@ -12,6 +12,7 @@
 #include <QPointF>
 
 #include <functional>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -52,6 +53,12 @@ public:
     double upAzimuthDegrees() const;
 
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
+    // Uma folha (layout) aberta? Unidades da folha: milímetros.
+    bool inPaper() const;
+    // Viewport da folha que contém o ponto da folha (0 = nenhuma).
+    quint64 viewportAt(const WorldPoint& paperPoint) const;
+    // Ponto da vista atual (Model dentro da viewport ativa) para a folha.
+    WorldPoint viewToPaper(const WorldPoint& p) const;
     // Objeto selecionável mais próximo do ponto (0 = nenhum).
     quint64 entityAt(const WorldPoint& p) const;
     // Esc durante a janela de seleção: cancela. Devolve falso se não havia janela.
@@ -136,6 +143,13 @@ private:
     {
         TextPlacement placement;
         QColor color;
+        QRectF clip; // vazio = sem recorte (texto dentro de viewport)
+    };
+    struct ViewState
+    {
+        WorldPoint center;
+        double pixelsPerMeter = 1.0;
+        double angle = 0.0;
     };
 
     void addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
@@ -156,6 +170,12 @@ private:
     void drawUcsIcon(QPainter& painter) const;
     void drawSnapMarker(QPainter& painter) const;
     void drawSelectionWindow(QPainter& painter) const;
+    void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const;
+    void onSpaceChanged();
+    void syncActiveViewport();
+    ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle}; }
+    void applyView(const ViewState& v);
+    bool viewportZoomExtents();
 
     double gridMinorSpacing() const;
     void updateCursorPoint();
@@ -214,4 +234,15 @@ private:
     int m_uScale = -1;
 
     mutable std::vector<TextDraw> m_texts; // textos juntados em paintGL
+
+    // Folhas (layouts): vista guardada de cada espaço, vista da folha enquanto
+    // uma viewport está ativa, e a transformação folha -> vista atual.
+    std::map<int, ViewState> m_views;
+    int m_viewSpace = 0;
+    quint64 m_viewViewport = 0;
+    ViewState m_paperView;
+    Affine m_paperToView;
+    mutable const Box* m_clip = nullptr; // recorte das linhas (conteúdo de viewport)
+    mutable bool m_paperColors = false;  // branco vira preto (papel branco)
+    bool m_syncing = false;
 };

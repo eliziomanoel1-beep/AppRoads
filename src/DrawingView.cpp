@@ -79,6 +79,8 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     connect(m_doc, &Document::selectionChanged, this, qOverload<>(&QWidget::update));
     connect(m_tools, &ToolManager::previewChanged, this, qOverload<>(&QWidget::update));
     connect(m_doc, &Document::tablesChanged, this, qOverload<>(&QWidget::update));
+    connect(m_doc, &Document::spaceChanged, this, &DrawingView::onSpaceChanged);
+    connect(this, &DrawingView::viewChanged, this, [this] { syncActiveViewport(); });
     m_tools->setPicker([this](const WorldPoint& p) { return entityAt(p); });
 }
 
@@ -109,6 +111,8 @@ QPointF DrawingView::worldToScreen(const WorldPoint& world) const
 
 void DrawingView::setViewAngle(double angle)
 {
+    if (inPaper() && angle != 0.0)
+        return; // a folha não gira
     // Gira em volta do centro da tela.
     m_viewAngle = normalizeAngle(angle);
     if (m_viewAngle > kPi)
@@ -191,6 +195,20 @@ void DrawingView::zoomHome()
 
 void DrawingView::zoomExtents()
 {
+    if (viewportZoomExtents())
+        return;
+    if (inPaper() && !m_doc->activeViewport()) {
+        // Folha inteira na tela.
+        const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace());
+        if (def) {
+            m_center = {def->paperWidth / 2.0, def->paperHeight / 2.0};
+            m_pixelsPerMeter = std::min(width() / (def->paperWidth * 1.08), height() / (def->paperHeight * 1.12));
+            emit viewChanged(m_pixelsPerMeter);
+            updateCursorPoint();
+            update();
+            return;
+        }
+    }
     const Box box = m_doc->bounds(m_pixelsPerMeter);
     if (!box.valid()) {
         zoomHome();
@@ -544,7 +562,9 @@ void DrawingView::paintGL()
 {
     const qreal dpr = devicePixelRatioF();
     glViewport(0, 0, int(width() * dpr), int(height() * dpr));
-    glClearColor(kBackground.redF(), kBackground.greenF(), kBackground.blueF(), 1.0f);
+    const bool paper = inPaper();
+    const QColor background = paper ? QColor(58, 62, 68) : kBackground;
+    glClearColor(background.redF(), background.greenF(), background.blueF(), 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
     if (width() <= 0 || height() <= 0 || !m_program || !m_program->isLinked())
@@ -554,27 +574,39 @@ void DrawingView::paintGL()
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     std::vector<Vertex> vertices;
+    std::vector<Vertex> triangles;
     vertices.reserve(16384);
     m_texts.clear();
-    if (m_gridVisible)
-        buildGrid(vertices);
     const DrawContext top;
-    for (const auto& [id, e] : m_doc->entities())
-        if (id != m_hiddenEntity)
-            addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+    if (paper) {
+        buildPaper(vertices, triangles);
+    } else {
+        if (m_gridVisible)
+            buildGrid(vertices);
+        for (const auto& [id, e] : m_doc->entities())
+            if (id != m_hiddenEntity && e->space == 0)
+                addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+    }
+    m_paperColors = false;
     for (const EntityPtr& e : m_tools->preview())
         addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
         buildCursor(vertices);
 
-    if (!vertices.empty()) {
+    if (!vertices.empty() || !triangles.empty()) {
         m_program->bind();
         m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
                                                        float(2.0 * m_pixelsPerMeter / height())));
         QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
         m_vbo.bind();
-        m_vbo.allocate(vertices.data(), int(vertices.size() * sizeof(Vertex)));
-        glDrawArrays(GL_LINES, 0, GLsizei(vertices.size()));
+        if (!triangles.empty()) {
+            m_vbo.allocate(triangles.data(), int(triangles.size() * sizeof(Vertex)));
+            glDrawArrays(GL_TRIANGLES, 0, GLsizei(triangles.size()));
+        }
+        if (!vertices.empty()) {
+            m_vbo.allocate(vertices.data(), int(vertices.size() * sizeof(Vertex)));
+            glDrawArrays(GL_LINES, 0, GLsizei(vertices.size()));
+        }
         m_vbo.release();
         m_program->release();
     }
@@ -584,10 +616,12 @@ void DrawingView::paintGL()
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::TextAntialiasing);
     drawTexts(painter);
-    if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0)
-        drawGridLabels(painter);
-    drawCompass(painter);
-    drawUcsIcon(painter);
+    if (!paper) {
+        if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0)
+            drawGridLabels(painter);
+        drawCompass(painter);
+        drawUcsIcon(painter);
+    }
     drawSelectionWindow(painter);
     drawSnapMarker(painter);
 }
@@ -596,9 +630,33 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
                           const QColor& color) const
 {
     const float r = color.redF(), g = color.greenF(), bl = color.blueF(), al = color.alphaF();
+    WorldPoint pa = a, pb = b;
+    if (m_clip) {
+        // Recorte de Liang-Barsky no retângulo da viewport.
+        double t0 = 0.0, t1 = 1.0;
+        const double dx = b.x - a.x, dy = b.y - a.y;
+        const double p[4] = {-dx, dx, -dy, dy};
+        const double q[4] = {a.x - m_clip->minX, m_clip->maxX - a.x, a.y - m_clip->minY, m_clip->maxY - a.y};
+        for (int i = 0; i < 4; ++i) {
+            if (p[i] == 0.0) {
+                if (q[i] < 0.0)
+                    return;
+            } else {
+                const double t = q[i] / p[i];
+                if (p[i] < 0.0)
+                    t0 = std::max(t0, t);
+                else
+                    t1 = std::min(t1, t);
+                if (t0 > t1)
+                    return;
+            }
+        }
+        pa = {a.x + t0 * dx, a.y + t0 * dy};
+        pb = {a.x + t1 * dx, a.y + t1 * dy};
+    }
     // Subtração em double, depois conversão para float: números pequenos na GPU.
-    const double ax = a.x - m_center.x, ay = a.y - m_center.y;
-    const double bx = b.x - m_center.x, by = b.y - m_center.y;
+    const double ax = pa.x - m_center.x, ay = pa.y - m_center.y;
+    const double bx = pb.x - m_center.x, by = pb.y - m_center.y;
     out.push_back({float(ax * m_cos + ay * m_sin), float(-ax * m_sin + ay * m_cos), r, g, bl, al});
     out.push_back({float(bx * m_cos + by * m_sin), float(-bx * m_sin + by * m_cos), r, g, bl, al});
 }
@@ -684,6 +742,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         linetypeName = ctx.inBlock ? ctx.byBlockLinetype : QStringLiteral("Continuous");
 
     QColor drawColor = overrideColor ? *overrideColor : color;
+    if (m_paperColors && !overrideColor && drawColor.lightness() > 215 && drawColor.saturation() < 40)
+        drawColor = QColor(20, 20, 20); // cor 7 (branco) sai preta no papel branco
     if (layer && layer->locked && !overrideColor)
         drawColor.setAlphaF(0.45f); // layer travado: mais apagado
 
@@ -731,15 +791,20 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         for (Segment& s : segs)
             s = {ctx.transform.apply(s.a), ctx.transform.apply(s.b)};
     if (!segs.empty())
-        addSegments(out, segs, findLinetype(linetypeName), m_doc->linetypeScale() * e.props.linetypeScale,
-                     drawColor);
+        addSegments(out, segs, findLinetype(linetypeName),
+                    m_doc->linetypeScale() * e.props.linetypeScale * (identity ? 1.0 : ctx.transform.maxScale()),
+                    drawColor);
 
     std::vector<TextPlacement> placements;
     e.texts(placements);
     for (TextPlacement& p : placements) {
         if (!identity)
             p.transform(ctx.transform);
-        m_texts.push_back({p, drawColor});
+        QRectF clip;
+        if (m_clip)
+            clip = QRectF(worldToScreen({m_clip->minX, m_clip->maxY}), worldToScreen({m_clip->maxX, m_clip->minY}))
+                       .normalized();
+        m_texts.push_back({p, drawColor, clip});
     }
 }
 
@@ -824,6 +889,7 @@ void DrawingView::buildGrid(std::vector<Vertex>& out) const
 
 void DrawingView::buildCursor(std::vector<Vertex>& out) const
 {
+    const QColor cursorColor = inPaper() ? QColor(25, 25, 25) : kCursorColor;
     // Cruz de 25 px; quadradinho de seleção só quando não está pedindo ponto.
     const double arm = 25.0, box = 4.0;
     const QPointF m = worldToScreen(m_cursorPoint);
@@ -831,18 +897,18 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
     auto w = [&](double sx, double sy) { return screenToWorld(QPointF(sx, sy)); };
 
     if (m_tools->wantsPoint() && !m_tools->wantsObjectPick()) {
-        addLine(out, w(mx - arm, my), w(mx + arm, my), kCursorColor);
-        addLine(out, w(mx, my - arm), w(mx, my + arm), kCursorColor);
+        addLine(out, w(mx - arm, my), w(mx + arm, my), cursorColor);
+        addLine(out, w(mx, my - arm), w(mx, my + arm), cursorColor);
         return;
     }
-    addLine(out, w(mx - arm, my), w(mx - box, my), kCursorColor);
-    addLine(out, w(mx + box, my), w(mx + arm, my), kCursorColor);
-    addLine(out, w(mx, my - arm), w(mx, my - box), kCursorColor);
-    addLine(out, w(mx, my + box), w(mx, my + arm), kCursorColor);
-    addLine(out, w(mx - box, my - box), w(mx + box, my - box), kCursorColor);
-    addLine(out, w(mx + box, my - box), w(mx + box, my + box), kCursorColor);
-    addLine(out, w(mx + box, my + box), w(mx - box, my + box), kCursorColor);
-    addLine(out, w(mx - box, my + box), w(mx - box, my - box), kCursorColor);
+    addLine(out, w(mx - arm, my), w(mx - box, my), cursorColor);
+    addLine(out, w(mx + box, my), w(mx + arm, my), cursorColor);
+    addLine(out, w(mx, my - arm), w(mx, my - box), cursorColor);
+    addLine(out, w(mx, my + box), w(mx, my + arm), cursorColor);
+    addLine(out, w(mx - box, my - box), w(mx + box, my - box), cursorColor);
+    addLine(out, w(mx + box, my - box), w(mx + box, my + box), cursorColor);
+    addLine(out, w(mx + box, my + box), w(mx - box, my + box), cursorColor);
+    addLine(out, w(mx - box, my + box), w(mx - box, my - box), cursorColor);
 }
 
 // ---------------------------------------------------------------- camada 2D
@@ -883,8 +949,16 @@ void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QCol
 
 void DrawingView::drawTexts(QPainter& painter) const
 {
-    for (const TextDraw& t : m_texts)
-        drawText(painter, t.placement, t.color);
+    for (const TextDraw& t : m_texts) {
+        if (!t.clip.isNull()) {
+            painter.save();
+            painter.setClipRect(t.clip);
+            drawText(painter, t.placement, t.color);
+            painter.restore();
+        } else {
+            drawText(painter, t.placement, t.color);
+        }
+    }
 }
 
 void DrawingView::drawGridLabels(QPainter& painter) const
@@ -1245,7 +1319,7 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     m_mouse = event->position();
     if (m_clickInterceptor && m_clickInterceptor())
         return;
-    if (!m_dragging && !m_panning && compassPress(event))
+    if (!m_dragging && !m_panning && !inPaper() && compassPress(event))
         return;
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
@@ -1342,8 +1416,33 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
     else if (event->button() == Qt::LeftButton) {
         // Duplo clique num objeto (sem comando ativo) abre a edição dele.
         const QPointF cd = event->position() - compassCenter();
-        if (std::hypot(cd.x(), cd.y()) <= 54.0)
+        if (!inPaper() && std::hypot(cd.x(), cd.y()) <= 54.0)
             return; // duplo clique na bússola: nada
+        if (inPaper() && !m_tools->isActive()) {
+            m_dragging = m_windowPending = false;
+            const WorldPoint p = screenToWorld(event->position());
+            if (const quint64 active = m_doc->activeViewport()) {
+                // Duplo clique fora da viewport ativa: volta para a folha (PSPACE).
+                const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(active));
+                if (!vp || !vp->paperBox().contains(viewToPaper(p))) {
+                    m_doc->setActiveViewport(0);
+                    return;
+                }
+            } else {
+                const quint64 id = entityAt(p);
+                const EntityPtr e = id ? m_doc->entity(id) : nullptr;
+                if (e && e->type() != EntityType::Viewport) {
+                    emit entityDoubleClicked(id);
+                    return;
+                }
+                // Duplo clique dentro de uma viewport: entra nela (MSPACE).
+                if (const quint64 vp = viewportAt(p)) {
+                    m_doc->setActiveViewport(vp);
+                    return;
+                }
+                return;
+            }
+        }
         if (!m_tools->isActive()) {
             m_dragging = m_windowPending = false;
             if (const quint64 id = entityAt(screenToWorld(event->position()))) {
@@ -1376,4 +1475,204 @@ void DrawingView::leaveEvent(QEvent*)
     m_mouseInside = false;
     m_activeSnap.reset();
     update();
+}
+
+// ---------------------------------------------------------------- folhas (layouts) e viewports
+
+bool DrawingView::inPaper() const
+{
+    return m_doc->currentSpace() != 0;
+}
+
+WorldPoint DrawingView::viewToPaper(const WorldPoint& p) const
+{
+    if (const quint64 active = m_doc->activeViewport())
+        if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(active)))
+            return vp->modelToPaper().apply(p);
+    return p;
+}
+
+quint64 DrawingView::viewportAt(const WorldPoint& paperPoint) const
+{
+    quint64 found = 0;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (e->space != m_doc->currentSpace() || e->type() != EntityType::Viewport)
+            continue;
+        const Layer* l = m_doc->layer(e->props.layer);
+        if (l && !l->visible())
+            continue;
+        if (static_cast<const ViewportEntity&>(*e).paperBox().contains(paperPoint))
+            found = id; // a de cima (criada por último) ganha
+    }
+    return found;
+}
+
+void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const
+{
+    const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace());
+    if (!def)
+        return;
+    const Affine& toView = m_paperToView;
+    auto quad = [&](const Box& b, const QColor& c) {
+        const WorldPoint p[4] = {toView.apply({b.minX, b.minY}), toView.apply({b.maxX, b.minY}),
+                                 toView.apply({b.maxX, b.maxY}), toView.apply({b.minX, b.maxY})};
+        const float r = c.redF(), g = c.greenF(), bl = c.blueF(), a = c.alphaF();
+        auto v = [&](const WorldPoint& q) {
+            const double x = q.x - m_center.x, y = q.y - m_center.y;
+            triangles.push_back({float(x * m_cos + y * m_sin), float(-x * m_sin + y * m_cos), r, g, bl, a});
+        };
+        v(p[0]), v(p[1]), v(p[2]), v(p[0]), v(p[2]), v(p[3]);
+    };
+    // Sombra e papel.
+    const double shadow = 4.0 / std::max(m_pixelsPerMeter * std::max(toView.maxScale(), 1e-12), 1e-12);
+    const Box sheet = Box::fromCorners({0.0, 0.0}, {def->paperWidth, def->paperHeight});
+    quad(Box::fromCorners({shadow, -shadow}, {def->paperWidth + shadow, def->paperHeight - shadow}),
+         QColor(20, 22, 26, 160));
+    quad(sheet, QColor(255, 255, 255));
+
+    // Área de impressão (tracejada).
+    const double m = def->margin;
+    const WorldPoint c[4] = {{m, m}, {def->paperWidth - m, m}, {def->paperWidth - m, def->paperHeight - m},
+                             {m, def->paperHeight - m}};
+    const QColor dashColor(150, 150, 150);
+    const double dash = 3.0 / std::max(m_pixelsPerMeter * std::max(toView.maxScale(), 1e-12), 1e-12);
+    for (int i = 0; i < 4; ++i) {
+        const WorldPoint a = c[i], b = c[(i + 1) % 4];
+        const double len = distance(a, b);
+        for (double t = 0.0; t < len; t += 2.0 * dash)
+            addLine(lines, toView.apply(a + (b - a) * (t / len)),
+                    toView.apply(a + (b - a) * (std::min(t + dash, len) / len)), dashColor);
+    }
+
+    m_paperColors = true;
+    DrawContext paperCtx;
+    paperCtx.transform = toView;
+    const quint64 active = m_doc->activeViewport();
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (e->space != m_doc->currentSpace() || id == m_hiddenEntity)
+            continue;
+        const Layer* layer = m_doc->layer(e->props.layer);
+        if (layer && !layer->visible())
+            continue;
+        if (e->type() == EntityType::Viewport) {
+            const auto& vp = static_cast<const ViewportEntity&>(*e);
+            // Conteúdo do Model recortado no retângulo da viewport.
+            const Box pb = vp.paperBox();
+            Box clip;
+            clip.add(toView.apply({pb.minX, pb.minY}));
+            clip.add(toView.apply({pb.maxX, pb.maxY}));
+            DrawContext modelCtx;
+            modelCtx.transform = toView * vp.modelToPaper();
+            m_clip = &clip;
+            for (const auto& [mid, me] : m_doc->entities()) {
+                if (me->space != 0 || mid == m_hiddenEntity)
+                    continue;
+                const bool selected = active == id && m_doc->isSelected(mid);
+                addEntity(lines, *me, modelCtx, selected ? &kSelectedColor : nullptr);
+            }
+            m_clip = nullptr;
+            const QColor border(90, 170, 255);
+            addEntity(lines, vp, paperCtx, m_doc->isSelected(id) ? &kSelectedColor : active == id ? &border : nullptr);
+            continue;
+        }
+        addEntity(lines, *e, paperCtx, !active && m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+    }
+    (void)sheet;
+}
+
+void DrawingView::applyView(const ViewState& v)
+{
+    m_center = v.center;
+    m_pixelsPerMeter = v.pixelsPerMeter;
+    m_viewAngle = v.angle;
+    m_cos = std::cos(m_viewAngle);
+    m_sin = std::sin(m_viewAngle);
+    if (m_viewAngle == 0.0) {
+        m_cos = 1.0;
+        m_sin = 0.0;
+    }
+}
+
+void DrawingView::onSpaceChanged()
+{
+    const int space = m_doc->currentSpace();
+    const quint64 vpId = m_doc->activeViewport();
+    m_syncing = true;
+    // Sai da viewport ativa: volta a vista da folha.
+    if (m_viewViewport && (vpId != m_viewViewport || space != m_viewSpace))
+        applyView(m_paperView);
+    m_paperToView = Affine();
+    if (space != m_viewSpace) {
+        m_views[m_viewSpace] = currentView();
+        const auto it = m_views.find(space);
+        if (it != m_views.end()) {
+            applyView(it->second);
+        } else if (space != 0) {
+            applyView({{0.0, 0.0}, 1.0, 0.0});
+            m_syncing = false;
+            m_viewSpace = space;
+            m_viewViewport = 0;
+            zoomExtents(); // folha inteira
+            m_syncing = true;
+        }
+    }
+    m_viewSpace = space;
+    // Entra numa viewport (MSPACE): a vista passa a ser do Model, alinhada com a folha.
+    if (vpId && vpId != m_viewViewport) {
+        if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId))) {
+            m_paperView = currentView();
+            const double s = vp->viewScale;
+            m_center = vp->viewCenter + (m_paperView.center - vp->center) * (1.0 / s);
+            m_pixelsPerMeter = m_paperView.pixelsPerMeter * s;
+            m_paperToView = vp->paperToModel();
+        }
+    } else if (vpId) {
+        if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId)))
+            m_paperToView = vp->paperToModel();
+    }
+    m_viewViewport = vpId;
+    m_syncing = false;
+    emit viewChanged(m_pixelsPerMeter);
+    emit viewRotated(upAzimuthDegrees());
+    updateCursorPoint();
+    update();
+}
+
+void DrawingView::syncActiveViewport()
+{
+    if (m_syncing)
+        return;
+    const quint64 id = m_doc->activeViewport();
+    if (!id || id != m_viewViewport)
+        return;
+    const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id));
+    if (!vp || m_paperView.pixelsPerMeter <= 0.0)
+        return;
+    // A folha fica parada; a viewport ganha a nova escala e o novo centro.
+    const double s = m_pixelsPerMeter / m_paperView.pixelsPerMeter;
+    auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
+    copy->viewScale = s;
+    copy->viewCenter = m_center + (vp->center - m_paperView.center) * (1.0 / s);
+    m_paperToView = copy->paperToModel();
+    m_doc->updateQuietly(id, copy);
+}
+
+bool DrawingView::viewportZoomExtents()
+{
+    const quint64 id = m_doc->activeViewport();
+    if (!id || id != m_viewViewport)
+        return false;
+    const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id));
+    const Box box = m_doc->bounds(m_pixelsPerMeter); // Model (espaço de edição = 0)
+    if (!vp || !box.valid())
+        return true;
+    const double mw = std::max(box.maxX - box.minX, 1e-6), mh = std::max(box.maxY - box.minY, 1e-6);
+    const double s = std::min(vp->width / mw, vp->height / mh) * 0.95;
+    const WorldPoint view{(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
+    m_pixelsPerMeter = m_paperView.pixelsPerMeter * s;
+    m_center = view + (m_paperView.center - vp->center) * (1.0 / s);
+    emit viewChanged(m_pixelsPerMeter);
+    updateCursorPoint();
+    update();
+    return true;
 }

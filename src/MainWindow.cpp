@@ -420,16 +420,46 @@ void MainWindow::createStatusBar()
     m_selectionLabel = new QLabel(this);
     m_scaleLabel = new QLabel(this);
 
-    // Abas Model / Layout (as folhas de impressão chegam numa próxima etapa).
-    auto* tabs = new QTabBar(this);
-    tabs->setObjectName(QStringLiteral("ModelTabs"));
-    tabs->setFocusPolicy(Qt::NoFocus);
-    tabs->setDrawBase(false);
-    tabs->addTab(tr("Model"));
-    tabs->addTab(tr("Layout1"));
-    tabs->setTabEnabled(1, false);
-    tabs->setTabToolTip(1, tr("Layouts (paper sheets for printing) come in a later version."));
-    statusBar()->addWidget(tabs);
+    // Abas Model / Layouts (folhas de impressão) / + (novo layout), como no AutoCAD.
+    m_layoutTabs = new QTabBar(this);
+    m_layoutTabs->setObjectName(QStringLiteral("ModelTabs"));
+    m_layoutTabs->setFocusPolicy(Qt::NoFocus);
+    m_layoutTabs->setDrawBase(false);
+    m_layoutTabs->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_layoutTabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (m_updatingTabs || index < 0)
+            return;
+        const int space = m_layoutTabs->tabData(index).toInt();
+        if (space < 0) { // aba "+"
+            const int id = m_doc->addLayout(QString(), tr("New Layout"));
+            switchToSpace(id);
+            return;
+        }
+        switchToSpace(space);
+    });
+    connect(m_layoutTabs, &QTabBar::customContextMenuRequested, this, &MainWindow::showLayoutTabMenu);
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayoutTabs);
+    connect(m_doc, &Document::spaceChanged, this, [this] {
+        refreshLayoutTabs();
+        refreshViewportScale();
+        updateScaleLabel(m_view->pixelsPerMeter());
+    });
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshViewportScale);
+    connect(m_doc, &Document::changed, this, &MainWindow::refreshViewportScale);
+    statusBar()->addWidget(m_layoutTabs);
+
+    // Escala da viewport (só nas folhas): da viewport ativa ou selecionada.
+    m_vpScaleCombo = new QComboBox(this);
+    m_vpScaleCombo->setEditable(true);
+    m_vpScaleCombo->setFocusPolicy(Qt::ClickFocus);
+    m_vpScaleCombo->setToolTip(tr("Viewport scale (double-click inside a viewport or select one)"));
+    for (const char* sc : {"1:100", "1:200", "1:250", "1:500", "1:750", "1:1000", "1:1250", "1:1500", "1:2000",
+                           "1:2500", "1:3000", "1:4000", "1:5000", "1:7500", "1:10000", "1:20000", "1:25000",
+                           "1:50000"})
+        m_vpScaleCombo->addItem(QString::fromLatin1(sc));
+    m_vpScaleCombo->setMinimumWidth(150);
+    connect(m_vpScaleCombo, &QComboBox::textActivated, this, &MainWindow::applyViewportScale);
+    m_vpScaleCombo->setVisible(false);
     statusBar()->addWidget(m_coordLabel);
     statusBar()->addWidget(m_selectionLabel);
 
@@ -447,7 +477,9 @@ void MainWindow::createStatusBar()
         button->setObjectName(QStringLiteral("StatusToggle"));
         statusBar()->addPermanentWidget(button);
     }
+    statusBar()->addPermanentWidget(m_vpScaleCombo);
     statusBar()->addPermanentWidget(m_scaleLabel);
+    refreshLayoutTabs();
 
     updateCursorLabel(500000.0, 7500000.0);
     updateScaleLabel(m_view->pixelsPerMeter());
@@ -457,12 +489,19 @@ void MainWindow::createStatusBar()
 void MainWindow::updateCursorLabel(double east, double north)
 {
     const QLocale locale;
+    if (m_doc->currentSpace() != 0 && !m_doc->activeViewport()) {
+        m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));
+        return;
+    }
     m_coordLabel->setText(tr("E: %1   N: %2").arg(locale.toString(east, 'f', 3), locale.toString(north, 'f', 3)));
 }
 
 void MainWindow::updateScaleLabel(double pixelsPerMeter)
 {
-    m_scaleLabel->setText(tr("1 pixel = %1 m").arg(QLocale().toString(1.0 / pixelsPerMeter, 'g', 4)));
+    if (m_doc->currentSpace() != 0 && !m_doc->activeViewport())
+        m_scaleLabel->setText(tr("1 pixel = %1 mm").arg(QLocale().toString(1.0 / pixelsPerMeter, 'g', 4)));
+    else
+        m_scaleLabel->setText(tr("1 pixel = %1 m").arg(QLocale().toString(1.0 / pixelsPerMeter, 'g', 4)));
 }
 
 void MainWindow::updateSelectionLabel()
@@ -669,6 +708,8 @@ void MainWindow::runCommand(const QString& text)
     }
 
     if (runModeCommand(name, args))
+        return;
+    if (runLayoutCommand(name, args))
         return;
 
     if (isOneOf(name, {"HELP", "AJUDA", "?"})) {
@@ -1445,4 +1486,228 @@ void MainWindow::showCompassMenu(const QPoint& globalPos)
     QAction* tip = menu.addAction(tr("Tip: click a letter or drag the ring to rotate"));
     tip->setEnabled(false);
     menu.exec(globalPos);
+}
+
+// ---------------------------------------------------------------- layouts (folhas de impressão)
+
+void MainWindow::refreshLayoutTabs()
+{
+    if (!m_layoutTabs)
+        return;
+    m_updatingTabs = true;
+    while (m_layoutTabs->count() > 0)
+        m_layoutTabs->removeTab(0);
+    m_layoutTabs->addTab(tr("Model"));
+    m_layoutTabs->setTabData(0, 0);
+    for (const LayoutDef& l : m_doc->layouts()) {
+        const int i = m_layoutTabs->addTab(l.name);
+        m_layoutTabs->setTabData(i, l.id);
+        m_layoutTabs->setTabToolTip(i, tr("%1 - paper %2 (%3 x %4 mm). Right-click for options.")
+                                           .arg(l.name, l.paper).arg(l.paperWidth).arg(l.paperHeight));
+    }
+    const int plus = m_layoutTabs->addTab(QStringLiteral("+"));
+    m_layoutTabs->setTabData(plus, -1);
+    m_layoutTabs->setTabToolTip(plus, tr("New layout"));
+    for (int i = 0; i < m_layoutTabs->count(); ++i)
+        if (m_layoutTabs->tabData(i).toInt() == m_doc->currentSpace())
+            m_layoutTabs->setCurrentIndex(i);
+    m_updatingTabs = false;
+}
+
+void MainWindow::switchToSpace(int space)
+{
+    m_tools->cancel();
+    if (space != 0)
+        m_doc->initializeLayout(space, m_view->pixelsPerMeter());
+    m_doc->setCurrentSpace(space);
+    if (space != 0 && m_doc->layoutDef(space))
+        m_commandLine->print(tr("Layout %1. Double-click inside a viewport to work in the model through it; "
+                                "double-click outside to return to the sheet.")
+                                 .arg(m_doc->layoutDef(space)->name));
+    m_commandLine->focusInput();
+}
+
+void MainWindow::showLayoutTabMenu(const QPoint& pos)
+{
+    const int index = m_layoutTabs->tabAt(pos);
+    const int id = index >= 0 ? m_layoutTabs->tabData(index).toInt() : -1;
+    QMenu menu(this);
+    menu.addAction(tr("New layout"), this, [this] { switchToSpace(m_doc->addLayout(QString(), tr("New Layout"))); });
+    if (id > 0) {
+        menu.addAction(tr("Rename..."), this, [this, id] {
+            bool ok = false;
+            const QString name = QInputDialog::getText(this, tr("Rename Layout"), tr("New name:"), QLineEdit::Normal,
+                                                       m_doc->layoutDef(id)->name, &ok);
+            if (ok && !m_doc->renameLayout(id, name))
+                m_commandLine->print(tr("Invalid or repeated layout name."));
+        });
+        QAction* del = menu.addAction(tr("Delete"), this, [this, id] {
+            if (QMessageBox::question(this, tr("Delete Layout"),
+                                      tr("Delete layout %1 and everything drawn on it?").arg(m_doc->layoutDef(id)->name))
+                == QMessageBox::Yes)
+                m_doc->deleteLayout(id);
+        });
+        del->setEnabled(m_doc->layouts().size() > 1);
+        menu.addSeparator();
+        menu.addAction(tr("Page Setup..."), this, [this, id] { pageSetup(id); });
+    }
+    menu.exec(m_layoutTabs->mapToGlobal(pos));
+}
+
+void MainWindow::pageSetup(int layoutId)
+{
+    const LayoutDef* def = m_doc->layoutDef(layoutId);
+    if (!def)
+        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Page Setup - %1").arg(def->name));
+    auto* form = new QFormLayout(&dialog);
+    auto* paper = new QComboBox(&dialog);
+    for (const PaperSize& p : paperSizes())
+        paper->addItem(QStringLiteral("%1 (%2 x %3 mm)").arg(QLatin1String(p.name)).arg(p.width).arg(p.height),
+                       QLatin1String(p.name));
+    paper->setCurrentIndex(std::max(0, paper->findData(def->paper)));
+    auto* orientation = new QComboBox(&dialog);
+    orientation->addItem(tr("Landscape"));
+    orientation->addItem(tr("Portrait"));
+    orientation->setCurrentIndex(def->paperWidth >= def->paperHeight ? 0 : 1);
+    form->addRow(tr("Paper:"), paper);
+    form->addRow(tr("Orientation:"), orientation);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    m_doc->setLayoutPaper(layoutId, paper->currentData().toString(), orientation->currentIndex() == 0);
+    if (m_doc->currentSpace() == layoutId)
+        m_view->zoomExtents();
+}
+
+void MainWindow::refreshViewportScale()
+{
+    if (!m_vpScaleCombo)
+        return;
+    const bool paper = m_doc->currentSpace() != 0;
+    m_vpScaleCombo->setVisible(paper);
+    if (!paper)
+        return;
+    quint64 id = m_doc->activeViewport();
+    if (!id)
+        for (quint64 sel : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(sel); e && e->type() == EntityType::Viewport)
+                id = sel;
+    const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
+    m_vpScaleCombo->setEnabled(vp != nullptr);
+    const QSignalBlocker block(m_vpScaleCombo);
+    m_vpScaleCombo->setEditText(vp ? QStringLiteral("1:%1").arg(QLocale::c().toString(vp->scaleDenominator(), 'g', 8))
+                                   : tr("(no viewport)"));
+}
+
+void MainWindow::applyViewportScale(const QString& text)
+{
+    QString t = text.trimmed();
+    t.replace(QLatin1Char(','), QLatin1Char('.'));
+    if (t.contains(QLatin1Char(':')))
+        t = t.section(QLatin1Char(':'), 1);
+    bool ok = false;
+    const double denominator = t.toDouble(&ok);
+    if (!ok || denominator <= 0.0) {
+        m_commandLine->print(tr("Type the scale as 1:N (example 1:1000)."));
+        refreshViewportScale();
+        return;
+    }
+    quint64 id = m_doc->activeViewport();
+    if (!id)
+        for (quint64 sel : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(sel); e && e->type() == EntityType::Viewport)
+                id = sel;
+    const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
+    if (!vp) {
+        m_commandLine->print(tr("Double-click inside a viewport (or select its border) to set its scale."));
+        return;
+    }
+    const bool wasActive = m_doc->activeViewport() == id;
+    auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
+    copy->viewScale = 1000.0 / denominator;
+    if (wasActive)
+        m_doc->setActiveViewport(0);
+    m_doc->replaceEntities({{id, copy}}, tr("Viewport Scale"));
+    if (wasActive)
+        m_doc->setActiveViewport(id);
+    m_commandLine->print(tr("Viewport scale: 1:%1").arg(QLocale().toString(denominator, 'g', 8)));
+    m_commandLine->focusInput();
+}
+
+bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
+{
+    if (isOneOf(name, {"MODEL", "MODELO"})) {
+        switchToSpace(0);
+        return true;
+    }
+    if (isOneOf(name, {"MSPACE", "MS"})) {
+        if (m_doc->currentSpace() == 0) {
+            m_commandLine->print(tr("Already in the Model."));
+            return true;
+        }
+        quint64 last = 0;
+        for (const auto& [id, e] : m_doc->entities())
+            if (e->space == m_doc->currentSpace() && e->type() == EntityType::Viewport)
+                last = id;
+        if (!last)
+            m_commandLine->print(tr("This layout has no viewport. Use MVIEW to create one."));
+        else
+            m_doc->setActiveViewport(last);
+        return true;
+    }
+    if (isOneOf(name, {"PSPACE", "PS"})) {
+        m_doc->setActiveViewport(0);
+        return true;
+    }
+    if (isOneOf(name, {"PAGESETUP", "CONFIGPAGINA"})) {
+        if (m_doc->currentSpace() == 0)
+            m_commandLine->print(tr("Open a layout tab first."));
+        else
+            pageSetup(m_doc->currentSpace());
+        return true;
+    }
+    if (isOneOf(name, {"VPSCALE", "ESCALAVP"})) {
+        if (args.isEmpty())
+            m_commandLine->print(tr("Usage: VPSCALE 1:1000 (with a viewport active or selected)"));
+        else
+            applyViewportScale(args);
+        return true;
+    }
+    if (isOneOf(name, {"LAYOUT", "LO", "-LAYOUT"})) {
+        const QString opt = args.section(QLatin1Char(' '), 0, 0).toUpper();
+        const QString rest = args.section(QLatin1Char(' '), 1).trimmed();
+        if (isOneOf(opt, {"N", "NEW", "NOVO"})) {
+            switchToSpace(m_doc->addLayout(rest, tr("New Layout")));
+        } else if (isOneOf(opt, {"S", "SET", "ABRIR"})) {
+            if (const LayoutDef* l = m_doc->layoutByName(rest))
+                switchToSpace(l->id);
+            else if (isOneOf(rest.toUpper(), {"MODEL", "MODELO"}))
+                switchToSpace(0);
+            else
+                m_commandLine->print(tr("Layout not found: %1").arg(rest));
+        } else if (isOneOf(opt, {"R", "RENAME", "RENOMEAR"})) {
+            const QString oldName = rest.section(QLatin1Char(' '), 0, 0);
+            const QString newName = rest.section(QLatin1Char(' '), 1).trimmed();
+            const LayoutDef* l = m_doc->layoutByName(oldName);
+            if (!l || !m_doc->renameLayout(l->id, newName))
+                m_commandLine->print(tr("Usage: LAYOUT R old_name new_name"));
+        } else if (isOneOf(opt, {"D", "DELETE", "APAGAR"})) {
+            const LayoutDef* l = m_doc->layoutByName(rest);
+            if (!l || !m_doc->deleteLayout(l->id))
+                m_commandLine->print(tr("Cannot delete that layout (it must exist and one layout always remains)."));
+        } else {
+            QStringList names;
+            for (const LayoutDef& l : m_doc->layouts())
+                names << l.name;
+            m_commandLine->print(tr("Layouts: %1").arg(names.join(QStringLiteral(", "))));
+            m_commandLine->print(tr("Usage: LAYOUT N [name] | S name | R old new | D name"));
+        }
+        return true;
+    }
+    return false;
 }

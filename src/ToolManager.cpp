@@ -105,6 +105,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("FILLET"), Tool::Fillet}, {QStringLiteral("F"), Tool::Fillet}, {QStringLiteral("CONCORDAR"), Tool::Fillet}, {QStringLiteral("CONCORDANCIA"), Tool::Fillet},
         {QStringLiteral("CHAMFER"), Tool::Chamfer}, {QStringLiteral("CHA"), Tool::Chamfer}, {QStringLiteral("CHANFRO"), Tool::Chamfer}, {QStringLiteral("CHANFRAR"), Tool::Chamfer},
         {QStringLiteral("ARRAY"), Tool::Array}, {QStringLiteral("AR"), Tool::Array}, {QStringLiteral("-ARRAY"), Tool::Array}, {QStringLiteral("ARRAYCLASSIC"), Tool::Array}, {QStringLiteral("ARRAYRECT"), Tool::Array}, {QStringLiteral("ARRAYPOLAR"), Tool::Array}, {QStringLiteral("MATRIZ"), Tool::Array},
+        {QStringLiteral("MVIEW"), Tool::Viewport}, {QStringLiteral("MV"), Tool::Viewport}, {QStringLiteral("VIEWPORT"), Tool::Viewport},
         {QStringLiteral("STRETCH"), Tool::Stretch}, {QStringLiteral("S"), Tool::Stretch}, {QStringLiteral("ESTICAR"), Tool::Stretch},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
@@ -126,6 +127,9 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
+        QStringLiteral("MODEL"), QStringLiteral("MODELO"), QStringLiteral("MSPACE"), QStringLiteral("MS"), QStringLiteral("PSPACE"),
+        QStringLiteral("PS"), QStringLiteral("PAGESETUP"), QStringLiteral("CONFIGPAGINA"), QStringLiteral("VPSCALE"),
+        QStringLiteral("ESCALAVP"), QStringLiteral("LAYOUT"), QStringLiteral("LO"), QStringLiteral("-LAYOUT"),
     };
     return toolFromName(name) != Tool::None || others.contains(name.toUpper());
 }

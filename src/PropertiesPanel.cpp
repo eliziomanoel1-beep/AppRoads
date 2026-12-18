@@ -540,6 +540,55 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
         break;
     }
+    case EntityType::Viewport: {
+        const auto& v = static_cast<const ViewportEntity&>(e);
+        QTreeWidgetItem* vp = addCategory(tr("Viewport"));
+        const double scales[] = {100, 200, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000,
+                                 20000, 25000, 50000};
+        QStringList names;
+        int current = -1;
+        for (double sc : scales) {
+            if (std::abs(sc - v.scaleDenominator()) < 1e-6 * sc)
+                current = int(names.size());
+            names << QStringLiteral("1:%1").arg(sc);
+        }
+        if (current < 0) {
+            current = int(names.size());
+            names << tr("Custom (1:%1)").arg(QLocale().toString(v.scaleDenominator(), 'g', 8));
+        }
+        addCombo(vp, tr("Standard scale"), names, current, [this, scales, n = int(std::size(scales))](int index) {
+            if (index < 0 || index >= n)
+                return;
+            const double s = 1000.0 / scales[index];
+            modifySelection(tr("Viewport Scale"), [s](Entity& x) { static_cast<ViewportEntity&>(x).viewScale = s; });
+        });
+        addNumber(vp, tr("Custom scale 1:"), v.scaleDenominator(), 2, [this](double den) {
+            if (den <= 0.0)
+                return false;
+            modifySelection(tr("Viewport Scale"), [den](Entity& x) { static_cast<ViewportEntity&>(x).viewScale = 1000.0 / den; });
+            return true;
+        });
+        addCombo(vp, tr("Display locked"), {tr("No"), tr("Yes")}, v.locked ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<ViewportEntity&>(x).locked = i == 1; });
+        });
+        addNumber(vp, tr("View center E"), v.viewCenter.x, 3, edit([](Entity& x, double val) { static_cast<ViewportEntity&>(x).viewCenter.x = val; }));
+        addNumber(vp, tr("View center N"), v.viewCenter.y, 3, edit([](Entity& x, double val) { static_cast<ViewportEntity&>(x).viewCenter.y = val; }));
+        addNumber(geo, tr("Center X (mm)"), v.center.x, 2, edit([](Entity& x, double val) { static_cast<ViewportEntity&>(x).center.x = val; }));
+        addNumber(geo, tr("Center Y (mm)"), v.center.y, 2, edit([](Entity& x, double val) { static_cast<ViewportEntity&>(x).center.y = val; }));
+        addNumber(geo, tr("Width (mm)"), v.width, 2, [this](double val) {
+            if (val <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [val](Entity& x) { static_cast<ViewportEntity&>(x).width = val; });
+            return true;
+        });
+        addNumber(geo, tr("Height (mm)"), v.height, 2, [this](double val) {
+            if (val <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [val](Entity& x) { static_cast<ViewportEntity&>(x).height = val; });
+            return true;
+        });
+        break;
+    }
     case EntityType::AttributeDefinition: {
         const auto& a = static_cast<const AttributeDefinition&>(e);
         QTreeWidgetItem* text = addCategory(tr("Attribute"));

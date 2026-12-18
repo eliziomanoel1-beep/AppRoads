@@ -75,6 +75,22 @@
         <source>Purge</source>
         <translation>Limpar</translation>
     </message>
+    <message>
+        <source>Rename Layout</source>
+        <translation>Renomear layout</translation>
+    </message>
+    <message>
+        <source>Delete Layout</source>
+        <translation>Apagar layout</translation>
+    </message>
+    <message>
+        <source>Page Setup</source>
+        <translation>Configurar página</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
 </context>
 <context>
     <name>DrawingView</name>
@@ -188,6 +204,10 @@
     <message>
         <source>Hatch</source>
         <translation>Hachura</translation>
+    </message>
+    <message>
+        <source>Viewport</source>
+        <translation>Viewport</translation>
     </message>
 </context>
 <context>
@@ -648,14 +668,6 @@ Restart now?</translation>
     <message>
         <source>Model</source>
         <translation>Model</translation>
-    </message>
-    <message>
-        <source>Layout1</source>
-        <translation>Layout1</translation>
-    </message>
-    <message>
-        <source>Layouts (paper sheets for printing) come in a later version.</source>
-        <translation>Os layouts (folhas para impressão) chegam numa próxima versão.</translation>
     </message>
     <message>
         <source>MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)  EXPLODE (X)</source>
@@ -1221,6 +1233,142 @@ Restart now?</translation>
         <source>Stretch</source>
         <translation>Esticar</translation>
     </message>
+    <message>
+        <source>New Layout</source>
+        <translation>Novo layout</translation>
+    </message>
+    <message>
+        <source>Viewport scale (double-click inside a viewport or select one)</source>
+        <translation>Escala da viewport (dê dois cliques dentro de uma viewport ou selecione uma)</translation>
+    </message>
+    <message>
+        <source>X: %1   Y: %2 mm (sheet)</source>
+        <translation>X: %1   Y: %2 mm (folha)</translation>
+    </message>
+    <message>
+        <source>1 pixel = %1 mm</source>
+        <translation>1 pixel = %1 mm</translation>
+    </message>
+    <message>
+        <source>%1 - paper %2 (%3 x %4 mm). Right-click for options.</source>
+        <translation>%1 - papel %2 (%3 x %4 mm). Botão direito para opções.</translation>
+    </message>
+    <message>
+        <source>New layout</source>
+        <translation>Novo layout</translation>
+    </message>
+    <message>
+        <source>Layout %1. Double-click inside a viewport to work in the model through it; double-click outside to return to the sheet.</source>
+        <translation>Layout %1. Dê dois cliques dentro de uma viewport para mexer no Model por ela; dois cliques fora para voltar à folha.</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renomear...</translation>
+    </message>
+    <message>
+        <source>Rename Layout</source>
+        <translation>Renomear layout</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation>Novo nome:</translation>
+    </message>
+    <message>
+        <source>Invalid or repeated layout name.</source>
+        <translation>Nome de layout inválido ou repetido.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Delete Layout</source>
+        <translation>Apagar layout</translation>
+    </message>
+    <message>
+        <source>Delete layout %1 and everything drawn on it?</source>
+        <translation>Apagar o layout %1 e tudo que está desenhado nele?</translation>
+    </message>
+    <message>
+        <source>Page Setup...</source>
+        <translation>Configurar página...</translation>
+    </message>
+    <message>
+        <source>Page Setup - %1</source>
+        <translation>Configurar página - %1</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Paisagem (deitada)</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>Retrato (em pé)</translation>
+    </message>
+    <message>
+        <source>Paper:</source>
+        <translation>Papel:</translation>
+    </message>
+    <message>
+        <source>Orientation:</source>
+        <translation>Orientação:</translation>
+    </message>
+    <message>
+        <source>(no viewport)</source>
+        <translation>(sem viewport)</translation>
+    </message>
+    <message>
+        <source>Type the scale as 1:N (example 1:1000).</source>
+        <translation>Digite a escala como 1:N (exemplo 1:1000).</translation>
+    </message>
+    <message>
+        <source>Double-click inside a viewport (or select its border) to set its scale.</source>
+        <translation>Dê dois cliques dentro de uma viewport (ou selecione a borda dela) para mudar a escala.</translation>
+    </message>
+    <message>
+        <source>Viewport Scale</source>
+        <translation>Escala da viewport</translation>
+    </message>
+    <message>
+        <source>Viewport scale: 1:%1</source>
+        <translation>Escala da viewport: 1:%1</translation>
+    </message>
+    <message>
+        <source>Already in the Model.</source>
+        <translation>Já está no Model.</translation>
+    </message>
+    <message>
+        <source>This layout has no viewport. Use MVIEW to create one.</source>
+        <translation>Este layout não tem viewport. Use MVIEW para criar uma.</translation>
+    </message>
+    <message>
+        <source>Open a layout tab first.</source>
+        <translation>Abra primeiro uma aba de layout.</translation>
+    </message>
+    <message>
+        <source>Usage: VPSCALE 1:1000 (with a viewport active or selected)</source>
+        <translation>Uso: VPSCALE 1:1000 (com uma viewport ativa ou selecionada)</translation>
+    </message>
+    <message>
+        <source>Layout not found: %1</source>
+        <translation>Layout não encontrado: %1</translation>
+    </message>
+    <message>
+        <source>Usage: LAYOUT R old_name new_name</source>
+        <translation>Uso: LAYOUT R nome_antigo nome_novo</translation>
+    </message>
+    <message>
+        <source>Cannot delete that layout (it must exist and one layout always remains).</source>
+        <translation>Não dá para apagar esse layout (ele precisa existir e sempre fica pelo menos um).</translation>
+    </message>
+    <message>
+        <source>Layouts: %1</source>
+        <translation>Layouts: %1</translation>
+    </message>
+    <message>
+        <source>Usage: LAYOUT N [name] | S name | R old new | D name</source>
+        <translation>Uso: LAYOUT N [nome] | S nome | R antigo novo | D nome</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -1494,6 +1642,54 @@ Restart now?</translation>
     <message>
         <source>Italic</source>
         <translation>Itálico</translation>
+    </message>
+    <message>
+        <source>Viewport</source>
+        <translation>Viewport</translation>
+    </message>
+    <message>
+        <source>Custom (1:%1)</source>
+        <translation>Personalizada (1:%1)</translation>
+    </message>
+    <message>
+        <source>Standard scale</source>
+        <translation>Escala padrão</translation>
+    </message>
+    <message>
+        <source>Viewport Scale</source>
+        <translation>Escala da viewport</translation>
+    </message>
+    <message>
+        <source>Custom scale 1:</source>
+        <translation>Escala personalizada 1:</translation>
+    </message>
+    <message>
+        <source>Display locked</source>
+        <translation>Vista travada</translation>
+    </message>
+    <message>
+        <source>View center E</source>
+        <translation>Centro da vista E</translation>
+    </message>
+    <message>
+        <source>View center N</source>
+        <translation>Centro da vista N</translation>
+    </message>
+    <message>
+        <source>Center X (mm)</source>
+        <translation>Centro X (mm)</translation>
+    </message>
+    <message>
+        <source>Center Y (mm)</source>
+        <translation>Centro Y (mm)</translation>
+    </message>
+    <message>
+        <source>Width (mm)</source>
+        <translation>Largura (mm)</translation>
+    </message>
+    <message>
+        <source>Height (mm)</source>
+        <translation>Altura (mm)</translation>
     </message>
 </context>
 <context>
@@ -2159,6 +2355,30 @@ Restart now?</translation>
     <message numerus="yes">
         <source>%n object(s) stretched.</source>
         <translation><numerusform>%n objeto esticado.</numerusform><numerusform>%n objetos esticados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Viewports are created on a layout. Click a layout tab (Layout1) first.</source>
+        <translation>Viewports são criadas num layout. Clique primeiro numa aba de layout (Layout1).</translation>
+    </message>
+    <message>
+        <source>Double-click outside the viewport to return to the sheet first.</source>
+        <translation>Dê primeiro dois cliques fora da viewport para voltar à folha.</translation>
+    </message>
+    <message>
+        <source>Specify first corner of viewport:</source>
+        <translation>Primeiro canto da viewport:</translation>
+    </message>
+    <message>
+        <source>The viewport needs a width and a height.</source>
+        <translation>A viewport precisa ter largura e altura.</translation>
+    </message>
+    <message>
+        <source>Viewport</source>
+        <translation>Viewport</translation>
+    </message>
+    <message>
+        <source>Viewport created at 1:%1. Double-click inside it to adjust the view.</source>
+        <translation>Viewport criada em 1:%1. Dê dois cliques dentro dela para ajustar a vista.</translation>
     </message>
 </context>
 <context>

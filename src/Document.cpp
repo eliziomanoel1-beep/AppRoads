@@ -88,6 +88,16 @@ void Document::commit(std::vector<EntityChange> changes, std::optional<DocTables
                                        description));
 }
 
+// Objetos novos vão para o espaço onde se está desenhando (Model ou a folha).
+EntityPtr Document::inEditSpace(const EntityPtr& e) const
+{
+    if (!e || e->space == editSpace())
+        return e;
+    auto copy = e->clone();
+    copy->space = editSpace();
+    return copy;
+}
+
 std::vector<quint64> Document::addEntities(const std::vector<EntityPtr>& list, const QString& description)
 {
     std::vector<quint64> ids;
@@ -97,7 +107,7 @@ std::vector<quint64> Document::addEntities(const std::vector<EntityPtr>& list, c
             continue;
         const quint64 id = m_nextId++;
         ids.push_back(id);
-        changes.push_back({id, nullptr, e});
+        changes.push_back({id, nullptr, inEditSpace(e)});
     }
     commit(std::move(changes), std::nullopt, description);
     return ids;
@@ -112,6 +122,7 @@ std::vector<quint64> Document::addNewEntities(const std::vector<EntityPtr>& list
         std::shared_ptr<Entity> copy = e->clone();
         copy->props = m_currentProps;
         copy->props.layer = m_tables.currentLayer;
+        copy->space = editSpace();
         stamped.push_back(copy);
     }
     return addEntities(stamped, description);
@@ -144,7 +155,7 @@ std::vector<quint64> Document::modifyEntities(const std::vector<std::pair<quint6
             continue;
         const quint64 id = m_nextId++;
         ids.push_back(id);
-        changes.push_back({id, nullptr, e});
+        changes.push_back({id, nullptr, inEditSpace(e)});
     }
     commit(std::move(changes), std::nullopt, description);
     return ids;
@@ -259,14 +270,196 @@ bool Document::isLayerUsed(const QString& name) const
 
 bool Document::isVisible(const Entity& e) const
 {
+    if (e.space != editSpace())
+        return false;
     const Layer* l = layer(e.props.layer);
     return !l || l->visible();
 }
 
 bool Document::isSelectable(const Entity& e) const
 {
+    if (e.space != editSpace())
+        return false;
     const Layer* l = layer(e.props.layer);
     return !l || (l->visible() && !l->locked);
+}
+
+// ---------------------------------------------------------------- espaços e layouts
+
+const std::vector<PaperSize>& paperSizes()
+{
+    static const std::vector<PaperSize> sizes = {
+        {"A0", 841.0, 1189.0}, {"A1", 594.0, 841.0}, {"A2", 420.0, 594.0},
+        {"A3", 297.0, 420.0},  {"A4", 210.0, 297.0},
+    };
+    return sizes;
+}
+
+void Document::setCurrentSpace(int space)
+{
+    if (space != 0 && !layoutDef(space))
+        space = 0;
+    if (space == m_space && !m_activeViewport)
+        return;
+    m_activeViewport = 0;
+    m_space = space;
+    m_selection.clear();
+    emit selectionChanged();
+    emit spaceChanged();
+}
+
+void Document::setActiveViewport(quint64 id)
+{
+    if (id == m_activeViewport)
+        return;
+    m_activeViewport = id;
+    m_selection.clear();
+    emit selectionChanged();
+    emit spaceChanged();
+}
+
+const LayoutDef* Document::layoutDef(int id) const
+{
+    for (const LayoutDef& l : m_tables.layouts)
+        if (l.id == id)
+            return &l;
+    return nullptr;
+}
+
+const LayoutDef* Document::layoutByName(const QString& name) const
+{
+    for (const LayoutDef& l : m_tables.layouts)
+        if (sameName(l.name, name))
+            return &l;
+    return nullptr;
+}
+
+int Document::addLayout(const QString& name, const QString& description)
+{
+    DocTables t = m_tables;
+    int id = 1;
+    for (const LayoutDef& l : t.layouts)
+        id = std::max(id, l.id + 1);
+    LayoutDef def;
+    def.id = id;
+    def.name = name;
+    if (name.isEmpty() || layoutByName(name)) {
+        int n = int(t.layouts.size()) + 1;
+        while (layoutByName(QStringLiteral("Layout%1").arg(n)))
+            ++n;
+        def.name = QStringLiteral("Layout%1").arg(n);
+    }
+    t.layouts.push_back(def);
+    commit({}, t, description);
+    return id;
+}
+
+bool Document::renameLayout(int id, const QString& name)
+{
+    const QString n = name.trimmed();
+    if (n.isEmpty() || !layoutDef(id))
+        return false;
+    if (const LayoutDef* other = layoutByName(n); other && other->id != id)
+        return false;
+    DocTables t = m_tables;
+    for (LayoutDef& l : t.layouts)
+        if (l.id == id)
+            l.name = n;
+    commit({}, t, tr("Rename Layout"));
+    return true;
+}
+
+bool Document::deleteLayout(int id)
+{
+    if (!layoutDef(id) || m_tables.layouts.size() <= 1)
+        return false; // como no AutoCAD, sempre fica pelo menos um layout
+    DocTables t = m_tables;
+    t.layouts.erase(std::remove_if(t.layouts.begin(), t.layouts.end(), [id](const LayoutDef& l) { return l.id == id; }),
+                    t.layouts.end());
+    std::vector<EntityChange> changes;
+    for (const auto& [eid, e] : m_entities)
+        if (e->space == id)
+            changes.push_back({eid, e, nullptr});
+    if (m_space == id)
+        setCurrentSpace(0);
+    commit(std::move(changes), t, tr("Delete Layout"));
+    return true;
+}
+
+bool Document::setLayoutPaper(int id, const QString& paper, bool landscape)
+{
+    const PaperSize* size = nullptr;
+    for (const PaperSize& p : paperSizes())
+        if (sameName(QLatin1String(p.name), paper))
+            size = &p;
+    if (!size || !layoutDef(id))
+        return false;
+    DocTables t = m_tables;
+    for (LayoutDef& l : t.layouts)
+        if (l.id == id) {
+            l.paper = QLatin1String(size->name);
+            l.paperWidth = landscape ? size->height : size->width;
+            l.paperHeight = landscape ? size->width : size->height;
+        }
+    commit({}, t, tr("Page Setup"));
+    return true;
+}
+
+void Document::updateQuietly(quint64 id, const EntityPtr& e)
+{
+    if (!e || !m_entities.count(id))
+        return;
+    m_entities[id] = e;
+    emit changed();
+}
+
+double Document::standardScaleBelow(double scale)
+{
+    // Escalas usadas em projeto de estradas (1:N); escolhe a maior que cabe.
+    static const double denominators[] = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500, 750, 1000, 1250,
+                                          1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000,
+                                          50000, 100000, 200000, 250000, 500000, 1000000};
+    for (double d : denominators)
+        if (1000.0 / d <= scale * (1.0 + 1e-9))
+            return 1000.0 / d;
+    return scale;
+}
+
+void Document::initializeLayout(int id, double pixelsPerMeter)
+{
+    const LayoutDef* def = layoutDef(id);
+    if (!def || def->initialized)
+        return;
+    DocTables t = m_tables;
+    for (LayoutDef& l : t.layouts)
+        if (l.id == id)
+            l.initialized = true;
+    // Viewport do tamanho da área de impressão, mostrando todo o Model.
+    const double w = def->paperWidth - 2.0 * def->margin, h = def->paperHeight - 2.0 * def->margin;
+    Box box;
+    for (const auto& [eid, e] : m_entities)
+        if (e->space == 0) {
+            const Layer* l = layer(e->props.layer);
+            if (!l || l->visible())
+                box.add(e->bounds(pixelsPerMeter));
+        }
+    std::vector<EntityChange> changes;
+    if (w > 0.0 && h > 0.0) {
+        WorldPoint view{0.0, 0.0};
+        double scale = 1.0;
+        if (box.valid()) {
+            view = {(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
+            const double mw = std::max(box.maxX - box.minX, 1e-6), mh = std::max(box.maxY - box.minY, 1e-6);
+            scale = standardScaleBelow(std::min(w / mw, h / mh) * 0.95);
+        }
+        auto vp = std::make_shared<ViewportEntity>(WorldPoint{def->paperWidth / 2.0, def->paperHeight / 2.0}, w, h,
+                                                   view, scale);
+        vp->props = m_currentProps;
+        vp->props.layer = m_tables.currentLayer;
+        vp->space = id;
+        changes.push_back({m_nextId++, nullptr, vp});
+    }
+    commit(std::move(changes), t, tr("Layout"));
 }
 
 void Document::setCurrentProps(const EntityProps& props)
@@ -385,6 +578,7 @@ std::optional<quint64> Document::defineBlock(const BlockDefinition& def, const s
         auto ref = std::make_shared<BlockReference>(tables.blocks[key], def.base);
         ref->props = m_currentProps;
         ref->props.layer = tables.currentLayer;
+        ref->space = editSpace();
         for (const AttributeDefinition* a : newDef->attributeDefinitions())
             if (!a->constant)
                 ref->attributes.push_back({a->tag, a->defaultValue});
@@ -492,6 +686,14 @@ void Document::applyTables(const DocTables& tables)
 
 void Document::notifyChanged(bool tablesWereChanged)
 {
+    // A viewport ativa ou o layout aberto podem ter sumido (desfazer).
+    if (m_activeViewport && !m_entities.count(m_activeViewport))
+        m_activeViewport = 0;
+    if (m_space != 0 && !layoutDef(m_space)) {
+        m_space = 0;
+        m_activeViewport = 0;
+        emit spaceChanged();
+    }
     // Tira da seleção o que não existe mais (ou ficou invisível/travado).
     bool pruned = false;
     for (auto it = m_selection.begin(); it != m_selection.end();) {
@@ -516,6 +718,10 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
     m_entities.clear();
     m_selection.clear();
     m_nextId = 1;
+    m_space = 0;
+    m_activeViewport = 0;
+    if (tables.layouts.empty())
+        tables.layouts.push_back(LayoutDef());
     if (!std::any_of(tables.layers.begin(), tables.layers.end(),
                      [](const Layer& l) { return l.name == QLatin1String("0"); })) {
         Layer zero;
@@ -534,6 +740,7 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
     m_currentProps.layer = m_tables.currentLayer;
     emit currentPropsChanged();
     emit selectionChanged();
+    emit spaceChanged();
     notifyChanged(true);
 }
 

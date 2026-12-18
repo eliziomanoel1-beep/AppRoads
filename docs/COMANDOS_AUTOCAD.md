@@ -100,8 +100,8 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Recurso | Situação |
 |---|---|
 | DXF abrir e salvar (conferido no AutoCAD 2023) | ✅ |
-| Layouts e viewports | 🔜 (próximo, pedido do Elizio) |
-| PLOT / PDF | ⏳ |
+| Layouts e viewports (abas, LAYOUT, MVIEW, MSPACE/PSPACE, PAGESETUP, VPSCALE, escala da viewport) | ✅ |
+| PLOT / PDF | 🔜 (próximo) |
 | Instalador | ⏳ |
 
 ## Consulta

@@ -13,6 +13,7 @@ class QComboBox;
 class QDockWidget;
 class QLabel;
 class QMenu;
+class QTabBar;
 class Ribbon;
 class TextEditor;
 class ToolManager;
@@ -69,6 +70,14 @@ private:
     void showCompassMenu(const QPoint& globalPos);
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();
+    // Layouts (folhas)
+    void refreshLayoutTabs();
+    void switchToSpace(int space);
+    void showLayoutTabMenu(const QPoint& pos);
+    void pageSetup(int layoutId);
+    void refreshViewportScale();
+    void applyViewportScale(const QString& text);
+    bool runLayoutCommand(const QString& name, const QString& args);
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;
@@ -81,6 +90,9 @@ private:
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;
     QLabel* m_selectionLabel = nullptr;
+    QTabBar* m_layoutTabs = nullptr;
+    QComboBox* m_vpScaleCombo = nullptr;
+    bool m_updatingTabs = false;
     QComboBox* m_layerCombo = nullptr;
     QComboBox* m_colorCombo = nullptr;
     QComboBox* m_linetypeCombo = nullptr;

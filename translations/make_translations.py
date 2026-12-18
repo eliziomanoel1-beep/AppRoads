@@ -402,6 +402,40 @@ PT.update({
         "Uso: -LAYER NEW nome [cor] [tipo de linha]   ou   -LAYER SET nome",
     "%n object(s) exploded.": ("%n objeto explodido.", "%n objetos explodidos."),
     "%n object(s) could not be exploded.": ("%n objeto não pôde ser explodido.", "%n objetos não puderam ser explodidos."),
+    "Rename Layout": "Renomear layout", "Delete Layout": "Apagar layout", "Page Setup": "Configurar página",
+    "Layout": "Layout", "Viewport": "Viewport", "New Layout": "Novo layout",
+    "Viewport scale (double-click inside a viewport or select one)": "Escala da viewport (dê dois cliques dentro de uma viewport ou selecione uma)",
+    "X: %1   Y: %2 mm (sheet)": "X: %1   Y: %2 mm (folha)", "1 pixel = %1 mm": "1 pixel = %1 mm",
+    "%1 - paper %2 (%3 x %4 mm). Right-click for options.": "%1 - papel %2 (%3 x %4 mm). Botão direito para opções.",
+    "New layout": "Novo layout",
+    "Layout %1. Double-click inside a viewport to work in the model through it; double-click outside to return to the sheet.":
+        "Layout %1. Dê dois cliques dentro de uma viewport para mexer no Model por ela; dois cliques fora para voltar à folha.",
+    "Rename...": "Renomear...", "New name:": "Novo nome:", "Invalid or repeated layout name.": "Nome de layout inválido ou repetido.",
+    "Delete": "Apagar", "Delete layout %1 and everything drawn on it?": "Apagar o layout %1 e tudo que está desenhado nele?",
+    "Page Setup...": "Configurar página...", "Page Setup - %1": "Configurar página - %1",
+    "Landscape": "Paisagem (deitada)", "Portrait": "Retrato (em pé)", "Paper:": "Papel:", "Orientation:": "Orientação:",
+    "(no viewport)": "(sem viewport)", "Type the scale as 1:N (example 1:1000).": "Digite a escala como 1:N (exemplo 1:1000).",
+    "Double-click inside a viewport (or select its border) to set its scale.":
+        "Dê dois cliques dentro de uma viewport (ou selecione a borda dela) para mudar a escala.",
+    "Viewport Scale": "Escala da viewport", "Viewport scale: 1:%1": "Escala da viewport: 1:%1",
+    "Already in the Model.": "Já está no Model.",
+    "This layout has no viewport. Use MVIEW to create one.": "Este layout não tem viewport. Use MVIEW para criar uma.",
+    "Open a layout tab first.": "Abra primeiro uma aba de layout.",
+    "Usage: VPSCALE 1:1000 (with a viewport active or selected)": "Uso: VPSCALE 1:1000 (com uma viewport ativa ou selecionada)",
+    "Layout not found: %1": "Layout não encontrado: %1", "Usage: LAYOUT R old_name new_name": "Uso: LAYOUT R nome_antigo nome_novo",
+    "Cannot delete that layout (it must exist and one layout always remains).":
+        "Não dá para apagar esse layout (ele precisa existir e sempre fica pelo menos um).",
+    "Layouts: %1": "Layouts: %1", "Usage: LAYOUT N [name] | S name | R old new | D name": "Uso: LAYOUT N [nome] | S nome | R antigo novo | D nome",
+    "Custom (1:%1)": "Personalizada (1:%1)", "Standard scale": "Escala padrão", "Custom scale 1:": "Escala personalizada 1:",
+    "Display locked": "Vista travada", "View center E": "Centro da vista E", "View center N": "Centro da vista N",
+    "Center X (mm)": "Centro X (mm)", "Center Y (mm)": "Centro Y (mm)", "Width (mm)": "Largura (mm)", "Height (mm)": "Altura (mm)",
+    "Viewports are created on a layout. Click a layout tab (Layout1) first.":
+        "Viewports são criadas num layout. Clique primeiro numa aba de layout (Layout1).",
+    "Double-click outside the viewport to return to the sheet first.": "Dê primeiro dois cliques fora da viewport para voltar à folha.",
+    "Specify first corner of viewport:": "Primeiro canto da viewport:",
+    "The viewport needs a width and a height.": "A viewport precisa ter largura e altura.",
+    "Viewport created at 1:%1. Double-click inside it to adjust the view.":
+        "Viewport criada em 1:%1. Dê dois cliques dentro dela para ajustar a vista.",
 })
 
 

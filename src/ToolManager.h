@@ -70,7 +70,7 @@ private:
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
-        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch
+        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);

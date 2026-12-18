@@ -763,6 +763,17 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
                 p = t.apply(p);
         return copy;
     }
+    case EntityType::Viewport: {
+        auto& v = static_cast<ViewportEntity&>(*copy);
+        const Box b = v.paperBox();
+        Box nb;
+        nb.add(t.apply({b.minX, b.minY}));
+        nb.add(t.apply({b.maxX, b.maxY}));
+        v.center = {(nb.minX + nb.maxX) / 2.0, (nb.minY + nb.maxY) / 2.0};
+        v.width = nb.maxX - nb.minX;
+        v.height = nb.maxY - nb.minY;
+        return copy;
+    }
     case EntityType::BlockReference: {
         auto& r = static_cast<BlockReference&>(*copy);
         const WorldPoint u = t.applyVector({std::cos(r.rotation), std::sin(r.rotation)});
@@ -1008,4 +1019,62 @@ void HatchEntity::scale(const WorldPoint& center, double factor)
         for (WorldPoint& p : loop)
             p = scalePoint(p, center, factor);
     patternScale *= factor;
+}
+
+// ---------------------------------------------------------------- Viewport
+
+Box ViewportEntity::paperBox() const
+{
+    return Box::fromCorners({center.x - width / 2.0, center.y - height / 2.0},
+                            {center.x + width / 2.0, center.y + height / 2.0});
+}
+
+void ViewportEntity::segments(std::vector<Segment>& out, double) const
+{
+    const Box b = paperBox();
+    const WorldPoint p[4] = {{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}};
+    for (int i = 0; i < 4; ++i)
+        out.push_back({p[i], p[(i + 1) % 4]});
+}
+
+void ViewportEntity::snapPoints(std::vector<SnapPoint>& out) const
+{
+    const Box b = paperBox();
+    const WorldPoint p[4] = {{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}};
+    for (int i = 0; i < 4; ++i) {
+        out.push_back({SnapType::Endpoint, p[i]});
+        out.push_back({SnapType::Midpoint, midpoint(p[i], p[(i + 1) % 4])});
+    }
+    out.push_back({SnapType::Center, center});
+}
+
+void ViewportEntity::move(double dx, double dy) { center = center + WorldPoint{dx, dy}; }
+void ViewportEntity::rotate(const WorldPoint& c, double a) { center = rotatePoint(center, c, a); }
+void ViewportEntity::mirror(const WorldPoint& a, const WorldPoint& b) { center = reflectPoint(center, a, b); }
+void ViewportEntity::scale(const WorldPoint& c, double f)
+{
+    center = scalePoint(center, c, f);
+    width *= std::abs(f);
+    height *= std::abs(f);
+}
+
+Affine ViewportEntity::modelToPaper() const
+{
+    Affine t;
+    t.a = viewScale;
+    t.d = viewScale;
+    t.tx = center.x - viewScale * viewCenter.x;
+    t.ty = center.y - viewScale * viewCenter.y;
+    return t;
+}
+
+Affine ViewportEntity::paperToModel() const
+{
+    Affine t;
+    const double k = viewScale > 0.0 ? 1.0 / viewScale : 1.0;
+    t.a = k;
+    t.d = k;
+    t.tx = viewCenter.x - k * center.x;
+    t.ty = viewCenter.y - k * center.y;
+    return t;
 }
