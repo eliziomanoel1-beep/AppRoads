@@ -359,6 +359,12 @@ private:
 // Objetos dos blocos dinâmicos depois das ações (coordenadas do bloco).
 std::vector<EntityPtr> evaluateDynamicBlock(const BlockDefinition& def, const DynValues& values);
 
+// Guardar no DXF (XDATA "APPROADS_DYN"): parâmetros e ações do bloco, valores da inserção.
+QString dynamicBlockToJson(const BlockDefinition& def);
+bool dynamicBlockFromJson(BlockDefinition& def, const QString& json);
+QString dynValuesToJson(const QString& blockName, const DynValues& values);
+bool dynValuesFromJson(const QString& json, QString& blockName, DynValues& values);
+
 // Parâmetro de bloco dinâmico, enquanto o bloco está aberto no Editor de blocos.
 class BlockParameterEntity : public Entity
 {

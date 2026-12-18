@@ -119,6 +119,25 @@ struct Raw
     WorldPoint point(int codeX, WorldPoint def = {}) const { return {num(codeX, def.x), num(codeX + 10, def.y)}; }
 };
 
+// XDATA de um aplicativo (1001 nome, depois 1000 textos), juntado num texto só.
+QString xdataText(const Raw& r, const QString& app)
+{
+    QString out;
+    bool inside = false, found = false;
+    for (const Group& x : r.g) {
+        if (x.first == 1001) {
+            inside = x.second.trimmed().compare(app, Qt::CaseInsensitive) == 0;
+            found = found || inside;
+            continue;
+        }
+        if (inside && x.first == 1000)
+            out += decodeDxfText(x.second);
+    }
+    return found ? out : QString();
+}
+
+const QString kDynApp = QStringLiteral("APPROADS_DYN");
+
 struct RawBlock
 {
     QString name;
@@ -261,7 +280,7 @@ public:
         for (const auto& [key, raw] : m_rawBlocks)
             block(key);
         for (const auto& [key, def] : m_blocks)
-            if (def)
+            if (def && !(m_dynAnon.count(key) && !m_plainUse.count(key)))
                 out.tables.blocks[key] = def;
 
         // Layers usados que não estão na tabela.
@@ -342,6 +361,9 @@ private:
                 const QString handle = r.str(5).trimmed().toUpper();
                 if (!handle.isEmpty())
                     m_blockRecords[handle] = decodeDxfText(r.str(2).trimmed()).toUpper();
+                const QString dyn = xdataText(r, kDynApp);
+                if (!dyn.isEmpty())
+                    m_dynJson[decodeDxfText(r.str(2).trimmed()).toUpper()] = dyn;
                 continue;
             }
             if (atZero(QStringLiteral("LAYER"))) {
@@ -460,6 +482,8 @@ private:
         def->base = raw->second.base;
         for (const Raw& r : raw->second.entities)
             convert(r, def->entities);
+        if (const auto dyn = m_dynJson.find(key); dyn != m_dynJson.end())
+            dynamicBlockFromJson(*def, dyn->second);
         m_building.erase(key);
         m_blocks[key] = def;
         return def;
@@ -766,10 +790,28 @@ private:
             }
             add(out, e, r, true);
         } else if (t == QLatin1String("INSERT")) {
-            BlockDefPtr def = block(decodeDxfText(r.str(2).trimmed()));
+            const QString insertName = decodeDxfText(r.str(2).trimmed());
+            BlockDefPtr def;
+            DynValues dynValues;
+            // Bloco dinâmico mudado: o INSERT aponta para um *U com a forma pronta
+            // (para o AutoCAD); aqui voltamos ao bloco de verdade com os valores.
+            QString realName;
+            if (const QString dyn = xdataText(r, kDynApp); !dyn.isEmpty() && dynValuesFromJson(dyn, realName, dynValues)) {
+                def = block(realName);
+                if (def && realName.compare(insertName, Qt::CaseInsensitive) != 0)
+                    m_dynAnon.insert(insertName.toUpper());
+            }
+            if (!def) {
+                def = block(insertName);
+                dynValues.clear();
+                m_plainUse.insert(insertName.toUpper());
+            }
             if (!def)
                 return;
             auto e = std::make_shared<BlockReference>(def, r.point(10));
+            for (const auto& [key, v] : dynValues)
+                if (const BlockParameter* p = def->parameter(key))
+                    e->setValue(*p, v);
             e->scaleX = r.num(41, 1.0);
             e->scaleY = r.num(42, 1.0);
             if (e->scaleX == 0.0)
@@ -1030,6 +1072,9 @@ private:
     std::vector<Raw> m_modelEntities;
     std::map<QString, RawBlock> m_rawBlocks;
     std::map<QString, BlockDefPtr> m_blocks;
+    std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
+    std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
+    std::set<QString> m_plainUse;
     std::set<QString> m_building;
     std::map<QString, int> m_skipped;
 };
@@ -1100,6 +1145,25 @@ public:
         }
         for (const auto& [key, def] : m_doc.blocks())
             m_hBlockRecord[key] = h();
+        m_hAppidDyn = h();
+        // Blocos dinâmicos mudados: um bloco anônimo (*U) com a forma pronta,
+        // para o AutoCAD (e outros programas) mostrarem certo.
+        int anon = 1;
+        for (const auto& [id, e] : m_doc.entities()) {
+            if (e->type() != EntityType::BlockReference)
+                continue;
+            const auto& ref = static_cast<const BlockReference&>(*e);
+            if (!ref.block || !ref.isCustomized())
+                continue;
+            auto def = std::make_shared<BlockDefinition>();
+            do
+                def->name = QStringLiteral("*U%1").arg(anon++);
+            while (m_doc.block(def->name));
+            def->base = ref.block->base;
+            def->entities = ref.content();
+            m_anon.push_back({def, h()});
+            m_anonOf[e.get()] = m_anon.size() - 1;
+        }
 
         // Tipos de linha usados que não estão na nossa lista: entram como contínuos.
         for (const LinetypeDef& lt : linetypes())
@@ -1330,9 +1394,12 @@ private:
         tableStart(QStringLiteral("UCS"), m_hUcsTable, 0);
         p(0, QStringLiteral("ENDTAB"));
 
-        tableStart(QStringLiteral("APPID"), m_hAppidTable, 1);
+        tableStart(QStringLiteral("APPID"), m_hAppidTable, 2);
         record(QStringLiteral("APPID"), m_hAppid, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
         p(2, QStringLiteral("ACAD"));
+        pi(70, 0);
+        record(QStringLiteral("APPID"), m_hAppidDyn, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
+        p(2, kDynApp);
         pi(70, 0);
         p(0, QStringLiteral("ENDTAB"));
 
@@ -1349,7 +1416,7 @@ private:
         p(340, m_hStyle);
         p(0, QStringLiteral("ENDTAB"));
 
-        tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size() + m_papers.size()) + 1);
+        tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size() + m_papers.size() + m_anon.size()) + 1);
         record(QStringLiteral("BLOCK_RECORD"), m_hBrModel, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
         p(2, QStringLiteral("*Model_Space"));
         p(340, m_hLayoutModel);
@@ -1361,6 +1428,13 @@ private:
         for (const auto& [key, def] : m_doc.blocks()) {
             record(QStringLiteral("BLOCK_RECORD"), m_hBlockRecord[key], m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
             p(2, encodeDxfText(def->name));
+            p(340, QStringLiteral("0"));
+            if (def->isDynamic())
+                xdata(dynamicBlockToJson(*def));
+        }
+        for (const auto& [def, handle] : m_anon) {
+            record(QStringLiteral("BLOCK_RECORD"), handle, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
+            p(2, def->name);
             p(340, QStringLiteral("0"));
         }
         p(0, QStringLiteral("ENDTAB"));
@@ -1415,6 +1489,12 @@ private:
             for (const EntityPtr& e : def->entities)
                 writeEntity(*e, owner);
             blockEnd(owner, false);
+        }
+        for (const auto& [def, handle] : m_anon) {
+            blockStart(def->name, handle, def->base, false);
+            for (const EntityPtr& e : def->entities)
+                writeEntity(*e, handle);
+            blockEnd(handle, false);
         }
         p(0, QStringLiteral("ENDSEC"));
     }
@@ -1642,7 +1722,8 @@ private:
             p(100, QStringLiteral("AcDbBlockReference"));
             if (!atts.empty())
                 pi(66, 1);
-            p(2, encodeDxfText(x.block->name));
+            const auto anon = m_anonOf.find(&e);
+            p(2, anon != m_anonOf.end() ? m_anon[anon->second].first->name : encodeDxfText(x.block->name));
             pt(10, x.position);
             if (x.scaleX != 1.0)
                 p(41, x.scaleX);
@@ -1650,6 +1731,8 @@ private:
                 p(42, x.scaleY);
             if (x.rotation != 0.0)
                 p(50, toDegrees(normalizeAngle(x.rotation)));
+            if (x.block->isDynamic() && !x.dyn.empty())
+                xdata(dynValuesToJson(x.block->name, x.dyn));
             if (atts.empty())
                 break;
             const Affine t = x.transform();
@@ -1874,7 +1957,18 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
+    QString m_hAppidDyn;
+    std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
+    std::map<const Entity*, size_t> m_anonOf;
     std::vector<PaperSpace> m_papers;
+
+    // XDATA do AppRoads: o texto em pedaços (código 1000 tem limite de tamanho).
+    void xdata(const QString& text)
+    {
+        p(1001, kDynApp);
+        for (int i = 0; i < text.size(); i += 200)
+            p(1000, encodeDxfText(text.mid(i, 200)));
+    }
     bool m_paper = false; // escrevendo objetos de folha (código 67 = 1)
 };
 
@@ -1886,7 +1980,7 @@ bool readDxfData(const QByteArray& data, DxfDrawing& out, QString* error)
 {
     if (data.startsWith("AutoCAD Binary DXF")) {
         if (error)
-            *error = QObject::tr("Binary DXF is not supported yet. Save it as ASCII DXF in AutoCAD.");
+            *error = QObject::tr("Binary DXF is not supported yet. Save it as ASCII DXF in the program that made it.");
         return false;
     }
     // Versão 2007 ou mais nova: UTF-8; antes: página de código do Windows.

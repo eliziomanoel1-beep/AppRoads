@@ -41,6 +41,10 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
+#include <QKeyEvent>
+#include <QAbstractSpinBox>
+#include <QPlainTextEdit>
+#include <QTextEdit>
 #include <QDialog>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -109,6 +113,7 @@ MainWindow::MainWindow(QWidget* parent)
     // Faixa de cima numa barra fixa: ocupa a largura toda, e os painéis laterais
     // (Propriedades) ficam só na área de desenho, abaixo dela.
     m_ribbon = new Ribbon(this);
+    qApp->installEventFilter(this);
     auto* ribbonBar = new QToolBar(tr("Ribbon"), this);
     ribbonBar->setObjectName(QStringLiteral("RibbonBar"));
     ribbonBar->setMovable(false);
@@ -2377,4 +2382,26 @@ void MainWindow::blockVisibilityStates()
     m_doc->replaceEntities({{vis, pe}}, tr("Visibility States"));
     m_doc->setBlockEditorState(std::max(0, list->currentRow()));
     refreshBlockEditorUi();
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    // Como no AutoCAD: com o foco no desenho, na faixa de opções ou num painel,
+    // o que se digita (números, comandos) vai para a linha de comando.
+    if (event->type() == QEvent::KeyPress && isActiveWindow() && m_commandLine) {
+        auto* key = static_cast<QKeyEvent*>(event);
+        QWidget* focus = QApplication::focusWidget();
+        const bool typing = qobject_cast<QLineEdit*>(focus) || qobject_cast<QTextEdit*>(focus)
+                            || qobject_cast<QPlainTextEdit*>(focus) || qobject_cast<QAbstractSpinBox*>(focus)
+                            || (qobject_cast<QComboBox*>(focus) && static_cast<QComboBox*>(focus)->isEditable());
+        const QString text = key->text();
+        const bool printable = !text.isEmpty() && text.at(0).isPrint()
+                               && !(key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
+        if (!typing && printable && (focus ? watched == focus && focus->window() == this : watched == this)) {
+            m_commandLine->focusInput();
+            m_commandLine->insertText(text);
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
 }

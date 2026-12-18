@@ -9,6 +9,7 @@
 #include <QEnterEvent>
 #include <QFontMetricsF>
 #include <QLocale>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QVariantAnimation>
 #include <QPainter>
@@ -610,6 +611,9 @@ void DrawingView::paintGL()
     m_paperColors = false;
     m_thick = nullptr;
     m_lineWidthPx = 0.0;
+    if (m_gripDrag)
+        if (const EntityPtr g = dynGripDragged(m_cursorPoint))
+            addEntity(vertices, *g, top, &kPreviewColor);
     for (const EntityPtr& e : m_tools->preview())
         addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
@@ -646,6 +650,7 @@ void DrawingView::paintGL()
     }
     if (paper)
         drawActiveViewport(painter);
+    drawDynGrips(painter);
     if (m_doc->inBlockEditor()) {
         // Faixa no topo: qual bloco está aberto.
         painter.save();
@@ -1432,6 +1437,10 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         update();
         return;
     }
+    if (event->button() == Qt::LeftButton && !m_windowPending && dynGripPress(event)) {
+        update();
+        return;
+    }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
         m_lastMouse = m_mouse;
@@ -1511,6 +1520,11 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
     }
     if (event->button() == Qt::MiddleButton || (event->button() == Qt::LeftButton && m_panning))
         m_panning = false;
+    if (event->button() == Qt::LeftButton && m_gripDrag) {
+        updateCursorPoint();
+        finishDynGripDrag(m_cursorPoint);
+        return;
+    }
 
     if (event->button() == Qt::LeftButton && m_dragging) {
         m_dragging = false;
@@ -1972,4 +1986,163 @@ void DrawingView::selectLasso(const QPolygonF& lasso, bool crossing, bool remove
             ids.push_back(id);
     }
     m_doc->select(ids, remove);
+}
+
+// ---------------------------------------------------------------- Alças dos blocos dinâmicos
+
+namespace {
+
+bool invert(const Affine& t, Affine& out)
+{
+    const double det = t.determinant();
+    if (std::abs(det) < 1e-15)
+        return false;
+    out.a = t.d / det;
+    out.b = -t.b / det;
+    out.c = -t.c / det;
+    out.d = t.a / det;
+    out.tx = -(out.a * t.tx + out.c * t.ty);
+    out.ty = -(out.b * t.tx + out.d * t.ty);
+    return true;
+}
+
+} // namespace
+
+std::vector<DrawingView::DynGrip> DrawingView::dynGrips() const
+{
+    std::vector<DynGrip> out;
+    if (m_tools->isActive() || m_doc->inBlockEditor() || m_doc->selection().size() != 1)
+        return out;
+    const quint64 id = *m_doc->selection().begin();
+    const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id));
+    if (!ref || !ref->block || !ref->block->isDynamic() || ref->space != m_doc->editSpace())
+        return out;
+    const Affine t = ref->transform();
+    for (const BlockParameter& p : ref->block->parameters) {
+        // Só alças de parâmetros que têm ação (ou visibilidade/espelho, que agem sozinhos).
+        bool used = p.kind == BlockParameter::Kind::Visibility;
+        for (const BlockAction& a : ref->block->actions)
+            used = used || a.parameter.compare(p.name, Qt::CaseInsensitive) == 0;
+        if (!used)
+            continue;
+        DynGrip g;
+        g.ref = id;
+        g.param = p.name;
+        g.kind = p.kind;
+        g.world = t.apply(dynGripPoint(p, ref->value(p)));
+        out.push_back(g);
+    }
+    return out;
+}
+
+void DrawingView::drawDynGrips(QPainter& painter) const
+{
+    const auto grips = dynGrips();
+    if (grips.empty())
+        return;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    const QColor fill(40, 200, 230), edge(10, 60, 90);
+    painter.setPen(QPen(edge, 1.0));
+    painter.setBrush(fill);
+    for (const DynGrip& g : grips) {
+        const QPointF c = worldToScreen(g.world);
+        const double r = 6.0;
+        QPolygonF shape;
+        switch (g.kind) {
+        case BlockParameter::Kind::Linear: // seta
+        case BlockParameter::Kind::Polar:
+            shape << QPointF(c.x() + r, c.y()) << QPointF(c.x() - r * 0.7, c.y() - r) << QPointF(c.x() - r * 0.7, c.y() + r);
+            break;
+        case BlockParameter::Kind::Flip: // seta de espelhar
+            shape << QPointF(c.x(), c.y() - r) << QPointF(c.x() + r, c.y() + r * 0.6) << QPointF(c.x() - r, c.y() + r * 0.6);
+            break;
+        case BlockParameter::Kind::Visibility: // seta para baixo (lista)
+            shape << QPointF(c.x() - r, c.y() - r * 0.5) << QPointF(c.x() + r, c.y() - r * 0.5) << QPointF(c.x(), c.y() + r * 0.8);
+            break;
+        case BlockParameter::Kind::Rotation:
+            painter.drawEllipse(c, r, r);
+            continue;
+        default: // ponto e XY: quadrado
+            shape << QPointF(c.x() - r * 0.8, c.y() - r * 0.8) << QPointF(c.x() + r * 0.8, c.y() - r * 0.8)
+                  << QPointF(c.x() + r * 0.8, c.y() + r * 0.8) << QPointF(c.x() - r * 0.8, c.y() + r * 0.8);
+            break;
+        }
+        painter.drawPolygon(shape);
+    }
+    if (m_gripDrag) {
+        painter.setPen(QPen(fill, 1.0, Qt::DashLine));
+        painter.drawLine(worldToScreen(m_gripDrag->world), worldToScreen(m_cursorPoint));
+    }
+    painter.restore();
+}
+
+bool DrawingView::dynGripPress(QMouseEvent* event)
+{
+    if (m_gripDrag) {
+        updateCursorPoint();
+        finishDynGripDrag(m_cursorPoint);
+        return true;
+    }
+    for (const DynGrip& g : dynGrips()) {
+        const QPointF s = worldToScreen(g.world);
+        if (std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y()) > 9.0)
+            continue;
+        const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(g.ref));
+        const BlockParameter* p = ref && ref->block ? ref->block->parameter(g.param) : nullptr;
+        if (!p)
+            return false;
+        if (g.kind == BlockParameter::Kind::Flip || g.kind == BlockParameter::Kind::Visibility) {
+            DynValue v = ref->value(*p);
+            if (g.kind == BlockParameter::Kind::Flip) {
+                v.a = v.a != 0.0 ? 0.0 : 1.0;
+            } else {
+                QMenu menu(this);
+                for (const QString& st : p->states) {
+                    QAction* a = menu.addAction(st);
+                    a->setCheckable(true);
+                    a->setChecked(st.compare(v.state, Qt::CaseInsensitive) == 0);
+                }
+                QAction* chosen = menu.exec(event->globalPosition().toPoint());
+                if (!chosen)
+                    return true;
+                v.state = chosen->text();
+            }
+            auto copy = std::static_pointer_cast<BlockReference>(ref->clone());
+            copy->setValue(*p, v);
+            m_doc->replaceEntities({{g.ref, copy}}, tr("Change block parameter"));
+            return true;
+        }
+        m_gripDrag = g;
+        m_hiddenEntity = g.ref;
+        emit message(tr("Stretch the grip and click (or type the value in Properties > Custom)."));
+        return true;
+    }
+    return false;
+}
+
+EntityPtr DrawingView::dynGripDragged(const WorldPoint& cursor) const
+{
+    if (!m_gripDrag)
+        return nullptr;
+    const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(m_gripDrag->ref));
+    const BlockParameter* p = ref && ref->block ? ref->block->parameter(m_gripDrag->param) : nullptr;
+    Affine inv;
+    if (!p || !invert(ref->transform(), inv))
+        return nullptr;
+    const DynValue v = dynValueFromPoint(*p, inv.apply(cursor), ref->value(*p));
+    auto copy = std::static_pointer_cast<BlockReference>(ref->clone());
+    copy->setValue(*p, v);
+    return copy;
+}
+
+void DrawingView::finishDynGripDrag(const WorldPoint& cursor)
+{
+    const EntityPtr result = dynGripDragged(cursor);
+    const quint64 id = m_gripDrag ? m_gripDrag->ref : 0;
+    m_gripDrag.reset();
+    m_hiddenEntity = 0;
+    if (result && id)
+        m_doc->replaceEntities({{id, result}}, tr("Change block parameter"));
+    update();
 }

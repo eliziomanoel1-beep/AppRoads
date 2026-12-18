@@ -75,7 +75,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Cor, tipo de linha, espessura, LTSCALE | ✅ |
 | PROPERTIES (PR) | ✅ |
 | BLOCK, INSERT, EXPLODE | ✅ |
-| Editor de blocos (BEDIT) | ⏳ |
+| Editor de blocos (BEDIT, BSAVE, BSAVEAS, BCLOSE, BASE) | ✅ |
 | Blocos dinâmicos | ⏳ |
 | XREF | ⏳ |
 | PURGE | ⏳ |
@@ -104,8 +104,13 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | PLOT / PDF (PLOT, PAGESETUP, PUBLISH, EXPORTPDF, -PLOT, -PUBLISH, tabelas CTB, LWT, impressoras do Windows) | ✅ |
 | VPLOCK (cadeado da viewport) e aviso de viewport aberta | ✅ |
 | Planilha Excel de layers (baixar modelo com listas e importar .xlsx/.csv) | ✅ |
-| Editor de blocos (BEDIT, blocos dinâmicos com parâmetros e ações) | 🔜 (próximo) |
-| Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 (depois do BEDIT) |
+| Blocos dinâmicos: BPARAMETER (ponto, linear, polar, XY, rotação, espelhar, visibilidade), BACTION (mover, esticar, escala, girar, espelhar, matriz), BVHIDE/BVSHOW/BVSTATE, alças nas inserções, valores em Propriedades > Personalizado, DXF (o AutoCAD vê a forma certa num *U) | ✅ |
+| Distância direta (ponto + número digitado na direção do cursor) | ✅ |
+| Hachura: selecionar objetos, aba Hatch Editor, padrões novos | 🔜 |
+| 3D: orbitar, vistas Top/Front/Left/Right/Back/Bottom e isométricas, elevação da polilinha, Z da linha | 🔜 |
+| Imagens (colar, IMAGEATTACH, Paste Special), COPYBASE/PASTEORIG | 🔜 |
+| Abas de arquivo (vários projetos abertos) e página inicial com recentes e miniaturas | 🔜 |
+| Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 |
 | Instalador | ⏳ |
 
 ## Consulta

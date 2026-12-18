@@ -44,7 +44,7 @@ ColorDialog::ColorDialog(const Color& initial, bool allowByLayerBlock, QWidget* 
     setWindowTitle(tr("Select Color"));
     auto* layout = new QVBoxLayout(this);
 
-    layout->addWidget(new QLabel(tr("AutoCAD Color Index (ACI):"), this));
+    layout->addWidget(new QLabel(tr("Color index (ACI 1-255):"), this));
 
     // 10..249 em 24 colunas (matizes) x 10 linhas (variações), como na paleta do AutoCAD.
     auto* grid = new QGridLayout;

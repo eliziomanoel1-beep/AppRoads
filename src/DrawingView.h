@@ -179,6 +179,21 @@ private:
     void drawSelectionWindow(QPainter& painter) const;
     void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const;
     void drawActiveViewport(QPainter& painter) const;
+
+    // Alças (grips) dos blocos dinâmicos: arrastar muda distância, ângulo, posição;
+    // clique no triângulo espelha; clique na seta da visibilidade abre a lista.
+    struct DynGrip
+    {
+        quint64 ref = 0;
+        QString param;
+        BlockParameter::Kind kind = BlockParameter::Kind::Linear;
+        WorldPoint world;
+    };
+    std::vector<DynGrip> dynGrips() const;
+    void drawDynGrips(QPainter& painter) const;
+    bool dynGripPress(QMouseEvent* event);
+    EntityPtr dynGripDragged(const WorldPoint& cursor) const;
+    void finishDynGripDrag(const WorldPoint& cursor);
     QRectF activeViewportScreenRect() const;
     void onSpaceChanged();
     void syncActiveViewport();
@@ -229,6 +244,7 @@ private:
     std::optional<SnapType> m_snapOverride;
     std::function<bool()> m_clickInterceptor;
     quint64 m_hiddenEntity = 0;
+    std::optional<DynGrip> m_gripDrag;
     double m_viewAngle = 0.0;
     double m_cos = 1.0, m_sin = 0.0;
     bool m_compassDrag = false;

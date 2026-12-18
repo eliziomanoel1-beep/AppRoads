@@ -918,6 +918,19 @@ bool ToolManager::input(const QString& raw)
         return true;
     }
 
+    // Distância direta (como no AutoCAD): só um número depois de um ponto =
+    // o próximo ponto fica a essa distância, na direção do cursor.
+    if (const std::optional<WorldPoint> ref = referencePoint(); ref && parseNumber(text, value)) {
+        WorldPoint dir = m_cursor - *ref;
+        double len = std::hypot(dir.x, dir.y);
+        if (len < 1e-12) {
+            dir = {1.0, 0.0};
+            len = 1.0;
+        }
+        pointPicked(*ref + WorldPoint{dir.x / len * value, dir.y / len * value});
+        return true;
+    }
+
     // Outro comando digitado no meio deste: cancela este e deixa o novo rodar.
     if (isCommandName(upper.section(QLatin1Char(' '), 0, 0)))
         return false;

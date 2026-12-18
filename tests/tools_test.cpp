@@ -1026,6 +1026,43 @@ int main(int argc, char* argv[])
         CHECK(warnings.size() == 3); // cor 999, tipo XYZ, "talvez"
     }
 
+    // Distância direta: LINE, um ponto, cursor para cima, digita 50 = linha de 50 para cima.
+    {
+        Document dd;
+        ToolManager dt(&dd);
+        CHECK(dt.start(QStringLiteral("LINE")));
+        dt.pointPicked({10, 10});
+        dt.setCursor({10, 30});
+        CHECK(dt.input(QStringLiteral("50")));
+        dt.enter();
+        const auto* line = lastOf<LineEntity>(dd);
+        CHECK(line && near(line->end.x, 10) && near(line->end.y, 60));
+        // CIRCLE: centro e 50 = raio 50.
+        CHECK(dt.start(QStringLiteral("CIRCLE")));
+        dt.pointPicked({0, 0});
+        CHECK(dt.input(QStringLiteral("50")));
+        const auto* circle = lastOf<CircleEntity>(dd);
+        CHECK(circle && near(circle->radius, 50));
+        // MOVE: base e 25 na direção do cursor (para a direita).
+        dd.select({dd.entities().rbegin()->first});
+        CHECK(dt.start(QStringLiteral("MOVE")));
+        dt.pointPicked({0, 0});
+        dt.setCursor({7, 0});
+        CHECK(dt.input(QStringLiteral("25")));
+        const auto* moved = lastOf<CircleEntity>(dd);
+        CHECK(moved && near(moved->center.x, 25) && near(moved->center.y, 0));
+        // POLYLINE: dois trechos digitados.
+        CHECK(dt.start(QStringLiteral("PLINE")));
+        dt.pointPicked({0, 0});
+        dt.setCursor({-1, 0});
+        dt.input(QStringLiteral("30"));
+        dt.setCursor({-30, 5});
+        dt.input(QStringLiteral("12"));
+        dt.enter();
+        const auto* pl = lastOf<PolylineEntity>(dd);
+        CHECK(pl && pl->points.size() == 3 && near(pl->points[1].x, -30) && near(pl->points[2].y, 12));
+    }
+
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.
     {
         Document bd;
@@ -1114,6 +1151,41 @@ int main(int argc, char* argv[])
             lim.maxValue = 10;
             lim.increment = 0.5;
             CHECK(near(lim.constrain(7.3), 7.5) && near(lim.constrain(50), 10) && near(lim.constrain(0.2), 2));
+        }
+        // DXF: o bloco dinâmico e os valores voltam; o AutoCAD vê um *U com a forma esticada.
+        if (def && def->isDynamic()) {
+            const BlockParameter* dist = def->parameter(QStringLiteral("Distance1"));
+            auto ref = std::make_shared<BlockReference>(def, WorldPoint{100, 100});
+            DynValue v = ref->value(*dist);
+            v.a = 7.0;
+            ref->setValue(*dist, v);
+            auto plain = std::make_shared<BlockReference>(def, WorldPoint{0, 50});
+            bd.addEntities({ref, plain}, QStringLiteral("refs"));
+            const QByteArray data = writeDxfData(bd);
+            CHECK(data.contains("APPROADS_DYN") && data.contains("*U1"));
+            if (const QString dump = qEnvironmentVariable("APPROADS_DUMP_DYN"); !dump.isEmpty()) {
+                QFile f(dump);
+                if (f.open(QIODevice::WriteOnly))
+                    f.write(data);
+            }
+            DxfDrawing back;
+            QString error;
+            CHECK(readDxfData(data, back, &error));
+            CHECK(back.tables.blocks.count(QStringLiteral("PORTAO")) == 1 && back.tables.blocks.count(QStringLiteral("*U1")) == 0);
+            int dynRefs = 0;
+            for (const EntityPtr& e : back.entities)
+                if (const auto* r = dynamic_cast<const BlockReference*>(e.get()); r && r->block) {
+                    CHECK(r->block->name == QStringLiteral("PORTAO") && r->block->isDynamic());
+                    const BlockParameter* d2 = r->block->parameter(QStringLiteral("Distance1"));
+                    CHECK(d2 && r->block->actions.size() == 1);
+                    if (d2 && r->isCustomized()) {
+                        ++dynRefs;
+                        CHECK(near(r->value(*d2).a, 7.0));
+                        const auto* poly = dynamic_cast<const PolylineEntity*>(r->content()[0].get());
+                        CHECK(poly && near(poly->points[1].x, 7.0));
+                    }
+                }
+            CHECK(dynRefs == 1);
         }
         // Abrir de novo: parâmetros e ações voltam como objetos do editor.
         CHECK(bd.openBlockEditor(QStringLiteral("PORTAO"), 0.2));

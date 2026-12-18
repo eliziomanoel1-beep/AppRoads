@@ -109,16 +109,16 @@
         <translation>Selecionar cor</translation>
     </message>
     <message>
-        <source>AutoCAD Color Index (ACI):</source>
-        <translation>Índice de cores do AutoCAD (ACI):</translation>
-    </message>
-    <message>
         <source>True Color...</source>
         <translation>Cor verdadeira...</translation>
     </message>
     <message>
         <source>True Color</source>
         <translation>Cor verdadeira</translation>
+    </message>
+    <message>
+        <source>Color index (ACI 1-255):</source>
+        <translation>Índice de cor (ACI 1-255):</translation>
     </message>
 </context>
 <context>
@@ -157,6 +157,26 @@
     <message>
         <source>Layout</source>
         <translation>Layout</translation>
+    </message>
+    <message>
+        <source>The Block Editor is already open.</source>
+        <translation>O Editor de blocos já está aberto.</translation>
+    </message>
+    <message>
+        <source>Invalid block name.</source>
+        <translation>Nome de bloco inválido.</translation>
+    </message>
+    <message>
+        <source>The block has no objects.</source>
+        <translation>O bloco não tem objetos.</translation>
+    </message>
+    <message>
+        <source>A block cannot contain itself.</source>
+        <translation>Um bloco não pode conter ele mesmo.</translation>
+    </message>
+    <message>
+        <source>Save block %1</source>
+        <translation>Salvar bloco %1</translation>
     </message>
 </context>
 <context>
@@ -253,6 +273,18 @@
         <source>VIEWPORT OPEN  1:%1  -  double-click outside to close</source>
         <translation>VIEWPORT ABERTA  1:%1  -  dois cliques fora para fechar</translation>
     </message>
+    <message>
+        <source>BLOCK EDITOR: %1%2   -   BCLOSE to close</source>
+        <translation>EDITOR DE BLOCOS: %1%2   -   BCLOSE para fechar</translation>
+    </message>
+    <message>
+        <source>Change block parameter</source>
+        <translation>Mudar parâmetro do bloco</translation>
+    </message>
+    <message>
+        <source>Stretch the grip and click (or type the value in Properties &gt; Custom).</source>
+        <translation>Arraste a alça e clique (ou digite o valor em Propriedades &gt; Personalizado).</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -295,6 +327,58 @@
     <message>
         <source>Viewport</source>
         <translation>Viewport</translation>
+    </message>
+    <message>
+        <source>Block Parameter</source>
+        <translation>Parâmetro de bloco</translation>
+    </message>
+    <message>
+        <source>Block Action</source>
+        <translation>Ação de bloco</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>Linear</translation>
+    </message>
+    <message>
+        <source>Polar</source>
+        <translation>Polar</translation>
+    </message>
+    <message>
+        <source>XY</source>
+        <translation>XY</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <source>Flip</source>
+        <translation>Espelhar</translation>
+    </message>
+    <message>
+        <source>Visibility</source>
+        <translation>Visibilidade</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation>Mover</translation>
+    </message>
+    <message>
+        <source>Stretch</source>
+        <translation>Esticar</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation>Girar</translation>
+    </message>
+    <message>
+        <source>Array</source>
+        <translation>Matriz</translation>
     </message>
 </context>
 <context>
@@ -1847,6 +1931,282 @@ Restart now?</translation>
         <source>CAL: %1</source>
         <translation>CAL: %1</translation>
     </message>
+    <message>
+        <source>BSAVEAS works inside the Block Editor.</source>
+        <translation>O BSAVEAS funciona dentro do Editor de blocos.</translation>
+    </message>
+    <message>
+        <source>Save Block As</source>
+        <translation>Salvar bloco como</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <source>Block Editor: edit a block and make it dynamic (BEDIT)</source>
+        <translation>Editor de blocos: editar um bloco e torná-lo dinâmico (BEDIT)</translation>
+    </message>
+    <message>
+        <source>Block Editor</source>
+        <translation>Editor de blocos</translation>
+    </message>
+    <message>
+        <source>Edit a block and make it dynamic (BEDIT)</source>
+        <translation>Editar um bloco e torná-lo dinâmico (BEDIT)</translation>
+    </message>
+    <message>
+        <source>Open/Save</source>
+        <translation>Abrir/Salvar</translation>
+    </message>
+    <message>
+        <source>Save Block</source>
+        <translation>Salvar bloco</translation>
+    </message>
+    <message>
+        <source>Save the block; every insertion is updated (BSAVE)</source>
+        <translation>Salvar o bloco; todas as inserções são atualizadas (BSAVE)</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Salvar como</translation>
+    </message>
+    <message>
+        <source>Save as another block (BSAVEAS)</source>
+        <translation>Salvar como outro bloco (BSAVEAS)</translation>
+    </message>
+    <message>
+        <source>Edit Block</source>
+        <translation>Editar bloco</translation>
+    </message>
+    <message>
+        <source>Open another block (BEDIT)</source>
+        <translation>Abrir outro bloco (BEDIT)</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <source>Base Point</source>
+        <translation>Ponto base</translation>
+    </message>
+    <message>
+        <source>Base point of the block (BASE)</source>
+        <translation>Ponto base do bloco (BASE)</translation>
+    </message>
+    <message>
+        <source>Attribute</source>
+        <translation>Atributo</translation>
+    </message>
+    <message>
+        <source>Parameters</source>
+        <translation>Parâmetros</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>Linear</translation>
+    </message>
+    <message>
+        <source>Linear parameter: a distance (BPARAMETER Linear)</source>
+        <translation>Parâmetro linear: uma distância (BPARAMETER Linear)</translation>
+    </message>
+    <message>
+        <source>Point parameter: a position (BPARAMETER Point)</source>
+        <translation>Parâmetro de ponto: uma posição (BPARAMETER Ponto)</translation>
+    </message>
+    <message>
+        <source>Polar</source>
+        <translation>Polar</translation>
+    </message>
+    <message>
+        <source>Polar parameter: distance and angle (BPARAMETER Polar)</source>
+        <translation>Parâmetro polar: distância e ângulo (BPARAMETER Polar)</translation>
+    </message>
+    <message>
+        <source>XY</source>
+        <translation>XY</translation>
+    </message>
+    <message>
+        <source>XY parameter: width and height (BPARAMETER XY)</source>
+        <translation>Parâmetro XY: largura e altura (BPARAMETER XY)</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <source>Rotation parameter: an angle (BPARAMETER Rotation)</source>
+        <translation>Parâmetro de rotação: um ângulo (BPARAMETER Rotação)</translation>
+    </message>
+    <message>
+        <source>Flip</source>
+        <translation>Espelhar</translation>
+    </message>
+    <message>
+        <source>Flip parameter: mirror (BPARAMETER Flip)</source>
+        <translation>Parâmetro de espelhar (BPARAMETER Espelhar)</translation>
+    </message>
+    <message>
+        <source>Visibility</source>
+        <translation>Visibilidade</translation>
+    </message>
+    <message>
+        <source>Visibility parameter: states that show or hide objects (BPARAMETER Visibility)</source>
+        <translation>Parâmetro de visibilidade: estados que mostram ou escondem objetos (BPARAMETER Visibilidade)</translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <translation>Ações</translation>
+    </message>
+    <message>
+        <source>Move action: select objects, then the parameter (BACTION Move)</source>
+        <translation>Ação mover: selecione os objetos, depois o parâmetro (BACTION Mover)</translation>
+    </message>
+    <message>
+        <source>Stretch action: select objects, the parameter and the stretch frame (BACTION Stretch)</source>
+        <translation>Ação esticar: selecione os objetos, o parâmetro e a janela de esticar (BACTION Esticar)</translation>
+    </message>
+    <message>
+        <source>Scale action (BACTION Scale)</source>
+        <translation>Ação escala (BACTION Escala)</translation>
+    </message>
+    <message>
+        <source>Rotate action, with a rotation parameter (BACTION Rotate)</source>
+        <translation>Ação girar, com um parâmetro de rotação (BACTION Girar)</translation>
+    </message>
+    <message>
+        <source>Flip action, with a flip parameter (BACTION Flip)</source>
+        <translation>Ação espelhar, com um parâmetro de espelhar (BACTION Espelhar)</translation>
+    </message>
+    <message>
+        <source>Array action: repeats objects along the parameter (BACTION Array)</source>
+        <translation>Ação matriz: repete os objetos ao longo do parâmetro (BACTION Matriz)</translation>
+    </message>
+    <message>
+        <source>Visibility state being edited</source>
+        <translation>Estado de visibilidade em edição</translation>
+    </message>
+    <message>
+        <source>Make Invisible</source>
+        <translation>Tornar invisível</translation>
+    </message>
+    <message>
+        <source>Hide the selected objects in this state (BVHIDE)</source>
+        <translation>Esconder os objetos selecionados neste estado (BVHIDE)</translation>
+    </message>
+    <message>
+        <source>Make Visible</source>
+        <translation>Tornar visível</translation>
+    </message>
+    <message>
+        <source>Show the selected objects in this state (BVSHOW)</source>
+        <translation>Mostrar os objetos selecionados neste estado (BVSHOW)</translation>
+    </message>
+    <message>
+        <source>States</source>
+        <translation>Estados</translation>
+    </message>
+    <message>
+        <source>New, rename and delete visibility states (BVSTATE)</source>
+        <translation>Criar, renomear e apagar estados de visibilidade (BVSTATE)</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Close Block Editor</source>
+        <translation>Fechar Editor de blocos</translation>
+    </message>
+    <message>
+        <source>Close the Block Editor (BCLOSE)</source>
+        <translation>Fechar o Editor de blocos (BCLOSE)</translation>
+    </message>
+    <message>
+        <source>Block Editor: %1 is open.</source>
+        <translation>Editor de blocos: %1 está aberto.</translation>
+    </message>
+    <message>
+        <source>Edit Block Definition</source>
+        <translation>Editar definição de bloco</translation>
+    </message>
+    <message>
+        <source>Block to create or edit:</source>
+        <translation>Bloco para criar ou editar:</translation>
+    </message>
+    <message>
+        <source>Dynamic block</source>
+        <translation>Bloco dinâmico</translation>
+    </message>
+    <message>
+        <source>Block Editor: %1. Edit, add parameters and actions, then BSAVE and BCLOSE.</source>
+        <translation>Editor de blocos: %1. Edite, coloque parâmetros e ações, depois BSAVE e BCLOSE.</translation>
+    </message>
+    <message>
+        <source>Block Editor: new block %1. Draw it, then BSAVE.</source>
+        <translation>Editor de blocos: bloco novo %1. Desenhe e depois BSAVE.</translation>
+    </message>
+    <message>
+        <source>BSAVE works inside the Block Editor.</source>
+        <translation>O BSAVE funciona dentro do Editor de blocos.</translation>
+    </message>
+    <message>
+        <source>Block %1 already exists. Replace it?</source>
+        <translation>O bloco %1 já existe. Substituir?</translation>
+    </message>
+    <message>
+        <source>The block was not saved: %1</source>
+        <translation>O bloco não foi salvo: %1</translation>
+    </message>
+    <message>
+        <source>Block %1 saved: %2 parameter(s), %3 action(s).</source>
+        <translation>Bloco %1 salvo: %2 parâmetro(s), %3 ação(ões).</translation>
+    </message>
+    <message>
+        <source>Block %1 saved.</source>
+        <translation>Bloco %1 salvo.</translation>
+    </message>
+    <message>
+        <source>Save the changes to %1?</source>
+        <translation>Salvar as mudanças em %1?</translation>
+    </message>
+    <message>
+        <source>Block Editor closed.</source>
+        <translation>Editor de blocos fechado.</translation>
+    </message>
+    <message>
+        <source>BVSTATE works inside the Block Editor.</source>
+        <translation>O BVSTATE funciona dentro do Editor de blocos.</translation>
+    </message>
+    <message>
+        <source>Add a visibility parameter first (Parameters &gt; Visibility).</source>
+        <translation>Coloque primeiro um parâmetro de visibilidade (Parâmetros &gt; Visibilidade).</translation>
+    </message>
+    <message>
+        <source>Visibility States</source>
+        <translation>Estados de visibilidade</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation>Subir</translation>
+    </message>
+    <message>
+        <source>New Visibility State</source>
+        <translation>Novo estado de visibilidade</translation>
+    </message>
+    <message>
+        <source>State name:</source>
+        <translation>Nome do estado:</translation>
+    </message>
+    <message>
+        <source>Rename State</source>
+        <translation>Renomear estado</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -2450,6 +2810,90 @@ Restart now?</translation>
         <source>Height (mm)</source>
         <translation>Altura (mm)</translation>
     </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <source>Change block parameter</source>
+        <translation>Mudar parâmetro do bloco</translation>
+    </message>
+    <message>
+        <source> distance</source>
+        <translation> distância</translation>
+    </message>
+    <message>
+        <source> angle</source>
+        <translation> ângulo</translation>
+    </message>
+    <message>
+        <source>Not flipped</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Flipped</source>
+        <translation>Espelhado</translation>
+    </message>
+    <message>
+        <source>Parameter</source>
+        <translation>Parâmetro</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Default angle</source>
+        <translation>Ângulo padrão</translation>
+    </message>
+    <message>
+        <source>Default distance</source>
+        <translation>Distância padrão</translation>
+    </message>
+    <message>
+        <source>Value Set</source>
+        <translation>Valores permitidos</translation>
+    </message>
+    <message>
+        <source>Minimum</source>
+        <translation>Mínimo</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>Máximo</translation>
+    </message>
+    <message>
+        <source>Increment</source>
+        <translation>Incremento</translation>
+    </message>
+    <message>
+        <source>Value list</source>
+        <translation>Lista de valores</translation>
+    </message>
+    <message>
+        <source>States</source>
+        <translation>Estados</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Ação</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objetos</translation>
+    </message>
+    <message>
+        <source>Column spacing</source>
+        <translation>Distância entre colunas</translation>
+    </message>
+    <message>
+        <source>Row spacing</source>
+        <translation>Distância entre linhas</translation>
+    </message>
 </context>
 <context>
     <name>PublishDialog</name>
@@ -2489,12 +2933,12 @@ Restart now?</translation>
         <translation>%1 objeto(s) do tipo %2 ainda não importado(s).</translation>
     </message>
     <message>
-        <source>Binary DXF is not supported yet. Save it as ASCII DXF in AutoCAD.</source>
-        <translation>DXF binário ainda não é suportado. Salve como DXF ASCII no AutoCAD.</translation>
-    </message>
-    <message>
         <source>This is not a valid DXF file (line %1).</source>
         <translation>Este não é um arquivo DXF válido (linha %1).</translation>
+    </message>
+    <message>
+        <source>Binary DXF is not supported yet. Save it as ASCII DXF in the program that made it.</source>
+        <translation>DXF binário ainda não é suportado. Salve como DXF ASCII no programa que o criou.</translation>
     </message>
 </context>
 <context>
@@ -3540,6 +3984,134 @@ Restart now?</translation>
     <message>
         <source>Specify point:</source>
         <translation>Indique o ponto:</translation>
+    </message>
+    <message>
+        <source>This command works inside the Block Editor. Open a block with BEDIT first.</source>
+        <translation>Este comando funciona dentro do Editor de blocos. Abra um bloco com BEDIT antes.</translation>
+    </message>
+    <message>
+        <source>The block already has a visibility parameter. Use the visibility states.</source>
+        <translation>O bloco já tem um parâmetro de visibilidade. Use os estados de visibilidade.</translation>
+    </message>
+    <message>
+        <source>Add a visibility parameter first (Parameters &gt; Visibility).</source>
+        <translation>Coloque primeiro um parâmetro de visibilidade (Parâmetros &gt; Visibilidade).</translation>
+    </message>
+    <message>
+        <source>Enter parameter type [Point/Linear/Polar/XY/Rotation/Flip/Visibility] &lt;Linear&gt;:</source>
+        <translation>Tipo de parâmetro [Ponto/Linear/Polar/XY/Rotação/Espelhar/Visibilidade] &lt;Linear&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify parameter location:</source>
+        <translation>Indique a posição do parâmetro:</translation>
+    </message>
+    <message>
+        <source>Specify radius of parameter (point at the default angle):</source>
+        <translation>Indique o raio do parâmetro (ponto no ângulo padrão):</translation>
+    </message>
+    <message>
+        <source>Specify base point of reflection line:</source>
+        <translation>Indique o início da linha de espelho:</translation>
+    </message>
+    <message>
+        <source>Specify endpoint of reflection line:</source>
+        <translation>Indique o fim da linha de espelho:</translation>
+    </message>
+    <message>
+        <source>Specify start point:</source>
+        <translation>Indique o ponto inicial:</translation>
+    </message>
+    <message>
+        <source>Specify endpoint:</source>
+        <translation>Indique o ponto final:</translation>
+    </message>
+    <message>
+        <source>Enter action type [Move/Stretch/Scale/Rotate/Flip/Array] &lt;Move&gt;:</source>
+        <translation>Tipo de ação [Mover/Esticar/Escala/Girar/Espelhar/Matriz] &lt;Mover&gt;:</translation>
+    </message>
+    <message>
+        <source>Select parameter for the %1 action:</source>
+        <translation>Selecione o parâmetro da ação %1:</translation>
+    </message>
+    <message>
+        <source>Specify first corner of stretch frame:</source>
+        <translation>Indique o primeiro canto da janela de esticar:</translation>
+    </message>
+    <message>
+        <source>Enter the distance between columns &lt;%1&gt;:</source>
+        <translation>Distância entre colunas &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter the distance between rows &lt;%1&gt;:</source>
+        <translation>Distância entre linhas &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the base point of the block:</source>
+        <translation>Indique o ponto base do bloco:</translation>
+    </message>
+    <message>
+        <source>Select objects:</source>
+        <translation>Selecione os objetos:</translation>
+    </message>
+    <message>
+        <source>Unknown parameter type.</source>
+        <translation>Tipo de parâmetro desconhecido.</translation>
+    </message>
+    <message>
+        <source>Unknown action type.</source>
+        <translation>Tipo de ação desconhecido.</translation>
+    </message>
+    <message>
+        <source>Base point: %1, %2</source>
+        <translation>Ponto base: %1, %2</translation>
+    </message>
+    <message>
+        <source>That is not a parameter. Click on a parameter of the block.</source>
+        <translation>Isso não é um parâmetro. Clique num parâmetro do bloco.</translation>
+    </message>
+    <message>
+        <source>A %1 action cannot use a %2 parameter.</source>
+        <translation>Uma ação %1 não pode usar um parâmetro %2.</translation>
+    </message>
+    <message>
+        <source>The two points must be different.</source>
+        <translation>Os dois pontos precisam ser diferentes.</translation>
+    </message>
+    <message>
+        <source>Parameter %1</source>
+        <translation>Parâmetro %1</translation>
+    </message>
+    <message>
+        <source>Parameter %1 created. Now add an action to it (Actions panel or BACTION).</source>
+        <translation>Parâmetro %1 criado. Agora coloque uma ação nele (painel Ações ou BACTION).</translation>
+    </message>
+    <message>
+        <source>No objects selected for the action. Select the objects first.</source>
+        <translation>Nenhum objeto selecionado para a ação. Selecione os objetos antes.</translation>
+    </message>
+    <message>
+        <source>Action %1</source>
+        <translation>Ação %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Action %1 created on %2 (%n object(s)). Save the block (BSAVE) and test it in the drawing.</source>
+        <translation><numerusform>Ação %1 criada em %2 (%n objeto). Salve o bloco (BSAVE) e teste no desenho.</numerusform><numerusform>Ação %1 criada em %2 (%n objetos). Salve o bloco (BSAVE) e teste no desenho.</numerusform></translation>
+    </message>
+    <message>
+        <source>Make Invisible</source>
+        <translation>Tornar invisível</translation>
+    </message>
+    <message>
+        <source>Make Visible</source>
+        <translation>Tornar visível</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) hidden in state %1.</source>
+        <translation><numerusform>%n objeto escondido no estado %1.</numerusform><numerusform>%n objetos escondidos no estado %1.</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) shown in state %1.</source>
+        <translation><numerusform>%n objeto mostrado no estado %1.</numerusform><numerusform>%n objetos mostrados no estado %1.</numerusform></translation>
     </message>
 </context>
 <context>

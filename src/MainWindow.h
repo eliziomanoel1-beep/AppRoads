@@ -39,6 +39,8 @@ public:
     bool saveDrawingAs(QString path = QString());
 
 protected:
+    // Teclas digitadas fora de um campo de texto vão para a linha de comando.
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
 
 private:

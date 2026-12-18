@@ -4,6 +4,9 @@
 #include "Modify.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <functional>
 
@@ -27,11 +30,6 @@ WorldPoint unit(const WorldPoint& v)
 {
     const double len = std::hypot(v.x, v.y);
     return len > 0 ? WorldPoint{v.x / len, v.y / len} : WorldPoint{1.0, 0.0};
-}
-
-QString tr(const char* s)
-{
-    return QCoreApplication::translate("Entity", s);
 }
 
 } // namespace
@@ -69,13 +67,13 @@ double BlockParameter::constrain(double v) const
 QString blockParameterKindName(BlockParameter::Kind kind)
 {
     switch (kind) {
-    case BlockParameter::Kind::Point: return tr("Point");
-    case BlockParameter::Kind::Linear: return tr("Linear");
-    case BlockParameter::Kind::Polar: return tr("Polar");
-    case BlockParameter::Kind::XY: return tr("XY");
-    case BlockParameter::Kind::Rotation: return tr("Rotation");
-    case BlockParameter::Kind::Flip: return tr("Flip");
-    case BlockParameter::Kind::Visibility: return tr("Visibility");
+    case BlockParameter::Kind::Point: return QCoreApplication::translate("Entity", "Point");
+    case BlockParameter::Kind::Linear: return QCoreApplication::translate("Entity", "Linear");
+    case BlockParameter::Kind::Polar: return QCoreApplication::translate("Entity", "Polar");
+    case BlockParameter::Kind::XY: return QCoreApplication::translate("Entity", "XY");
+    case BlockParameter::Kind::Rotation: return QCoreApplication::translate("Entity", "Rotation");
+    case BlockParameter::Kind::Flip: return QCoreApplication::translate("Entity", "Flip");
+    case BlockParameter::Kind::Visibility: return QCoreApplication::translate("Entity", "Visibility");
     }
     return QString();
 }
@@ -83,12 +81,12 @@ QString blockParameterKindName(BlockParameter::Kind kind)
 QString blockActionKindName(BlockAction::Kind kind)
 {
     switch (kind) {
-    case BlockAction::Kind::Move: return tr("Move");
-    case BlockAction::Kind::Stretch: return tr("Stretch");
-    case BlockAction::Kind::Scale: return tr("Scale");
-    case BlockAction::Kind::Rotate: return tr("Rotate");
-    case BlockAction::Kind::Flip: return tr("Flip");
-    case BlockAction::Kind::Array: return tr("Array");
+    case BlockAction::Kind::Move: return QCoreApplication::translate("Entity", "Move");
+    case BlockAction::Kind::Stretch: return QCoreApplication::translate("Entity", "Stretch");
+    case BlockAction::Kind::Scale: return QCoreApplication::translate("Entity", "Scale");
+    case BlockAction::Kind::Rotate: return QCoreApplication::translate("Entity", "Rotate");
+    case BlockAction::Kind::Flip: return QCoreApplication::translate("Entity", "Flip");
+    case BlockAction::Kind::Array: return QCoreApplication::translate("Entity", "Array");
     }
     return QString();
 }
@@ -523,4 +521,183 @@ void BlockActionEntity::texts(std::vector<TextPlacement>& out) const
 {
     out.push_back(TextEntity::placement(action.position + WorldPoint{textHeight * 1.2, -textHeight * 0.4}, textHeight,
                                         0.0, action.name));
+}
+
+// ---------------------------------------------------------------- JSON (DXF)
+
+namespace {
+
+QJsonArray pointJson(const WorldPoint& p) { return QJsonArray{p.x, p.y}; }
+WorldPoint jsonPoint(const QJsonValue& v)
+{
+    const QJsonArray a = v.toArray();
+    return {a.size() > 0 ? a[0].toDouble() : 0.0, a.size() > 1 ? a[1].toDouble() : 0.0};
+}
+QJsonArray intsJson(const std::vector<int>& v)
+{
+    QJsonArray a;
+    for (int i : v)
+        a.append(i);
+    return a;
+}
+std::vector<int> jsonInts(const QJsonValue& v)
+{
+    std::vector<int> out;
+    for (const QJsonValue& x : v.toArray())
+        out.push_back(x.toInt());
+    return out;
+}
+
+} // namespace
+
+QString dynamicBlockToJson(const BlockDefinition& def)
+{
+    QJsonArray params;
+    for (const BlockParameter& p : def.parameters) {
+        QJsonObject o;
+        o[QStringLiteral("k")] = int(p.kind);
+        o[QStringLiteral("n")] = p.name;
+        if (!p.label.isEmpty())
+            o[QStringLiteral("l")] = p.label;
+        o[QStringLiteral("b")] = pointJson(p.base);
+        o[QStringLiteral("e")] = pointJson(p.end);
+        if (p.minValue != 0.0)
+            o[QStringLiteral("min")] = p.minValue;
+        if (p.maxValue != 0.0)
+            o[QStringLiteral("max")] = p.maxValue;
+        if (p.increment != 0.0)
+            o[QStringLiteral("inc")] = p.increment;
+        if (!p.list.empty()) {
+            QJsonArray list;
+            for (double v : p.list)
+                list.append(v);
+            o[QStringLiteral("list")] = list;
+        }
+        if (!p.states.isEmpty()) {
+            o[QStringLiteral("st")] = QJsonArray::fromStringList(p.states);
+            QJsonArray hidden;
+            for (const auto& h : p.hidden)
+                hidden.append(intsJson(h));
+            o[QStringLiteral("hid")] = hidden;
+        }
+        params.append(o);
+    }
+    QJsonArray actions;
+    for (const BlockAction& a : def.actions) {
+        QJsonObject o;
+        o[QStringLiteral("k")] = int(a.kind);
+        o[QStringLiteral("n")] = a.name;
+        o[QStringLiteral("p")] = a.parameter;
+        o[QStringLiteral("ent")] = intsJson(a.entities);
+        if (a.kind == BlockAction::Kind::Stretch) {
+            o[QStringLiteral("fa")] = pointJson(a.frameA);
+            o[QStringLiteral("fb")] = pointJson(a.frameB);
+        }
+        o[QStringLiteral("pos")] = pointJson(a.position);
+        if (a.kind == BlockAction::Kind::Array) {
+            o[QStringLiteral("cs")] = a.columnSpacing;
+            o[QStringLiteral("rs")] = a.rowSpacing;
+        }
+        actions.append(o);
+    }
+    QJsonObject root;
+    root[QStringLiteral("v")] = 1;
+    root[QStringLiteral("params")] = params;
+    root[QStringLiteral("actions")] = actions;
+    return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
+}
+
+bool dynamicBlockFromJson(BlockDefinition& def, const QString& json)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
+    if (!doc.isObject())
+        return false;
+    const QJsonObject root = doc.object();
+    const int count = int(def.entities.size());
+    auto valid = [count](std::vector<int> v) {
+        v.erase(std::remove_if(v.begin(), v.end(), [count](int i) { return i < 0 || i >= count; }), v.end());
+        return v;
+    };
+    def.parameters.clear();
+    def.actions.clear();
+    for (const QJsonValue& pv : root[QStringLiteral("params")].toArray()) {
+        const QJsonObject o = pv.toObject();
+        BlockParameter p;
+        p.kind = BlockParameter::Kind(std::clamp(o[QStringLiteral("k")].toInt(), 0, int(BlockParameter::Kind::Visibility)));
+        p.name = o[QStringLiteral("n")].toString();
+        if (p.name.isEmpty())
+            continue;
+        p.label = o[QStringLiteral("l")].toString();
+        p.base = jsonPoint(o[QStringLiteral("b")]);
+        p.end = jsonPoint(o[QStringLiteral("e")]);
+        p.minValue = o[QStringLiteral("min")].toDouble();
+        p.maxValue = o[QStringLiteral("max")].toDouble();
+        p.increment = o[QStringLiteral("inc")].toDouble();
+        for (const QJsonValue& v : o[QStringLiteral("list")].toArray())
+            p.list.push_back(v.toDouble());
+        for (const QJsonValue& v : o[QStringLiteral("st")].toArray())
+            p.states << v.toString();
+        for (const QJsonValue& v : o[QStringLiteral("hid")].toArray())
+            p.hidden.push_back(valid(jsonInts(v)));
+        if (p.kind == BlockParameter::Kind::Visibility) {
+            if (p.states.isEmpty())
+                p.states << QStringLiteral("VisibilityState0");
+            p.hidden.resize(size_t(p.states.size()));
+        }
+        def.parameters.push_back(p);
+    }
+    for (const QJsonValue& av : root[QStringLiteral("actions")].toArray()) {
+        const QJsonObject o = av.toObject();
+        BlockAction a;
+        a.kind = BlockAction::Kind(std::clamp(o[QStringLiteral("k")].toInt(), 0, int(BlockAction::Kind::Array)));
+        a.name = o[QStringLiteral("n")].toString();
+        a.parameter = o[QStringLiteral("p")].toString();
+        a.entities = valid(jsonInts(o[QStringLiteral("ent")]));
+        a.frameA = jsonPoint(o[QStringLiteral("fa")]);
+        a.frameB = jsonPoint(o[QStringLiteral("fb")]);
+        a.position = jsonPoint(o[QStringLiteral("pos")]);
+        a.columnSpacing = o[QStringLiteral("cs")].toDouble(1.0);
+        a.rowSpacing = o[QStringLiteral("rs")].toDouble(1.0);
+        if (def.parameter(a.parameter))
+            def.actions.push_back(a);
+    }
+    return true;
+}
+
+QString dynValuesToJson(const QString& blockName, const DynValues& values)
+{
+    QJsonObject vals;
+    for (const auto& [key, v] : values) {
+        QJsonObject o;
+        o[QStringLiteral("a")] = v.a;
+        if (v.b != 0.0)
+            o[QStringLiteral("b")] = v.b;
+        if (!v.state.isEmpty())
+            o[QStringLiteral("s")] = v.state;
+        vals[key] = o;
+    }
+    QJsonObject root;
+    root[QStringLiteral("block")] = blockName;
+    root[QStringLiteral("values")] = vals;
+    return QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
+}
+
+bool dynValuesFromJson(const QString& json, QString& blockName, DynValues& values)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
+    if (!doc.isObject())
+        return false;
+    const QJsonObject root = doc.object();
+    blockName = root[QStringLiteral("block")].toString();
+    values.clear();
+    const QJsonObject vals = root[QStringLiteral("values")].toObject();
+    for (auto it = vals.begin(); it != vals.end(); ++it) {
+        const QJsonObject o = it.value().toObject();
+        DynValue v;
+        v.a = o[QStringLiteral("a")].toDouble();
+        v.b = o[QStringLiteral("b")].toDouble();
+        v.state = o[QStringLiteral("s")].toString();
+        values[it.key().toUpper()] = v;
+    }
+    return !blockName.isEmpty();
 }
