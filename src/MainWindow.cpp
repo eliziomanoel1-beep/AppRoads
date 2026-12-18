@@ -114,7 +114,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
     m_commandLine->setSpaceAsEnter([this] {
-        return !m_tools->expectsText() && m_pendingCommand != QLatin1String("-LAYER");
+        return !m_tools->spaceIsText() && m_pendingCommand != QLatin1String("-LAYER");
     });
     connect(m_commandLine, &CommandLine::escapePressed, this, &MainWindow::onEscape);
     connect(m_commandLine, &CommandLine::undoPressed, this, &MainWindow::undo);
@@ -239,6 +239,7 @@ void MainWindow::createMenus()
         {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
         {tr("Circle (C)"), QStringLiteral("CIRCLE")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
+        {tr("Hatch (H)"), QStringLiteral("HATCH")},
     };
     for (const auto& [label, command] : drawItems)
         drawMenu->addAction(label, this, [this, command] { runFromMenu(command); });
@@ -662,6 +663,7 @@ void MainWindow::createRibbon()
     draw->addSmall(icon("rect"), tr("Rectangle"), tr("Rectangle (REC)"), run("RECTANG"));
     draw->addSmall(icon("polygon"), tr("Polygon"), tr("Polygon (POL)"), run("POLYGON"));
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
+    draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
 
     RibbonPanel* modify = m_ribbon->addPanel(home, tr("Modify"));
     modify->addSmall(icon("move"), tr("Move"), tr("Move (M)"), run("MOVE"));

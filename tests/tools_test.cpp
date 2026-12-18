@@ -428,6 +428,86 @@ int main(int argc, char* argv[])
         CHECK(purged.second == 1 && !d.layer("SOBRA") && d.block("PAR"));
     }
 
+    // HATCH: clicar dentro de um retângulo com um círculo dentro (ilha),
+    // em coordenadas UTM; e uma área formada só por 4 linhas soltas.
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        const double E = 500000, N = 7500000;
+        t.start("REC");
+        t.pointPicked({E, N});
+        t.pointPicked({E + 20, N + 10});
+        t.start("C");
+        t.pointPicked({E + 10, N + 5});
+        t.input("2");
+        t.start("H");
+        t.input("P");
+        t.input("SOLID");
+        t.pointPicked({E + 2, N + 2});
+        t.enter();
+        const HatchEntity* h = lastOf<HatchEntity>(d);
+        CHECK(h && h->loops.size() == 2 && h->isSolid());
+        CHECK(h && near(h->area(), 200.0 - kPi * 4.0, 0.3));
+        CHECK(h && h->contains({E + 2, N + 2}) && !h->contains({E + 10, N + 5}));
+
+        // Clicar dentro do círculo: hachura só o círculo.
+        t.start("H");
+        t.pointPicked({E + 10, N + 5});
+        t.enter();
+        h = lastOf<HatchEntity>(d);
+        CHECK(h && h->loops.size() == 1 && near(h->area(), kPi * 4.0, 0.3) && h->pattern == "SOLID");
+
+        // Linhas soltas que se cruzam (passando das pontas) formam a área.
+        t.start("L");
+        t.pointPicked({E + 30, N - 1});
+        t.pointPicked({E + 30, N + 11});
+        t.enter();
+        t.start("L");
+        t.pointPicked({E + 29, N + 10});
+        t.pointPicked({E + 41, N + 10});
+        t.pointPicked({E + 40, N - 1});
+        t.pointPicked({E + 40, N + 11});
+        t.enter();
+        t.start("L");
+        t.pointPicked({E + 29, N});
+        t.pointPicked({E + 41, N});
+        t.enter();
+        t.start("H");
+        t.input("P");
+        t.input("ANSI31");
+        t.pointPicked({E + 35, N + 5});
+        t.enter();
+        h = lastOf<HatchEntity>(d);
+        CHECK(h && h->loops.size() == 1 && near(h->area(), 100.0, 1e-6) && h->pattern == "ANSI31");
+        std::vector<Segment> segs;
+        if (h)
+            h->segments(segs, 10.0);
+        CHECK(segs.size() >= 3);
+
+        // Fora de qualquer área: nada é criado.
+        const size_t before = d.entities().size();
+        t.start("H");
+        t.pointPicked({E + 100, N + 100});
+        t.enter();
+        CHECK(d.entities().size() == before);
+
+        // Opção Selecionar objetos e transformação: escala dobra a área.
+        d.select({d.entities().begin()->first}); // o retângulo
+        t.start("H");
+        t.input("S");
+        t.enter();
+        t.enter();
+        h = lastOf<HatchEntity>(d);
+        CHECK(h && h->loops.size() == 1 && near(h->area(), 200.0, 1e-6));
+        if (h) {
+            auto copy = std::static_pointer_cast<HatchEntity>(h->clone());
+            copy->scale({E, N}, 2.0);
+            CHECK(near(copy->area(), 800.0, 1e-6) && near(copy->patternScale, 2.0));
+        }
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

@@ -30,6 +30,10 @@ public:
     bool wantsPoint() const { return isActive() && !m_selecting && m_tool != Tool::Pan && !expectsText(); }
     // O passo atual espera um texto livre (nome, valor de atributo...)?
     bool expectsText() const;
+    // Espaço faz parte do que se digita (conteúdo de texto, valores)? Senão é Enter.
+    bool spaceIsText() const;
+    // Escala da tela (pixels por metro), para achar contornos com a precisão vista.
+    void setViewScale(double pixelsPerMeter) { m_viewScale = pixelsPerMeter; }
     // Como achar o objeto sob um ponto (dado pela área de desenho; usado pelo MA).
     void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
     // Último ponto do comando (para ORTO e perpendicular).
@@ -56,7 +60,7 @@ private:
     enum class Tool {
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
-        Block, Insert, AttDef, Explode, MatchProp
+        Block, Insert, AttDef, Explode, MatchProp, Hatch
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -83,6 +87,8 @@ private:
     void nextInsertStep();
     void commitInsert();
     void applyMatchProps();
+    void addHatchLoopsFromSelection();
+    void commitHatch();
 
     Document* m_doc;
     Tool m_tool = Tool::None;
@@ -111,6 +117,13 @@ private:
     // MATCHPROP
     EntityProps m_matchProps;
     bool m_applyingMatch = false;
+
+    // HATCH (padrão, escala e ângulo ficam para o próximo uso, como no AutoCAD)
+    QString m_hatchPattern = QStringLiteral("ANSI31");
+    double m_hatchScale = 1.0;
+    double m_hatchAngle = 0.0;
+    std::vector<std::vector<WorldPoint>> m_hatchLoops;
+    double m_viewScale = 1.0;
 
     std::function<quint64(const WorldPoint&)> m_picker;
 };

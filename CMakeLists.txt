@@ -15,6 +15,8 @@ qt_add_executable(AppRoads WIN32
     src/Properties.cpp
     src/Entity.h
     src/Entity.cpp
+    src/Boundary.h
+    src/Boundary.cpp
     src/Icons.h
     src/Icons.cpp
     src/Document.h
@@ -55,6 +57,7 @@ endif()
 qt_add_executable(tools_test
     tests/tools_test.cpp
     src/Properties.cpp
+    src/Boundary.cpp
     src/Entity.cpp
     src/Document.cpp
     src/ToolManager.cpp

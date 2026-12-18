@@ -492,6 +492,31 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(geo, tr("Position Y (N)"), t.position.y, d, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).position.y = v; }));
         break;
     }
+    case EntityType::Hatch: {
+        const auto& h = static_cast<const HatchEntity&>(e);
+        QTreeWidgetItem* pattern = addCategory(tr("Pattern"));
+        QStringList names;
+        int current = 0;
+        for (const HatchPattern& hp : hatchPatterns()) {
+            if (hp.name.compare(h.pattern, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << hp.name;
+        }
+        addCombo(pattern, tr("Pattern name"), names, current, [this, names](int index) {
+            const QString name = names.value(index);
+            modifySelection(tr("Properties"), [name](Entity& x) { static_cast<HatchEntity&>(x).pattern = name; });
+        });
+        addNumber(pattern, tr("Scale"), h.patternScale, 4, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<HatchEntity&>(x).patternScale = v; });
+            return true;
+        });
+        addNumber(pattern, tr("Angle"), toDegrees(h.patternAngle), 4, edit([](Entity& x, double v) { static_cast<HatchEntity&>(x).patternAngle = normalizeAngle(toRadians(v)); }));
+        addReadOnly(geo, tr("Area"), fmt(h.area(), d));
+        addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
+        break;
+    }
     case EntityType::AttributeDefinition: {
         const auto& a = static_cast<const AttributeDefinition&>(e);
         QTreeWidgetItem* text = addCategory(tr("Attribute"));

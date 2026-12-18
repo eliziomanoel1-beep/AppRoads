@@ -263,6 +263,7 @@ void DrawingView::updateCursorPoint()
     }
 
     m_cursorPoint = p;
+    m_tools->setViewScale(m_pixelsPerMeter);
     m_tools->setCursor(p);
     if (m_mouseInside)
         emit cursorMoved(p.x, p.y);
@@ -523,6 +524,20 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     }
 
     const bool identity = ctx.transform.isIdentity();
+    if (e.type() == EntityType::Hatch) {
+        const auto& hatch = static_cast<const HatchEntity&>(e);
+        if (hatch.isSolid()) {
+            addSolidFill(out, hatch, ctx.transform, drawColor);
+            return;
+        }
+        std::vector<Segment> segs;
+        e.segments(segs, m_pixelsPerMeter * (identity ? 1.0 : std::max(ctx.transform.maxScale(), 1e-12)));
+        if (!identity)
+            for (Segment& s : segs)
+                s = {ctx.transform.apply(s.a), ctx.transform.apply(s.b)};
+        addSegments(out, segs, nullptr, 1.0, drawColor); // hachura não usa tipo de linha
+        return;
+    }
     std::vector<Segment> segs;
     e.segments(segs, m_pixelsPerMeter * (identity ? 1.0 : std::max(ctx.transform.maxScale(), 1e-12)));
     if (!identity)
@@ -539,6 +554,49 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
             p.transform(ctx.transform);
         m_texts.push_back({p, drawColor});
     }
+}
+
+void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatch, const Affine& transform,
+                               const QColor& color) const
+{
+    // Preenchimento por linhas horizontais, uma por pixel da tela (só a parte visível).
+    std::vector<std::vector<WorldPoint>> loops = hatch.loops;
+    Box box;
+    for (auto& loop : loops)
+        for (WorldPoint& p : loop) {
+            if (!transform.isIdentity())
+                p = transform.apply(p);
+            box.add(p);
+        }
+    if (!box.valid())
+        return;
+    const Box view = Box::fromCorners(screenToWorld(QPointF(0, 0)), screenToWorld(QPointF(width(), height())));
+    const double y0 = std::max(box.minY, view.minY), y1 = std::min(box.maxY, view.maxY);
+    if (y1 < y0)
+        return;
+    const double step = 1.0 / (m_pixelsPerMeter * std::max(devicePixelRatioF(), 1.0));
+    std::vector<Segment> segs;
+    std::vector<double> xs;
+    for (double y = y0 + step / 2.0; y <= y1; y += step) {
+        xs.clear();
+        for (const auto& loop : loops) {
+            const size_t n = loop.size();
+            for (size_t i = 0, j = n - 1; i < n; j = i++) {
+                const WorldPoint& a = loop[j];
+                const WorldPoint& b = loop[i];
+                if ((a.y > y) != (b.y > y))
+                    xs.push_back(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+            }
+        }
+        std::sort(xs.begin(), xs.end());
+        for (size_t i = 0; i + 1 < xs.size(); i += 2)
+            segs.push_back({{xs[i], y}, {xs[i + 1], y}});
+    }
+    // Contorno também, para as bordas ficarem nítidas.
+    for (const auto& loop : loops)
+        for (size_t i = 0; i < loop.size(); ++i)
+            segs.push_back({loop[i], loop[(i + 1) % loop.size()]});
+    addSegments(out, segs, nullptr, 1.0, color);
 }
 
 double DrawingView::gridMinorSpacing() const

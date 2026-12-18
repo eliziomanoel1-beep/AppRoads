@@ -227,6 +227,14 @@ void paint(QPainter& p, const QString& name)
             p.drawLine(QPointF(32, 32) + d * 10, QPointF(32, 32) + d * 26);
         }
         dot(p, {32, 32}, kRed);
+    } else if (name == QLatin1String("hatch")) {
+        p.drawRect(QRectF(10, 14, 44, 36));
+        p.save();
+        p.setClipRect(QRectF(10, 14, 44, 36));
+        p.setPen(QPen(kAccent, 2.5));
+        for (int x = -40; x < 64; x += 9)
+            p.drawLine(QPointF(x, 54), QPointF(x + 40, 14));
+        p.restore();
     } else if (name == QLatin1String("purge")) {
         p.drawPolyline(QPolygonF({QPointF(12, 18), QPointF(52, 18)}));
         p.drawPolygon(QPolygonF({QPointF(16, 18), QPointF(20, 58), QPointF(44, 58), QPointF(48, 18)}));

@@ -1,5 +1,7 @@
 #include "ToolManager.h"
 
+#include "Boundary.h"
+
 #include "Document.h"
 
 #include <QLocale>
@@ -96,6 +98,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("INSERT"), Tool::Insert}, {QStringLiteral("I"), Tool::Insert}, {QStringLiteral("-INSERT"), Tool::Insert}, {QStringLiteral("DDINSERT"), Tool::Insert}, {QStringLiteral("INSERIR"), Tool::Insert},
         {QStringLiteral("ATTDEF"), Tool::AttDef}, {QStringLiteral("ATT"), Tool::AttDef}, {QStringLiteral("-ATTDEF"), Tool::AttDef}, {QStringLiteral("ATRIBUTO"), Tool::AttDef},
         {QStringLiteral("EXPLODE"), Tool::Explode}, {QStringLiteral("X"), Tool::Explode}, {QStringLiteral("EXPLODIR"), Tool::Explode},
+        {QStringLiteral("HATCH"), Tool::Hatch}, {QStringLiteral("H"), Tool::Hatch}, {QStringLiteral("-HATCH"), Tool::Hatch}, {QStringLiteral("BH"), Tool::Hatch}, {QStringLiteral("BHATCH"), Tool::Hatch}, {QStringLiteral("HACHURA"), Tool::Hatch},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -113,7 +116,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("AI_SELALL"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("AI_SELALL"),
     };
     return toolFromName(name) != Tool::None || others.contains(name.toUpper());
 }
@@ -131,6 +134,19 @@ bool ToolManager::expectsText() const
     case Tool::Block: return m_step <= 1;
     case Tool::Insert: return m_step != 1 && m_step != 4;
     case Tool::AttDef: return m_step <= 2;
+    case Tool::Hatch: return m_step >= 1;
+    default: return false;
+    }
+}
+
+bool ToolManager::spaceIsText() const
+{
+    if (m_selecting)
+        return false;
+    switch (m_tool) {
+    case Tool::Text: return m_step == 3;
+    case Tool::AttDef: return m_step == 1 || m_step == 2;
+    case Tool::Insert: return m_step >= 5;
     default: return false;
     }
 }
@@ -179,6 +195,8 @@ void ToolManager::begin(Tool tool)
     }
     if (tool == Tool::MatchProp)
         m_doc->clearSelection();
+    if (tool == Tool::Hatch)
+        m_hatchLoops.clear();
     prompt();
 }
 
@@ -316,6 +334,22 @@ void ToolManager::prompt()
         break;
     case Tool::MatchProp:
         text = m_selecting ? tr("Select destination object(s) (Enter = finish):") : tr("Select source object:");
+        break;
+    case Tool::Hatch:
+        if (m_selecting)
+            text = tr("Select closed objects (polylines, circles) and press Enter:");
+        else if (m_step == 0)
+            text = tr("Pick internal point or [Select objects/Pattern/sCale/Angle] <%1, scale %2, angle %3> (Enter = finish):")
+                       .arg(m_hatchPattern, formatNumber(m_hatchScale, 4), formatNumber(toDegrees(m_hatchAngle), 2));
+        else if (m_step == 1) {
+            QStringList names;
+            for (const HatchPattern& p : hatchPatterns())
+                names << p.name;
+            text = tr("Enter a pattern name (%1) <%2>:").arg(names.join(QStringLiteral(", ")), m_hatchPattern);
+        } else if (m_step == 2)
+            text = tr("Specify a scale for the pattern <%1>:").arg(formatNumber(m_hatchScale, 4));
+        else
+            text = tr("Specify an angle for the pattern in degrees <%1>:").arg(formatNumber(toDegrees(m_hatchAngle), 2));
         break;
     case Tool::Explode:
         return;
@@ -546,6 +580,30 @@ void ToolManager::pointPicked(const WorldPoint& p)
         }
         break;
 
+    case Tool::Hatch: {
+        // Contorno formado pelas linhas visíveis do desenho (como no AutoCAD).
+        std::vector<Segment> segs;
+        const double ppm = std::max(m_viewScale, 1e-9) * 2.0;
+        for (const auto& [id, e] : m_doc->entities()) {
+            if (!m_doc->isVisible(*e))
+                continue;
+            const EntityType t = e->type();
+            if (t == EntityType::Text || t == EntityType::Point || t == EntityType::AttributeDefinition
+                || t == EntityType::Hatch)
+                continue;
+            e->hitSegments(segs, ppm);
+        }
+        auto loops = findBoundary(segs, p);
+        if (loops.empty()) {
+            emit message(tr("No closed boundary found around this point. Close the area or use Select objects."));
+            break;
+        }
+        emit message(tr("Boundary found (%n island(s)).", nullptr, int(loops.size()) - 1));
+        for (auto& loop : loops)
+            m_hatchLoops.push_back(std::move(loop));
+        break;
+    }
+
     case Tool::MatchProp: {
         const quint64 id = m_picker ? m_picker(p) : 0;
         const EntityPtr e = id ? m_doc->entity(id) : nullptr;
@@ -579,6 +637,32 @@ bool ToolManager::input(const QString& raw)
     // Passos em que qualquer texto vale (conteúdo do texto, nomes, valores).
     if (expectsText())
         return textInput(text);
+
+    if (m_tool == Tool::Hatch && !m_selecting && m_step == 0) {
+        if (upper == QLatin1String("S") || upper == QLatin1String("SELECT") || upper == QLatin1String("SELECIONAR")) {
+            m_selecting = true;
+            prompt();
+            return true;
+        }
+        if (upper == QLatin1String("P") || upper == QLatin1String("PATTERN") || upper == QLatin1String("PADRAO")
+            || upper == QStringLiteral("PADRÃO")) {
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        if (upper == QLatin1String("C") || upper == QLatin1String("SC") || upper == QLatin1String("SCALE")
+            || upper == QLatin1String("ESCALA")) {
+            m_step = 2;
+            prompt();
+            return true;
+        }
+        if (upper == QLatin1String("A") || upper == QLatin1String("ANGLE") || upper == QLatin1String("ANGULO")
+            || upper == QStringLiteral("ÂNGULO")) {
+            m_step = 3;
+            prompt();
+            return true;
+        }
+    }
 
     if (m_selecting) {
         // Opções de seleção do AutoCAD: ALL (tudo) e L (último objeto criado).
@@ -757,6 +841,13 @@ void ToolManager::enter()
             finish();
             return;
         }
+        if (m_tool == Tool::Hatch) {
+            m_selecting = false;
+            addHatchLoopsFromSelection();
+            prompt();
+            emit previewChanged();
+            return;
+        }
         if (m_doc->selection().empty()) {
             emit message(tr("Nothing selected."));
             finish();
@@ -788,6 +879,9 @@ void ToolManager::enter()
     switch (m_tool) {
     case Tool::Polyline:
         commitPolyline(false);
+        return;
+    case Tool::Hatch:
+        commitHatch();
         return;
     case Tool::Text:
         if (m_step == 1 || m_step == 2) {
@@ -970,9 +1064,55 @@ void ToolManager::setCursor(const WorldPoint& p)
         emit previewChanged();
 }
 
+void ToolManager::addHatchLoopsFromSelection()
+{
+    int added = 0;
+    for (quint64 id : m_doc->selection()) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        if (e->type() == EntityType::Polyline) {
+            const auto& pl = static_cast<const PolylineEntity&>(*e);
+            const bool closedByPoints = pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9;
+            if ((pl.closed || closedByPoints) && pl.points.size() >= 3) {
+                std::vector<WorldPoint> loop = pl.points;
+                if (closedByPoints)
+                    loop.pop_back();
+                m_hatchLoops.push_back(std::move(loop));
+                ++added;
+            }
+        } else if (e->type() == EntityType::Circle) {
+            const auto& c = static_cast<const CircleEntity&>(*e);
+            std::vector<WorldPoint> loop;
+            const int n = 128;
+            for (int i = 0; i < n; ++i) {
+                const double a = 2.0 * kPi * i / n;
+                loop.push_back({c.center.x + c.radius * std::cos(a), c.center.y + c.radius * std::sin(a)});
+            }
+            m_hatchLoops.push_back(std::move(loop));
+            ++added;
+        }
+    }
+    m_doc->clearSelection();
+    if (added == 0)
+        emit message(tr("No closed objects selected (use closed polylines, rectangles, polygons or circles)."));
+}
+
+void ToolManager::commitHatch()
+{
+    if (!m_hatchLoops.empty()) {
+        auto hatch = std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle);
+        m_doc->addNewEntities({hatch}, tr("Hatch"));
+    }
+    m_hatchLoops.clear();
+    finish();
+}
+
 std::vector<EntityPtr> ToolManager::preview() const
 {
     std::vector<EntityPtr> out;
+    if (m_tool == Tool::Hatch && !m_hatchLoops.empty())
+        out.push_back(std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle));
     if (m_tool == Tool::Insert && m_insertBlock) {
         if (m_step == 1)
             out.push_back(insertPreview(m_cursor, m_insertRotation));
@@ -1076,6 +1216,32 @@ bool ToolManager::textInput(const QString& text)
             m_doc->addNewEntities({std::make_shared<TextEntity>(m_points.front(), m_textHeight, m_textAngle, text)},
                                   tr("Text"));
         finish();
+        return true;
+
+    case Tool::Hatch:
+        if (m_step == 1 && !text.isEmpty()) {
+            if (const HatchPattern* p = findHatchPattern(text))
+                m_hatchPattern = p->name;
+            else {
+                emit message(tr("Unknown pattern: %1").arg(text));
+                prompt();
+                return true;
+            }
+        } else if (m_step >= 2 && !text.isEmpty()) {
+            double value = 0.0;
+            if (!parseNumber(text, value) || (m_step == 2 && value <= 0.0)) {
+                emit message(tr("Invalid input: %1").arg(text));
+                prompt();
+                return true;
+            }
+            if (m_step == 2)
+                m_hatchScale = value;
+            else
+                m_hatchAngle = normalizeAngle(toRadians(value));
+        }
+        m_step = 0;
+        prompt();
+        emit previewChanged();
         return true;
 
     case Tool::Block:

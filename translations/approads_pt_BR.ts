@@ -129,6 +129,10 @@
         <source>Block Reference</source>
         <translation>Inserção de bloco</translation>
     </message>
+    <message>
+        <source>Hatch</source>
+        <translation>Hachura</translation>
+    </message>
 </context>
 <context>
     <name>LayerDialog</name>
@@ -909,6 +913,38 @@ Restart now?</translation>
         <source>Usage: -LAYER NEW name [color] [linetype]   or   -LAYER SET name</source>
         <translation>Uso: -LAYER NEW nome [cor] [tipo de linha]   ou   -LAYER SET nome</translation>
     </message>
+    <message>
+        <source>Hatch (H)</source>
+        <translation>Hachura (H)</translation>
+    </message>
+    <message>
+        <source>*Cancel*</source>
+        <translation>*Cancelado*</translation>
+    </message>
+    <message>
+        <source>Enter an option [Extents/Initial/+/-] &lt;Extents&gt;:</source>
+        <translation>Digite uma opção [E = Extensão/I = Inicial/+/-] &lt;Extensão&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify snap spacing or [ON/OFF] &lt;toggle&gt;:</source>
+        <translation>Digite o espaçamento do snap ou Enter para ligar/desligar:</translation>
+    </message>
+    <message>
+        <source>Enter the point to center the view (E,N):</source>
+        <translation>Digite o ponto para centralizar a vista (E,N):</translation>
+    </message>
+    <message>
+        <source>Enter new linetype scale factor &lt;%1&gt;:</source>
+        <translation>Digite a nova escala dos tipos de linha &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter an option: NEW name [color] [linetype]  or  SET name:</source>
+        <translation>Digite uma opção: NEW nome [cor] [tipo de linha]  ou  SET nome:</translation>
+    </message>
+    <message>
+        <source>Hatch</source>
+        <translation>Hachura</translation>
+    </message>
 </context>
 <context>
     <name>PropertiesPanel</name>
@@ -1127,6 +1163,22 @@ Restart now?</translation>
     <message>
         <source>Edit attribute</source>
         <translation>Editar atributo</translation>
+    </message>
+    <message>
+        <source>Pattern</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Pattern name</source>
+        <translation>Nome do padrão</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Boundaries</source>
+        <translation>Contornos</translation>
     </message>
 </context>
 <context>
@@ -1537,6 +1589,50 @@ Restart now?</translation>
     <message>
         <source>Match Properties</source>
         <translation>Copiar propriedades</translation>
+    </message>
+    <message>
+        <source>Select closed objects (polylines, circles) and press Enter:</source>
+        <translation>Selecione objetos fechados (polilinhas, círculos) e tecle Enter:</translation>
+    </message>
+    <message>
+        <source>Pick internal point or [Select objects/Pattern/sCale/Angle] &lt;%1, scale %2, angle %3&gt; (Enter = finish):</source>
+        <translation>Clique dentro da área ou [S = Selecionar objetos/P = Padrão/C = esCala/A = Ângulo] &lt;%1, escala %2, ângulo %3&gt; (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Enter a pattern name (%1) &lt;%2&gt;:</source>
+        <translation>Digite o nome do padrão (%1) &lt;%2&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify a scale for the pattern &lt;%1&gt;:</source>
+        <translation>Digite a escala do padrão &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify an angle for the pattern in degrees &lt;%1&gt;:</source>
+        <translation>Digite o ângulo do padrão em graus &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>The corners must differ in E and N (a rectangle cannot have zero width or height).</source>
+        <translation>Os cantos precisam ser diferentes em E e em N (o retângulo não pode ter largura ou altura zero).</translation>
+    </message>
+    <message>
+        <source>No closed boundary found around this point. Close the area or use Select objects.</source>
+        <translation>Nenhuma área fechada em volta deste ponto. Feche a área ou use S (Selecionar objetos).</translation>
+    </message>
+    <message numerus="yes">
+        <source>Boundary found (%n island(s)).</source>
+        <translation><numerusform>Contorno encontrado (%n ilha).</numerusform><numerusform>Contorno encontrado (%n ilhas).</numerusform></translation>
+    </message>
+    <message>
+        <source>No closed objects selected (use closed polylines, rectangles, polygons or circles).</source>
+        <translation>Nenhum objeto fechado selecionado (use polilinhas fechadas, retângulos, polígonos ou círculos).</translation>
+    </message>
+    <message>
+        <source>Hatch</source>
+        <translation>Hachura</translation>
+    </message>
+    <message>
+        <source>Unknown pattern: %1</source>
+        <translation>Padrão desconhecido: %1</translation>
     </message>
 </context>
 </TS>
