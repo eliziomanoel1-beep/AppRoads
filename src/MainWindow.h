@@ -80,6 +80,7 @@ private:
     void refreshLayoutTabs();
     void switchToSpace(int space);
     void showLayoutTabMenu(const QPoint& pos);
+    void fillLayoutListMenu(QMenu* menu);
     void pageSetup(int layoutId);
     // Impressão
     void plotDialog(int space, const PlotSettings* restore = nullptr, bool pageSetupMode = false);

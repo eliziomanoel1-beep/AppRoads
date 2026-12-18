@@ -501,20 +501,14 @@ void MainWindow::createStatusBar()
     m_layoutTabs->setObjectName(QStringLiteral("ModelTabs"));
     m_layoutTabs->setFocusPolicy(Qt::NoFocus);
     m_layoutTabs->setDrawBase(false);
-    m_layoutTabs->setUsesScrollButtons(false);
+    m_layoutTabs->setUsesScrollButtons(true); // muitas folhas: setas para rolar
     m_layoutTabs->setExpanding(false);
     m_layoutTabs->setElideMode(Qt::ElideNone);
     m_layoutTabs->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_layoutTabs, &QTabBar::currentChanged, this, [this](int index) {
         if (m_updatingTabs || index < 0)
             return;
-        const int space = m_layoutTabs->tabData(index).toInt();
-        if (space < 0) { // aba "+"
-            const int id = m_doc->addLayout(QString(), tr("New Layout"));
-            switchToSpace(id);
-            return;
-        }
-        switchToSpace(space);
+        switchToSpace(m_layoutTabs->tabData(index).toInt());
     });
     connect(m_layoutTabs, &QTabBar::customContextMenuRequested, this, &MainWindow::showLayoutTabMenu);
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayoutTabs);
@@ -525,7 +519,31 @@ void MainWindow::createStatusBar()
     });
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshViewportScale);
     connect(m_doc, &Document::changed, this, &MainWindow::refreshViewportScale);
-    statusBar()->addWidget(m_layoutTabs);
+    // [lista de todas as folhas] [abas que rolam] [+]: o "+" fica sempre à vista
+    // e as abas nunca cobrem as coordenadas.
+    auto* tabsBox = new QWidget(this);
+    auto* tabsLayout = new QHBoxLayout(tabsBox);
+    tabsLayout->setContentsMargins(0, 0, 0, 0);
+    tabsLayout->setSpacing(2);
+    auto* listButton = new QToolButton(tabsBox);
+    listButton->setText(QStringLiteral("\u2261"));
+    listButton->setAutoRaise(true);
+    listButton->setFocusPolicy(Qt::NoFocus);
+    listButton->setToolTip(tr("All layouts: click to go to any of them"));
+    listButton->setPopupMode(QToolButton::InstantPopup);
+    auto* listMenu = new QMenu(listButton);
+    listButton->setMenu(listMenu);
+    connect(listMenu, &QMenu::aboutToShow, this, [this, listMenu] { fillLayoutListMenu(listMenu); });
+    auto* plusButton = new QToolButton(tabsBox);
+    plusButton->setText(QStringLiteral("+"));
+    plusButton->setAutoRaise(true);
+    plusButton->setFocusPolicy(Qt::NoFocus);
+    plusButton->setToolTip(tr("New layout"));
+    connect(plusButton, &QToolButton::clicked, this, [this] { switchToSpace(m_doc->addLayout(QString(), tr("New Layout"))); });
+    tabsLayout->addWidget(listButton);
+    tabsLayout->addWidget(m_layoutTabs, 1);
+    tabsLayout->addWidget(plusButton);
+    statusBar()->addWidget(tabsBox, 1);
 
     // Escala da viewport (só nas folhas): da viewport ativa ou selecionada.
     m_vpScaleCombo = new QComboBox(this);
@@ -1720,11 +1738,9 @@ void MainWindow::refreshLayoutTabs()
         m_layoutTabs->setTabToolTip(i, tr("%1 - paper %2 (%3 x %4 mm). Right-click for options.")
                                            .arg(l.name, l.paper).arg(l.paperWidth).arg(l.paperHeight));
     }
-    const int plus = m_layoutTabs->addTab(QStringLiteral("+"));
-    m_layoutTabs->setTabData(plus, -1);
-    m_layoutTabs->setTabToolTip(plus, tr("New layout"));
-    // A barra de status apertada não pode esconder as abas.
-    m_layoutTabs->setMinimumWidth(m_layoutTabs->sizeHint().width());
+    // Mostra todas as abas se couberem; se não, rola com as setas (mínimo: Model + uma folha).
+    m_layoutTabs->setMinimumWidth(std::min(m_layoutTabs->sizeHint().width(), 220));
+    m_layoutTabs->setMaximumWidth(m_layoutTabs->sizeHint().width() + 4);
     for (int i = 0; i < m_layoutTabs->count(); ++i)
         if (m_layoutTabs->tabData(i).toInt() == m_doc->currentSpace())
             m_layoutTabs->setCurrentIndex(i);
@@ -1744,11 +1760,28 @@ void MainWindow::switchToSpace(int space)
     m_commandLine->focusInput();
 }
 
+void MainWindow::fillLayoutListMenu(QMenu* menu)
+{
+    menu->clear();
+    auto add = [this, menu](const QString& name, int space) {
+        QAction* a = menu->addAction(name, this, [this, space] { switchToSpace(space); });
+        a->setCheckable(true);
+        a->setChecked(m_doc->currentSpace() == space);
+    };
+    add(tr("Model"), 0);
+    menu->addSeparator();
+    for (const LayoutDef& l : m_doc->layouts())
+        add(l.name, l.id);
+}
+
 void MainWindow::showLayoutTabMenu(const QPoint& pos)
 {
     const int index = m_layoutTabs->tabAt(pos);
     const int id = index >= 0 ? m_layoutTabs->tabData(index).toInt() : -1;
     QMenu menu(this);
+    QMenu* all = menu.addMenu(tr("Go to layout"));
+    fillLayoutListMenu(all);
+    menu.addSeparator();
     menu.addAction(tr("New layout"), this, [this] { switchToSpace(m_doc->addLayout(QString(), tr("New Layout"))); });
     if (id > 0) {
         menu.addAction(tr("Rename..."), this, [this, id] {
