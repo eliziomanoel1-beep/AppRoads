@@ -772,7 +772,7 @@ const HatchPattern* findHatchPattern(const QString& name)
 bool HatchEntity::isSolid() const
 {
     const HatchPattern* p = findHatchPattern(pattern);
-    return !p || p->families.empty();
+    return p ? p->families.empty() : pattern.compare(QLatin1String("SOLID"), Qt::CaseInsensitive) == 0;
 }
 
 bool HatchEntity::contains(const WorldPoint& p) const
@@ -835,6 +835,8 @@ double HatchEntity::distanceTo(const WorldPoint& p, double pixelsPerMeter) const
 void HatchEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
 {
     const HatchPattern* pat = findHatchPattern(pattern);
+    if (!pat) // padrão que não conhecemos (veio de um DXF): mostra como ANSI31
+        pat = findHatchPattern(QStringLiteral("ANSI31"));
     if (!pat || pat->families.empty() || loops.empty() || patternScale <= 0.0)
         return; // SOLID: preenchido pela área de desenho
 

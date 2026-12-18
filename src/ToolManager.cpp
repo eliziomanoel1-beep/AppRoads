@@ -116,7 +116,9 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("AI_SELALL"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"),
+        QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
+        QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
     };
     return toolFromName(name) != Tool::None || others.contains(name.toUpper());
 }

@@ -2,6 +2,7 @@
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
 #include "../src/Document.h"
+#include "../src/Dxf.h"
 #include "../src/ToolManager.h"
 
 #include <QGuiApplication>
@@ -506,6 +507,111 @@ int main(int argc, char* argv[])
             copy->scale({E, N}, 2.0);
             CHECK(near(copy->area(), 800.0, 1e-6) && near(copy->patternScale, 2.0));
         }
+    }
+
+    // DXF: grava e lê de volta (layers, blocos com atributo, hachura, arco, texto com acento).
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        const double E = 712345.25, N = 7456789.5;
+        std::vector<Layer> layers = d.layers();
+        Layer eixo;
+        eixo.name = "EIXO";
+        eixo.color = Color::fromIndex(1);
+        eixo.linetype = "Center";
+        eixo.locked = true;
+        layers.push_back(eixo);
+        Layer off;
+        off.name = "DESLIGADO";
+        off.on = false;
+        off.color = Color::fromRgb(QColor(10, 20, 30));
+        layers.push_back(off);
+        d.setLayers(layers, "0", {}, "layers");
+        t.start("C");
+        t.pointPicked({E, N});
+        t.input("1");
+        t.start("ATTDEF");
+        t.input("ESTACA");
+        t.input("");
+        t.input("0+000");
+        t.pointPicked({E + 2, N});
+        t.input("0.5");
+        t.input("0");
+        t.start("BLOCK");
+        t.input("MARCO");
+        t.pointPicked({E, N});
+        t.input("ALL");
+        t.enter();
+        t.start("INSERT");
+        t.input("MARCO");
+        t.pointPicked({E + 100, N + 50});
+        t.input("2");
+        t.enter();
+        t.input("90");
+        t.input("0+100");
+        t.start("REC");
+        t.pointPicked({E + 10, N + 10});
+        t.pointPicked({E + 30, N + 20});
+        t.start("H");
+        t.input("P");
+        t.input("ANSI37");
+        t.input("C");
+        t.input("0.5");
+        t.pointPicked({E + 15, N + 15});
+        t.enter();
+        t.start("A");
+        t.pointPicked({E + 50, N});
+        t.pointPicked({E + 55, N + 5});
+        t.pointPicked({E + 60, N});
+        t.start("T");
+        t.pointPicked({E, N - 10});
+        t.input("2");
+        t.input("30");
+        t.input("Interseção 1/2");
+        const size_t count = d.entities().size();
+
+        const QByteArray data = writeDxfData(d);
+        DxfDrawing back;
+        QString error;
+        CHECK(readDxfData(data, back, &error));
+        CHECK(back.entities.size() == count);
+        QUndoStack stack2;
+        Document d2(&stack2);
+        d2.load(back.tables, back.entities, back.ltscale);
+        const Layer* le = d2.layer("EIXO");
+        CHECK(le && le->color.index == 1 && le->linetype == "Center" && le->locked);
+        const Layer* lo = d2.layer("DESLIGADO");
+        CHECK(lo && !lo->on && lo->color.kind == Color::Kind::True && QColor(lo->color.rgb) == QColor(10, 20, 30));
+        CHECK(d2.block("MARCO") && d2.block("MARCO")->attributeDefinitions().size() == 1);
+        const BlockReference* ref = lastOf<BlockReference>(d2);
+        CHECK(ref && near(ref->position.x, E + 100) && near(ref->scaleX, 2) && near(ref->rotation, kPi / 2)
+              && ref->attributes.size() == 1 && ref->attributes[0].value == "0+100");
+        const HatchEntity* hb = lastOf<HatchEntity>(d2);
+        CHECK(hb && hb->pattern == "ANSI37" && near(hb->patternScale, 0.5) && near(hb->area(), 200.0, 1e-6));
+        const ArcEntity* ab = lastOf<ArcEntity>(d2);
+        CHECK(ab && near(ab->radius, 5) && near(ab->sweep, kPi, 1e-9) && near(ab->center.x, E + 55, 1e-6));
+        const TextEntity* tb = lastOf<TextEntity>(d2);
+        CHECK(tb && tb->text == QStringLiteral("Interseção 1/2") && near(tb->angle, kPi / 6) && near(tb->height, 2));
+        CHECK(data.contains("AC1015") && data.contains("\\U+00E7"));
+
+        // Leitura de recursos do AutoCAD: LWPOLYLINE com arco (bulge), MTEXT, cor 62 negativa.
+        const QByteArray acad =
+            "0\nSECTION\n2\nENTITIES\n"
+            "0\nLWPOLYLINE\n8\nPISTA\n90\n2\n70\n0\n10\n0\n20\n0\n42\n1\n10\n10\n20\n0\n"
+            "0\nMTEXT\n8\n0\n10\n5\n20\n5\n40\n1\n71\n1\n1\n{\\fArial|b0;Linha 1\\PLinha 2}\n"
+            "0\nENDSEC\n0\nEOF\n";
+        DxfDrawing a;
+        CHECK(readDxfData(acad, a, &error));
+        CHECK(a.entities.size() == 3);
+        if (a.entities.size() == 3) {
+            const auto* pl = dynamic_cast<const PolylineEntity*>(a.entities[0].get());
+            CHECK(pl && pl->points.size() > 4 && near(pl->length(), 5 * kPi, 0.05) && pl->props.layer == "PISTA");
+            const auto* t1 = dynamic_cast<const TextEntity*>(a.entities[1].get());
+            CHECK(t1 && t1->text == "Linha 1" && near(t1->position.y, 4.0));
+        }
+        CHECK(std::any_of(a.tables.layers.begin(), a.tables.layers.end(), [](const Layer& l) { return l.name == "PISTA"; }));
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

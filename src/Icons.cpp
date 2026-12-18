@@ -235,6 +235,18 @@ void paint(QPainter& p, const QString& name)
         for (int x = -40; x < 64; x += 9)
             p.drawLine(QPointF(x, 54), QPointF(x + 40, 14));
         p.restore();
+    } else if (name == QLatin1String("new")) {
+        p.drawPolygon(QPolygonF({QPointF(16, 8), QPointF(40, 8), QPointF(50, 18), QPointF(50, 56), QPointF(16, 56)}));
+        p.drawPolyline(QPolygonF({QPointF(40, 8), QPointF(40, 18), QPointF(50, 18)}));
+    } else if (name == QLatin1String("open")) {
+        p.drawPolygon(QPolygonF({QPointF(8, 16), QPointF(24, 16), QPointF(28, 22), QPointF(52, 22), QPointF(52, 52), QPointF(8, 52)}));
+        p.setPen(QPen(kAccent, 3));
+        p.drawPolygon(QPolygonF({QPointF(14, 30), QPointF(58, 30), QPointF(52, 52), QPointF(8, 52)}));
+    } else if (name == QLatin1String("save")) {
+        p.drawRect(QRectF(10, 10, 44, 44));
+        p.drawRect(QRectF(20, 10, 22, 14));
+        p.setPen(QPen(kAccent, 3));
+        p.drawRect(QRectF(18, 34, 28, 20));
     } else if (name == QLatin1String("purge")) {
         p.drawPolyline(QPolygonF({QPointF(12, 18), QPointF(52, 18)}));
         p.drawPolygon(QPolygonF({QPointF(16, 18), QPointF(20, 58), QPointF(44, 58), QPointF(48, 18)}));

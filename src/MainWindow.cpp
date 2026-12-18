@@ -4,6 +4,7 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "DrawingView.h"
+#include "Dxf.h"
 #include "Icons.h"
 #include "LayerDialog.h"
 #include "PropertiesPanel.h"
@@ -14,7 +15,12 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QCloseEvent>
 #include <QDockWidget>
+#include <QFileDialog>
+#include <QDir>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QGridLayout>
 #include <QInputDialog>
 #include <QMenu>
@@ -103,6 +109,9 @@ MainWindow::MainWindow(QWidget* parent)
     m_propertiesDock->setWidget(m_properties);
     m_propertiesDock->setMinimumWidth(270);
     addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
+
+    connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
+    updateTitle();
 
     createActions();
     createMenus();
@@ -204,6 +213,12 @@ void MainWindow::createActions()
 void MainWindow::createMenus()
 {
     QMenu* fileMenu = menuBar()->addMenu(tr("&File"));
+    fileMenu->addAction(Icons::get(QStringLiteral("new")), tr("&New"), this, &MainWindow::newDrawing)->setShortcut(QKeySequence::New);
+    fileMenu->addAction(Icons::get(QStringLiteral("open")), tr("&Open..."), this, [this] { openDrawing(); })->setShortcut(QKeySequence::Open);
+    fileMenu->addAction(Icons::get(QStringLiteral("save")), tr("&Save"), this, &MainWindow::saveDrawing)->setShortcut(QKeySequence::Save);
+    fileMenu->addAction(tr("Save &As..."), this, [this] { saveDrawingAs(); })
+        ->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+S")));
+    fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
 
@@ -583,6 +598,17 @@ void MainWindow::runCommand(const QString& text)
         } else {
             m_commandLine->print(tr("Usage: GOTO E,N   (example: GOTO 712345.5,7456789.25)"));
         }
+    } else if (isOneOf(name, {"NEW", "QNEW", "NOVO"})) {
+        newDrawing();
+    } else if (isOneOf(name, {"OPEN", "ABRIR"})) {
+        openDrawing(args);
+    } else if (isOneOf(name, {"SAVE", "QSAVE", "SALVAR"})) {
+        if (!args.isEmpty())
+            saveDrawingAs(args);
+        else
+            saveDrawing();
+    } else if (isOneOf(name, {"SAVEAS", "SALVARCOMO"})) {
+        saveDrawingAs(args);
     } else if (isOneOf(name, {"UNDO", "U", "DESFAZER"})) {
         undo();
     } else if (isOneOf(name, {"REDO", "REFAZER"})) {
@@ -970,4 +996,124 @@ void MainWindow::insertBlockFromRibbon()
         return;
     runFromMenu(QStringLiteral("INSERT"));
     runCommand(name);
+}
+
+// ---------------------------------------------------------------- arquivos
+
+void MainWindow::updateTitle()
+{
+    const QString name = m_filePath.isEmpty() ? tr("Drawing1.dxf") : QFileInfo(m_filePath).fileName();
+    const bool modified = !m_doc->undoStack()->isClean();
+    setWindowTitle(QStringLiteral("AppRoads - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
+    setWindowModified(modified);
+}
+
+bool MainWindow::maybeSave()
+{
+    if (m_doc->undoStack()->isClean())
+        return true;
+    const QString name = m_filePath.isEmpty() ? tr("Drawing1.dxf") : QFileInfo(m_filePath).fileName();
+    const auto answer = QMessageBox::question(this, QStringLiteral("AppRoads"),
+                                              tr("Save changes to %1?").arg(name),
+                                              QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+    if (answer == QMessageBox::Yes)
+        return saveDrawing();
+    return answer == QMessageBox::No;
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (maybeSave())
+        event->accept();
+    else
+        event->ignore();
+}
+
+void MainWindow::newDrawing()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (!maybeSave())
+        return;
+    m_doc->clear();
+    m_filePath.clear();
+    m_doc->undoStack()->setClean();
+    updateTitle();
+    m_view->zoomHome();
+    m_commandLine->print(tr("New drawing."));
+}
+
+static QString lastFolder()
+{
+    const QString folder = QSettings().value(QStringLiteral("lastFolder")).toString();
+    return folder.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : folder;
+}
+
+bool MainWindow::openDrawing(QString path)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (!maybeSave())
+        return false;
+    if (path.isEmpty()) {
+        path = QFileDialog::getOpenFileName(this, tr("Open Drawing"), lastFolder(), tr("DXF drawing (*.dxf)"));
+        if (path.isEmpty())
+            return false;
+    }
+    path = QFileInfo(path).absoluteFilePath();
+    DxfDrawing drawing;
+    QString error;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool ok = readDxfFile(path, drawing, &error);
+    QApplication::restoreOverrideCursor();
+    if (!ok) {
+        m_commandLine->print(tr("Could not open %1: %2").arg(QFileInfo(path).fileName(), error));
+        QMessageBox::warning(this, QStringLiteral("AppRoads"),
+                             tr("Could not open %1:\n%2").arg(QFileInfo(path).fileName(), error));
+        return false;
+    }
+    m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
+    m_filePath = path;
+    QSettings().setValue(QStringLiteral("lastFolder"), QFileInfo(path).absolutePath());
+    m_doc->undoStack()->setClean();
+    updateTitle();
+    m_view->zoomExtents();
+    m_commandLine->print(tr("Opened %1: %n object(s).", nullptr, int(m_doc->entities().size()))
+                             .arg(QFileInfo(path).fileName()));
+    for (const QString& w : drawing.warnings)
+        m_commandLine->print(w);
+    return true;
+}
+
+bool MainWindow::saveDrawing()
+{
+    if (m_filePath.isEmpty())
+        return saveDrawingAs();
+    return saveDrawingAs(m_filePath);
+}
+
+bool MainWindow::saveDrawingAs(QString path)
+{
+    if (path.isEmpty()) {
+        const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + tr("Drawing1.dxf")
+                                                        : m_filePath;
+        path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), suggestion, tr("DXF drawing (*.dxf)"));
+        if (path.isEmpty())
+            return false;
+    }
+    if (!path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive))
+        path += QStringLiteral(".dxf");
+    path = QFileInfo(path).absoluteFilePath();
+    QString error;
+    if (!writeDxfFile(path, *m_doc, &error)) {
+        QMessageBox::warning(this, QStringLiteral("AppRoads"),
+                             tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
+        return false;
+    }
+    m_filePath = path;
+    QSettings().setValue(QStringLiteral("lastFolder"), QFileInfo(path).absolutePath());
+    m_doc->undoStack()->setClean();
+    updateTitle();
+    m_commandLine->print(tr("Saved %1.").arg(QDir::toNativeSeparators(path)));
+    return true;
 }

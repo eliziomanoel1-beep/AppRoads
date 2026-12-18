@@ -93,6 +93,7 @@ int main(int argc, char* argv[])
     parser.addOption({QStringLiteral("screenshot"), QStringLiteral("Salva a janela e fecha."), QStringLiteral("imagem")});
     parser.addOption({QStringLiteral("lang"), QStringLiteral("Idioma só desta vez (en ou pt_BR)."), QStringLiteral("codigo")});
     //   --lang pt_BR              idioma só desta vez
+    parser.addPositionalArgument(QStringLiteral("arquivo"), QStringLiteral("Desenho DXF para abrir."));
     parser.process(app);
 
     // Idioma: inglês é o padrão (como o AutoCAD); português é opcional
@@ -114,6 +115,8 @@ int main(int argc, char* argv[])
     if (parser.isSet(QStringLiteral("screenshot")))
         window.setAttribute(Qt::WA_ShowWithoutActivating); // teste automático: não rouba o foco
     window.show();
+    if (!parser.positionalArguments().isEmpty())
+        window.openDrawing(parser.positionalArguments().constFirst());
 
     if (parser.isSet(QStringLiteral("screenshot"))) {
         // Teste automático: janela modal aberta pelo script (ex.: LA) vira

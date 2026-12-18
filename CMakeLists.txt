@@ -17,6 +17,8 @@ qt_add_executable(AppRoads WIN32
     src/Entity.cpp
     src/Boundary.h
     src/Boundary.cpp
+    src/Dxf.h
+    src/Dxf.cpp
     src/Icons.h
     src/Icons.cpp
     src/Document.h
@@ -58,6 +60,7 @@ qt_add_executable(tools_test
     tests/tools_test.cpp
     src/Properties.cpp
     src/Boundary.cpp
+    src/Dxf.cpp
     src/Entity.cpp
     src/Document.cpp
     src/ToolManager.cpp

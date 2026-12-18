@@ -1,5 +1,7 @@
 #include "Document.h"
 
+#include <algorithm>
+
 #include <QUndoCommand>
 
 namespace {
@@ -485,4 +487,36 @@ void Document::notifyChanged(bool tablesWereChanged)
     emit changed();
     if (pruned)
         emit selectionChanged();
+}
+
+void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, double ltscale)
+{
+    m_undoStack.clear();
+    m_entities.clear();
+    m_selection.clear();
+    m_nextId = 1;
+    if (!std::any_of(tables.layers.begin(), tables.layers.end(),
+                     [](const Layer& l) { return l.name == QLatin1String("0"); })) {
+        Layer zero;
+        zero.name = QStringLiteral("0");
+        tables.layers.insert(tables.layers.begin(), zero);
+    }
+    if (!std::any_of(tables.layers.begin(), tables.layers.end(),
+                     [&](const Layer& l) { return l.name.compare(tables.currentLayer, Qt::CaseInsensitive) == 0; }))
+        tables.currentLayer = QStringLiteral("0");
+    m_tables = std::move(tables);
+    for (const EntityPtr& e : entities)
+        if (e)
+            m_entities.emplace(m_nextId++, e);
+    m_ltscale = ltscale > 0.0 ? ltscale : 1.0;
+    m_currentProps = EntityProps();
+    m_currentProps.layer = m_tables.currentLayer;
+    emit currentPropsChanged();
+    emit selectionChanged();
+    notifyChanged(true);
+}
+
+void Document::clear()
+{
+    load(DocTables(), {}, 1.0);
 }

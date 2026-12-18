@@ -93,6 +93,10 @@ public:
     // Remove blocos e layers sem uso. Retorna quantos foram removidos.
     std::pair<int, int> purge();
 
+    // Troca o desenho inteiro (abrir arquivo, novo desenho). Limpa o histórico.
+    void load(DocTables tables, const std::vector<EntityPtr>& entities, double ltscale);
+    void clear();
+
     // Aplica alterações de objetos e (opcional) novas tabelas como um passo de desfazer.
     void commit(std::vector<EntityChange> changes, std::optional<DocTables> newTables,
                 const QString& description);

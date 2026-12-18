@@ -945,6 +945,70 @@ Restart now?</translation>
         <source>Hatch</source>
         <translation>Hachura</translation>
     </message>
+    <message>
+        <source>&amp;New</source>
+        <translation>&amp;Novo</translation>
+    </message>
+    <message>
+        <source>&amp;Open...</source>
+        <translation>&amp;Abrir...</translation>
+    </message>
+    <message>
+        <source>&amp;Save</source>
+        <translation>&amp;Salvar</translation>
+    </message>
+    <message>
+        <source>Save &amp;As...</source>
+        <translation>Salvar &amp;como...</translation>
+    </message>
+    <message>
+        <source>Drawing1.dxf</source>
+        <translation>Desenho1.dxf</translation>
+    </message>
+    <message>
+        <source>Save changes to %1?</source>
+        <translation>Salvar as alterações em %1?</translation>
+    </message>
+    <message>
+        <source>New drawing.</source>
+        <translation>Novo desenho.</translation>
+    </message>
+    <message>
+        <source>Open Drawing</source>
+        <translation>Abrir desenho</translation>
+    </message>
+    <message>
+        <source>DXF drawing (*.dxf)</source>
+        <translation>Desenho DXF (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Could not open %1: %2</source>
+        <translation>Não foi possível abrir %1: %2</translation>
+    </message>
+    <message>
+        <source>Could not open %1:
+%2</source>
+        <translation>Não foi possível abrir %1:
+%2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Opened %1: %n object(s).</source>
+        <translation><numerusform>Aberto %1: %n objeto.</numerusform><numerusform>Aberto %1: %n objetos.</numerusform></translation>
+    </message>
+    <message>
+        <source>Save Drawing As</source>
+        <translation>Salvar desenho como</translation>
+    </message>
+    <message>
+        <source>Could not save %1:
+%2</source>
+        <translation>Não foi possível salvar %1:
+%2</translation>
+    </message>
+    <message>
+        <source>Saved %1.</source>
+        <translation>Salvo em %1.</translation>
+    </message>
 </context>
 <context>
     <name>PropertiesPanel</name>
@@ -1214,6 +1278,22 @@ Restart now?</translation>
     <message>
         <source>Insertion</source>
         <translation>Inserção</translation>
+    </message>
+    <message>
+        <source>The file is empty or is not a DXF file.</source>
+        <translation>O arquivo está vazio ou não é um DXF.</translation>
+    </message>
+    <message>
+        <source>%1 object(s) of type %2 not imported yet.</source>
+        <translation>%1 objeto(s) do tipo %2 ainda não importado(s).</translation>
+    </message>
+    <message>
+        <source>Binary DXF is not supported yet. Save it as ASCII DXF in AutoCAD.</source>
+        <translation>DXF binário ainda não é suportado. Salve como DXF ASCII no AutoCAD.</translation>
+    </message>
+    <message>
+        <source>This is not a valid DXF file (line %1).</source>
+        <translation>Este não é um arquivo DXF válido (linha %1).</translation>
     </message>
 </context>
 <context>

@@ -25,6 +25,15 @@ public:
     DrawingView* view() const { return m_view; }
     Document* document() const { return m_doc; }
 
+    // Arquivos (DXF)
+    void newDrawing();
+    bool openDrawing(QString path = QString());
+    bool saveDrawing();
+    bool saveDrawingAs(QString path = QString());
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
 private:
     void createActions();
     void createMenus();
@@ -46,6 +55,8 @@ private:
     void insertBlockFromRibbon();
     void refreshLayerCombo();
     void refreshPropertyCombos();
+    bool maybeSave();
+    void updateTitle();
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;
@@ -71,6 +82,7 @@ private:
     QAction* m_commandLineAction = nullptr;
     QList<QAction*> m_languageActions;
 
+    QString m_filePath; // arquivo aberto (vazio = desenho novo ainda sem nome)
     QString m_lastCommand;
     QString m_pendingCommand; // comando esperando a opção (ZOOM, SNAP, GOTO...)
     bool m_updatingCombos = false;

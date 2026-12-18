@@ -1,0 +1,1582 @@
+#include "Dxf.h"
+
+#include <QFile>
+#include <QRegularExpression>
+#include <QSaveFile>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <map>
+#include <set>
+
+// =====================================================================
+// Texto: o DXF guarda acentos como \U+00E1 (até a versão 2004) e símbolos
+// como %%d (grau), %%c (diâmetro), %%p (mais ou menos).
+// =====================================================================
+
+namespace {
+
+double toDegrees(double rad) { return rad * 180.0 / kPi; }
+double toRadians(double deg) { return deg * kPi / 180.0; }
+
+QString decodeDxfText(QString s)
+{
+    static const QRegularExpression unicode(QStringLiteral(R"(\\U\+([0-9A-Fa-f]{4}))"));
+    QRegularExpressionMatch m;
+    int from = 0;
+    while ((m = unicode.match(s, from)).hasMatch()) {
+        const QChar c(char16_t(m.captured(1).toUInt(nullptr, 16)));
+        s.replace(m.capturedStart(), m.capturedLength(), QString(c));
+        from = int(m.capturedStart()) + 1;
+    }
+    s.replace(QStringLiteral("%%d"), QStringLiteral("°"), Qt::CaseInsensitive);
+    s.replace(QStringLiteral("%%c"), QStringLiteral("Ø"), Qt::CaseInsensitive);
+    s.replace(QStringLiteral("%%p"), QStringLiteral("±"), Qt::CaseInsensitive);
+    s.replace(QStringLiteral("%%u"), QString(), Qt::CaseInsensitive);
+    s.replace(QStringLiteral("%%o"), QString(), Qt::CaseInsensitive);
+    s.replace(QStringLiteral("%%%"), QStringLiteral("%"));
+    return s;
+}
+
+QString encodeDxfText(const QString& s)
+{
+    QString out;
+    out.reserve(s.size());
+    for (const QChar c : s) {
+        const char16_t u = c.unicode();
+        if (u == u'\n' || u == u'\r')
+            out += QLatin1Char(' ');
+        else if (u < 128)
+            out += c;
+        else
+            out += QStringLiteral("\\U+%1").arg(uint(u), 4, 16, QLatin1Char('0')).toUpper().replace(QStringLiteral("\\U+"), QStringLiteral("\\U+"));
+    }
+    return out;
+}
+
+// Formatação do MTEXT: tira os códigos (\P vira quebra de linha).
+QStringList mtextLines(QString s)
+{
+    s = decodeDxfText(s);
+    s.replace(QStringLiteral("\\P"), QStringLiteral("\n"));
+    s.replace(QStringLiteral("\\~"), QStringLiteral(" "));
+    s.replace(QStringLiteral("\\\\"), QStringLiteral("\x01"));
+    s.replace(QStringLiteral("\\{"), QStringLiteral("\x02"));
+    s.replace(QStringLiteral("\\}"), QStringLiteral("\x03"));
+    static const QRegularExpression withArg(QStringLiteral(R"(\\[ACcFfHhQqTtWwp][^;]*;)"));
+    static const QRegularExpression stacked(QStringLiteral(R"(\\S([^;]*);)"));
+    static const QRegularExpression simple(QStringLiteral(R"(\\[LlOoKkNX])"));
+    s.remove(withArg);
+    s.replace(stacked, QStringLiteral("\\1"));
+    s.remove(simple);
+    s.remove(QLatin1Char('{'));
+    s.remove(QLatin1Char('}'));
+    s.replace(QLatin1Char('\x01'), QLatin1Char('\\'));
+    s.replace(QLatin1Char('\x02'), QLatin1Char('{'));
+    s.replace(QLatin1Char('\x03'), QLatin1Char('}'));
+    s.replace(QLatin1Char('^'), QLatin1Char('/'));
+    QStringList lines = s.split(QLatin1Char('\n'));
+    for (QString& l : lines)
+        l = l.trimmed();
+    return lines;
+}
+
+// =====================================================================
+// Leitura
+// =====================================================================
+
+using Group = std::pair<int, QString>;
+
+struct Raw
+{
+    QString type;
+    std::vector<Group> g;
+    std::vector<Raw> children; // ATTRIB de um INSERT, VERTEX de uma POLYLINE
+
+    bool has(int code) const
+    {
+        return std::any_of(g.begin(), g.end(), [code](const Group& x) { return x.first == code; });
+    }
+    QString str(int code, const QString& def = QString()) const
+    {
+        for (const Group& x : g)
+            if (x.first == code)
+                return x.second;
+        return def;
+    }
+    double num(int code, double def = 0.0) const
+    {
+        for (const Group& x : g)
+            if (x.first == code) {
+                bool ok = false;
+                const double v = x.second.trimmed().toDouble(&ok);
+                return ok ? v : def;
+            }
+        return def;
+    }
+    int integer(int code, int def = 0) const { return int(std::lround(num(code, def))); }
+    WorldPoint point(int codeX, WorldPoint def = {}) const { return {num(codeX, def.x), num(codeX + 10, def.y)}; }
+};
+
+struct RawBlock
+{
+    QString name;
+    WorldPoint base;
+    int flags = 0;
+    std::vector<Raw> entities;
+};
+
+double toNum(const QString& s)
+{
+    return s.trimmed().toDouble();
+}
+
+void addBulge(std::vector<WorldPoint>& pts, const WorldPoint& a, const WorldPoint& b, double bulge)
+{
+    // Arco da polilinha: bulge = tangente de 1/4 do ângulo do arco.
+    if (std::abs(bulge) < 1e-9)
+        return;
+    const double theta = 4.0 * std::atan(bulge);
+    const WorldPoint c = b - a;
+    const double d = std::hypot(c.x, c.y);
+    if (d <= 0.0)
+        return;
+    const double h = (d / 2.0) / std::tan(theta / 2.0);
+    const WorldPoint mid{(a.x + b.x) / 2.0, (a.y + b.y) / 2.0};
+    const WorldPoint center{mid.x - c.y / d * h, mid.y + c.x / d * h};
+    const double r = std::hypot(a.x - center.x, a.y - center.y);
+    const double start = std::atan2(a.y - center.y, a.x - center.x);
+    const int n = std::max(4, int(std::ceil(std::abs(theta) / (kPi / 32.0))));
+    for (int k = 1; k < n; ++k) {
+        const double ang = start + theta * k / n;
+        pts.push_back({center.x + r * std::cos(ang), center.y + r * std::sin(ang)});
+    }
+}
+
+// Pontos de um arco (para contornos de hachura, elipses...).
+void addArcPoints(std::vector<WorldPoint>& pts, const WorldPoint& c, double rx, double ry, double rotation,
+                  double a0, double a1, bool includeStart)
+{
+    const int n = std::max(4, int(std::ceil(std::abs(a1 - a0) / (kPi / 32.0))));
+    const double cr = std::cos(rotation), sr = std::sin(rotation);
+    for (int k = includeStart ? 0 : 1; k <= n; ++k) {
+        const double t = a0 + (a1 - a0) * k / n;
+        const double x = rx * std::cos(t), y = ry * std::sin(t);
+        pts.push_back({c.x + x * cr - y * sr, c.y + x * sr + y * cr});
+    }
+}
+
+// B-spline (SPLINE do AutoCAD) pelo algoritmo de De Boor.
+std::vector<WorldPoint> evaluateSpline(int degree, const std::vector<double>& knots,
+                                       const std::vector<WorldPoint>& ctrl, const std::vector<double>& weights)
+{
+    const int n = int(ctrl.size());
+    if (degree < 1 || n <= degree || int(knots.size()) != n + degree + 1)
+        return ctrl;
+    const double t0 = knots[size_t(degree)], t1 = knots[size_t(n)];
+    const int samples = std::max(16, n * 8);
+    std::vector<WorldPoint> out;
+    for (int s = 0; s <= samples; ++s) {
+        const double t = std::min(t0 + (t1 - t0) * s / samples, t1 - 1e-12 * std::max(1.0, std::abs(t1)));
+        int k = degree;
+        while (k < n - 1 && t >= knots[size_t(k + 1)])
+            ++k;
+        std::vector<double> X(size_t(degree + 1)), Y(size_t(degree + 1)), W(size_t(degree + 1));
+        for (int j = 0; j <= degree; ++j) {
+            const size_t idx = size_t(k - degree + j);
+            const double w = weights.size() == ctrl.size() ? weights[idx] : 1.0;
+            X[size_t(j)] = ctrl[idx].x * w;
+            Y[size_t(j)] = ctrl[idx].y * w;
+            W[size_t(j)] = w;
+        }
+        for (int r = 1; r <= degree; ++r)
+            for (int j = degree; j >= r; --j) {
+                const double left = knots[size_t(j + k - degree)];
+                const double right = knots[size_t(j + 1 + k - r)];
+                const double alpha = right - left == 0.0 ? 0.0 : (t - left) / (right - left);
+                X[size_t(j)] = (1 - alpha) * X[size_t(j - 1)] + alpha * X[size_t(j)];
+                Y[size_t(j)] = (1 - alpha) * Y[size_t(j - 1)] + alpha * Y[size_t(j)];
+                W[size_t(j)] = (1 - alpha) * W[size_t(j - 1)] + alpha * W[size_t(j)];
+            }
+        const double w = W[size_t(degree)] == 0.0 ? 1.0 : W[size_t(degree)];
+        out.push_back({X[size_t(degree)] / w, Y[size_t(degree)] / w});
+    }
+    return out;
+}
+
+Color readColor(const Raw& r)
+{
+    if (r.has(420)) {
+        const uint v = uint(r.integer(420));
+        return Color::fromRgb(QColor(int((v >> 16) & 0xff), int((v >> 8) & 0xff), int(v & 0xff)));
+    }
+    if (!r.has(62))
+        return Color::byLayer();
+    const int c = std::abs(r.integer(62));
+    if (c == 0)
+        return Color::byBlock();
+    if (c >= 256 || c < 0)
+        return Color::byLayer();
+    return Color::fromIndex(c);
+}
+
+class DxfReader
+{
+public:
+    explicit DxfReader(std::vector<Group> groups) : m_g(std::move(groups)) {}
+
+    bool run(DxfDrawing& out, QString* error)
+    {
+        while (m_i < m_g.size()) {
+            if (m_g[m_i].first == 0 && m_g[m_i].second == QLatin1String("SECTION") && m_i + 1 < m_g.size()) {
+                const QString name = m_g[m_i + 1].second.trimmed();
+                m_i += 2;
+                if (name == QLatin1String("HEADER"))
+                    readHeader(out);
+                else if (name == QLatin1String("TABLES"))
+                    readTables(out);
+                else if (name == QLatin1String("BLOCKS"))
+                    readBlocks();
+                else if (name == QLatin1String("ENTITIES"))
+                    readEntities(m_modelEntities, true);
+                else
+                    skipSection();
+            } else {
+                ++m_i;
+            }
+        }
+        if (m_g.empty()) {
+            if (error)
+                *error = QObject::tr("The file is empty or is not a DXF file.");
+            return false;
+        }
+
+        // Converte: primeiro os blocos (sob demanda, por causa dos blocos aninhados).
+        for (const Raw& r : m_modelEntities)
+            convert(r, out.entities);
+        for (const auto& [key, raw] : m_rawBlocks)
+            block(key);
+        for (const auto& [key, def] : m_blocks)
+            if (def)
+                out.tables.blocks[key] = def;
+
+        // Layers usados que não estão na tabela.
+        auto ensureLayer = [&](const QString& name) {
+            if (name.isEmpty())
+                return;
+            for (const Layer& l : m_layers)
+                if (l.name.compare(name, Qt::CaseInsensitive) == 0)
+                    return;
+            Layer l;
+            l.name = name;
+            m_layers.push_back(l);
+        };
+        for (const EntityPtr& e : out.entities)
+            ensureLayer(e->props.layer);
+        for (const auto& [key, def] : m_blocks)
+            if (def)
+                for (const EntityPtr& e : def->entities)
+                    ensureLayer(e->props.layer);
+        out.tables.layers = m_layers;
+        out.tables.currentLayer = m_currentLayer;
+        out.ltscale = m_ltscale;
+        for (const auto& [type, count] : m_skipped)
+            out.warnings << QObject::tr("%1 object(s) of type %2 not imported yet.").arg(count).arg(type);
+        return true;
+    }
+
+private:
+    bool atZero(const QString& v) const
+    {
+        return m_i < m_g.size() && m_g[m_i].first == 0 && m_g[m_i].second == v;
+    }
+
+    void skipSection()
+    {
+        while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC")))
+            ++m_i;
+        ++m_i;
+    }
+
+    void readHeader(DxfDrawing&)
+    {
+        while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (m_g[m_i].first == 9) {
+                const QString var = m_g[m_i].second.trimmed();
+                ++m_i;
+                if (m_i >= m_g.size())
+                    break;
+                if (var == QLatin1String("$LTSCALE"))
+                    m_ltscale = toNum(m_g[m_i].second);
+                else if (var == QLatin1String("$CLAYER"))
+                    m_currentLayer = decodeDxfText(m_g[m_i].second.trimmed());
+                continue;
+            }
+            ++m_i;
+        }
+        ++m_i;
+    }
+
+    // Lê um registro (0 TIPO ... até o próximo 0).
+    Raw readRecord()
+    {
+        Raw r;
+        r.type = m_g[m_i].second.trimmed();
+        ++m_i;
+        while (m_i < m_g.size() && m_g[m_i].first != 0) {
+            r.g.push_back(m_g[m_i]);
+            ++m_i;
+        }
+        return r;
+    }
+
+    void readTables(DxfDrawing&)
+    {
+        while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (atZero(QStringLiteral("LAYER"))) {
+                const Raw r = readRecord();
+                Layer l;
+                l.name = decodeDxfText(r.str(2).trimmed());
+                if (l.name.isEmpty())
+                    continue;
+                const int c = r.integer(62, 7);
+                l.on = c >= 0;
+                l.color = Color::fromIndex(std::clamp(std::abs(c), 1, 255));
+                if (r.has(420)) {
+                    const uint v = uint(r.integer(420));
+                    l.color = Color::fromRgb(QColor(int((v >> 16) & 0xff), int((v >> 8) & 0xff), int(v & 0xff)));
+                }
+                const int flags = r.integer(70);
+                l.frozen = flags & 1;
+                l.locked = flags & 4;
+                l.linetype = r.str(6, QStringLiteral("Continuous")).trimmed();
+                if (const LinetypeDef* lt = findLinetype(l.linetype))
+                    l.linetype = lt->name;
+                l.lineweight = r.has(370) ? r.integer(370) : kLineweightDefault;
+                if (l.lineweight == kLineweightByLayer || l.lineweight == kLineweightByBlock)
+                    l.lineweight = kLineweightDefault;
+                l.plot = r.integer(290, 1) != 0;
+                if (l.name == QLatin1String("0"))
+                    m_layers.insert(m_layers.begin(), l);
+                else
+                    m_layers.push_back(l);
+                continue;
+            }
+            ++m_i;
+        }
+        ++m_i;
+    }
+
+    // Lê objetos até ENDSEC ou ENDBLK.
+    void readEntities(std::vector<Raw>& out, bool modelSpace)
+    {
+        while (m_i < m_g.size()) {
+            if (m_g[m_i].first != 0) {
+                ++m_i;
+                continue;
+            }
+            const QString t = m_g[m_i].second.trimmed();
+            if (t == QLatin1String("ENDSEC") || t == QLatin1String("ENDBLK")) {
+                ++m_i;
+                if (t == QLatin1String("ENDBLK"))
+                    while (m_i < m_g.size() && m_g[m_i].first != 0)
+                        ++m_i;
+                return;
+            }
+            Raw r = readRecord();
+            if ((r.type == QLatin1String("INSERT") && r.integer(66) == 1) || r.type == QLatin1String("POLYLINE")) {
+                while (m_i < m_g.size() && m_g[m_i].first == 0) {
+                    const QString ct = m_g[m_i].second.trimmed();
+                    if (ct == QLatin1String("SEQEND")) {
+                        readRecord();
+                        break;
+                    }
+                    if (ct != QLatin1String("ATTRIB") && ct != QLatin1String("VERTEX"))
+                        break;
+                    r.children.push_back(readRecord());
+                }
+            }
+            if (modelSpace && r.integer(67) == 1)
+                continue; // espaço do papel (layouts): ainda não
+            out.push_back(std::move(r));
+        }
+    }
+
+    void readBlocks()
+    {
+        while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (atZero(QStringLiteral("BLOCK"))) {
+                const Raw head = readRecord();
+                RawBlock b;
+                b.name = decodeDxfText(head.str(2).trimmed());
+                b.base = head.point(10);
+                b.flags = head.integer(70);
+                readEntities(b.entities, false);
+                const QString upper = b.name.toUpper();
+                if (upper.startsWith(QLatin1String("*MODEL_SPACE")) || upper.startsWith(QLatin1String("*PAPER_SPACE"))
+                    || upper.isEmpty())
+                    continue;
+                if (b.flags & 4) // referência externa (XREF): ainda não
+                    b.entities.clear();
+                m_rawBlocks[upper] = std::move(b);
+                continue;
+            }
+            ++m_i;
+        }
+        ++m_i;
+    }
+
+    BlockDefPtr block(const QString& name)
+    {
+        const QString key = name.toUpper();
+        const auto done = m_blocks.find(key);
+        if (done != m_blocks.end())
+            return done->second;
+        const auto raw = m_rawBlocks.find(key);
+        if (raw == m_rawBlocks.end() || m_building.count(key))
+            return nullptr;
+        m_building.insert(key);
+        auto def = std::make_shared<BlockDefinition>();
+        def->name = raw->second.name;
+        def->base = raw->second.base;
+        for (const Raw& r : raw->second.entities)
+            convert(r, def->entities);
+        m_building.erase(key);
+        m_blocks[key] = def;
+        return def;
+    }
+
+    void setProps(Entity& e, const Raw& r) const
+    {
+        e.props.layer = decodeDxfText(r.str(8, QStringLiteral("0")).trimmed());
+        if (e.props.layer.isEmpty())
+            e.props.layer = QStringLiteral("0");
+        e.props.color = readColor(r);
+        QString lt = r.str(6, QString::fromLatin1(kByLayer)).trimmed();
+        if (lt.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) == 0)
+            lt = QString::fromLatin1(kByLayer);
+        else if (lt.compare(QLatin1String(kByBlock), Qt::CaseInsensitive) == 0)
+            lt = QString::fromLatin1(kByBlock);
+        else if (const LinetypeDef* def = findLinetype(lt))
+            lt = def->name;
+        e.props.linetype = lt;
+        e.props.linetypeScale = r.num(48, 1.0);
+        e.props.lineweight = r.has(370) ? r.integer(370) : kLineweightByLayer;
+    }
+
+    // Objetos com sistema de coordenadas espelhado (extrusão 0,0,-1).
+    static void fixOcs(Entity& e, const Raw& r)
+    {
+        if (r.num(230, 1.0) < 0.0)
+            e.mirror({0.0, 0.0}, {0.0, 1.0});
+    }
+
+    void add(std::vector<EntityPtr>& out, std::shared_ptr<Entity> e, const Raw& r, bool ocs) const
+    {
+        setProps(*e, r);
+        if (ocs)
+            fixOcs(*e, r);
+        out.push_back(std::move(e));
+    }
+
+    // Posição do texto conforme o alinhamento do AutoCAD (o nosso é sempre
+    // canto esquerdo da linha de base).
+    static WorldPoint alignText(const TextEntity& t, int h, int v, const WorldPoint& alignPoint)
+    {
+        const WorldPoint dir{std::cos(t.angle), std::sin(t.angle)};
+        const WorldPoint up{-dir.y, dir.x};
+        double dx = 0.0, dy = 0.0;
+        const double w = t.width();
+        if (h == 1 || h == 4)
+            dx = -w / 2.0;
+        else if (h == 2)
+            dx = -w;
+        if (h == 4 || v == 2)
+            dy = -t.height / 2.0;
+        else if (v == 3)
+            dy = -t.height;
+        return {alignPoint.x + dir.x * dx + up.x * dy, alignPoint.y + dir.y * dx + up.y * dy};
+    }
+
+    std::vector<WorldPoint> lwPoints(const Raw& r, bool closed) const
+    {
+        std::vector<WorldPoint> v;
+        std::vector<double> bulge;
+        for (const Group& x : r.g) {
+            if (x.first == 10) {
+                v.push_back({toNum(x.second), 0.0});
+                bulge.push_back(0.0);
+            } else if (x.first == 20 && !v.empty()) {
+                v.back().y = toNum(x.second);
+            } else if (x.first == 42 && !v.empty()) {
+                bulge.back() = toNum(x.second);
+            }
+        }
+        return withBulges(v, bulge, closed);
+    }
+
+    static std::vector<WorldPoint> withBulges(const std::vector<WorldPoint>& v, const std::vector<double>& bulge,
+                                              bool closed)
+    {
+        std::vector<WorldPoint> pts;
+        for (size_t k = 0; k < v.size(); ++k) {
+            pts.push_back(v[k]);
+            const bool last = k + 1 == v.size();
+            if (last && !closed)
+                break;
+            addBulge(pts, v[k], v[last ? 0 : k + 1], bulge[k]);
+        }
+        return pts;
+    }
+
+    std::vector<std::vector<WorldPoint>> hatchLoops(const Raw& r) const
+    {
+        std::vector<std::vector<WorldPoint>> loops;
+        const auto& g = r.g;
+        size_t j = 0;
+        while (j < g.size() && g[j].first != 91)
+            ++j;
+        if (j >= g.size())
+            return loops;
+        const int nLoops = int(toNum(g[j].second));
+        ++j;
+        auto next = [&](int code) -> double {
+            while (j < g.size() && g[j].first != code)
+                ++j;
+            if (j >= g.size())
+                return 0.0;
+            return toNum(g[j++].second);
+        };
+        auto peek = [&]() { return j < g.size() ? g[j].first : -1; };
+        for (int l = 0; l < nLoops && j < g.size(); ++l) {
+            const int flags = int(next(92));
+            std::vector<WorldPoint> pts;
+            if (flags & 2) {
+                const bool hasBulge = next(72) != 0.0;
+                next(73);
+                const int n = int(next(93));
+                std::vector<WorldPoint> v;
+                std::vector<double> b;
+                for (int k = 0; k < n; ++k) {
+                    const double x = next(10), y = next(20);
+                    v.push_back({x, y});
+                    b.push_back(hasBulge && peek() == 42 ? next(42) : 0.0);
+                }
+                pts = withBulges(v, b, true);
+            } else {
+                const int ne = int(next(93));
+                for (int k = 0; k < ne; ++k) {
+                    const int type = int(next(72));
+                    if (type == 1) {
+                        const double x0 = next(10), y0 = next(20), x1 = next(11), y1 = next(21);
+                        if (pts.empty() || distance(pts.back(), {x0, y0}) > 1e-9)
+                            pts.push_back({x0, y0});
+                        pts.push_back({x1, y1});
+                    } else if (type == 2 || type == 3) {
+                        const double cx = next(10), cy = next(20);
+                        double mx = 0.0, my = 0.0, ratio = 1.0, radius = 0.0;
+                        if (type == 2) {
+                            radius = next(40);
+                        } else {
+                            mx = next(11);
+                            my = next(21);
+                            ratio = next(40);
+                        }
+                        double a0 = toRadians(next(50)), a1 = toRadians(next(51));
+                        const bool ccw = next(73) != 0.0;
+                        const double rx = type == 2 ? radius : std::hypot(mx, my);
+                        const double ry = type == 2 ? radius : rx * ratio;
+                        const double rot = type == 2 ? 0.0 : std::atan2(my, mx);
+                        if (!ccw) {
+                            a0 = -a0;
+                            a1 = -a1;
+                            while (a1 > a0)
+                                a1 -= 2.0 * kPi;
+                        } else {
+                            while (a1 < a0)
+                                a1 += 2.0 * kPi;
+                        }
+                        std::vector<WorldPoint> arc;
+                        addArcPoints(arc, {cx, cy}, rx, ry, rot, a0, a1, true);
+                        for (const WorldPoint& p : arc)
+                            if (pts.empty() || distance(pts.back(), p) > 1e-9)
+                                pts.push_back(p);
+                    } else if (type == 4) {
+                        const int degree = int(next(94));
+                        const bool rational = next(73) != 0.0;
+                        next(74);
+                        const int nk = int(next(95));
+                        const int nc = int(next(96));
+                        std::vector<double> knots, weights;
+                        std::vector<WorldPoint> ctrl;
+                        for (int q = 0; q < nk; ++q)
+                            knots.push_back(next(40));
+                        for (int q = 0; q < nc; ++q) {
+                            const double x = next(10), y = next(20);
+                            ctrl.push_back({x, y});
+                            if (rational && peek() == 42)
+                                weights.push_back(next(42));
+                        }
+                        for (const WorldPoint& p : evaluateSpline(degree, knots, ctrl, weights))
+                            if (pts.empty() || distance(pts.back(), p) > 1e-9)
+                                pts.push_back(p);
+                    }
+                }
+            }
+            if (pts.size() > 3 && distance(pts.front(), pts.back()) < 1e-9)
+                pts.pop_back();
+            if (pts.size() >= 3)
+                loops.push_back(std::move(pts));
+        }
+        return loops;
+    }
+
+    void convert(const Raw& r, std::vector<EntityPtr>& out)
+    {
+        if (r.integer(60) == 1)
+            return; // invisível
+        const QString& t = r.type;
+        if (t == QLatin1String("LINE")) {
+            add(out, std::make_shared<LineEntity>(r.point(10), r.point(11)), r, false);
+        } else if (t == QLatin1String("POINT")) {
+            add(out, std::make_shared<PointEntity>(r.point(10)), r, false);
+        } else if (t == QLatin1String("CIRCLE")) {
+            if (r.num(40) > 0.0)
+                add(out, std::make_shared<CircleEntity>(r.point(10), r.num(40)), r, true);
+        } else if (t == QLatin1String("ARC")) {
+            const double a0 = normalizeAngle(toRadians(r.num(50)));
+            double sweep = normalizeAngle(toRadians(r.num(51)) - a0);
+            if (sweep <= 0.0)
+                sweep = 2.0 * kPi;
+            if (r.num(40) > 0.0)
+                add(out, std::make_shared<ArcEntity>(r.point(10), r.num(40), a0, sweep), r, true);
+        } else if (t == QLatin1String("LWPOLYLINE")) {
+            const bool closed = r.integer(70) & 1;
+            auto pts = lwPoints(r, closed);
+            if (pts.size() >= 2)
+                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, true);
+        } else if (t == QLatin1String("POLYLINE")) {
+            const int flags = r.integer(70);
+            if (flags & (16 | 64)) {
+                ++m_skipped[QStringLiteral("POLYLINE (3D mesh)")];
+                return;
+            }
+            std::vector<WorldPoint> v;
+            std::vector<double> b;
+            for (const Raw& c : r.children) {
+                if (c.type != QLatin1String("VERTEX") || (c.integer(70) & 16))
+                    continue;
+                v.push_back(c.point(10));
+                b.push_back(c.num(42));
+            }
+            const bool closed = flags & 1;
+            auto pts = withBulges(v, b, closed);
+            if (pts.size() >= 2)
+                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, !(flags & 8));
+        } else if (t == QLatin1String("TEXT")) {
+            const QString text = decodeDxfText(r.str(1));
+            if (text.trimmed().isEmpty())
+                return;
+            const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
+            auto e = std::make_shared<TextEntity>(r.point(10), h, toRadians(r.num(50)), text);
+            const int ha = r.integer(72), va = r.integer(73);
+            if ((ha != 0 || va != 0) && ha != 3 && ha != 5 && r.has(11))
+                e->position = alignText(*e, ha, va, r.point(11));
+            add(out, e, r, true);
+        } else if (t == QLatin1String("MTEXT")) {
+            QString raw;
+            for (const Group& x : r.g)
+                if (x.first == 3)
+                    raw += x.second;
+            raw += r.str(1);
+            const QStringList lines = mtextLines(raw);
+            const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
+            double angle = toRadians(r.num(50));
+            if (r.has(11))
+                angle = std::atan2(r.num(21), r.num(11));
+            const int attach = std::clamp(r.integer(71, 1), 1, 9);
+            const double spacing = h * 5.0 / 3.0 * r.num(44, 1.0);
+            const double total = h + spacing * (lines.size() - 1);
+            const int row = (attach - 1) / 3, col = (attach - 1) % 3;
+            const double firstBaseline = row == 0 ? -h : row == 1 ? total / 2.0 - h : total - h;
+            const WorldPoint ins = r.point(10);
+            const WorldPoint dir{std::cos(angle), std::sin(angle)};
+            const WorldPoint up{-dir.y, dir.x};
+            for (int k = 0; k < lines.size(); ++k) {
+                if (lines[k].isEmpty())
+                    continue;
+                auto e = std::make_shared<TextEntity>(ins, h, angle, lines[k]);
+                const double w = e->width();
+                const double dx = col == 0 ? 0.0 : col == 1 ? -w / 2.0 : -w;
+                const double dy = firstBaseline - k * spacing;
+                e->position = {ins.x + dir.x * dx + up.x * dy, ins.y + dir.y * dx + up.y * dy};
+                add(out, e, r, false);
+            }
+        } else if (t == QLatin1String("ATTDEF")) {
+            const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
+            auto e = std::make_shared<AttributeDefinition>(r.str(2).trimmed().toUpper(), decodeDxfText(r.str(3)),
+                                                           decodeDxfText(r.str(1)), r.point(10), h,
+                                                           toRadians(r.num(50)));
+            const int flags = r.integer(70);
+            e->invisible = flags & 1;
+            e->constant = flags & 2;
+            const int ha = r.integer(72), va = r.integer(74);
+            if ((ha != 0 || va != 0) && ha != 3 && ha != 5 && r.has(11)) {
+                TextEntity probe(r.point(10), h, e->angle, e->defaultValue.isEmpty() ? e->tag : e->defaultValue);
+                e->position = alignText(probe, ha, va, r.point(11));
+            }
+            add(out, e, r, true);
+        } else if (t == QLatin1String("INSERT")) {
+            BlockDefPtr def = block(decodeDxfText(r.str(2).trimmed()));
+            if (!def)
+                return;
+            auto e = std::make_shared<BlockReference>(def, r.point(10));
+            e->scaleX = r.num(41, 1.0);
+            e->scaleY = r.num(42, 1.0);
+            if (e->scaleX == 0.0)
+                e->scaleX = 1.0;
+            if (e->scaleY == 0.0)
+                e->scaleY = 1.0;
+            e->rotation = normalizeAngle(toRadians(r.num(50)));
+            for (const Raw& c : r.children)
+                if (c.type == QLatin1String("ATTRIB"))
+                    e->attributes.push_back({c.str(2).trimmed().toUpper(), decodeDxfText(c.str(1))});
+            add(out, e, r, true);
+        } else if (t == QLatin1String("DIMENSION")) {
+            // A cota é desenhada pelo bloco dela (*D...): entra como inserção.
+            BlockDefPtr def = block(decodeDxfText(r.str(2).trimmed()));
+            if (!def)
+                return;
+            add(out, std::make_shared<BlockReference>(def, WorldPoint{0.0, 0.0}), r, false);
+        } else if (t == QLatin1String("HATCH")) {
+            auto loops = hatchLoops(r);
+            if (loops.empty())
+                return;
+            const bool solid = r.integer(70) & 1;
+            const QString name = solid ? QStringLiteral("SOLID") : r.str(2, QStringLiteral("ANSI31")).trimmed().toUpper();
+            add(out, std::make_shared<HatchEntity>(std::move(loops), name, r.num(41, 1.0), toRadians(r.num(52))), r, true);
+        } else if (t == QLatin1String("SOLID") || t == QLatin1String("TRACE")) {
+            const WorldPoint p0 = r.point(10), p1 = r.point(11), p2 = r.point(12), p3 = r.point(13, p2);
+            std::vector<WorldPoint> loop = {p0, p1, p3, p2};
+            if (distance(p2, p3) < 1e-12)
+                loop.pop_back();
+            add(out, std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0), r, true);
+        } else if (t == QLatin1String("ELLIPSE")) {
+            const WorldPoint c = r.point(10), m = r.point(11);
+            const double rx = std::hypot(m.x, m.y), ry = rx * r.num(40, 1.0);
+            double a0 = r.num(41, 0.0), a1 = r.num(42, 2.0 * kPi);
+            while (a1 <= a0)
+                a1 += 2.0 * kPi;
+            std::vector<WorldPoint> pts;
+            addArcPoints(pts, c, rx, ry, std::atan2(m.y, m.x), a0, a1, true);
+            const bool full = std::abs(a1 - a0 - 2.0 * kPi) < 1e-6;
+            if (full)
+                pts.pop_back();
+            add(out, std::make_shared<PolylineEntity>(std::move(pts), full), r, false);
+            if (r.num(230, 1.0) < 0.0)
+                out.back() = nullptr, out.pop_back(); // elipse espelhada: raro, ignora
+        } else if (t == QLatin1String("SPLINE")) {
+            std::vector<double> knots, weights;
+            std::vector<WorldPoint> ctrl, fit;
+            for (size_t k = 0; k < r.g.size(); ++k) {
+                const Group& x = r.g[k];
+                if (x.first == 40)
+                    knots.push_back(toNum(x.second));
+                else if (x.first == 41)
+                    weights.push_back(toNum(x.second));
+                else if (x.first == 10)
+                    ctrl.push_back({toNum(x.second), 0.0});
+                else if (x.first == 20 && !ctrl.empty())
+                    ctrl.back().y = toNum(x.second);
+                else if (x.first == 11)
+                    fit.push_back({toNum(x.second), 0.0});
+                else if (x.first == 21 && !fit.empty())
+                    fit.back().y = toNum(x.second);
+            }
+            std::vector<WorldPoint> pts = !ctrl.empty() ? evaluateSpline(r.integer(71, 3), knots, ctrl, weights) : fit;
+            const bool closed = r.integer(70) & 1;
+            if (pts.size() >= 2)
+                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, false);
+        } else if (t == QLatin1String("LEADER")) {
+            std::vector<WorldPoint> pts;
+            for (size_t k = 0; k < r.g.size(); ++k) {
+                if (r.g[k].first == 10)
+                    pts.push_back({toNum(r.g[k].second), 0.0});
+                else if (r.g[k].first == 20 && !pts.empty())
+                    pts.back().y = toNum(r.g[k].second);
+            }
+            if (pts.size() >= 2)
+                add(out, std::make_shared<PolylineEntity>(std::move(pts), false), r, false);
+        } else if (t == QLatin1String("VIEWPORT") || t == QLatin1String("ATTRIB") || t == QLatin1String("SEQEND")
+                   || t == QLatin1String("VERTEX")) {
+            // nada
+        } else {
+            ++m_skipped[t];
+        }
+    }
+
+    std::vector<Group> m_g;
+    size_t m_i = 0;
+    std::vector<Layer> m_layers;
+    QString m_currentLayer = QStringLiteral("0");
+    double m_ltscale = 1.0;
+    std::vector<Raw> m_modelEntities;
+    std::map<QString, RawBlock> m_rawBlocks;
+    std::map<QString, BlockDefPtr> m_blocks;
+    std::set<QString> m_building;
+    std::map<QString, int> m_skipped;
+};
+
+// =====================================================================
+// Gravação (DXF R2000 / AC1015)
+// =====================================================================
+
+QString num(double v)
+{
+    if (std::abs(v) < 1e-14)
+        v = 0.0;
+    return QString::number(v, 'g', 16);
+}
+
+class DxfWriter
+{
+public:
+    explicit DxfWriter(const Document& doc) : m_doc(doc) {}
+
+    QByteArray run()
+    {
+        // Handles fixos (alguns são citados antes de serem escritos).
+        m_hVportTable = h();
+        m_hVport = h();
+        m_hLtypeTable = h();
+        m_hLayerTable = h();
+        m_hStyleTable = h();
+        m_hStyle = h();
+        m_hViewTable = h();
+        m_hUcsTable = h();
+        m_hAppidTable = h();
+        m_hAppid = h();
+        m_hDimTable = h();
+        m_hDim = h();
+        m_hBrTable = h();
+        m_hBrModel = h();
+        m_hBrPaper = h();
+        m_hRootDict = h();
+        m_hGroupDict = h();
+        m_hPlotDict = h();
+        m_hPlaceholder = h();
+        m_hLayoutDict = h();
+        m_hLayoutModel = h();
+        m_hLayoutPaper = h();
+        for (const auto& [key, def] : m_doc.blocks())
+            m_hBlockRecord[key] = h();
+
+        // Tipos de linha usados que não estão na nossa lista: entram como contínuos.
+        for (const LinetypeDef& lt : linetypes())
+            m_linetypes.push_back(lt);
+        auto noteLinetype = [&](const QString& name) {
+            if (name.isEmpty() || name.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) == 0
+                || name.compare(QLatin1String(kByBlock), Qt::CaseInsensitive) == 0 || findLinetype(name))
+                return;
+            for (const LinetypeDef& lt : m_linetypes)
+                if (lt.name.compare(name, Qt::CaseInsensitive) == 0)
+                    return;
+            m_linetypes.push_back({name, name, {}});
+        };
+        for (const Layer& l : m_doc.layers())
+            noteLinetype(l.linetype);
+        for (const auto& [id, e] : m_doc.entities())
+            noteLinetype(e->props.linetype);
+        for (const auto& [key, def] : m_doc.blocks())
+            for (const EntityPtr& e : def->entities)
+                noteLinetype(e->props.linetype);
+
+        // Corpo primeiro (para saber o último handle), cabeçalho depois.
+        QString body;
+        m_out = &body;
+        writeClasses();
+        writeTables();
+        writeBlocks();
+        writeEntities();
+        writeObjects();
+        p(0, QStringLiteral("EOF"));
+
+        QString header;
+        m_out = &header;
+        writeHeader();
+        return (header + body).toLatin1();
+    }
+
+private:
+    QString h() { return QString::number(m_next++, 16).toUpper(); }
+
+    void p(int code, const QString& value)
+    {
+        *m_out += QString::number(code).rightJustified(3, QLatin1Char(' '));
+        *m_out += QLatin1Char('\n');
+        *m_out += value;
+        *m_out += QLatin1Char('\n');
+    }
+    void p(int code, double value) { p(code, num(value)); }
+    void pi(int code, int value) { p(code, QString::number(value)); }
+    void pt(int code, const WorldPoint& w)
+    {
+        p(code, w.x);
+        p(code + 10, w.y);
+        p(code + 20, 0.0);
+    }
+
+    void writeHeader()
+    {
+        Box ext = m_doc.bounds(1.0);
+        if (!ext.valid())
+            ext = Box::fromCorners({0, 0}, {100, 100});
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("HEADER"));
+        p(9, QStringLiteral("$ACADVER"));
+        p(1, QStringLiteral("AC1015"));
+        p(9, QStringLiteral("$DWGCODEPAGE"));
+        p(3, QStringLiteral("ANSI_1252"));
+        p(9, QStringLiteral("$INSBASE"));
+        pt(10, {0, 0});
+        p(9, QStringLiteral("$EXTMIN"));
+        pt(10, {ext.minX, ext.minY});
+        p(9, QStringLiteral("$EXTMAX"));
+        pt(10, {ext.maxX, ext.maxY});
+        p(9, QStringLiteral("$LTSCALE"));
+        p(40, m_doc.linetypeScale());
+        p(9, QStringLiteral("$CLAYER"));
+        p(8, encodeDxfText(m_doc.currentLayer()));
+        p(9, QStringLiteral("$CELTYPE"));
+        p(6, QStringLiteral("ByLayer"));
+        p(9, QStringLiteral("$CECOLOR"));
+        pi(62, 256);
+        p(9, QStringLiteral("$TEXTSTYLE"));
+        p(7, QStringLiteral("Standard"));
+        p(9, QStringLiteral("$LUNITS"));
+        pi(70, 2);
+        p(9, QStringLiteral("$LUPREC"));
+        pi(70, 4);
+        p(9, QStringLiteral("$INSUNITS"));
+        pi(70, 6); // metros
+        p(9, QStringLiteral("$MEASUREMENT"));
+        pi(70, 1);
+        p(9, QStringLiteral("$HANDSEED"));
+        p(5, QString::number(m_next + 16, 16).toUpper());
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    void writeClasses()
+    {
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("CLASSES"));
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    void tableStart(const QString& name, const QString& handle, int count)
+    {
+        p(0, QStringLiteral("TABLE"));
+        p(2, name);
+        p(5, handle);
+        p(330, QStringLiteral("0"));
+        p(100, QStringLiteral("AcDbSymbolTable"));
+        pi(70, count);
+    }
+    void record(const QString& type, const QString& handle, const QString& owner, const QString& subclass)
+    {
+        p(0, type);
+        p(5, handle);
+        p(330, owner);
+        p(100, QStringLiteral("AcDbSymbolTableRecord"));
+        p(100, subclass);
+    }
+
+    void writeTables()
+    {
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("TABLES"));
+
+        // VPORT: a vista inicial já mostra o desenho inteiro.
+        Box ext = m_doc.bounds(1.0);
+        if (!ext.valid())
+            ext = Box::fromCorners({0, 0}, {100, 100});
+        tableStart(QStringLiteral("VPORT"), m_hVportTable, 1);
+        record(QStringLiteral("VPORT"), m_hVport, m_hVportTable, QStringLiteral("AcDbViewportTableRecord"));
+        p(2, QStringLiteral("*Active"));
+        pi(70, 0);
+        p(10, 0.0);
+        p(20, 0.0);
+        p(11, 1.0);
+        p(21, 1.0);
+        p(12, (ext.minX + ext.maxX) / 2.0);
+        p(22, (ext.minY + ext.maxY) / 2.0);
+        p(13, 0.0);
+        p(23, 0.0);
+        p(14, 1.0);
+        p(24, 1.0);
+        p(15, 10.0);
+        p(25, 10.0);
+        p(16, 0.0);
+        p(26, 0.0);
+        p(36, 1.0);
+        p(17, 0.0);
+        p(27, 0.0);
+        p(37, 0.0);
+        const double aspect = 1.8;
+        p(40, std::max(ext.maxY - ext.minY, (ext.maxX - ext.minX) / aspect) * 1.1 + 1e-6);
+        p(41, aspect);
+        p(42, 50.0);
+        p(43, 0.0);
+        p(44, 0.0);
+        p(50, 0.0);
+        p(51, 0.0);
+        pi(71, 0);
+        pi(72, 1000);
+        pi(73, 1);
+        pi(74, 3);
+        pi(75, 0);
+        pi(76, 0);
+        pi(77, 0);
+        pi(78, 0);
+        p(0, QStringLiteral("ENDTAB"));
+
+        // LTYPE
+        tableStart(QStringLiteral("LTYPE"), m_hLtypeTable, int(m_linetypes.size()) + 2);
+        auto ltype = [&](const QString& name, const QString& desc, const std::vector<double>& pattern) {
+            record(QStringLiteral("LTYPE"), h(), m_hLtypeTable, QStringLiteral("AcDbLinetypeTableRecord"));
+            p(2, name);
+            pi(70, 0);
+            p(3, encodeDxfText(desc));
+            pi(72, 65);
+            pi(73, int(pattern.size()));
+            double total = 0.0;
+            for (double d : pattern)
+                total += std::abs(d);
+            p(40, total);
+            for (double d : pattern) {
+                p(49, d);
+                pi(74, 0);
+            }
+        };
+        ltype(QStringLiteral("ByBlock"), QString(), {});
+        ltype(QStringLiteral("ByLayer"), QString(), {});
+        for (const LinetypeDef& lt : m_linetypes)
+            ltype(lt.name, lt.description, lt.pattern);
+        p(0, QStringLiteral("ENDTAB"));
+
+        // LAYER
+        tableStart(QStringLiteral("LAYER"), m_hLayerTable, int(m_doc.layers().size()));
+        for (const Layer& l : m_doc.layers()) {
+            record(QStringLiteral("LAYER"), h(), m_hLayerTable, QStringLiteral("AcDbLayerTableRecord"));
+            p(2, encodeDxfText(l.name));
+            pi(70, (l.frozen ? 1 : 0) | (l.locked ? 4 : 0));
+            int aci = l.color.kind == Color::Kind::Index ? l.color.index : 7;
+            pi(62, l.on ? aci : -aci);
+            if (l.color.kind == Color::Kind::True)
+                pi(420, int(l.color.rgb & 0xffffff));
+            p(6, l.linetype.isEmpty() ? QStringLiteral("Continuous") : l.linetype);
+            pi(290, l.plot ? 1 : 0);
+            pi(370, l.lineweight);
+            p(390, m_hPlaceholder);
+        }
+        p(0, QStringLiteral("ENDTAB"));
+
+        // STYLE
+        tableStart(QStringLiteral("STYLE"), m_hStyleTable, 1);
+        record(QStringLiteral("STYLE"), m_hStyle, m_hStyleTable, QStringLiteral("AcDbTextStyleTableRecord"));
+        p(2, QStringLiteral("Standard"));
+        pi(70, 0);
+        p(40, 0.0);
+        p(41, 1.0);
+        p(50, 0.0);
+        pi(71, 0);
+        p(42, 2.5);
+        p(3, QStringLiteral("arial.ttf"));
+        p(4, QString());
+        p(0, QStringLiteral("ENDTAB"));
+
+        tableStart(QStringLiteral("VIEW"), m_hViewTable, 0);
+        p(0, QStringLiteral("ENDTAB"));
+        tableStart(QStringLiteral("UCS"), m_hUcsTable, 0);
+        p(0, QStringLiteral("ENDTAB"));
+
+        tableStart(QStringLiteral("APPID"), m_hAppidTable, 1);
+        record(QStringLiteral("APPID"), m_hAppid, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
+        p(2, QStringLiteral("ACAD"));
+        pi(70, 0);
+        p(0, QStringLiteral("ENDTAB"));
+
+        tableStart(QStringLiteral("DIMSTYLE"), m_hDimTable, 1);
+        p(100, QStringLiteral("AcDbDimStyleTable"));
+        pi(71, 0);
+        p(0, QStringLiteral("DIMSTYLE"));
+        p(105, m_hDim);
+        p(330, m_hDimTable);
+        p(100, QStringLiteral("AcDbSymbolTableRecord"));
+        p(100, QStringLiteral("AcDbDimStyleTableRecord"));
+        p(2, QStringLiteral("Standard"));
+        pi(70, 0);
+        p(340, m_hStyle);
+        p(0, QStringLiteral("ENDTAB"));
+
+        tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size()) + 2);
+        record(QStringLiteral("BLOCK_RECORD"), m_hBrModel, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
+        p(2, QStringLiteral("*Model_Space"));
+        p(340, m_hLayoutModel);
+        record(QStringLiteral("BLOCK_RECORD"), m_hBrPaper, m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
+        p(2, QStringLiteral("*Paper_Space"));
+        p(340, m_hLayoutPaper);
+        for (const auto& [key, def] : m_doc.blocks()) {
+            record(QStringLiteral("BLOCK_RECORD"), m_hBlockRecord[key], m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
+            p(2, encodeDxfText(def->name));
+            p(340, QStringLiteral("0"));
+        }
+        p(0, QStringLiteral("ENDTAB"));
+
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    void blockStart(const QString& name, const QString& owner, const WorldPoint& base, bool paper)
+    {
+        p(0, QStringLiteral("BLOCK"));
+        p(5, h());
+        p(330, owner);
+        p(100, QStringLiteral("AcDbEntity"));
+        if (paper)
+            pi(67, 1);
+        p(8, QStringLiteral("0"));
+        p(100, QStringLiteral("AcDbBlockBegin"));
+        p(2, name);
+        pi(70, name.startsWith(QLatin1Char('*')) && !name.startsWith(QLatin1String("*Model")) && !name.startsWith(QLatin1String("*Paper")) ? 1 : 0);
+        pt(10, base);
+        p(3, name);
+        p(1, QString());
+    }
+    void blockEnd(const QString& owner, bool paper)
+    {
+        p(0, QStringLiteral("ENDBLK"));
+        p(5, h());
+        p(330, owner);
+        p(100, QStringLiteral("AcDbEntity"));
+        if (paper)
+            pi(67, 1);
+        p(8, QStringLiteral("0"));
+        p(100, QStringLiteral("AcDbBlockEnd"));
+    }
+
+    void writeBlocks()
+    {
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("BLOCKS"));
+        blockStart(QStringLiteral("*Model_Space"), m_hBrModel, {0, 0}, false);
+        blockEnd(m_hBrModel, false);
+        blockStart(QStringLiteral("*Paper_Space"), m_hBrPaper, {0, 0}, true);
+        blockEnd(m_hBrPaper, true);
+        for (const auto& [key, def] : m_doc.blocks()) {
+            const QString owner = m_hBlockRecord[key];
+            blockStart(encodeDxfText(def->name), owner, def->base, false);
+            for (const EntityPtr& e : def->entities)
+                writeEntity(*e, owner);
+            blockEnd(owner, false);
+        }
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    void writeEntities()
+    {
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("ENTITIES"));
+        for (const auto& [id, e] : m_doc.entities())
+            writeEntity(*e, m_hBrModel);
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
+    {
+        const QString handle = h();
+        p(0, type);
+        p(5, handle);
+        p(330, owner);
+        p(100, QStringLiteral("AcDbEntity"));
+        p(8, encodeDxfText(layer.isEmpty() ? e.props.layer : layer));
+        const QString& lt = e.props.linetype;
+        if (!lt.isEmpty() && lt.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) != 0)
+            p(6, lt.compare(QLatin1String(kByBlock), Qt::CaseInsensitive) == 0 ? QStringLiteral("ByBlock") : lt);
+        switch (e.props.color.kind) {
+        case Color::Kind::ByLayer: break;
+        case Color::Kind::ByBlock: pi(62, 0); break;
+        case Color::Kind::Index: pi(62, e.props.color.index); break;
+        case Color::Kind::True: pi(420, int(e.props.color.rgb & 0xffffff)); break;
+        }
+        if (e.props.lineweight != kLineweightByLayer)
+            pi(370, e.props.lineweight);
+        if (e.props.linetypeScale != 1.0)
+            p(48, e.props.linetypeScale);
+        return handle;
+    }
+
+    void textBody(const WorldPoint& pos, double height, double angle, const QString& text)
+    {
+        p(100, QStringLiteral("AcDbText"));
+        pt(10, pos);
+        p(40, height);
+        p(1, encodeDxfText(text));
+        if (angle != 0.0)
+            p(50, toDegrees(normalizeAngle(angle)));
+        p(7, QStringLiteral("Standard"));
+    }
+
+    void writeEntity(const Entity& e, const QString& owner)
+    {
+        switch (e.type()) {
+        case EntityType::Point: {
+            const auto& x = static_cast<const PointEntity&>(e);
+            common(QStringLiteral("POINT"), e, owner);
+            p(100, QStringLiteral("AcDbPoint"));
+            pt(10, x.position);
+            break;
+        }
+        case EntityType::Line: {
+            const auto& x = static_cast<const LineEntity&>(e);
+            common(QStringLiteral("LINE"), e, owner);
+            p(100, QStringLiteral("AcDbLine"));
+            pt(10, x.start);
+            pt(11, x.end);
+            break;
+        }
+        case EntityType::Polyline: {
+            const auto& x = static_cast<const PolylineEntity&>(e);
+            common(QStringLiteral("LWPOLYLINE"), e, owner);
+            p(100, QStringLiteral("AcDbPolyline"));
+            pi(90, int(x.points.size()));
+            pi(70, x.closed ? 1 : 0);
+            p(43, 0.0);
+            for (const WorldPoint& v : x.points) {
+                p(10, v.x);
+                p(20, v.y);
+            }
+            break;
+        }
+        case EntityType::Circle: {
+            const auto& x = static_cast<const CircleEntity&>(e);
+            common(QStringLiteral("CIRCLE"), e, owner);
+            p(100, QStringLiteral("AcDbCircle"));
+            pt(10, x.center);
+            p(40, x.radius);
+            break;
+        }
+        case EntityType::Arc: {
+            const auto& x = static_cast<const ArcEntity&>(e);
+            common(QStringLiteral("ARC"), e, owner);
+            p(100, QStringLiteral("AcDbCircle"));
+            pt(10, x.center);
+            p(40, x.radius);
+            p(100, QStringLiteral("AcDbArc"));
+            p(50, toDegrees(normalizeAngle(x.startAngle)));
+            p(51, toDegrees(normalizeAngle(x.startAngle + x.sweep)));
+            break;
+        }
+        case EntityType::Text: {
+            const auto& x = static_cast<const TextEntity&>(e);
+            common(QStringLiteral("TEXT"), e, owner);
+            textBody(x.position, x.height, x.angle, x.text);
+            p(100, QStringLiteral("AcDbText"));
+            break;
+        }
+        case EntityType::AttributeDefinition: {
+            const auto& x = static_cast<const AttributeDefinition&>(e);
+            common(QStringLiteral("ATTDEF"), e, owner);
+            textBody(x.position, x.height, x.angle, x.defaultValue);
+            p(100, QStringLiteral("AcDbAttributeDefinition"));
+            p(3, encodeDxfText(x.prompt));
+            p(2, x.tag);
+            pi(70, (x.invisible ? 1 : 0) | (x.constant ? 2 : 0));
+            break;
+        }
+        case EntityType::BlockReference: {
+            const auto& x = static_cast<const BlockReference&>(e);
+            if (!x.block)
+                break;
+            std::vector<const AttributeDefinition*> atts;
+            for (const AttributeDefinition* a : x.block->attributeDefinitions())
+                if (!a->constant)
+                    atts.push_back(a);
+            const QString handle = common(QStringLiteral("INSERT"), e, owner);
+            p(100, QStringLiteral("AcDbBlockReference"));
+            if (!atts.empty())
+                pi(66, 1);
+            p(2, encodeDxfText(x.block->name));
+            pt(10, x.position);
+            if (x.scaleX != 1.0)
+                p(41, x.scaleX);
+            if (x.scaleY != 1.0)
+                p(42, x.scaleY);
+            if (x.rotation != 0.0)
+                p(50, toDegrees(normalizeAngle(x.rotation)));
+            if (atts.empty())
+                break;
+            const Affine t = x.transform();
+            for (const AttributeDefinition* a : atts) {
+                // Atributo já posicionado no desenho (como o AutoCAD grava).
+                TextEntity text = a->asText(x.attributeValue(*a));
+                const WorldPoint pos = t.apply(text.position);
+                const WorldPoint dir = t.applyVector({std::cos(a->angle), std::sin(a->angle)});
+                const double scaleH = std::abs(x.scaleY);
+                p(0, QStringLiteral("ATTRIB"));
+                p(5, h());
+                p(330, handle);
+                p(100, QStringLiteral("AcDbEntity"));
+                p(8, encodeDxfText(a->props.layer == QLatin1String("0") ? e.props.layer : a->props.layer));
+                textBody(pos, a->height * scaleH, std::atan2(dir.y, dir.x), x.attributeValue(*a));
+                p(100, QStringLiteral("AcDbAttribute"));
+                p(2, a->tag);
+                pi(70, a->invisible ? 1 : 0);
+            }
+            p(0, QStringLiteral("SEQEND"));
+            p(5, h());
+            p(330, handle);
+            p(100, QStringLiteral("AcDbEntity"));
+            p(8, encodeDxfText(e.props.layer));
+            break;
+        }
+        case EntityType::Hatch: {
+            const auto& x = static_cast<const HatchEntity&>(e);
+            const HatchPattern* pat = findHatchPattern(x.pattern);
+            const bool solid = x.isSolid();
+            common(QStringLiteral("HATCH"), e, owner);
+            p(100, QStringLiteral("AcDbHatch"));
+            pt(10, {0, 0});
+            p(210, 0.0);
+            p(220, 0.0);
+            p(230, 1.0);
+            p(2, solid ? QStringLiteral("SOLID") : x.pattern.toUpper());
+            pi(70, solid ? 1 : 0);
+            pi(71, 0);
+            pi(91, int(x.loops.size()));
+            for (size_t k = 0; k < x.loops.size(); ++k) {
+                pi(92, k == 0 ? 3 : 2); // polilinha (+ externa no primeiro)
+                pi(72, 0);
+                pi(73, 1);
+                pi(93, int(x.loops[k].size()));
+                for (const WorldPoint& v : x.loops[k]) {
+                    p(10, v.x);
+                    p(20, v.y);
+                }
+                pi(97, 0);
+            }
+            pi(75, 0);
+            pi(76, 1);
+            if (!solid) {
+                p(52, toDegrees(normalizeAngle(x.patternAngle)));
+                p(41, x.patternScale);
+                pi(77, 0);
+                const HatchPattern* def = pat ? pat : findHatchPattern(QStringLiteral("ANSI31"));
+                pi(78, int(def->families.size()));
+                for (const HatchLineFamily& f : def->families) {
+                    const double ang = toRadians(f.angle) + x.patternAngle;
+                    const WorldPoint base = rotatePoint({f.originX * x.patternScale, f.originY * x.patternScale}, {0, 0},
+                                                        x.patternAngle);
+                    const double c = std::cos(ang), s = std::sin(ang);
+                    const double ox = (f.deltaX * c - f.deltaY * s) * x.patternScale;
+                    const double oy = (f.deltaX * s + f.deltaY * c) * x.patternScale;
+                    p(53, toDegrees(normalizeAngle(ang)));
+                    p(43, base.x);
+                    p(44, base.y);
+                    p(45, ox);
+                    p(46, oy);
+                    pi(79, int(f.dashes.size()));
+                    for (double d : f.dashes)
+                        p(49, d * x.patternScale);
+                }
+            }
+            pi(98, 0);
+            break;
+        }
+        }
+    }
+
+    void writeObjects()
+    {
+        p(0, QStringLiteral("SECTION"));
+        p(2, QStringLiteral("OBJECTS"));
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hRootDict);
+        p(330, QStringLiteral("0"));
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        p(3, QStringLiteral("ACAD_GROUP"));
+        p(350, m_hGroupDict);
+        p(3, QStringLiteral("ACAD_LAYOUT"));
+        p(350, m_hLayoutDict);
+        p(3, QStringLiteral("ACAD_PLOTSTYLENAME"));
+        p(350, m_hPlotDict);
+
+        auto reactors = [&](const QString& owner) {
+            p(102, QStringLiteral("{ACAD_REACTORS"));
+            p(330, owner);
+            p(102, QStringLiteral("}"));
+            p(330, owner);
+        };
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hGroupDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hLayoutDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        p(3, QStringLiteral("Layout1"));
+        p(350, m_hLayoutPaper);
+        p(3, QStringLiteral("Model"));
+        p(350, m_hLayoutModel);
+
+        p(0, QStringLiteral("ACDBDICTIONARYWDFLT"));
+        p(5, m_hPlotDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        p(3, QStringLiteral("Normal"));
+        p(350, m_hPlaceholder);
+        p(100, QStringLiteral("AcDbDictionaryWithDefault"));
+        p(340, m_hPlaceholder);
+
+        p(0, QStringLiteral("ACDBPLACEHOLDER"));
+        p(5, m_hPlaceholder);
+        reactors(m_hPlotDict);
+
+        auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model) {
+            p(0, QStringLiteral("LAYOUT"));
+            p(5, handle);
+            reactors(m_hLayoutDict);
+            p(100, QStringLiteral("AcDbPlotSettings"));
+            p(1, QString());
+            p(2, QStringLiteral("none_device"));
+            p(4, QString());
+            p(6, QString());
+            for (int c : {40, 41, 42, 43, 44, 45, 46, 47, 48, 49})
+                p(c, 0.0);
+            p(140, 0.0);
+            p(141, 0.0);
+            p(142, 1.0);
+            p(143, 1.0);
+            pi(70, model ? 1712 : 688);
+            pi(72, 1);
+            pi(73, 0);
+            pi(74, 5);
+            p(7, QString());
+            pi(75, 16);
+            p(147, 1.0);
+            p(148, 0.0);
+            p(149, 0.0);
+            p(100, QStringLiteral("AcDbLayout"));
+            p(1, name);
+            pi(70, 1);
+            pi(71, order);
+            p(10, 0.0);
+            p(20, 0.0);
+            p(11, 420.0);
+            p(21, 297.0);
+            pt(12, {0, 0});
+            pt(14, {0, 0});
+            pt(15, {420, 297});
+            p(146, 0.0);
+            pt(13, {0, 0});
+            pt(16, {1, 0});
+            pt(17, {0, 1});
+            pi(76, 0);
+            p(330, blockRecord);
+        };
+        layout(m_hLayoutModel, QStringLiteral("Model"), 0, m_hBrModel, true);
+        layout(m_hLayoutPaper, QStringLiteral("Layout1"), 1, m_hBrPaper, false);
+        p(0, QStringLiteral("ENDSEC"));
+    }
+
+    const Document& m_doc;
+    QString* m_out = nullptr;
+    quint64 m_next = 0x20;
+    std::vector<LinetypeDef> m_linetypes;
+    QString m_hVportTable, m_hVport, m_hLtypeTable, m_hLayerTable, m_hStyleTable, m_hStyle, m_hViewTable,
+        m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
+        m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
+    std::map<QString, QString> m_hBlockRecord;
+};
+
+} // namespace
+
+// =====================================================================
+
+bool readDxfData(const QByteArray& data, DxfDrawing& out, QString* error)
+{
+    if (data.startsWith("AutoCAD Binary DXF")) {
+        if (error)
+            *error = QObject::tr("Binary DXF is not supported yet. Save it as ASCII DXF in AutoCAD.");
+        return false;
+    }
+    // Versão 2007 ou mais nova: UTF-8; antes: página de código do Windows.
+    const bool utf8 = [&] {
+        const int i = data.indexOf("$ACADVER");
+        if (i < 0)
+            return false;
+        const int j = data.indexOf("AC", i + 8);
+        return j > 0 && data.mid(j, 6) >= QByteArray("AC1021");
+    }();
+    const QString text = utf8 ? QString::fromUtf8(data) : QString::fromLatin1(data);
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    std::vector<Group> groups;
+    groups.reserve(size_t(lines.size() / 2));
+    for (qsizetype i = 0; i + 1 < lines.size(); i += 2) {
+        bool ok = false;
+        const int code = lines[i].trimmed().toInt(&ok);
+        if (!ok) {
+            if (error)
+                *error = QObject::tr("This is not a valid DXF file (line %1).").arg(i + 1);
+            return false;
+        }
+        QString value = lines[i + 1];
+        if (value.endsWith(QLatin1Char('\r')))
+            value.chop(1);
+        groups.emplace_back(code, value);
+    }
+    DxfReader reader(std::move(groups));
+    return reader.run(out, error);
+}
+
+bool readDxfFile(const QString& path, DxfDrawing& out, QString* error)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (error)
+            *error = f.errorString();
+        return false;
+    }
+    return readDxfData(f.readAll(), out, error);
+}
+
+QByteArray writeDxfData(const Document& doc)
+{
+    DxfWriter writer(doc);
+    return writer.run();
+}
+
+bool writeDxfFile(const QString& path, const Document& doc, QString* error)
+{
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly)) {
+        if (error)
+            *error = f.errorString();
+        return false;
+    }
+    QByteArray data = writeDxfData(doc);
+    data.replace("\n", "\r\n");
+    f.write(data);
+    if (!f.commit()) {
+        if (error)
+            *error = f.errorString();
+        return false;
+    }
+    return true;
+}
