@@ -557,7 +557,7 @@ void BlockReference::segments(std::vector<Segment>& out, double pixelsPerMeter) 
     const Affine t = transform();
     const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
     std::vector<Segment> tmp;
-    for (const EntityPtr& e : block->entities) {
+    for (const EntityPtr& e : content()) {
         if (e->type() == EntityType::AttributeDefinition)
             continue;
         tmp.clear();
@@ -573,7 +573,7 @@ void BlockReference::hitSegments(std::vector<Segment>& out, double pixelsPerMete
     const Affine t = transform();
     const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
     std::vector<Segment> tmp;
-    for (const EntityPtr& e : block->entities) {
+    for (const EntityPtr& e : content()) {
         tmp.clear();
         if (e->type() == EntityType::AttributeDefinition) {
             const auto& def = static_cast<const AttributeDefinition&>(*e);
@@ -597,7 +597,7 @@ void BlockReference::snapPoints(std::vector<SnapPoint>& out) const
         return;
     const Affine t = transform();
     std::vector<SnapPoint> tmp;
-    for (const EntityPtr& e : block->entities) {
+    for (const EntityPtr& e : content()) {
         if (e->type() == EntityType::AttributeDefinition)
             continue;
         tmp.clear();
@@ -613,7 +613,7 @@ void BlockReference::texts(std::vector<TextPlacement>& out) const
         return;
     const Affine t = transform();
     std::vector<TextPlacement> tmp;
-    for (const EntityPtr& e : block->entities) {
+    for (const EntityPtr& e : content()) {
         tmp.clear();
         if (e->type() == EntityType::AttributeDefinition) {
             const auto& def = static_cast<const AttributeDefinition&>(*e);
@@ -659,7 +659,7 @@ std::vector<EntityPtr> BlockReference::explode() const
     if (!block)
         return out;
     const Affine t = transform();
-    for (const EntityPtr& e : block->entities) {
+    for (const EntityPtr& e : content()) {
         if (e->type() == EntityType::AttributeDefinition) {
             const auto& def = static_cast<const AttributeDefinition&>(*e);
             const QString value = attributeValue(def);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BlockParams.h"
 #include "Geometry.h"
 #include "Properties.h"
 
@@ -13,7 +14,13 @@
 class Entity;
 using EntityPtr = std::shared_ptr<const Entity>;
 
-enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport };
+enum class EntityType {
+    Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
+    BlockParameter, BlockAction // só no Editor de blocos (BEDIT)
+};
+
+// Espaço dos objetos que estão abertos no Editor de blocos.
+constexpr int kBlockEditorSpace = -100;
 
 // Modos de OSNAP, na ordem do menu do AutoCAD.
 enum class SnapType {
@@ -282,7 +289,12 @@ struct BlockDefinition
     WorldPoint base;
     std::vector<EntityPtr> entities;
     QString description;
+    // Bloco dinâmico: parâmetros e ações (vazio = bloco comum).
+    std::vector<BlockParameter> parameters;
+    std::vector<BlockAction> actions;
 
+    bool isDynamic() const { return !parameters.empty(); }
+    const BlockParameter* parameter(const QString& name) const;
     std::vector<const AttributeDefinition*> attributeDefinitions() const;
     // O bloco usa (direta ou indiretamente) o bloco com este nome?
     bool uses(const QString& blockName) const;
@@ -327,6 +339,67 @@ public:
     double scaleY = 1.0;
     double rotation = 0.0; // radianos, anti-horário
     std::vector<AttributeValue> attributes;
+    DynValues dyn; // valores dos parâmetros do bloco dinâmico (faltando = padrão)
+
+    // Valor de um parâmetro nesta inserção.
+    DynValue value(const BlockParameter& p) const;
+    void setValue(const BlockParameter& p, const DynValue& v);
+    // Objetos do bloco como ficam nesta inserção (bloco dinâmico: depois das
+    // ações e da visibilidade), nas coordenadas do bloco.
+    const std::vector<EntityPtr>& content() const;
+    // Valores diferentes do padrão (precisa de bloco anônimo no DXF).
+    bool isCustomized() const;
+
+private:
+    mutable std::shared_ptr<const std::vector<EntityPtr>> m_content;
+    mutable const BlockDefinition* m_contentDef = nullptr;
+    mutable DynValues m_contentValues;
+};
+
+// Objetos dos blocos dinâmicos depois das ações (coordenadas do bloco).
+std::vector<EntityPtr> evaluateDynamicBlock(const BlockDefinition& def, const DynValues& values);
+
+// Parâmetro de bloco dinâmico, enquanto o bloco está aberto no Editor de blocos.
+class BlockParameterEntity : public Entity
+{
+public:
+    explicit BlockParameterEntity(BlockParameter p) : param(std::move(p)) {}
+    EntityType type() const override { return EntityType::BlockParameter; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Block Parameter"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<BlockParameterEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+    void texts(std::vector<TextPlacement>& out) const override;
+
+    BlockParameter param;
+    double textHeight = 1.0;
+    // Visibilidade: objetos escondidos em cada estado (ids no documento, durante a edição).
+    std::vector<std::vector<quint64>> hiddenIds;
+};
+
+// Ação de bloco dinâmico (ícone no Editor de blocos).
+class BlockActionEntity : public Entity
+{
+public:
+    explicit BlockActionEntity(BlockAction a) : action(std::move(a)) {}
+    EntityType type() const override { return EntityType::BlockAction; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Block Action"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<BlockActionEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>&) const override {}
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+    void texts(std::vector<TextPlacement>& out) const override;
+
+    BlockAction action;
+    double textHeight = 1.0;
+    std::vector<quint64> selection; // objetos afetados (ids no documento, durante a edição)
 };
 
 // Família de linhas de um padrão de hachura (formato .pat do AutoCAD):

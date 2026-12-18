@@ -74,7 +74,8 @@ private:
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
-        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints
+        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
+        BParameter, BAction, BVisHide, BVisShow, BBase // Editor de blocos (ToolManagerBlock.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -116,6 +117,18 @@ private:
     void applyCorner(quint64 secondId, const WorldPoint& secondPick);
     void commitArray();
     void commitStretch(const WorldPoint& to);
+
+    // Editor de blocos: parâmetros, ações, visibilidade e ponto base (ToolManagerBlock.cpp)
+    bool blockBegin();
+    bool blockPrompt(QString& text) const;
+    bool blockPointPicked(const WorldPoint& p);
+    bool blockInput(const QString& text, const QString& upper);
+    bool blockEnter();
+    void blockPreview(std::vector<EntityPtr>& out) const;
+    void createParameter();
+    void createAction();
+    void applyVisibility(bool hide);
+    QString uniqueEditorName(const QString& prefix) const;
 
     Document* m_doc;
     Tool m_tool = Tool::None;
@@ -173,5 +186,13 @@ private:
     std::function<void(const WorldPoint&, const WorldPoint&)> m_windowDone;
     std::function<void(const std::vector<WorldPoint>&)> m_pointsDone;
     QStringList m_pickPrompts;
+    // Editor de blocos
+    BlockParameter::Kind m_paramKind = BlockParameter::Kind::Linear;
+    bool m_paramKindSet = false;
+    BlockAction::Kind m_actionKind = BlockAction::Kind::Move;
+    bool m_actionKindSet = false;
+    quint64 m_actionParam = 0;
+    double m_actionColumnSpacing = 0.0;
+    double m_actionRowSpacing = 0.0;
     bool m_textByCommandLine = false;
 };

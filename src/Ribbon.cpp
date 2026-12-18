@@ -239,6 +239,19 @@ QWidget* Ribbon::page(const QString& tab)
     return w;
 }
 
+void Ribbon::setTabShown(const QString& tab, bool shown, bool makeCurrent)
+{
+    const auto it = m_pages.find(tab);
+    if (it == m_pages.end())
+        return;
+    const int index = indexOf(it->second);
+    setTabVisible(index, shown);
+    if (shown && makeCurrent)
+        setCurrentIndex(index);
+    else if (!shown && currentIndex() == index)
+        setCurrentIndex(0);
+}
+
 RibbonPanel* Ribbon::addPanel(const QString& tab, const QString& title)
 {
     QWidget* w = page(tab);

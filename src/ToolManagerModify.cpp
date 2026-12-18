@@ -34,6 +34,7 @@ bool ToolManager::wantsObjectPick() const
     if (!isActive() || m_selecting)
         return false;
     switch (m_tool) {
+    case Tool::BAction: return m_actionKindSet && m_step == 1;
     case Tool::Trim:
     case Tool::Extend: return m_step == 0;
     case Tool::Offset: return m_step == 1;
@@ -50,6 +51,8 @@ bool ToolManager::isValueStep() const
     if (!isActive() || m_selecting)
         return false;
     switch (m_tool) {
+    case Tool::BParameter: return !m_paramKindSet;
+    case Tool::BAction: return !m_actionKindSet || m_step == 4 || m_step == 5;
     case Tool::Fillet: return m_step == 5;
     case Tool::Chamfer: return m_step == 5 || m_step == 6;
     case Tool::Array: return m_step != 11;
@@ -80,6 +83,8 @@ void ToolManager::modifyBegin()
 {
     m_firstId = 0;
     m_offsetSource = 0;
+    if (blockBegin())
+        return;
     if (m_tool == Tool::Viewport && m_doc->editSpace() == 0) {
         emit message(m_doc->currentSpace() == 0
                          ? tr("Viewports are created on a layout. Click a layout tab (Layout1) first.")
@@ -104,6 +109,8 @@ void ToolManager::modifyBegin()
 
 bool ToolManager::modifyPrompt(QString& text) const
 {
+    if (blockPrompt(text))
+        return true;
     switch (m_tool) {
     case Tool::Trim:
         text = tr("Select object to trim (click the part to remove; Enter = finish):");
@@ -181,6 +188,8 @@ bool ToolManager::modifyPrompt(QString& text) const
 
 bool ToolManager::modifyPointPicked(const WorldPoint& p)
 {
+    if (blockPointPicked(p))
+        return true;
     switch (m_tool) {
     case Tool::Trim:
     case Tool::Extend:
@@ -406,6 +415,8 @@ void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
 
 bool ToolManager::modifyInput(const QString& text, const QString& upper)
 {
+    if (blockInput(text, upper))
+        return true;
     double value = 0.0;
     const bool isNumber = number(text, value);
     switch (m_tool) {
@@ -557,6 +568,8 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
 
 bool ToolManager::modifyEnter()
 {
+    if (blockEnter())
+        return true;
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
@@ -684,6 +697,7 @@ void ToolManager::commitStretch(const WorldPoint& to)
 
 void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
 {
+    blockPreview(out);
     if (!isActive())
         return;
     if (m_tool == Tool::Offset && m_step == 2) {

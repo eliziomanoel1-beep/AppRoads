@@ -100,6 +100,14 @@ private:
     bool m_calPending = false; // CAL esperando a expressão
     bool runCal(const QString& expression); // calcula e, se um comando espera, entrega o resultado
     void showQuickCalc();
+    // Editor de blocos (BEDIT)
+    void blockEditor(const QString& name = QString()); // sem nome: pergunta (ou usa o bloco selecionado)
+    bool blockSave(const QString& saveAsName = QString());
+    bool blockClose(bool askToSave = true);
+    void blockVisibilityStates();
+    void refreshBlockEditorUi();
+    QComboBox* m_visStateCombo = nullptr;
+    QString m_blockEditorTab;
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;

@@ -32,6 +32,9 @@ qt_add_executable(AppRoads WIN32
     src/Modify.h
     src/Modify.cpp
     src/ToolManagerModify.cpp
+    src/ToolManagerBlock.cpp
+    src/DynamicBlock.cpp
+    src/BlockParams.h
     src/Plot.h
     src/Plot.cpp
     src/PlotDialog.h
@@ -86,6 +89,9 @@ qt_add_executable(tools_test
     src/Document.cpp
     src/ToolManager.cpp
     src/ToolManagerModify.cpp
+    src/ToolManagerBlock.cpp
+    src/DynamicBlock.cpp
+    src/BlockParams.h
     src/Modify.cpp
     src/Plot.cpp
     src/Document.h

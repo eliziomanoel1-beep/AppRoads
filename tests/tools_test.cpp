@@ -1026,6 +1026,106 @@ int main(int argc, char* argv[])
         CHECK(warnings.size() == 3); // cor 999, tipo XYZ, "talvez"
     }
 
+    // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.
+    {
+        Document bd;
+        ToolManager bt(&bd);
+        BlockDefinition gate;
+        gate.name = QStringLiteral("PORTAO");
+        gate.entities.push_back(std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{{0, 0}, {4, 0}, {4, 1}, {0, 1}}, true));
+        gate.entities.push_back(std::make_shared<CircleEntity>(WorldPoint{2, 3}, 0.5));
+        bd.defineBlock(gate, {}, false, QStringLiteral("test"));
+        CHECK(bd.openBlockEditor(QStringLiteral("PORTAO"), 0.2));
+        CHECK(bd.inBlockEditor() && bd.editSpace() == kBlockEditorSpace);
+        const int before = bd.drawingUndoStack()->count();
+        // Parâmetro linear de (0,0) a (4,0).
+        CHECK(bt.start(QStringLiteral("BPARAMLINEAR")));
+        bt.pointPicked({0, 0});
+        bt.pointPicked({4, 0});
+        CHECK(!bt.isActive());
+        quint64 polyId = 0, circleId = 0;
+        for (const auto& [id, e] : bd.entities()) {
+            if (e->space == kBlockEditorSpace && e->type() == EntityType::Polyline)
+                polyId = id;
+            if (e->space == kBlockEditorSpace && e->type() == EntityType::Circle)
+                circleId = id;
+        }
+        CHECK(polyId && circleId);
+        // Ação Esticar: objetos, parâmetro, janela em volta do lado direito.
+        bd.select({polyId});
+        CHECK(bt.start(QStringLiteral("BACTIONSTRETCH")));
+        bt.pointPicked({2, 0}); // clica no parâmetro (no meio da linha dele)
+        bt.pointPicked({3.5, -0.5});
+        bt.pointPicked({4.5, 1.5});
+        CHECK(!bt.isActive());
+        // Visibilidade: estado "SemCirculo" esconde o círculo.
+        CHECK(bt.start(QStringLiteral("BPARAMVISIBILITY")));
+        bt.pointPicked({-1, 2});
+        const quint64 vis = bd.visibilityParameterId();
+        CHECK(vis != 0);
+        if (vis) {
+            auto pe = std::static_pointer_cast<BlockParameterEntity>(bd.entity(vis)->clone());
+            pe->param.states = {QStringLiteral("ComCirculo"), QStringLiteral("SemCirculo")};
+            pe->hiddenIds = {{}, {}};
+            bd.replaceEntities({{vis, pe}}, QStringLiteral("states"));
+            bd.setBlockEditorState(1);
+            bd.select({circleId});
+            CHECK(bt.start(QStringLiteral("BVHIDE")));
+            CHECK(bd.blockEditorHidden().count(circleId) == 1);
+        }
+        CHECK(bd.blockEditorModified());
+        CHECK(bd.saveBlockEditor(QStringLiteral("PORTAO")));
+        CHECK(bd.drawingUndoStack()->count() == before + 1);
+        bd.closeBlockEditor();
+        CHECK(!bd.inBlockEditor());
+        for (const auto& [id, e] : bd.entities())
+            CHECK(e->space != kBlockEditorSpace);
+        const BlockDefPtr def = bd.block(QStringLiteral("PORTAO"));
+        CHECK(def && def->isDynamic() && def->parameters.size() == 2 && def->actions.size() == 1);
+        if (def && def->isDynamic() && !def->actions.empty()) {
+            CHECK(def->actions[0].kind == BlockAction::Kind::Stretch && def->actions[0].entities == std::vector<int>{0});
+            BlockReference ref(def, {100, 100});
+            CHECK(ref.content().size() == 2); // estado padrão mostra tudo
+            const BlockParameter* dist = def->parameter(QStringLiteral("Distance1"));
+            CHECK(dist && near(ref.value(*dist).a, 4.0));
+            if (dist) {
+                DynValue v = ref.value(*dist);
+                v.a = 6.5;
+                ref.setValue(*dist, v);
+                const auto* poly = dynamic_cast<const PolylineEntity*>(ref.content()[0].get());
+                CHECK(poly && near(poly->points[1].x, 6.5) && near(poly->points[2].x, 6.5) && near(poly->points[3].x, 0.0));
+                CHECK(ref.isCustomized());
+                // Alça na posição do valor; arrastar a alça para x=5 dá 5.
+                CHECK(near(dynGripPoint(*dist, ref.value(*dist)).x, 6.5));
+                CHECK(near(dynValueFromPoint(*dist, {5, 3}, v).a, 5.0));
+            }
+            const BlockParameter* visp = def->parameter(QStringLiteral("Visibility1"));
+            CHECK(visp && visp->states.size() == 2);
+            if (visp) {
+                DynValue s = ref.value(*visp);
+                s.state = QStringLiteral("SemCirculo");
+                ref.setValue(*visp, s);
+                CHECK(ref.content().size() == 1);
+            }
+            // Ajuste do valor: incremento e limites.
+            BlockParameter lim = *dist;
+            lim.minValue = 2;
+            lim.maxValue = 10;
+            lim.increment = 0.5;
+            CHECK(near(lim.constrain(7.3), 7.5) && near(lim.constrain(50), 10) && near(lim.constrain(0.2), 2));
+        }
+        // Abrir de novo: parâmetros e ações voltam como objetos do editor.
+        CHECK(bd.openBlockEditor(QStringLiteral("PORTAO"), 0.2));
+        int params = 0, actions = 0;
+        for (const auto& [id, e] : bd.entities()) {
+            params += e->type() == EntityType::BlockParameter;
+            actions += e->type() == EntityType::BlockAction;
+        }
+        CHECK(params == 2 && actions == 1);
+        bd.closeBlockEditor();
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

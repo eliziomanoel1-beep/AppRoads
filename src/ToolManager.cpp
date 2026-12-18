@@ -107,6 +107,15 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("ARRAY"), Tool::Array}, {QStringLiteral("AR"), Tool::Array}, {QStringLiteral("-ARRAY"), Tool::Array}, {QStringLiteral("ARRAYCLASSIC"), Tool::Array}, {QStringLiteral("ARRAYRECT"), Tool::Array}, {QStringLiteral("ARRAYPOLAR"), Tool::Array}, {QStringLiteral("MATRIZ"), Tool::Array},
         {QStringLiteral("MVIEW"), Tool::Viewport}, {QStringLiteral("MV"), Tool::Viewport}, {QStringLiteral("VIEWPORT"), Tool::Viewport},
         {QStringLiteral("STRETCH"), Tool::Stretch}, {QStringLiteral("S"), Tool::Stretch}, {QStringLiteral("ESTICAR"), Tool::Stretch},
+        {QStringLiteral("BPARAMETER"), Tool::BParameter}, {QStringLiteral("BPARAM"), Tool::BParameter}, {QStringLiteral("PARAMETRO"), Tool::BParameter},
+        {QStringLiteral("BPARAMPOINT"), Tool::BParameter}, {QStringLiteral("BPARAMLINEAR"), Tool::BParameter}, {QStringLiteral("BPARAMPOLAR"), Tool::BParameter},
+        {QStringLiteral("BPARAMXY"), Tool::BParameter}, {QStringLiteral("BPARAMROTATION"), Tool::BParameter}, {QStringLiteral("BPARAMFLIP"), Tool::BParameter},
+        {QStringLiteral("BPARAMVISIBILITY"), Tool::BParameter},
+        {QStringLiteral("BACTION"), Tool::BAction}, {QStringLiteral("BACTIONTOOL"), Tool::BAction}, {QStringLiteral("ACAO"), Tool::BAction},
+        {QStringLiteral("BACTIONMOVE"), Tool::BAction}, {QStringLiteral("BACTIONSTRETCH"), Tool::BAction}, {QStringLiteral("BACTIONSCALE"), Tool::BAction},
+        {QStringLiteral("BACTIONROTATE"), Tool::BAction}, {QStringLiteral("BACTIONFLIP"), Tool::BAction}, {QStringLiteral("BACTIONARRAY"), Tool::BAction},
+        {QStringLiteral("BVHIDE"), Tool::BVisHide}, {QStringLiteral("BVSHOW"), Tool::BVisShow},
+        {QStringLiteral("BASE"), Tool::BBase}, {QStringLiteral("BPOINTBASE"), Tool::BBase},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -127,7 +136,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
-        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
+        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
         QStringLiteral("MODEL"), QStringLiteral("MODELO"), QStringLiteral("MSPACE"), QStringLiteral("MS"), QStringLiteral("PSPACE"),
         QStringLiteral("PS"), QStringLiteral("PAGESETUP"), QStringLiteral("CONFIGPAGINA"), QStringLiteral("VPSCALE"),
         QStringLiteral("ESCALAVP"), QStringLiteral("LAYOUT"), QStringLiteral("LO"), QStringLiteral("-LAYOUT"),
@@ -138,7 +147,8 @@ bool ToolManager::isCommandName(const QString& name)
 bool ToolManager::needsSelection(Tool tool)
 {
     return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
-           || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array;
+           || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
+           || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow;
 }
 
 bool ToolManager::expectsText() const
@@ -188,7 +198,30 @@ bool ToolManager::start(const QString& name)
     const QString upperName = name.toUpper();
     if (upperName == QLatin1String("ARRAYRECT"))
         m_arrayPolar = false;
+    if (tool == Tool::BParameter) {
+        static const std::map<QString, BlockParameter::Kind> kinds = {
+            {QStringLiteral("BPARAMPOINT"), BlockParameter::Kind::Point}, {QStringLiteral("BPARAMLINEAR"), BlockParameter::Kind::Linear},
+            {QStringLiteral("BPARAMPOLAR"), BlockParameter::Kind::Polar}, {QStringLiteral("BPARAMXY"), BlockParameter::Kind::XY},
+            {QStringLiteral("BPARAMROTATION"), BlockParameter::Kind::Rotation}, {QStringLiteral("BPARAMFLIP"), BlockParameter::Kind::Flip},
+            {QStringLiteral("BPARAMVISIBILITY"), BlockParameter::Kind::Visibility}};
+        const auto k = kinds.find(upperName);
+        m_paramKindSet = k != kinds.end();
+        if (m_paramKindSet)
+            m_paramKind = k->second;
+    }
+    if (tool == Tool::BAction) {
+        static const std::map<QString, BlockAction::Kind> kinds = {
+            {QStringLiteral("BACTIONMOVE"), BlockAction::Kind::Move}, {QStringLiteral("BACTIONSTRETCH"), BlockAction::Kind::Stretch},
+            {QStringLiteral("BACTIONSCALE"), BlockAction::Kind::Scale}, {QStringLiteral("BACTIONROTATE"), BlockAction::Kind::Rotate},
+            {QStringLiteral("BACTIONFLIP"), BlockAction::Kind::Flip}, {QStringLiteral("BACTIONARRAY"), BlockAction::Kind::Array}};
+        const auto k = kinds.find(upperName);
+        m_actionKindSet = k != kinds.end();
+        if (m_actionKindSet)
+            m_actionKind = k->second;
+    }
     begin(tool);
+    if (tool == Tool::BAction && m_actionKindSet && m_tool == Tool::BAction)
+        m_step = 1;
     // ARRAYRECT / ARRAYPOLAR já escolhem o tipo.
     if (tool == Tool::Array && (upperName == QLatin1String("ARRAYRECT") || upperName == QLatin1String("ARRAYPOLAR"))) {
         m_arrayPolar = upperName == QLatin1String("ARRAYPOLAR");
@@ -217,6 +250,10 @@ void ToolManager::begin(Tool tool)
     }
     if (tool == Tool::Erase) {
         eraseSelection();
+        return;
+    }
+    if (tool == Tool::BVisHide || tool == Tool::BVisShow) {
+        applyVisibility(tool == Tool::BVisHide);
         return;
     }
     if (tool == Tool::Explode) {
@@ -915,6 +952,10 @@ void ToolManager::enter()
         m_selecting = false;
         if (m_tool == Tool::Erase) {
             eraseSelection();
+            return;
+        }
+        if (m_tool == Tool::BVisHide || m_tool == Tool::BVisShow) {
+            applyVisibility(m_tool == Tool::BVisHide);
             return;
         }
         if (m_tool == Tool::Explode) {

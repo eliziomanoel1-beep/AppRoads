@@ -85,10 +85,10 @@ void Document::commit(std::vector<EntityChange> changes, std::optional<DocTables
     if (newTables)
         before = m_tables;
     if (m_groupWanted && !m_groupOpen) {
-        m_undoStack.beginMacro(description);
+        undoStack()->beginMacro(description);
         m_groupOpen = true;
     }
-    m_undoStack.push(new ChangeCommand(this, std::move(changes), std::move(before), std::move(newTables),
+    undoStack()->push(new ChangeCommand(this, std::move(changes), std::move(before), std::move(newTables),
                                        description));
 }
 
@@ -301,6 +301,10 @@ const std::vector<PaperSize>& paperSizes()
 
 void Document::setCurrentSpace(int space)
 {
+    if (m_blockEditing) {
+        emit spaceChanged(); // as abas voltam para o Model
+        return;
+    }
     if (space != 0 && !layoutDef(space))
         space = 0;
     if (space == m_space && !m_activeViewport)
@@ -767,6 +771,10 @@ void Document::notifyChanged(bool tablesWereChanged)
 void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, double ltscale)
 {
     endUndoGroup();
+    if (m_blockEditing) {
+        m_blockEditing = false;
+        m_editorStack.clear();
+    }
     m_undoStack.clear();
     m_entities.clear();
     m_selection.clear();
@@ -807,6 +815,207 @@ void Document::endUndoGroup()
     m_groupWanted = false;
     if (m_groupOpen) {
         m_groupOpen = false;
-        m_undoStack.endMacro();
+        undoStack()->endMacro();
     }
+}
+
+// ---------------------------------------------------------------- Editor de blocos
+
+bool Document::openBlockEditor(const QString& name, double textHeight, QString* error)
+{
+    if (m_blockEditing) {
+        if (error)
+            *error = tr("The Block Editor is already open.");
+        return false;
+    }
+    if (!isValidName(name)) {
+        if (error)
+            *error = tr("Invalid block name.");
+        return false;
+    }
+    endUndoGroup();
+    const BlockDefPtr def = block(name);
+    m_activeViewport = 0;
+    m_space = 0;
+    m_selection.clear();
+    m_blockEditing = true;
+    m_blockEditName = def ? def->name : name;
+    m_blockEditBase = def ? def->base : WorldPoint{};
+    m_blockEditTextHeight = textHeight > 0 ? textHeight : 1.0;
+    m_blockEditState = 0;
+    m_editorStack.clear();
+
+    if (def) {
+        // Objetos do bloco no espaço do editor (fora do desfazer).
+        std::vector<quint64> ids;
+        for (const EntityPtr& e : def->entities) {
+            auto copy = e->clone();
+            copy->space = kBlockEditorSpace;
+            const quint64 id = m_nextId++;
+            m_entities[id] = copy;
+            ids.push_back(id);
+        }
+        auto toIds = [&](const std::vector<int>& indexes) {
+            std::vector<quint64> out;
+            for (int i : indexes)
+                if (i >= 0 && i < int(ids.size()))
+                    out.push_back(ids[size_t(i)]);
+            return out;
+        };
+        for (const BlockParameter& p : def->parameters) {
+            auto pe = std::make_shared<BlockParameterEntity>(p);
+            pe->space = kBlockEditorSpace;
+            pe->textHeight = m_blockEditTextHeight;
+            pe->props.color = Color::fromIndex(4);
+            for (const auto& h : p.hidden)
+                pe->hiddenIds.push_back(toIds(h));
+            pe->param.hidden.clear();
+            m_entities[m_nextId++] = pe;
+        }
+        for (const BlockAction& a : def->actions) {
+            auto ae = std::make_shared<BlockActionEntity>(a);
+            ae->space = kBlockEditorSpace;
+            ae->textHeight = m_blockEditTextHeight;
+            ae->props.color = Color::fromIndex(6);
+            ae->selection = toIds(a.entities);
+            ae->action.entities.clear();
+            m_entities[m_nextId++] = ae;
+        }
+    }
+    emit spaceChanged();
+    notifyChanged(true);
+    emit selectionChanged();
+    return true;
+}
+
+void Document::setBlockEditorBase(const WorldPoint& p)
+{
+    if (!m_blockEditing)
+        return;
+    m_blockEditBase = p;
+    emit changed();
+}
+
+quint64 Document::visibilityParameterId() const
+{
+    for (const auto& [id, e] : m_entities)
+        if (e->space == kBlockEditorSpace && e->type() == EntityType::BlockParameter
+            && static_cast<const BlockParameterEntity&>(*e).param.kind == BlockParameter::Kind::Visibility)
+            return id;
+    return 0;
+}
+
+void Document::setBlockEditorState(int state)
+{
+    m_blockEditState = std::max(0, state);
+    emit changed();
+}
+
+std::set<quint64> Document::blockEditorHidden() const
+{
+    std::set<quint64> out;
+    const quint64 vis = visibilityParameterId();
+    if (!vis)
+        return out;
+    const auto& pe = static_cast<const BlockParameterEntity&>(*entity(vis));
+    if (m_blockEditState < int(pe.hiddenIds.size()))
+        out.insert(pe.hiddenIds[size_t(m_blockEditState)].begin(), pe.hiddenIds[size_t(m_blockEditState)].end());
+    return out;
+}
+
+BlockDefinition Document::blockEditorDefinition(const QString& name) const
+{
+    BlockDefinition def;
+    def.name = name;
+    def.base = m_blockEditBase;
+    if (const BlockDefPtr old = block(name))
+        def.description = old->description;
+    std::map<quint64, int> index;
+    std::vector<const BlockParameterEntity*> params;
+    std::vector<const BlockActionEntity*> actions;
+    for (const auto& [id, e] : m_entities) {
+        if (e->space != kBlockEditorSpace)
+            continue;
+        if (e->type() == EntityType::BlockParameter) {
+            params.push_back(static_cast<const BlockParameterEntity*>(e.get()));
+        } else if (e->type() == EntityType::BlockAction) {
+            actions.push_back(static_cast<const BlockActionEntity*>(e.get()));
+        } else {
+            auto copy = e->clone();
+            copy->space = 0;
+            index[id] = int(def.entities.size());
+            def.entities.push_back(copy);
+        }
+    }
+    auto toIndexes = [&](const std::vector<quint64>& ids) {
+        std::vector<int> out;
+        for (quint64 id : ids)
+            if (const auto it = index.find(id); it != index.end())
+                out.push_back(it->second);
+        return out;
+    };
+    for (const BlockParameterEntity* pe : params) {
+        BlockParameter p = pe->param;
+        p.hidden.clear();
+        if (p.kind == BlockParameter::Kind::Visibility) {
+            for (int s = 0; s < p.states.size(); ++s)
+                p.hidden.push_back(s < int(pe->hiddenIds.size()) ? toIndexes(pe->hiddenIds[size_t(s)]) : std::vector<int>());
+        }
+        def.parameters.push_back(p);
+    }
+    for (const BlockActionEntity* ae : actions) {
+        if (!def.parameter(ae->action.parameter))
+            continue; // o parâmetro foi apagado
+        BlockAction a = ae->action;
+        a.entities = toIndexes(ae->selection);
+        if (a.entities.empty())
+            continue;
+        def.actions.push_back(a);
+    }
+    return def;
+}
+
+bool Document::saveBlockEditor(const QString& name, QString* error)
+{
+    if (!m_blockEditing)
+        return false;
+    if (!isValidName(name)) {
+        if (error)
+            *error = tr("Invalid block name.");
+        return false;
+    }
+    endUndoGroup();
+    const BlockDefinition def = blockEditorDefinition(name);
+    if (def.entities.empty()) {
+        if (error)
+            *error = tr("The block has no objects.");
+        return false;
+    }
+    if (def.uses(name)) {
+        if (error)
+            *error = tr("A block cannot contain itself.");
+        return false;
+    }
+    // A redefinição vai para o desfazer do desenho.
+    m_blockEditing = false;
+    defineBlock(def, {}, false, tr("Save block %1").arg(name));
+    m_blockEditing = true;
+    m_blockEditName = def.name;
+    m_editorStack.setClean();
+    return true;
+}
+
+void Document::closeBlockEditor()
+{
+    if (!m_blockEditing)
+        return;
+    endUndoGroup();
+    for (auto it = m_entities.begin(); it != m_entities.end();)
+        it = it->second->space == kBlockEditorSpace ? m_entities.erase(it) : std::next(it);
+    m_selection.clear();
+    m_blockEditing = false;
+    m_editorStack.clear();
+    emit spaceChanged();
+    notifyChanged(true);
+    emit selectionChanged();
 }

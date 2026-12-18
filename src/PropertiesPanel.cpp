@@ -660,6 +660,163 @@ void PropertiesPanel::addGeometry(const Entity& e)
                 }
             }
         }
+        if (r.block && r.block->isDynamic()) {
+            // Bloco dinâmico: valores dos parâmetros (como a seção "Custom" do AutoCAD).
+            QTreeWidgetItem* custom = addCategory(tr("Custom"));
+            const BlockDefPtr def = r.block;
+            for (const BlockParameter& p : def->parameters) {
+                const QString pname = p.name;
+                const DynValue v = r.value(p);
+                auto setValue = [this, def, pname](const std::function<void(DynValue&, const BlockParameter&)>& change) {
+                    modifySelection(tr("Change block parameter"), [&](Entity& x) {
+                        auto& ref = static_cast<BlockReference&>(x);
+                        if (!ref.block || ref.block != def)
+                            return;
+                        const BlockParameter* bp = ref.block->parameter(pname);
+                        if (!bp)
+                            return;
+                        DynValue nv = ref.value(*bp);
+                        change(nv, *bp);
+                        ref.setValue(*bp, nv);
+                    });
+                };
+                switch (p.kind) {
+                case BlockParameter::Kind::Linear:
+                case BlockParameter::Kind::Rotation:
+                    addNumber(custom, p.displayName(), v.a, p.kind == BlockParameter::Kind::Rotation ? 4 : d, [setValue](double x) {
+                        setValue([x](DynValue& nv, const BlockParameter& bp) { nv.a = bp.constrain(x); });
+                        return true;
+                    });
+                    break;
+                case BlockParameter::Kind::Polar:
+                    addNumber(custom, p.displayName() + tr(" distance"), v.a, d, [setValue](double x) {
+                        setValue([x](DynValue& nv, const BlockParameter& bp) { nv.a = bp.constrain(x); });
+                        return true;
+                    });
+                    addNumber(custom, p.displayName() + tr(" angle"), v.b, 4, [setValue](double x) {
+                        setValue([x](DynValue& nv, const BlockParameter&) { nv.b = x; });
+                        return true;
+                    });
+                    break;
+                case BlockParameter::Kind::XY:
+                case BlockParameter::Kind::Point:
+                    addNumber(custom, p.displayName() + QStringLiteral(" X"), v.a, d, [setValue](double x) {
+                        setValue([x](DynValue& nv, const BlockParameter&) { nv.a = x; });
+                        return true;
+                    });
+                    addNumber(custom, p.displayName() + QStringLiteral(" Y"), v.b, d, [setValue](double y) {
+                        setValue([y](DynValue& nv, const BlockParameter&) { nv.b = y; });
+                        return true;
+                    });
+                    break;
+                case BlockParameter::Kind::Flip:
+                    addCombo(custom, p.displayName(), {tr("Not flipped"), tr("Flipped")}, v.a != 0.0 ? 1 : 0, [setValue](int i) {
+                        setValue([i](DynValue& nv, const BlockParameter&) { nv.a = i; });
+                    });
+                    break;
+                case BlockParameter::Kind::Visibility: {
+                    const QStringList states = p.states;
+                    addCombo(custom, p.displayName(), states, std::max(0, int(states.indexOf(v.state))), [setValue, states](int i) {
+                        setValue([&](DynValue& nv, const BlockParameter&) { nv.state = states.value(i); });
+                    });
+                    break;
+                }
+                }
+            }
+        }
+        break;
+    }
+    case EntityType::BlockParameter: {
+        const auto& pe = static_cast<const BlockParameterEntity&>(e);
+        const BlockParameter& p = pe.param;
+        QTreeWidgetItem* cat = addCategory(tr("Parameter"));
+        addReadOnly(cat, tr("Type"), blockParameterKindName(p.kind));
+        addEdit(cat, tr("Name"), p.name, [this, oldName = p.name](const QString& s) {
+            if (s.trimmed().isEmpty())
+                return false;
+            const QString newName = s.trimmed();
+            modifySelection(tr("Properties"), [&](Entity& x) { static_cast<BlockParameterEntity&>(x).param.name = newName; });
+            // As ações que usam o parâmetro acompanham o novo nome.
+            std::vector<std::pair<quint64, EntityPtr>> actions;
+            for (const auto& [id, ent] : m_doc->entities())
+                if (ent->type() == EntityType::BlockAction
+                    && static_cast<const BlockActionEntity&>(*ent).action.parameter.compare(oldName, Qt::CaseInsensitive) == 0) {
+                    auto copy = std::static_pointer_cast<BlockActionEntity>(ent->clone());
+                    copy->action.parameter = newName;
+                    actions.push_back({id, copy});
+                }
+            if (!actions.empty())
+                m_doc->replaceEntities(actions, tr("Properties"));
+            return true;
+        });
+        addEdit(cat, tr("Label"), p.label, [this](const QString& s) {
+            modifySelection(tr("Properties"), [&](Entity& x) { static_cast<BlockParameterEntity&>(x).param.label = s; });
+            return true;
+        });
+        if (p.kind == BlockParameter::Kind::Linear || p.kind == BlockParameter::Kind::Polar
+            || p.kind == BlockParameter::Kind::Rotation) {
+            if (p.kind == BlockParameter::Kind::Rotation)
+                addReadOnly(cat, tr("Default angle"), QLocale().toString(p.defaultAngle(), 'f', 4));
+            else
+                addReadOnly(cat, tr("Default distance"), QLocale().toString(p.defaultDistance(), 'f', d));
+            QTreeWidgetItem* values = addCategory(tr("Value Set"));
+            addNumber(values, tr("Minimum"), p.minValue, d, edit([](Entity& x, double v) { static_cast<BlockParameterEntity&>(x).param.minValue = v; }));
+            addNumber(values, tr("Maximum"), p.maxValue, d, edit([](Entity& x, double v) { static_cast<BlockParameterEntity&>(x).param.maxValue = v; }));
+            addNumber(values, tr("Increment"), p.increment, d, [this](double v) {
+                if (v < 0.0)
+                    return false;
+                modifySelection(tr("Properties"), [v](Entity& x) { static_cast<BlockParameterEntity&>(x).param.increment = v; });
+                return true;
+            });
+            QStringList list;
+            for (double v : p.list)
+                list << QLocale::c().toString(v, 'g', 12);
+            addEdit(values, tr("Value list"), list.join(QStringLiteral("; ")), [this](const QString& s) {
+                std::vector<double> out;
+                for (QString part : s.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                    part = part.trimmed().replace(QLatin1Char(','), QLatin1Char('.'));
+                    bool ok = false;
+                    const double v = part.toDouble(&ok);
+                    if (!ok)
+                        return false;
+                    out.push_back(v);
+                }
+                std::sort(out.begin(), out.end());
+                modifySelection(tr("Properties"), [&](Entity& x) { static_cast<BlockParameterEntity&>(x).param.list = out; });
+                return true;
+            });
+        }
+        if (p.kind == BlockParameter::Kind::Visibility)
+            addReadOnly(cat, tr("States"), p.states.join(QStringLiteral(", ")));
+        break;
+    }
+    case EntityType::BlockAction: {
+        const auto& ae = static_cast<const BlockActionEntity&>(e);
+        QTreeWidgetItem* cat = addCategory(tr("Action"));
+        addReadOnly(cat, tr("Type"), blockActionKindName(ae.action.kind));
+        addEdit(cat, tr("Name"), ae.action.name, [this](const QString& s) {
+            if (s.trimmed().isEmpty())
+                return false;
+            const QString n = s.trimmed();
+            modifySelection(tr("Properties"), [&](Entity& x) { static_cast<BlockActionEntity&>(x).action.name = n; });
+            return true;
+        });
+        addReadOnly(cat, tr("Parameter"), ae.action.parameter);
+        addReadOnly(cat, tr("Objects"), QString::number(ae.selection.size()));
+        if (ae.action.kind == BlockAction::Kind::Array) {
+            addNumber(cat, tr("Column spacing"), ae.action.columnSpacing, d, [this](double v) {
+                if (v <= 0.0)
+                    return false;
+                modifySelection(tr("Properties"), [v](Entity& x) { static_cast<BlockActionEntity&>(x).action.columnSpacing = v; });
+                return true;
+            });
+            addNumber(cat, tr("Row spacing"), ae.action.rowSpacing, d, [this](double v) {
+                if (v <= 0.0)
+                    return false;
+                modifySelection(tr("Properties"), [v](Entity& x) { static_cast<BlockActionEntity&>(x).action.rowSpacing = v; });
+                return true;
+            });
+        }
         break;
     }
     }

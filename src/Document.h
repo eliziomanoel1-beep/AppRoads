@@ -87,7 +87,9 @@ public:
     EntityPtr entity(quint64 id) const;
     Box bounds(double pixelsPerMeter) const;
 
-    QUndoStack* undoStack() { return &m_undoStack; }
+    // No Editor de blocos o desfazer é só da edição do bloco (como no AutoCAD).
+    QUndoStack* undoStack() { return m_blockEditing ? &m_editorStack : &m_undoStack; }
+    QUndoStack* drawingUndoStack() { return &m_undoStack; }
     // Um comando inteiro (ex.: LINE com vários segmentos) vira um passo só no Ctrl+Z.
     void beginUndoGroup() { m_groupWanted = true; }
     void endUndoGroup();
@@ -131,7 +133,28 @@ public:
     int currentSpace() const { return m_space; }
     void setCurrentSpace(int space);
     // Onde se desenha e seleciona: igual à aba, ou 0 dentro de uma viewport ativa (MSPACE).
-    int editSpace() const { return m_activeViewport ? 0 : m_space; }
+    int editSpace() const { return m_blockEditing ? kBlockEditorSpace : (m_activeViewport ? 0 : m_space); }
+
+    // ---- Editor de blocos (BEDIT)
+    bool inBlockEditor() const { return m_blockEditing; }
+    QString blockEditorName() const { return m_blockEditName; }
+    WorldPoint blockEditorBase() const { return m_blockEditBase; }
+    void setBlockEditorBase(const WorldPoint& p);
+    // Abre o bloco (ou um bloco novo, vazio) para editar. textHeight: altura
+    // dos rótulos de parâmetros e ações.
+    bool openBlockEditor(const QString& name, double textHeight, QString* error = nullptr);
+    // Grava o bloco (redefine; as inserções acompanham). Fica no editor.
+    bool saveBlockEditor(const QString& name, QString* error = nullptr);
+    void closeBlockEditor(); // sai sem gravar o que não foi salvo
+    bool blockEditorModified() const { return m_blockEditing && !m_editorStack.isClean(); }
+    double blockEditorTextHeight() const { return m_blockEditTextHeight; }
+    // Visibilidade no editor: estado atual e objetos escondidos nele.
+    quint64 visibilityParameterId() const;
+    int blockEditorState() const { return m_blockEditState; }
+    void setBlockEditorState(int state);
+    std::set<quint64> blockEditorHidden() const;
+    // Monta a definição a partir dos objetos do editor (para gravar e testar).
+    BlockDefinition blockEditorDefinition(const QString& name) const;
     quint64 activeViewport() const { return m_activeViewport; }
     void setActiveViewport(quint64 id);
     const std::vector<LayoutDef>& layouts() const { return m_tables.layouts; }
@@ -207,6 +230,12 @@ private:
     int m_space = 0;
     quint64 m_activeViewport = 0;
     QUndoStack m_undoStack;
+    QUndoStack m_editorStack;
+    bool m_blockEditing = false;
+    QString m_blockEditName;
+    WorldPoint m_blockEditBase;
+    double m_blockEditTextHeight = 1.0;
+    int m_blockEditState = 0;
     bool m_groupWanted = false;
     bool m_groupOpen = false;
 };

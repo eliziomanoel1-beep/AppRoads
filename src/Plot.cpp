@@ -223,7 +223,7 @@ private:
             inner.byBlockLinetype = linetype;
             inner.byBlockLineweight = lw;
             inner.depth = ctx.depth + 1;
-            for (const EntityPtr& child : ref.block->entities) {
+            for (const EntityPtr& child : ref.content()) {
                 if (child->type() == EntityType::AttributeDefinition) {
                     const auto& def = static_cast<const AttributeDefinition&>(*child);
                     if (!def.invisible)

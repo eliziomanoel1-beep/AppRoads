@@ -41,6 +41,10 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
+#include <QDialog>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QListWidget>
 #include <QMouseEvent>
 #include <QMessageBox>
 #include <QProcess>
@@ -929,6 +933,26 @@ void MainWindow::runCommand(const QString& text)
         openLayerManager();
     } else if (isOneOf(name, {"PR", "PROPERTIES", "PROPRIEDADES", "CH", "PROPS"})) {
         showProperties();
+    } else if (isOneOf(name, {"BEDIT", "BE", "EDITARBLOCO"})) {
+        blockEditor(args);
+    } else if (isOneOf(name, {"BSAVE", "BSALVAR"})) {
+        blockSave();
+    } else if (isOneOf(name, {"BSAVEAS"})) {
+        if (!m_doc->inBlockEditor()) {
+            m_commandLine->print(tr("BSAVEAS works inside the Block Editor."));
+        } else {
+            bool ok = false;
+            const QString newName = args.isEmpty()
+                                        ? QInputDialog::getText(this, tr("Save Block As"), tr("Block name:"), QLineEdit::Normal,
+                                                                m_doc->blockEditorName() + QStringLiteral("_2"), &ok)
+                                        : args;
+            if (!newName.trimmed().isEmpty())
+                blockSave(newName.trimmed());
+        }
+    } else if (isOneOf(name, {"BCLOSE", "BFECHAR"})) {
+        blockClose();
+    } else if (isOneOf(name, {"BVSTATE"})) {
+        blockVisibilityStates();
     } else if (isOneOf(name, {"QUICKCALC", "QC", "CALCULADORA"})) {
         showQuickCalc();
     } else if (isOneOf(name, {"CAL"})) {
@@ -1047,6 +1071,7 @@ void MainWindow::createRibbon()
     block->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); });
     block->addSmall(icon("blockcreate"), tr("Create"), tr("Create a block from objects (B)"), run("BLOCK"));
     block->addSmall(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
+    block->addSmall(icon("bedit"), tr("Edit"), tr("Block Editor: edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
 
     RibbonPanel* props = m_ribbon->addPanel(home, tr("Properties"));
     props->addLarge(icon("matchprop"), tr("Match Properties"), tr("Match Properties (MA)"), run("MATCHPROP"));
@@ -1123,6 +1148,44 @@ void MainWindow::createRibbon()
     blockDef->addLarge(icon("blockcreate"), tr("Create Block"), tr("Create a block from objects (B)"), run("BLOCK"));
     blockDef->addLarge(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     blockDef->addLarge(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
+    blockDef->addLarge(icon("bedit"), tr("Block Editor"), tr("Edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
+
+    // Aba de contexto: Editor de blocos (só aparece com o BEDIT aberto)
+    m_blockEditorTab = tr("Block Editor");
+    RibbonPanel* beOpen = m_ribbon->addPanel(m_blockEditorTab, tr("Open/Save"));
+    beOpen->addLarge(icon("save"), tr("Save Block"), tr("Save the block; every insertion is updated (BSAVE)"), run("BSAVE"));
+    beOpen->addSmall(icon("save"), tr("Save As"), tr("Save as another block (BSAVEAS)"), run("BSAVEAS"));
+    beOpen->addSmall(icon("bedit"), tr("Edit Block"), tr("Open another block (BEDIT)"), [this] { blockEditor(); });
+    RibbonPanel* beGeometry = m_ribbon->addPanel(m_blockEditorTab, tr("Geometry"));
+    beGeometry->addLarge(icon("basepoint"), tr("Base Point"), tr("Base point of the block (BASE)"), run("BASE"));
+    beGeometry->addSmall(icon("attdef"), tr("Attribute"), tr("Attribute definition (ATT)"), run("ATTDEF"));
+    RibbonPanel* beParams = m_ribbon->addPanel(m_blockEditorTab, tr("Parameters"));
+    beParams->addSmall(icon("bparamlinear"), tr("Linear"), tr("Linear parameter: a distance (BPARAMETER Linear)"), run("BPARAMLINEAR"));
+    beParams->addSmall(icon("bparampoint"), tr("Point"), tr("Point parameter: a position (BPARAMETER Point)"), run("BPARAMPOINT"));
+    beParams->addSmall(icon("bparampolar"), tr("Polar"), tr("Polar parameter: distance and angle (BPARAMETER Polar)"), run("BPARAMPOLAR"));
+    beParams->addSmall(icon("bparamxy"), tr("XY"), tr("XY parameter: width and height (BPARAMETER XY)"), run("BPARAMXY"));
+    beParams->addSmall(icon("bparamrotation"), tr("Rotation"), tr("Rotation parameter: an angle (BPARAMETER Rotation)"), run("BPARAMROTATION"));
+    beParams->addSmall(icon("bparamflip"), tr("Flip"), tr("Flip parameter: mirror (BPARAMETER Flip)"), run("BPARAMFLIP"));
+    beParams->addSmall(icon("bparamvisibility"), tr("Visibility"), tr("Visibility parameter: states that show or hide objects (BPARAMETER Visibility)"), run("BPARAMVISIBILITY"));
+    RibbonPanel* beActions = m_ribbon->addPanel(m_blockEditorTab, tr("Actions"));
+    beActions->addSmall(icon("move"), tr("Move"), tr("Move action: select objects, then the parameter (BACTION Move)"), run("BACTIONMOVE"));
+    beActions->addSmall(icon("stretch"), tr("Stretch"), tr("Stretch action: select objects, the parameter and the stretch frame (BACTION Stretch)"), run("BACTIONSTRETCH"));
+    beActions->addSmall(icon("scale"), tr("Scale"), tr("Scale action (BACTION Scale)"), run("BACTIONSCALE"));
+    beActions->addSmall(icon("rotate"), tr("Rotate"), tr("Rotate action, with a rotation parameter (BACTION Rotate)"), run("BACTIONROTATE"));
+    beActions->addSmall(icon("mirror"), tr("Flip"), tr("Flip action, with a flip parameter (BACTION Flip)"), run("BACTIONFLIP"));
+    beActions->addSmall(icon("array"), tr("Array"), tr("Array action: repeats objects along the parameter (BACTION Array)"), run("BACTIONARRAY"));
+    RibbonPanel* beVisibility = m_ribbon->addPanel(m_blockEditorTab, tr("Visibility"));
+    m_visStateCombo = new QComboBox(this);
+    m_visStateCombo->setMinimumWidth(150);
+    m_visStateCombo->setToolTip(tr("Visibility state being edited"));
+    beVisibility->addWidget(m_visStateCombo, 2);
+    beVisibility->addSmall(icon("bvhide"), tr("Make Invisible"), tr("Hide the selected objects in this state (BVHIDE)"), run("BVHIDE"));
+    beVisibility->addSmall(icon("bvshow"), tr("Make Visible"), tr("Show the selected objects in this state (BVSHOW)"), run("BVSHOW"));
+    beVisibility->addSmall(icon("bvstate"), tr("States"), tr("New, rename and delete visibility states (BVSTATE)"), [this] { blockVisibilityStates(); });
+    connect(m_visStateCombo, &QComboBox::activated, this, [this](int index) { m_doc->setBlockEditorState(index); });
+    RibbonPanel* beClose = m_ribbon->addPanel(m_blockEditorTab, tr("Close"));
+    beClose->addLarge(icon("bclose"), tr("Close Block Editor"), tr("Close the Block Editor (BCLOSE)"), run("BCLOSE"));
+    m_ribbon->setTabShown(m_blockEditorTab, false);
 
     // Aba Annotate
     const QString annotate = tr("Annotate");
@@ -2094,4 +2157,224 @@ void MainWindow::showQuickCalc()
     m_quickCalcDock->show();
     m_quickCalcDock->raise();
     m_quickCalc->focusInput();
+}
+
+// ---------------------------------------------------------------- Editor de blocos (BEDIT)
+
+void MainWindow::blockEditor(const QString& requested)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    QString name = requested.trimmed();
+    if (m_doc->inBlockEditor()) {
+        if (name.isEmpty() || name.compare(m_doc->blockEditorName(), Qt::CaseInsensitive) == 0) {
+            if (name.isEmpty())
+                m_commandLine->print(tr("Block Editor: %1 is open.").arg(m_doc->blockEditorName()));
+            return;
+        }
+        if (!blockClose())
+            return;
+    }
+    if (name.isEmpty()) {
+        // Bloco selecionado vai direto, como no AutoCAD (duplo clique ou BEDIT com seleção).
+        for (quint64 id : m_doc->selection())
+            if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id)); ref && ref->block)
+                name = ref->block->name;
+    }
+    if (name.isEmpty()) {
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Edit Block Definition"));
+        auto* layout = new QVBoxLayout(&dialog);
+        layout->addWidget(new QLabel(tr("Block to create or edit:"), &dialog));
+        auto* nameEdit = new QLineEdit(&dialog);
+        layout->addWidget(nameEdit);
+        auto* list = new QListWidget(&dialog);
+        for (const auto& [key, def] : m_doc->blocks()) {
+            auto* item = new QListWidgetItem(Icons::get(def->isDynamic() ? QStringLiteral("bedit") : QStringLiteral("insert")),
+                                             def->name, list);
+            item->setToolTip(def->isDynamic() ? tr("Dynamic block") : def->description);
+        }
+        layout->addWidget(list, 1);
+        connect(list, &QListWidget::currentTextChanged, nameEdit, &QLineEdit::setText);
+        connect(list, &QListWidget::itemDoubleClicked, &dialog, &QDialog::accept);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addWidget(buttons);
+        if (list->count() > 0)
+            list->setCurrentRow(0);
+        dialog.resize(360, 420);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        name = nameEdit->text().trimmed();
+        if (name.isEmpty())
+            return;
+    }
+    QString error;
+    if (!m_doc->openBlockEditor(name, 14.0 / m_view->pixelsPerMeter(), &error)) {
+        m_commandLine->print(error);
+        return;
+    }
+    m_commandLine->print(m_doc->block(name) ? tr("Block Editor: %1. Edit, add parameters and actions, then BSAVE and BCLOSE.").arg(m_doc->blockEditorName())
+                                            : tr("Block Editor: new block %1. Draw it, then BSAVE.").arg(name));
+    m_ribbon->setTabShown(m_blockEditorTab, true, true);
+    refreshBlockEditorUi();
+    if (m_doc->block(name))
+        m_view->zoomExtents();
+}
+
+bool MainWindow::blockSave(const QString& saveAsName)
+{
+    if (!m_doc->inBlockEditor()) {
+        m_commandLine->print(tr("BSAVE works inside the Block Editor."));
+        return false;
+    }
+    if (m_tools->isActive())
+        m_tools->cancel();
+    const QString name = saveAsName.isEmpty() ? m_doc->blockEditorName() : saveAsName;
+    if (!saveAsName.isEmpty() && m_doc->block(name)
+        && QMessageBox::question(this, tr("Save Block As"), tr("Block %1 already exists. Replace it?").arg(name))
+               != QMessageBox::Yes)
+        return false;
+    QString error;
+    if (!m_doc->saveBlockEditor(name, &error)) {
+        m_commandLine->print(tr("The block was not saved: %1").arg(error));
+        return false;
+    }
+    const BlockDefPtr def = m_doc->block(name);
+    m_commandLine->print(def && def->isDynamic()
+                             ? tr("Block %1 saved: %2 parameter(s), %3 action(s).").arg(name).arg(def->parameters.size()).arg(def->actions.size())
+                             : tr("Block %1 saved.").arg(name));
+    refreshBlockEditorUi();
+    return true;
+}
+
+bool MainWindow::blockClose(bool askToSave)
+{
+    if (!m_doc->inBlockEditor())
+        return true;
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (askToSave && m_doc->blockEditorModified()) {
+        const auto answer = QMessageBox::question(
+            this, tr("Block Editor"), tr("Save the changes to %1?").arg(m_doc->blockEditorName()),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+        if (answer == QMessageBox::Cancel)
+            return false;
+        if (answer == QMessageBox::Save && !blockSave())
+            return false;
+    }
+    m_doc->closeBlockEditor();
+    m_ribbon->setTabShown(m_blockEditorTab, false);
+    m_commandLine->print(tr("Block Editor closed."));
+    m_view->update();
+    return true;
+}
+
+void MainWindow::refreshBlockEditorUi()
+{
+    if (!m_visStateCombo)
+        return;
+    m_visStateCombo->clear();
+    const quint64 vis = m_doc->visibilityParameterId();
+    if (vis) {
+        const auto& pe = static_cast<const BlockParameterEntity&>(*m_doc->entity(vis));
+        m_visStateCombo->addItems(pe.param.states);
+        m_visStateCombo->setCurrentIndex(std::min(m_doc->blockEditorState(), int(pe.param.states.size()) - 1));
+    }
+    m_visStateCombo->setEnabled(vis != 0);
+}
+
+void MainWindow::blockVisibilityStates()
+{
+    if (!m_doc->inBlockEditor()) {
+        m_commandLine->print(tr("BVSTATE works inside the Block Editor."));
+        return;
+    }
+    const quint64 vis = m_doc->visibilityParameterId();
+    if (!vis) {
+        m_commandLine->print(tr("Add a visibility parameter first (Parameters > Visibility)."));
+        return;
+    }
+    auto pe = std::static_pointer_cast<BlockParameterEntity>(m_doc->entity(vis)->clone());
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Visibility States"));
+    auto* layout = new QHBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->addItems(pe->param.states);
+    list->setCurrentRow(std::min(m_doc->blockEditorState(), list->count() - 1));
+    layout->addWidget(list, 1);
+    auto* side = new QVBoxLayout;
+    auto* newButton = new QPushButton(tr("New..."), &dialog);
+    auto* renameButton = new QPushButton(tr("Rename..."), &dialog);
+    auto* deleteButton = new QPushButton(tr("Delete"), &dialog);
+    auto* upButton = new QPushButton(tr("Move Up"), &dialog);
+    side->addWidget(newButton);
+    side->addWidget(renameButton);
+    side->addWidget(deleteButton);
+    side->addWidget(upButton);
+    side->addStretch();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Vertical, &dialog);
+    side->addWidget(buttons);
+    layout->addLayout(side);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    auto sync = [&] {
+        list->clear();
+        list->addItems(pe->param.states);
+    };
+    connect(newButton, &QPushButton::clicked, &dialog, [&] {
+        bool ok = false;
+        const QString n = QInputDialog::getText(&dialog, tr("New Visibility State"), tr("State name:"), QLineEdit::Normal,
+                                                QStringLiteral("VisibilityState%1").arg(pe->param.states.size()), &ok).trimmed();
+        if (!ok || n.isEmpty() || pe->param.states.contains(n, Qt::CaseInsensitive))
+            return;
+        // O novo estado começa igual ao estado selecionado (mesmos objetos escondidos).
+        const int from = std::max(0, list->currentRow());
+        pe->param.states.append(n);
+        pe->hiddenIds.resize(size_t(pe->param.states.size() - 1));
+        pe->hiddenIds.push_back(from < int(pe->hiddenIds.size()) ? pe->hiddenIds[size_t(from)] : std::vector<quint64>());
+        sync();
+        list->setCurrentRow(list->count() - 1);
+    });
+    connect(renameButton, &QPushButton::clicked, &dialog, [&] {
+        const int row = list->currentRow();
+        if (row < 0)
+            return;
+        bool ok = false;
+        const QString n = QInputDialog::getText(&dialog, tr("Rename State"), tr("State name:"), QLineEdit::Normal,
+                                                pe->param.states[row], &ok).trimmed();
+        if (!ok || n.isEmpty())
+            return;
+        pe->param.states[row] = n;
+        sync();
+        list->setCurrentRow(row);
+    });
+    connect(deleteButton, &QPushButton::clicked, &dialog, [&] {
+        const int row = list->currentRow();
+        if (row < 0 || pe->param.states.size() <= 1)
+            return;
+        pe->param.states.removeAt(row);
+        if (row < int(pe->hiddenIds.size()))
+            pe->hiddenIds.erase(pe->hiddenIds.begin() + row);
+        sync();
+        list->setCurrentRow(std::max(0, row - 1));
+    });
+    connect(upButton, &QPushButton::clicked, &dialog, [&] {
+        const int row = list->currentRow();
+        if (row <= 0)
+            return;
+        pe->param.states.swapItemsAt(row, row - 1);
+        if (row < int(pe->hiddenIds.size()))
+            std::swap(pe->hiddenIds[size_t(row)], pe->hiddenIds[size_t(row - 1)]);
+        sync();
+        list->setCurrentRow(row - 1);
+    });
+    dialog.resize(420, 300);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    pe->hiddenIds.resize(size_t(pe->param.states.size()));
+    m_doc->replaceEntities({{vis, pe}}, tr("Visibility States"));
+    m_doc->setBlockEditorState(std::max(0, list->currentRow()));
+    refreshBlockEditorUi();
 }

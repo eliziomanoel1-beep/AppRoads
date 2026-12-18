@@ -586,9 +586,26 @@ void DrawingView::paintGL()
     } else {
         if (m_gridVisible)
             buildGrid(vertices);
+        const int space = m_doc->editSpace();
+        const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
+        static const QColor dimmed(95, 100, 110);
         for (const auto& [id, e] : m_doc->entities())
-            if (id != m_hiddenEntity && e->space == 0)
-                addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+            if (id != m_hiddenEntity && e->space == space)
+                addEntity(vertices, *e, top,
+                          m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
+        if (m_doc->inBlockEditor()) {
+            // Ponto base do bloco: cruz e quadrado.
+            const WorldPoint b = m_doc->blockEditorBase();
+            const double s = 12.0 / m_pixelsPerMeter;
+            static const QColor baseColor(240, 170, 60);
+            addLine(vertices, {b.x - s, b.y}, {b.x + s, b.y}, baseColor);
+            addLine(vertices, {b.x, b.y - s}, {b.x, b.y + s}, baseColor);
+            const double q = s * 0.4;
+            addLine(vertices, {b.x - q, b.y - q}, {b.x + q, b.y - q}, baseColor);
+            addLine(vertices, {b.x + q, b.y - q}, {b.x + q, b.y + q}, baseColor);
+            addLine(vertices, {b.x + q, b.y + q}, {b.x - q, b.y + q}, baseColor);
+            addLine(vertices, {b.x - q, b.y + q}, {b.x - q, b.y - q}, baseColor);
+        }
     }
     m_paperColors = false;
     m_thick = nullptr;
@@ -629,6 +646,24 @@ void DrawingView::paintGL()
     }
     if (paper)
         drawActiveViewport(painter);
+    if (m_doc->inBlockEditor()) {
+        // Faixa no topo: qual bloco está aberto.
+        painter.save();
+        QFont f = painter.font();
+        f.setPixelSize(13);
+        f.setBold(true);
+        painter.setFont(f);
+        const QString text = tr("BLOCK EDITOR: %1%2   -   BCLOSE to close").arg(m_doc->blockEditorName(),
+                                                                                m_doc->blockEditorModified() ? QStringLiteral(" *") : QString());
+        const double tw = QFontMetricsF(f).horizontalAdvance(text);
+        const QRectF r((width() - tw) / 2 - 14, 8, tw + 28, 26);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(230, 150, 40));
+        painter.drawRoundedRect(r, 5, 5);
+        painter.setPen(Qt::white);
+        painter.drawText(r, Qt::AlignCenter, text);
+        painter.restore();
+    }
     drawSelectionWindow(painter);
     drawSnapMarker(painter);
 }
@@ -800,7 +835,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.byBlockColor = color;
         inner.byBlockLinetype = linetypeName;
         inner.depth = ctx.depth + 1;
-        for (const EntityPtr& child : ref.block->entities) {
+        for (const EntityPtr& child : ref.content()) {
             if (child->type() == EntityType::AttributeDefinition) {
                 const auto& def = static_cast<const AttributeDefinition&>(*child);
                 if (!def.invisible)

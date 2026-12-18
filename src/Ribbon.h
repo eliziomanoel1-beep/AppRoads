@@ -55,6 +55,8 @@ public:
     explicit Ribbon(QWidget* parent = nullptr);
 
     RibbonPanel* addPanel(const QString& tab, const QString& title);
+    // Aba de contexto (ex.: Editor de blocos): aparece só quando precisa.
+    void setTabShown(const QString& tab, bool shown, bool makeCurrent = false);
     // Pequeno de propósito: a faixa estica até a largura da janela e recolhe grupos se faltar espaço.
     QSize sizeHint() const override { return {240, 122}; }
     QSize minimumSizeHint() const override { return {200, 122}; }
