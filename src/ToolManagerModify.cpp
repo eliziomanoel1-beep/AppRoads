@@ -156,6 +156,9 @@ bool ToolManager::modifyPrompt(QString& text) const
     case Tool::Viewport:
         text = m_step == 0 ? tr("Specify first corner of viewport:") : tr("Specify opposite corner:");
         return true;
+    case Tool::PickWindow:
+        text = m_step == 0 ? tr("Specify first corner of the plot window:") : tr("Specify opposite corner:");
+        return true;
     case Tool::Stretch:
         if (m_step == 0)
             text = tr("Select objects to stretch by crossing window. Specify first corner:");
@@ -246,6 +249,20 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
         }
         return true;
 
+    case Tool::PickWindow: {
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        auto done = std::move(m_windowDone);
+        const WorldPoint first = m_points.front();
+        finish();
+        if (done)
+            done(first, p);
+        return true;
+    }
     case Tool::Viewport: {
         if (m_step == 0) {
             m_points = {p};
@@ -661,7 +678,8 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
         }
     } else if (m_tool == Tool::Offset && m_step == 10 && !m_points.empty()) {
         out.push_back(std::make_shared<LineEntity>(m_points.front(), m_cursor));
-    } else if ((m_tool == Tool::Stretch || m_tool == Tool::Viewport) && m_step == 1 && !m_points.empty()) {
+    } else if ((m_tool == Tool::Stretch || m_tool == Tool::Viewport || m_tool == Tool::PickWindow) && m_step == 1
+               && !m_points.empty()) {
         const WorldPoint a = m_points.front(), b = m_cursor;
         out.push_back(std::make_shared<PolylineEntity>(
             std::vector<WorldPoint>{a, {b.x, a.y}, b, {a.x, b.y}}, true));

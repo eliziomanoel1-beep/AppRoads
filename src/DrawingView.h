@@ -41,6 +41,8 @@ public:
     void zoomIn();
     void zoomOut();
     void zoomHome();
+    // Área visível na tela, em coordenadas do espaço aberto.
+    Box visibleBox() const;
     void zoomExtents();
     void panTo(const WorldPoint& center);
 
@@ -75,6 +77,7 @@ public:
     bool snapEnabled() const { return m_snapEnabled; }
     double snapSpacing() const { return m_snapSpacing; }
     bool orthoEnabled() const { return m_orthoEnabled; }
+    bool lineweightsShown() const { return m_showLineweights; }
     bool osnapEnabled() const { return m_osnapEnabled; }
 
     // Modos de OSNAP ligados (um bit por SnapType).
@@ -97,6 +100,7 @@ public slots:
     void setSnapEnabled(bool on);
     void setSnapSpacing(double spacing);
     void setOrthoEnabled(bool on);
+    void setLineweightsShown(bool on); // LWT: espessura de linha na tela
     void setOsnapEnabled(bool on);
 
 signals:
@@ -137,6 +141,8 @@ private:
         QString insertLayer;
         QColor byBlockColor{255, 255, 255};
         QString byBlockLinetype = QStringLiteral("Continuous");
+        int byBlockLineweight = 25;
+        bool paper = false; // desenhando numa folha (espessura em mm do papel)
         int depth = 0;
     };
     struct TextDraw
@@ -193,6 +199,9 @@ private:
     bool m_snapEnabled = false;
     double m_snapSpacing = 1.0;
     bool m_orthoEnabled = false;
+    bool m_showLineweights = false;
+    mutable double m_lineWidthPx = 0.0;            // espessura da linha sendo desenhada
+    mutable std::vector<Vertex>* m_thick = nullptr; // triângulos das linhas grossas
     bool m_osnapEnabled = true;
 
     bool m_panning = false;

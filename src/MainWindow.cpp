@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "PlotDialog.h"
 
 #include "ColorDialog.h"
 #include "CommandLine.h"
@@ -20,6 +21,9 @@
 #include <QCloseEvent>
 #include <QDialogButtonBox>
 #include <QDockWidget>
+#include <QTimer>
+#include <QUrl>
+#include <QDesktopServices>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QFileDialog>
@@ -235,6 +239,8 @@ void MainWindow::createActions()
                                &DrawingView::setOrthoEnabled, tr("Ortho"));
     m_osnapAction = makeToggle(tr("OSNAP"), QKeySequence(Qt::Key_F3), m_view->osnapEnabled(),
                                &DrawingView::setOsnapEnabled, tr("Object snap"));
+    m_lwtAction = makeToggle(tr("LWT"), QKeySequence(), false, &DrawingView::setLineweightsShown, tr("Lineweight"));
+    m_lwtAction->setToolTip(tr("Show lineweights on screen (LWT)"));
 
     m_gridLabelsAction = new QAction(tr("N/E coordinates on grid"), this);
     m_gridLabelsAction->setCheckable(true);
@@ -281,6 +287,12 @@ void MainWindow::createMenus()
     fileMenu->addAction(Icons::get(QStringLiteral("save")), tr("&Save"), this, &MainWindow::saveDrawing)->setShortcut(QKeySequence::Save);
     fileMenu->addAction(tr("Save &As..."), this, [this] { saveDrawingAs(); })
         ->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+S")));
+    fileMenu->addSeparator();
+    fileMenu->addAction(Icons::get(QStringLiteral("pagesetup")), tr("Page Set&up..."), this, [this] { runFromMenu(QStringLiteral("PAGESETUP")); });
+    fileMenu->addAction(Icons::get(QStringLiteral("plot")), tr("&Plot..."), this, [this] { runFromMenu(QStringLiteral("PLOT")); })
+        ->setShortcut(QKeySequence::Print);
+    fileMenu->addAction(Icons::get(QStringLiteral("publish")), tr("Pu&blish (several sheets in one PDF)..."), this,
+                        [this] { runFromMenu(QStringLiteral("PUBLISH")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
@@ -467,7 +479,7 @@ void MainWindow::createStatusBar()
     statusBar()->addWidget(m_selectionLabel);
 
     // On/off buttons, like the status bar of CAD programs.
-    for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction}) {
+    for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction, m_lwtAction}) {
         auto* button = new QToolButton(this);
         button->setDefaultAction(action);
         if (action == m_osnapAction) {
@@ -616,6 +628,8 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         toggle(m_gridAction);
     } else if (isOneOf(name, {"ORTHO", "ORTO"})) {
         toggle(m_orthoAction);
+    } else if (isOneOf(name, {"LWT", "LWDISPLAY"})) {
+        toggle(m_lwtAction);
     } else if (isOneOf(name, {"OSNAP", "OS", "DDOSNAP", "-OSNAP"})) {
         openOsnapSettings();
     } else if (name == QLatin1String("SNAP")) {
@@ -1012,6 +1026,15 @@ void MainWindow::createRibbon()
     RibbonPanel* display = m_ribbon->addPanel(viewTab, tr("Display"));
     display->addAction(m_gridAction);
     display->addAction(m_gridLabelsAction);
+
+    // Aba Output (impressão)
+    const QString output = tr("Output");
+    RibbonPanel* plotPanel = m_ribbon->addPanel(output, tr("Plot"));
+    plotPanel->addLarge(icon("plot"), tr("Plot"), tr("Plot to PDF or printer (Ctrl+P)"), run("PLOT"));
+    plotPanel->addLarge(icon("pagesetup"), tr("Page Setup"), tr("Page setup of this sheet (PAGESETUP)"), run("PAGESETUP"));
+    plotPanel->addLarge(icon("publish"), tr("Publish"), tr("Several sheets in one PDF (PUBLISH)"), run("PUBLISH"));
+    RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
+    exportPanel->addLarge(icon("pdf"), tr("Export PDF"), tr("PDF of this sheet with its page setup (EXPORTPDF)"), run("EXPORTPDF"));
 
     // Aba Manage
     const QString manage = tr("Manage");
@@ -1561,32 +1584,115 @@ void MainWindow::showLayoutTabMenu(const QPoint& pos)
 
 void MainWindow::pageSetup(int layoutId)
 {
-    const LayoutDef* def = m_doc->layoutDef(layoutId);
-    if (!def)
+    plotDialog(layoutId, nullptr, true);
+}
+
+QString MainWindow::suggestedPdfPath(const QString& suffix) const
+{
+    const QFileInfo info(m_filePath.isEmpty() ? QDir::home().filePath(tr("Drawing1.dxf")) : m_filePath);
+    return info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1Char('-') + suffix + QStringLiteral(".pdf");
+}
+
+void MainWindow::plotDialog(int space, const PlotSettings* restore, bool pageSetupMode)
+{
+    m_tools->cancel();
+    if (m_doc->activeViewport())
+        m_doc->setActiveViewport(0); // a janela e a área "Display" são da folha
+    if (space != m_doc->currentSpace())
+        switchToSpace(space);
+    PlotDialog dialog(m_doc, space, m_view->visibleBox(), pageSetupMode ? PlotDialog::PageSetup : PlotDialog::Plot, this);
+    if (restore)
+        dialog.setSettings(*restore);
+    const int result = dialog.exec();
+    const PlotSettings s = dialog.settings();
+    if (result == PlotDialog::PickWindow) {
+        m_commandLine->print(tr("Pick the area to plot (two corners)."));
+        m_tools->startPickWindow([this, space, s, pageSetupMode](const WorldPoint& a, const WorldPoint& b) {
+            PlotSettings w = s;
+            w.area = PlotSettings::Area::Window;
+            w.window1 = a;
+            w.window2 = b;
+            QTimer::singleShot(0, this, [this, space, w, pageSetupMode] { plotDialog(space, &w, pageSetupMode); });
+        });
+        m_commandLine->focusInput();
         return;
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("Page Setup - %1").arg(def->name));
-    auto* form = new QFormLayout(&dialog);
-    auto* paper = new QComboBox(&dialog);
-    for (const PaperSize& p : paperSizes())
-        paper->addItem(QStringLiteral("%1 (%2 x %3 mm)").arg(QLatin1String(p.name)).arg(p.width).arg(p.height),
-                       QLatin1String(p.name));
-    paper->setCurrentIndex(std::max(0, paper->findData(def->paper)));
-    auto* orientation = new QComboBox(&dialog);
-    orientation->addItem(tr("Landscape"));
-    orientation->addItem(tr("Portrait"));
-    orientation->setCurrentIndex(def->paperWidth >= def->paperHeight ? 0 : 1);
-    form->addRow(tr("Paper:"), paper);
-    form->addRow(tr("Orientation:"), orientation);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    form->addRow(buttons);
+    }
+    if (result != QDialog::Accepted)
+        return;
+    if (pageSetupMode || dialog.applyToLayout())
+        m_doc->setPlotSettings(space, s);
+    if (pageSetupMode) {
+        if (space == m_doc->currentSpace() && space != 0)
+            m_view->zoomExtents();
+        return;
+    }
+    PlotJob job;
+    QString error;
+    if (!preparePlot(*m_doc, space, s, m_view->visibleBox(), job, &error)) {
+        QMessageBox::warning(this, tr("Plot"), error);
+        return;
+    }
+    if (s.device != QLatin1String("PDF")) {
+        if (!plotToPrinter(s.device, *m_doc, {job}, &error))
+            QMessageBox::warning(this, tr("Plot"), error);
+        else
+            m_commandLine->print(tr("Sent to the printer %1.").arg(s.device));
+        return;
+    }
+    const QString path = QFileDialog::getSaveFileName(this, tr("Save PDF"), suggestedPdfPath(job.title),
+                                                      tr("PDF file (*.pdf)"));
+    if (path.isEmpty())
+        return;
+    if (!plotToPdf(path, *m_doc, {job}, &error)) {
+        QMessageBox::warning(this, tr("Plot"), error);
+        return;
+    }
+    m_commandLine->print(tr("PDF saved: %1").arg(QDir::toNativeSeparators(path)));
+    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+bool MainWindow::plotSpaces(const std::vector<int>& spaces, const QString& pdfPath, bool)
+{
+    std::vector<PlotJob> jobs;
+    for (int space : spaces) {
+        PlotJob job;
+        QString error;
+        Box display = m_view->visibleBox();
+        if (!preparePlot(*m_doc, space, m_doc->plotSettings(space), display, job, &error)) {
+            const LayoutDef* l = m_doc->layoutDef(space);
+            m_commandLine->print(tr("%1 skipped: %2").arg(l ? l->name : tr("Model"), error));
+            continue;
+        }
+        jobs.push_back(job);
+    }
+    if (jobs.empty()) {
+        m_commandLine->print(tr("Nothing to plot."));
+        return false;
+    }
+    QString error;
+    if (!plotToPdf(pdfPath, *m_doc, jobs, &error)) {
+        m_commandLine->print(error);
+        return false;
+    }
+    m_commandLine->print(tr("PDF saved with %n sheet(s): %1", nullptr, int(jobs.size())).arg(QDir::toNativeSeparators(pdfPath)));
+    return true;
+}
+
+void MainWindow::publishDialog()
+{
+    m_tools->cancel();
+    PublishDialog dialog(m_doc, this);
     if (dialog.exec() != QDialog::Accepted)
         return;
-    m_doc->setLayoutPaper(layoutId, paper->currentData().toString(), orientation->currentIndex() == 0);
-    if (m_doc->currentSpace() == layoutId)
-        m_view->zoomExtents();
+    const std::vector<int> spaces = dialog.selectedSpaces();
+    if (spaces.empty())
+        return;
+    const QString path = QFileDialog::getSaveFileName(this, tr("Publish to PDF"), suggestedPdfPath(tr("sheets")),
+                                                      tr("PDF file (*.pdf)"));
+    if (path.isEmpty())
+        return;
+    if (plotSpaces(spaces, path, false))
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 void MainWindow::refreshViewportScale()
@@ -1670,10 +1776,35 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
         return true;
     }
     if (isOneOf(name, {"PAGESETUP", "CONFIGPAGINA"})) {
-        if (m_doc->currentSpace() == 0)
-            m_commandLine->print(tr("Open a layout tab first."));
+        pageSetup(m_doc->currentSpace());
+        return true;
+    }
+    if (isOneOf(name, {"PLOT", "PRINT", "IMPRIMIR", "PLOTAR"})) {
+        plotDialog(m_doc->currentSpace());
+        return true;
+    }
+    if (isOneOf(name, {"PUBLISH", "PUBLICAR"})) {
+        publishDialog();
+        return true;
+    }
+    if (isOneOf(name, {"EXPORTPDF", "-PLOT", "-PUBLISH"})) {
+        // Sem caixa (scripts): -PLOT arquivo.pdf (folha aberta) / -PUBLISH arquivo.pdf (todos os layouts).
+        QString path = args.trimmed();
+        if (path.startsWith(QLatin1Char('"')))
+            path = path.mid(1).chopped(path.endsWith(QLatin1Char('"')) ? 1 : 0);
+        std::vector<int> spaces;
+        if (name.compare(QLatin1String("-PUBLISH"), Qt::CaseInsensitive) == 0)
+            for (const LayoutDef& l : m_doc->layouts())
+                spaces.push_back(l.id);
         else
-            pageSetup(m_doc->currentSpace());
+            spaces.push_back(m_doc->currentSpace());
+        if (path.isEmpty())
+            path = QFileDialog::getSaveFileName(this, tr("Save PDF"), suggestedPdfPath(tr("sheets")), tr("PDF file (*.pdf)"));
+        if (!path.isEmpty()) {
+            if (m_doc->activeViewport())
+                m_doc->setActiveViewport(0);
+            plotSpaces(spaces, path, false);
+        }
         return true;
     }
     if (isOneOf(name, {"VPSCALE", "ESCALAVP"})) {

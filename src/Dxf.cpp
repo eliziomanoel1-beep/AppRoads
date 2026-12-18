@@ -870,7 +870,10 @@ private:
         double paperW = 0.0, paperH = 0.0, margin = 10.0;
         int rotation = 0;
         QString paperName;
+        PlotSettings plot;
+        bool model = false;
     };
+    PlotSettings m_modelPlot = defaultModelPlot();
     std::vector<RawLayout> m_layouts;
 
     void readObjects()
@@ -884,7 +887,34 @@ private:
             RawLayout l;
             bool inLayout = false;
             QString blockHandle;
+            double w1x = 0, w1y = 0, w2x = 0, w2y = 0, num = 1.0, den = 1.0;
+            int flags = 0, type = 5, stdScale = 16;
+            bool hasType = false;
             for (const Group& x : r.g) {
+                if (!inLayout) {
+                    const QString v = x.second.trimmed();
+                    switch (x.first) {
+                    case 2: l.plot.device = v.compare(QLatin1String("DWG To PDF.pc3"), Qt::CaseInsensitive) == 0
+                                                    || v.compare(QLatin1String("none_device"), Qt::CaseInsensitive) == 0
+                                                    || v.isEmpty()
+                                                ? QStringLiteral("PDF")
+                                                : v;
+                        break;
+                    case 7: if (!v.isEmpty()) l.plot.penTable = v; break;
+                    case 46: l.plot.offsetX = toNum(v); break;
+                    case 47: l.plot.offsetY = toNum(v); break;
+                    case 48: w1x = toNum(v); break;
+                    case 49: w1y = toNum(v); break;
+                    case 140: w2x = toNum(v); break;
+                    case 141: w2y = toNum(v); break;
+                    case 142: num = toNum(v); break;
+                    case 143: den = toNum(v); break;
+                    case 70: flags = v.toInt(); break;
+                    case 74: type = v.toInt(); hasType = true; break;
+                    case 75: stdScale = v.toInt(); break;
+                    default: break;
+                    }
+                }
                 if (x.first == 100)
                     inLayout = x.second.trimmed() == QLatin1String("AcDbLayout");
                 else if (inLayout && x.first == 1)
@@ -904,7 +934,42 @@ private:
                 else if (!inLayout && x.first == 4)
                     l.paperName = x.second.trimmed();
             }
-            if (l.name.isEmpty() || l.name.compare(QLatin1String("Model"), Qt::CaseInsensitive) == 0)
+            // Configuração de página lida.
+            l.model = l.name.compare(QLatin1String("Model"), Qt::CaseInsensitive) == 0;
+            l.plot.center = flags & 4;
+            l.plot.usePenTable = flags & 32;
+            l.plot.lineweights = flags & 128;
+            l.plot.fit = (flags & 16) && stdScale == 0;
+            const double unitMm = l.model ? 1000.0 : 1.0;
+            if ((flags & 16) && stdScale == 16)
+                l.plot.scaleDenominator = unitMm; // 1:1 em unidades do desenho
+            else if (num > 0.0 && den > 0.0)
+                l.plot.scaleDenominator = den / num * unitMm;
+            l.plot.window1 = {w1x, w1y};
+            l.plot.window2 = {w2x, w2y};
+            if (hasType)
+                l.plot.area = type == 0   ? PlotSettings::Area::Display
+                              : type == 1 ? PlotSettings::Area::Extents
+                              : type == 4 ? PlotSettings::Area::Window
+                              : l.model   ? PlotSettings::Area::Extents
+                                          : PlotSettings::Area::Layout;
+            if (l.model) {
+                PlotSettings mp = l.plot;
+                if (l.paperW > 1.0 && l.paperH > 1.0) {
+                    double pw = l.paperW, ph = l.paperH;
+                    if (l.rotation == 1 || l.rotation == 3)
+                        std::swap(pw, ph);
+                    mp.paperWidth = pw;
+                    mp.paperHeight = ph;
+                    mp.paper = QStringLiteral("Custom");
+                    for (const PaperSize& s : paperSizes())
+                        if (std::abs(s.width - std::min(pw, ph)) < 1.0 && std::abs(s.height - std::max(pw, ph)) < 1.0)
+                            mp.paper = QString::fromLatin1(s.name);
+                }
+                m_modelPlot = mp;
+                continue;
+            }
+            if (l.name.isEmpty())
                 continue;
             const auto rec = m_blockRecords.find(blockHandle);
             l.block = rec != m_blockRecords.end() ? rec->second : QString();
@@ -923,6 +988,7 @@ private:
             m_layouts.push_back(l);
         }
         out.tables.layouts.clear();
+        out.tables.modelPlot = m_modelPlot;
         int nextId = 1;
         for (const RawLayout& l : m_layouts) {
             LayoutDef def;
@@ -940,6 +1006,10 @@ private:
                     if ((std::abs(ps.width - std::min(w, h)) < 1.0 && std::abs(ps.height - std::max(w, h)) < 1.0))
                         def.paper = QString::fromLatin1(ps.name);
             }
+            def.plot = l.plot;
+            def.plot.paper = def.paper;
+            def.plot.paperWidth = def.paperWidth;
+            def.plot.paperHeight = def.paperHeight;
             const std::vector<Raw>* raws = nullptr;
             if (l.block.isEmpty() || l.block == QLatin1String("*PAPER_SPACE"))
                 raws = &m_paperEntities;
@@ -1718,33 +1788,56 @@ private:
 
         auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model,
                           const LayoutDef& def) {
+            // Configuração de página (PAGESETUP) gravada no LAYOUT, como o AutoCAD faz.
+            const PlotSettings ps = model ? m_doc.plotSettings(0) : m_doc.plotSettings(def.id);
             p(0, QStringLiteral("LAYOUT"));
             p(5, handle);
             reactors(m_hLayoutDict);
             p(100, QStringLiteral("AcDbPlotSettings"));
             p(1, QString());
-            p(2, QStringLiteral("none_device"));
+            p(2, ps.device == QLatin1String("PDF") ? QStringLiteral("DWG To PDF.pc3") : ps.device);
             // Papel em retrato; a rotação (73) diz se a folha está deitada.
-            const bool landscape = def.paperWidth > def.paperHeight;
-            const double pw = std::min(def.paperWidth, def.paperHeight), ph = std::max(def.paperWidth, def.paperHeight);
-            p(4, model ? QString() : QStringLiteral("ISO_full_bleed_%1_(%2_x_%3_MM)").arg(def.paper, num(pw), num(ph)));
+            const bool landscape = ps.paperWidth > ps.paperHeight;
+            const double pw = std::min(ps.paperWidth, ps.paperHeight), ph = std::max(ps.paperWidth, ps.paperHeight);
+            p(4, QStringLiteral("ISO_full_bleed_%1_(%2_x_%3_MM)").arg(ps.paper, num(pw), num(ph)));
             p(6, QString());
             for (int c : {40, 41, 42, 43})
                 p(c, model ? 0.0 : def.margin);
-            p(44, model ? 0.0 : pw);
-            p(45, model ? 0.0 : ph);
-            for (int c : {46, 47, 48, 49})
-                p(c, 0.0);
-            p(140, 0.0);
-            p(141, 0.0);
+            p(44, pw);
+            p(45, ph);
+            p(46, ps.offsetX);
+            p(47, ps.offsetY);
+            const Box w = Box::fromCorners(ps.window1, ps.window2);
+            const bool hasWindow = ps.area == PlotSettings::Area::Window && w.valid();
+            p(48, hasWindow ? w.minX : 0.0);
+            p(49, hasWindow ? w.minY : 0.0);
+            p(140, hasWindow ? w.maxX : 0.0);
+            p(141, hasWindow ? w.maxY : 0.0);
+            const double unitMm = model ? 1000.0 : 1.0;
             p(142, 1.0);
-            p(143, 1.0);
-            pi(70, model ? 1712 : 688);
+            p(143, ps.fit ? 1.0 : ps.scaleDenominator / unitMm);
+            int flags = 512 | (model ? 1024 : 0);
+            if (ps.center)
+                flags |= 4;
+            if (ps.fit)
+                flags |= 16;
+            if (ps.usePenTable)
+                flags |= 32;
+            if (ps.lineweights)
+                flags |= 128;
+            pi(70, flags);
             pi(72, 1);
-            pi(73, !model && landscape ? 1 : 0);
-            pi(74, 5);
-            p(7, QString());
-            pi(75, 16);
+            pi(73, landscape ? 1 : 0);
+            int type = 5;
+            switch (ps.area) {
+            case PlotSettings::Area::Display: type = 0; break;
+            case PlotSettings::Area::Extents: type = 1; break;
+            case PlotSettings::Area::Window: type = 4; break;
+            case PlotSettings::Area::Layout: type = model ? 1 : 5; break;
+            }
+            pi(74, type);
+            p(7, ps.penTable);
+            pi(75, ps.fit ? 0 : 16);
             p(147, 1.0);
             p(148, 0.0);
             p(149, 0.0);

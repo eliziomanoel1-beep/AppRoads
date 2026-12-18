@@ -577,6 +577,7 @@ void DrawingView::paintGL()
     std::vector<Vertex> triangles;
     vertices.reserve(16384);
     m_texts.clear();
+    m_thick = &triangles;
     const DrawContext top;
     if (paper) {
         buildPaper(vertices, triangles);
@@ -588,6 +589,8 @@ void DrawingView::paintGL()
                 addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
     }
     m_paperColors = false;
+    m_thick = nullptr;
+    m_lineWidthPx = 0.0;
     for (const EntityPtr& e : m_tools->preview())
         addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
@@ -653,6 +656,21 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
         }
         pa = {a.x + t0 * dx, a.y + t0 * dy};
         pb = {a.x + t1 * dx, a.y + t1 * dy};
+    }
+    if (m_thick && m_lineWidthPx > 1.5) {
+        // Linha grossa (LWT): retângulo de dois triângulos.
+        const double len = distance(pa, pb);
+        if (len > 0.0) {
+            const double hw = m_lineWidthPx / 2.0 / m_pixelsPerMeter;
+            const WorldPoint n{-(pb.y - pa.y) / len * hw, (pb.x - pa.x) / len * hw};
+            const WorldPoint q[4] = {pa + n, pb + n, pb - n, pa - n};
+            auto v = [&](const WorldPoint& w) {
+                const double x = w.x - m_center.x, y = w.y - m_center.y;
+                m_thick->push_back({float(x * m_cos + y * m_sin), float(-x * m_sin + y * m_cos), r, g, bl, al});
+            };
+            v(q[0]), v(q[1]), v(q[2]), v(q[0]), v(q[2]), v(q[3]);
+            return;
+        }
     }
     // Subtração em double, depois conversão para float: números pequenos na GPU.
     const double ax = pa.x - m_center.x, ay = pa.y - m_center.y;
@@ -747,11 +765,31 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     if (layer && layer->locked && !overrideColor)
         drawColor.setAlphaF(0.45f); // layer travado: mais apagado
 
+    // Espessura (LWT na tela).
+    int lw = e.props.lineweight;
+    if (lw == kLineweightByLayer)
+        lw = layer ? layer->lineweight : kLineweightDefault;
+    else if (lw == kLineweightByBlock)
+        lw = ctx.inBlock ? ctx.byBlockLineweight : kLineweightDefault;
+    if (lw < 0)
+        lw = 25;
+    if (m_showLineweights && !overrideColor) {
+        const double mm = lw / 100.0;
+        if (ctx.paper)
+            m_lineWidthPx = mm * (m_viewViewport ? m_paperView.pixelsPerMeter : m_pixelsPerMeter);
+        else
+            m_lineWidthPx = mm / 0.25; // Model: 0,25 mm = 1 pixel, como no AutoCAD
+    } else {
+        m_lineWidthPx = 0.0;
+    }
+
     if (e.type() == EntityType::BlockReference) {
         const auto& ref = static_cast<const BlockReference&>(e);
         if (!ref.block || ctx.depth > 32)
             return;
         DrawContext inner;
+        inner.paper = ctx.paper;
+        inner.byBlockLineweight = lw;
         inner.transform = ctx.transform * ref.transform();
         inner.inBlock = true;
         inner.insertLayer = layerName;
@@ -773,6 +811,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     const bool identity = ctx.transform.isIdentity();
     if (e.type() == EntityType::Hatch) {
         const auto& hatch = static_cast<const HatchEntity&>(e);
+        m_lineWidthPx = 0.0;
         if (hatch.isSolid()) {
             addSolidFill(out, hatch, ctx.transform, drawColor);
             return;
@@ -1547,6 +1586,7 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
     m_paperColors = true;
     DrawContext paperCtx;
     paperCtx.transform = toView;
+    paperCtx.paper = true;
     const quint64 active = m_doc->activeViewport();
     for (const auto& [id, e] : m_doc->entities()) {
         if (e->space != m_doc->currentSpace() || id == m_hiddenEntity)
@@ -1563,6 +1603,7 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
             clip.add(toView.apply({pb.maxX, pb.maxY}));
             DrawContext modelCtx;
             modelCtx.transform = toView * vp.modelToPaper();
+            modelCtx.paper = true;
             m_clip = &clip;
             for (const auto& [mid, me] : m_doc->entities()) {
                 if (me->space != 0 || mid == m_hiddenEntity)
@@ -1675,4 +1716,18 @@ bool DrawingView::viewportZoomExtents()
     updateCursorPoint();
     update();
     return true;
+}
+
+Box DrawingView::visibleBox() const
+{
+    Box b;
+    for (const QPointF& c : {QPointF(0, 0), QPointF(width(), 0), QPointF(0, height()), QPointF(width(), height())})
+        b.add(screenToWorld(c));
+    return b;
+}
+
+void DrawingView::setLineweightsShown(bool on)
+{
+    m_showLineweights = on;
+    update();
 }

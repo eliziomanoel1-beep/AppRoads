@@ -1294,26 +1294,6 @@ Restart now?</translation>
         <translation>Configurar página...</translation>
     </message>
     <message>
-        <source>Page Setup - %1</source>
-        <translation>Configurar página - %1</translation>
-    </message>
-    <message>
-        <source>Landscape</source>
-        <translation>Paisagem (deitada)</translation>
-    </message>
-    <message>
-        <source>Portrait</source>
-        <translation>Retrato (em pé)</translation>
-    </message>
-    <message>
-        <source>Paper:</source>
-        <translation>Papel:</translation>
-    </message>
-    <message>
-        <source>Orientation:</source>
-        <translation>Orientação:</translation>
-    </message>
-    <message>
         <source>(no viewport)</source>
         <translation>(sem viewport)</translation>
     </message>
@@ -1342,10 +1322,6 @@ Restart now?</translation>
         <translation>Este layout não tem viewport. Use MVIEW para criar uma.</translation>
     </message>
     <message>
-        <source>Open a layout tab first.</source>
-        <translation>Abra primeiro uma aba de layout.</translation>
-    </message>
-    <message>
         <source>Usage: VPSCALE 1:1000 (with a viewport active or selected)</source>
         <translation>Uso: VPSCALE 1:1000 (com uma viewport ativa ou selecionada)</translation>
     </message>
@@ -1368,6 +1344,106 @@ Restart now?</translation>
     <message>
         <source>Usage: LAYOUT N [name] | S name | R old new | D name</source>
         <translation>Uso: LAYOUT N [nome] | S nome | R antigo novo | D nome</translation>
+    </message>
+    <message>
+        <source>LWT</source>
+        <translation>LWT</translation>
+    </message>
+    <message>
+        <source>Show lineweights on screen (LWT)</source>
+        <translation>Mostrar espessura das linhas na tela (LWT)</translation>
+    </message>
+    <message>
+        <source>Page Set&amp;up...</source>
+        <translation>Config&amp;urar página...</translation>
+    </message>
+    <message>
+        <source>&amp;Plot...</source>
+        <translation>Im&amp;primir...</translation>
+    </message>
+    <message>
+        <source>Pu&amp;blish (several sheets in one PDF)...</source>
+        <translation>Pu&amp;blicar (várias pranchas num PDF)...</translation>
+    </message>
+    <message>
+        <source>Output</source>
+        <translation>Saída</translation>
+    </message>
+    <message>
+        <source>Plot</source>
+        <translation>Plotar</translation>
+    </message>
+    <message>
+        <source>Plot to PDF or printer (Ctrl+P)</source>
+        <translation>Imprimir em PDF ou impressora (Ctrl+P)</translation>
+    </message>
+    <message>
+        <source>Page Setup</source>
+        <translation>Configurar página</translation>
+    </message>
+    <message>
+        <source>Page setup of this sheet (PAGESETUP)</source>
+        <translation>Configuração de página desta folha (PAGESETUP)</translation>
+    </message>
+    <message>
+        <source>Publish</source>
+        <translation>Publicar</translation>
+    </message>
+    <message>
+        <source>Several sheets in one PDF (PUBLISH)</source>
+        <translation>Várias pranchas num PDF (PUBLISH)</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportar</translation>
+    </message>
+    <message>
+        <source>Export PDF</source>
+        <translation>Exportar PDF</translation>
+    </message>
+    <message>
+        <source>PDF of this sheet with its page setup (EXPORTPDF)</source>
+        <translation>PDF desta folha com a configuração dela (EXPORTPDF)</translation>
+    </message>
+    <message>
+        <source>Pick the area to plot (two corners).</source>
+        <translation>Escolha a área a imprimir (dois cantos).</translation>
+    </message>
+    <message>
+        <source>Sent to the printer %1.</source>
+        <translation>Enviado para a impressora %1.</translation>
+    </message>
+    <message>
+        <source>Save PDF</source>
+        <translation>Salvar PDF</translation>
+    </message>
+    <message>
+        <source>PDF file (*.pdf)</source>
+        <translation>Arquivo PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>PDF saved: %1</source>
+        <translation>PDF salvo: %1</translation>
+    </message>
+    <message>
+        <source>%1 skipped: %2</source>
+        <translation>%1 ficou de fora: %2</translation>
+    </message>
+    <message>
+        <source>Nothing to plot.</source>
+        <translation>Nada para imprimir.</translation>
+    </message>
+    <message numerus="yes">
+        <source>PDF saved with %n sheet(s): %1</source>
+        <translation><numerusform>PDF salvo com %n folha: %1</numerusform><numerusform>PDF salvo com %n folhas: %1</numerusform></translation>
+    </message>
+    <message>
+        <source>Publish to PDF</source>
+        <translation>Publicar em PDF</translation>
+    </message>
+    <message>
+        <source>sheets</source>
+        <translation>pranchas</translation>
     </message>
 </context>
 <context>
@@ -1395,6 +1471,287 @@ Restart now?</translation>
     <message>
         <source>Tip: type END, MID, CEN, INT, PER, TAN, NEA... while picking a point, or use Shift + right-click, to snap only that point.</source>
         <translation>Dica: digite END, MID, CEN, INT, PER, TAN, NEA... na hora de clicar um ponto, ou use Shift + botão direito, para usar o snap só naquele ponto.</translation>
+    </message>
+</context>
+<context>
+    <name>PenTableDialog</name>
+    <message>
+        <source>Plot Style Table Editor - %1</source>
+        <translation>Editor da tabela de penas - %1</translation>
+    </message>
+    <message>
+        <source>Each object color (ACI 1-255) is plotted with this pen. "Object" means: keep what the drawing has.</source>
+        <translation>Cada cor de objeto (ACI 1-255) sai com esta pena. "Objeto" quer dizer: manter o que está no desenho.</translation>
+    </message>
+    <message>
+        <source>All black</source>
+        <translation>Tudo preto</translation>
+    </message>
+    <message>
+        <source>All object color</source>
+        <translation>Tudo com a cor do objeto</translation>
+    </message>
+    <message>
+        <source>Object color</source>
+        <translation>Cor do objeto</translation>
+    </message>
+    <message>
+        <source>Plot color</source>
+        <translation>Cor na impressão</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Screening %</source>
+        <translation>Intensidade %</translation>
+    </message>
+    <message>
+        <source>Save as...</source>
+        <translation>Salvar como...</translation>
+    </message>
+    <message>
+        <source>Color %1</source>
+        <translation>Cor %1</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <translation>Preto</translation>
+    </message>
+    <message>
+        <source>Gray (grayscale)</source>
+        <translation>Cinza (tons de cinza)</translation>
+    </message>
+    <message>
+        <source>Other...</source>
+        <translation>Outra...</translation>
+    </message>
+    <message>
+        <source>Save plot style table</source>
+        <translation>Salvar tabela de penas</translation>
+    </message>
+    <message>
+        <source>Name (.ctb):</source>
+        <translation>Nome (.ctb):</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Salvar</translation>
+    </message>
+</context>
+<context>
+    <name>Plot</name>
+    <message>
+        <source>Use object lineweight</source>
+        <translation>Usar a espessura do objeto</translation>
+    </message>
+    <message>
+        <source>This is not a color-dependent plot style table (.ctb).</source>
+        <translation>Este arquivo não é uma tabela de penas por cor (.ctb).</translation>
+    </message>
+    <message>
+        <source>Could not read the plot style table.</source>
+        <translation>Não foi possível ler a tabela de penas.</translation>
+    </message>
+    <message>
+        <source>Layout not found.</source>
+        <translation>Layout não encontrado.</translation>
+    </message>
+    <message>
+        <source>Invalid paper size.</source>
+        <translation>Tamanho de papel inválido.</translation>
+    </message>
+    <message>
+        <source>Pick the window to plot first.</source>
+        <translation>Escolha antes a janela a imprimir.</translation>
+    </message>
+    <message>
+        <source>There is nothing to plot.</source>
+        <translation>Não há nada para imprimir.</translation>
+    </message>
+    <message>
+        <source>Could not start the plot.</source>
+        <translation>Não foi possível começar a impressão.</translation>
+    </message>
+    <message>
+        <source>Could not add a page.</source>
+        <translation>Não foi possível adicionar uma página.</translation>
+    </message>
+    <message>
+        <source>Could not write the PDF file (is it open in another program?).</source>
+        <translation>Não foi possível gravar o PDF (está aberto em outro programa?).</translation>
+    </message>
+    <message>
+        <source>Printer not found: %1</source>
+        <translation>Impressora não encontrada: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlotDialog</name>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Plot - %1</source>
+        <translation>Imprimir - %1</translation>
+    </message>
+    <message>
+        <source>Page Setup - %1</source>
+        <translation>Configurar página - %1</translation>
+    </message>
+    <message>
+        <source>Printer / plotter and paper</source>
+        <translation>Impressora / plotter e papel</translation>
+    </message>
+    <message>
+        <source>PDF file (AppRoads PDF)</source>
+        <translation>Arquivo PDF (AppRoads PDF)</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Paper:</source>
+        <translation>Papel:</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Paisagem (deitada)</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>Retrato (em pé)</translation>
+    </message>
+    <message>
+        <source>Orientation:</source>
+        <translation>Orientação:</translation>
+    </message>
+    <message>
+        <source>Plot area</source>
+        <translation>Área de impressão</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Extents</source>
+        <translation>Tudo</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Exibir</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Janela</translation>
+    </message>
+    <message>
+        <source>Window &lt;</source>
+        <translation>Janela &lt;</translation>
+    </message>
+    <message>
+        <source>Pick the two corners of the area in the drawing</source>
+        <translation>Escolha os dois cantos da área no desenho</translation>
+    </message>
+    <message>
+        <source>Plot scale and offset</source>
+        <translation>Escala e deslocamento</translation>
+    </message>
+    <message>
+        <source>Fit to paper</source>
+        <translation>Ajustar ao papel</translation>
+    </message>
+    <message>
+        <source>Scale (mm on paper : mm on sheet):</source>
+        <translation>Escala (mm no papel : mm na folha):</translation>
+    </message>
+    <message>
+        <source>Scale (1 mm on paper = N/1000 m):</source>
+        <translation>Escala (1 mm no papel = N/1000 m):</translation>
+    </message>
+    <message>
+        <source>Center the plot</source>
+        <translation>Centralizar</translation>
+    </message>
+    <message>
+        <source>Offset:</source>
+        <translation>Deslocamento:</translation>
+    </message>
+    <message>
+        <source>Plot style table (pen assignments)</source>
+        <translation>Tabela de penas (CTB)</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
+    </message>
+    <message>
+        <source>Import...</source>
+        <translation>Importar...</translation>
+    </message>
+    <message>
+        <source>Change the color and lineweight of each pen and save it as a .ctb</source>
+        <translation>Mudar a cor e a espessura de cada pena e salvar como .ctb</translation>
+    </message>
+    <message>
+        <source>Copy a .ctb file (for example the office standard) into AppRoads</source>
+        <translation>Copiar um arquivo .ctb (por exemplo, o padrão do escritório) para o AppRoads</translation>
+    </message>
+    <message>
+        <source>Plot with plot styles</source>
+        <translation>Imprimir com a tabela de penas</translation>
+    </message>
+    <message>
+        <source>Plot object lineweights</source>
+        <translation>Imprimir espessuras de linha</translation>
+    </message>
+    <message>
+        <source>Import plot style table</source>
+        <translation>Importar tabela de penas</translation>
+    </message>
+    <message>
+        <source>Plot style tables (*.ctb)</source>
+        <translation>Tabelas de penas (*.ctb)</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>Could not copy the file.</source>
+        <translation>Não foi possível copiar o arquivo.</translation>
+    </message>
+    <message>
+        <source>Save these settings in the layout (page setup)</source>
+        <translation>Guardar esta configuração no layout</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>Prévia:</translation>
+    </message>
+    <message>
+        <source>Plot...</source>
+        <translation>Imprimir...</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>%1 (not found)</source>
+        <translation>%1 (não encontrada)</translation>
+    </message>
+    <message>
+        <source>Paper %1 x %2 mm. Scale used: %3.</source>
+        <translation>Papel %1 x %2 mm. Escala usada: %3.</translation>
     </message>
 </context>
 <context>
@@ -1690,6 +2047,33 @@ Restart now?</translation>
     <message>
         <source>Height (mm)</source>
         <translation>Altura (mm)</translation>
+    </message>
+</context>
+<context>
+    <name>PublishDialog</name>
+    <message>
+        <source>Publish - several sheets in one PDF</source>
+        <translation>Publicar - várias pranchas num PDF</translation>
+    </message>
+    <message>
+        <source>Tick the sheets to put in the PDF. Each one uses its own page setup (paper, scale and plot style table).</source>
+        <translation>Marque as folhas que vão para o PDF. Cada uma usa a configuração de página dela (papel, escala e tabela de penas).</translation>
+    </message>
+    <message>
+        <source>%1  -  %2 (%3 x %4 mm), %5</source>
+        <translation>%1  -  %2 (%3 x %4 mm), %5</translation>
+    </message>
+    <message>
+        <source>no plot styles</source>
+        <translation>sem tabela de penas</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Publish...</source>
+        <translation>Publicar...</translation>
     </message>
 </context>
 <context>
@@ -2379,6 +2763,10 @@ Restart now?</translation>
     <message>
         <source>Viewport created at 1:%1. Double-click inside it to adjust the view.</source>
         <translation>Viewport criada em 1:%1. Dê dois cliques dentro dela para ajustar a vista.</translation>
+    </message>
+    <message>
+        <source>Specify first corner of the plot window:</source>
+        <translation>Primeiro canto da janela de impressão:</translation>
     </message>
 </context>
 <context>

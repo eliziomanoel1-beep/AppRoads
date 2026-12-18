@@ -3,10 +3,15 @@
 
 #include "../src/Document.h"
 #include "../src/Dxf.h"
+#include "../src/Plot.h"
 #include "../src/ToolManager.h"
 
 #include <QGuiApplication>
 #include <QUndoStack>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QPainter>
 
 #include <cstdio>
 
@@ -840,6 +845,104 @@ int main(int argc, char* argv[])
         }
         CHECK(vps == 3 && onPaper == 4);
         CHECK(data.contains("*Paper_Space0") && data.contains("VIEWPORT"));
+    }
+
+    // Impressão: configuração de página, escala, CTB e PDF.
+    {
+        QUndoStack s7;
+        Document d(&s7);
+        d.addNewEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 300, N + 150})}, "L");
+        // Model 1:1000 em A3 deitado: 300 m viram 300 mm, centrado.
+        PlotSettings ms = d.plotSettings(0);
+        CHECK(ms.area == PlotSettings::Area::Extents && ms.fit);
+        ms.fit = false;
+        ms.scaleDenominator = 1000.0;
+        ms.penTable = "acad.ctb";
+        d.setPlotSettings(0, ms);
+        PlotJob job;
+        QString error;
+        CHECK(preparePlot(d, 0, d.plotSettings(0), Box(), job, &error));
+        CHECK(near(job.unitsToMm, 1.0) && near(job.toPage.apply({E, N}).x, 60.0) && near(job.toPage.apply({E, N}).y, 73.5));
+        // Ajustar ao papel: 420/300 = 1,4 mm por metro.
+        ms.fit = true;
+        CHECK(preparePlot(d, 0, ms, Box(), job, &error) && near(job.unitsToMm, 1.4));
+        // Layout 1:1, área Layout: identidade.
+        d.initializeLayout(1, 1.0);
+        CHECK(preparePlot(d, 1, d.plotSettings(1), Box(), job, &error) && job.toPage.isIdentity()
+              && near(job.pageWidth, 420));
+        // Janela sem cantos: erro explicado.
+        PlotSettings win = d.plotSettings(1);
+        win.area = PlotSettings::Area::Window;
+        CHECK(!preparePlot(d, 1, win, Box(), job, &error) && !error.isEmpty());
+
+        // CTB: grava e lê de volta (formato do AutoCAD).
+        PenTable t;
+        t.name = "teste.ctb";
+        t.pens[1].objectColor = false;
+        t.pens[1].color = QColor(0, 0, 0);
+        t.pens[1].lineweight = 0.5;
+        t.pens[2].grayscale = true;
+        t.pens[3].screen = 50;
+        const QString ctb = QDir::temp().filePath("approads_teste.ctb");
+        CHECK(writeCtbFile(ctb, t, &error));
+        PenTable back;
+        CHECK(readCtbFile(ctb, back, &error));
+        CHECK(!back.pens[1].objectColor && back.pens[1].color == QColor(0, 0, 0) && near(back.pens[1].lineweight, 0.5)
+              && back.pens[2].grayscale && back.pens[3].screen == 50 && back.pens[4].objectColor
+              && back.pens[4].lineweight < 0);
+        QFile::remove(ctb);
+        // CTB de verdade do AutoCAD, se houver no computador.
+        const QString acadCtb = qEnvironmentVariable("APPDATA") + "/Autodesk/C3D 2023/enu/Plotters/Plot Styles/monochrome.ctb";
+        if (QFileInfo::exists(acadCtb)) {
+            PenTable mono;
+            CHECK(readCtbFile(acadCtb, mono, &error) && !mono.pens[1].objectColor && mono.pens[1].color == QColor(0, 0, 0)
+                  && mono.pens[1].lineweight < 0);
+        }
+        CHECK(findPenTable("monochrome.ctb") && findPenTable("acad.ctb"));
+
+        // PDF com duas folhas (Layout1 e Model).
+        const int l2 = d.addLayout("Planta", "New");
+        d.setLayoutPaper(l2, "A1", true);
+        d.initializeLayout(l2, 1.0);
+        std::vector<PlotJob> jobs;
+        for (int sp : {1, l2, 0}) {
+            PlotJob j;
+            CHECK(preparePlot(d, sp, d.plotSettings(sp), Box(), j, &error));
+            jobs.push_back(j);
+        }
+        const QString pdf = QDir::temp().filePath("approads_teste.pdf");
+        QFile::remove(pdf);
+        CHECK(plotToPdf(pdf, d, jobs, &error));
+        QFile f(pdf);
+        CHECK(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        CHECK(bytes.startsWith("%PDF") && bytes.count("/Type /Page") - bytes.count("/Type /Pages") == 3);
+        f.close();
+        QFile::remove(pdf);
+        const QImage prev = plotPreview(d, jobs[0], 400);
+        CHECK(prev.width() == 400 && prev.height() == 282);
+
+        // DXF guarda a configuração de página.
+        PlotSettings ls = d.plotSettings(l2);
+        ls.penTable = "Grayscale.ctb";
+        ls.lineweights = false;
+        ls.center = false;
+        ls.offsetX = 5;
+        d.setPlotSettings(l2, ls);
+        DxfDrawing dx;
+        CHECK(readDxfData(writeDxfData(d), dx, &error));
+        CHECK(dx.tables.modelPlot.penTable == "acad.ctb" && !dx.tables.modelPlot.fit && near(dx.tables.modelPlot.scaleDenominator, 1000)
+              && dx.tables.modelPlot.area == PlotSettings::Area::Extents);
+        CHECK(dx.tables.layouts.size() == 2 && dx.tables.layouts[1].plot.penTable == "Grayscale.ctb"
+              && !dx.tables.layouts[1].plot.lineweights && !dx.tables.layouts[1].plot.center
+              && near(dx.tables.layouts[1].plot.offsetX, 5) && near(dx.tables.layouts[1].plot.scaleDenominator, 1)
+              && dx.tables.layouts[1].plot.area == PlotSettings::Area::Layout);
+        ms = d.plotSettings(0);
+        ms.fit = false;
+        ms.scaleDenominator = 2000;
+        d.setPlotSettings(0, ms);
+        CHECK(readDxfData(writeDxfData(d), dx, &error) && !dx.tables.modelPlot.fit
+              && near(dx.tables.modelPlot.scaleDenominator, 2000));
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

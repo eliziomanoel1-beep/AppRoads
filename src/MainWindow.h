@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Document.h"
 #include "Geometry.h"
 
 #include <QMainWindow>
@@ -75,6 +76,11 @@ private:
     void switchToSpace(int space);
     void showLayoutTabMenu(const QPoint& pos);
     void pageSetup(int layoutId);
+    // Impressão
+    void plotDialog(int space, const PlotSettings* restore = nullptr, bool pageSetupMode = false);
+    void publishDialog();
+    bool plotSpaces(const std::vector<int>& spaces, const QString& pdfPath, bool usePrinterOfFirst);
+    QString suggestedPdfPath(const QString& suffix) const;
     void refreshViewportScale();
     void applyViewportScale(const QString& text);
     bool runLayoutCommand(const QString& name, const QString& args);
@@ -103,6 +109,7 @@ private:
     QAction* m_snapAction = nullptr;
     QAction* m_orthoAction = nullptr;
     QAction* m_osnapAction = nullptr;
+    QAction* m_lwtAction = nullptr;
     QAction* m_commandLineAction = nullptr;
     QList<QAction*> m_languageActions;
 

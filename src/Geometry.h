@@ -13,6 +13,7 @@ struct WorldPoint
 {
     double x = 0.0; // Este (E)
     double y = 0.0; // Norte (N)
+    bool operator==(const WorldPoint&) const = default;
 };
 
 inline WorldPoint operator+(const WorldPoint& a, const WorldPoint& b) { return {a.x + b.x, a.y + b.y}; }

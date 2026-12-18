@@ -134,6 +134,46 @@ void paint(QPainter& p, const QString& name)
                 p.setPen(QPen(r == 0 && c == 0 ? kStroke : kAccent, 3));
                 p.drawRect(QRectF(8 + c * 18, 8 + r * 18, 12, 12));
             }
+    } else if (name == QLatin1String("plot")) {
+        // Impressora com folha saindo.
+        p.setBrush(QColor(90, 100, 115));
+        p.drawRoundedRect(QRectF(6, 24, 52, 22), 4, 4);
+        p.setBrush(Qt::white);
+        p.drawRect(QRectF(16, 6, 32, 18));
+        p.drawRect(QRectF(16, 40, 32, 18));
+        p.setPen(QPen(kAccent, 3));
+        p.drawLine(QPointF(21, 48), QPointF(43, 48));
+        p.drawLine(QPointF(21, 53), QPointF(36, 53));
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("pdf")) {
+        p.setBrush(Qt::white);
+        p.drawPolygon(QPolygonF({QPointF(12, 4), QPointF(42, 4), QPointF(54, 16), QPointF(54, 60), QPointF(12, 60)}));
+        p.setBrush(kRed);
+        p.setPen(Qt::NoPen);
+        p.drawRect(QRectF(6, 30, 44, 18));
+        QFont f(QStringLiteral("Arial"));
+        f.setPixelSize(15);
+        f.setBold(true);
+        p.setFont(f);
+        p.setPen(Qt::white);
+        p.drawText(QRectF(6, 30, 44, 18), Qt::AlignCenter, QStringLiteral("PDF"));
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("pagesetup")) {
+        p.setBrush(Qt::white);
+        p.drawRect(QRectF(8, 12, 48, 36));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(kAccent2, 2, Qt::DashLine));
+        p.drawRect(QRectF(13, 17, 38, 26));
+        p.setPen(QPen(kAccent, 4));
+        p.drawLine(QPointF(14, 56), QPointF(50, 56));
+    } else if (name == QLatin1String("publish")) {
+        p.setBrush(Qt::white);
+        for (int i = 2; i >= 0; --i)
+            p.drawRect(QRectF(8 + i * 7, 8 + i * 7, 34, 26));
+        p.setBrush(kRed);
+        p.setPen(Qt::NoPen);
+        p.drawRect(QRectF(30, 44, 28, 14));
+        p.setBrush(Qt::NoBrush);
     } else if (name == QLatin1String("stretch")) {
         p.drawPolyline(QPolygonF({QPointF(8, 20), QPointF(30, 20), QPointF(30, 50), QPointF(8, 50)}));
         p.setPen(QPen(kAccent, 4));

@@ -127,6 +127,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
+        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"),
         QStringLiteral("MODEL"), QStringLiteral("MODELO"), QStringLiteral("MSPACE"), QStringLiteral("MS"), QStringLiteral("PSPACE"),
         QStringLiteral("PS"), QStringLiteral("PAGESETUP"), QStringLiteral("CONFIGPAGINA"), QStringLiteral("VPSCALE"),
         QStringLiteral("ESCALAVP"), QStringLiteral("LAYOUT"), QStringLiteral("LO"), QStringLiteral("-LAYOUT"),
@@ -162,6 +163,12 @@ bool ToolManager::spaceIsText() const
     case Tool::Insert: return m_step >= 5;
     default: return false;
     }
+}
+
+void ToolManager::startPickWindow(std::function<void(const WorldPoint&, const WorldPoint&)> done)
+{
+    begin(Tool::PickWindow);
+    m_windowDone = std::move(done);
 }
 
 bool ToolManager::start(const QString& name)

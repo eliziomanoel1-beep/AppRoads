@@ -12,6 +12,27 @@
 #include <utility>
 #include <vector>
 
+// Configuração de página (PAGESETUP / PLOT), guardada em cada layout e no Model.
+struct PlotSettings
+{
+    enum class Area { Layout, Extents, Display, Window };
+    QString device = QStringLiteral("PDF");  // "PDF" ou nome de uma impressora do Windows
+    QString paper = QStringLiteral("A3");    // só no Model (o layout usa o papel dele)
+    double paperWidth = 420.0;               // mm, já na orientação escolhida (Model)
+    double paperHeight = 297.0;
+    Area area = Area::Layout;                // Model: Extents
+    WorldPoint window1, window2;             // área "Janela"
+    bool fit = false;                        // ajustar ao papel
+    double scaleDenominator = 1.0;           // 1:N (Model em metros: 1 mm no papel = N/1000 m)
+    bool center = true;
+    double offsetX = 0.0, offsetY = 0.0;     // mm
+    QString penTable = QStringLiteral("monochrome.ctb"); // tabela de penas (CTB)
+    bool usePenTable = true;
+    bool lineweights = true;                 // imprimir com espessuras de linha
+    bool operator==(const PlotSettings&) const = default;
+};
+PlotSettings defaultModelPlot();
+
 // Folha de impressão (layout): tamanho do papel em milímetros e margem.
 struct LayoutDef
 {
@@ -22,6 +43,7 @@ struct LayoutDef
     double paperHeight = 297.0;
     double margin = 10.0;       // área de impressão = papel menos a margem
     bool initialized = false;   // já ganhou a viewport inicial
+    PlotSettings plot;          // configuração de página
 };
 
 // Tamanhos de papel (ISO A, em mm, retrato).
@@ -40,6 +62,7 @@ struct DocTables
     QString currentLayer = QStringLiteral("0");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
+    PlotSettings modelPlot = defaultModelPlot();
 };
 
 // Uma alteração de objeto: before nulo = não existia; after nulo = foi apagado.
@@ -115,6 +138,9 @@ public:
     bool renameLayout(int id, const QString& name);
     bool deleteLayout(int id);
     bool setLayoutPaper(int id, const QString& paper, bool landscape);
+    // Configuração de página de um espaço (0 = Model). O papel do layout vem do LayoutDef.
+    PlotSettings plotSettings(int space) const;
+    void setPlotSettings(int space, const PlotSettings& s);
     // Troca um objeto sem passo de desfazer (zoom/pan dentro da viewport ativa).
     void updateQuietly(quint64 id, const EntityPtr& e);
     // Na primeira vez que o layout abre: viewport mostrando todo o Model.

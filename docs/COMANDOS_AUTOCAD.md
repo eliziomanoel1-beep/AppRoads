@@ -101,7 +101,8 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 |---|---|
 | DXF abrir e salvar (conferido no AutoCAD 2023) | ✅ |
 | Layouts e viewports (abas, LAYOUT, MVIEW, MSPACE/PSPACE, PAGESETUP, VPSCALE, escala da viewport) | ✅ |
-| PLOT / PDF | 🔜 (próximo) |
+| PLOT / PDF (PLOT, PAGESETUP, PUBLISH, EXPORTPDF, -PLOT, -PUBLISH, tabelas CTB, LWT, impressoras do Windows) | ✅ |
+| Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 (próximo) |
 | Instalador | ⏳ |
 
 ## Consulta

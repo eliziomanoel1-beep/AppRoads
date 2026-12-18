@@ -386,6 +386,54 @@ bool Document::deleteLayout(int id)
     return true;
 }
 
+PlotSettings defaultModelPlot()
+{
+    PlotSettings s;
+    s.area = PlotSettings::Area::Extents;
+    s.fit = true;
+    s.scaleDenominator = 1000.0;
+    return s;
+}
+
+PlotSettings Document::plotSettings(int space) const
+{
+    if (space == 0)
+        return m_tables.modelPlot;
+    const LayoutDef* l = layoutDef(space);
+    PlotSettings s = l ? l->plot : PlotSettings();
+    if (l) {
+        s.paper = l->paper;
+        s.paperWidth = l->paperWidth;
+        s.paperHeight = l->paperHeight;
+    }
+    return s;
+}
+
+void Document::setPlotSettings(int space, const PlotSettings& s)
+{
+    DocTables t = m_tables;
+    if (space == 0) {
+        if (t.modelPlot == s)
+            return;
+        t.modelPlot = s;
+    } else {
+        bool found = false;
+        for (LayoutDef& l : t.layouts)
+            if (l.id == space) {
+                found = true;
+                l.plot = s;
+                if (s.paperWidth > 1.0 && s.paperHeight > 1.0) {
+                    l.paper = s.paper;
+                    l.paperWidth = s.paperWidth;
+                    l.paperHeight = s.paperHeight;
+                }
+            }
+        if (!found)
+            return;
+    }
+    commit({}, t, tr("Page Setup"));
+}
+
 bool Document::setLayoutPaper(int id, const QString& paper, bool landscape)
 {
     const PaperSize* size = nullptr;

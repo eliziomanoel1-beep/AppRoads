@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -26,6 +26,10 @@ qt_add_executable(AppRoads WIN32
     src/Modify.h
     src/Modify.cpp
     src/ToolManagerModify.cpp
+    src/Plot.h
+    src/Plot.cpp
+    src/PlotDialog.h
+    src/PlotDialog.cpp
     src/Icons.h
     src/Icons.cpp
     src/Document.h
@@ -52,6 +56,7 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::Widgets
     Qt6::OpenGL
     Qt6::OpenGLWidgets
+    Qt6::PrintSupport
 )
 
 # Tradução para português (o inglês é o idioma do código-fonte)
@@ -73,10 +78,11 @@ qt_add_executable(tools_test
     src/ToolManager.cpp
     src/ToolManagerModify.cpp
     src/Modify.cpp
+    src/Plot.cpp
     src/Document.h
     src/ToolManager.h
 )
-target_link_libraries(tools_test PRIVATE Qt6::Gui)
+target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::PrintSupport)
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()
