@@ -44,6 +44,8 @@ public:
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
     // Objeto selecionável mais próximo do ponto (0 = nenhum).
     quint64 entityAt(const WorldPoint& p) const;
+    // Esc durante a janela de seleção: cancela. Devolve falso se não havia janela.
+    bool cancelSelectionWindow();
 
     // Modos de desenho (como na barra de status dos programas CAD)
     bool gridVisible() const { return m_gridVisible; }
@@ -140,9 +142,11 @@ private:
 
     bool m_panning = false;
     bool m_dragging = false;
+    bool m_windowPending = false; // janela começada com um clique, esperando o segundo
     bool m_mouseInside = false;
     QPointF m_lastMouse;
     QPointF m_dragStart;
+    WorldPoint m_dragStartWorld; // canto inicial da janela (fica no lugar com zoom/pan)
     QPointF m_mouse;
 
     // Ponto efetivo do cursor (depois de snap/orto) e o snap encontrado.

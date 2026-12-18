@@ -72,5 +72,6 @@ private:
     QList<QAction*> m_languageActions;
 
     QString m_lastCommand;
+    QString m_pendingCommand; // comando esperando a opção (ZOOM, SNAP, GOTO...)
     bool m_updatingCombos = false;
 };

@@ -113,6 +113,9 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_view, &DrawingView::viewChanged, this, &MainWindow::updateScaleLabel);
     connect(m_view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
+    m_commandLine->setSpaceAsEnter([this] {
+        return !m_tools->expectsText() && m_pendingCommand != QLatin1String("-LAYER");
+    });
     connect(m_commandLine, &CommandLine::escapePressed, this, &MainWindow::onEscape);
     connect(m_commandLine, &CommandLine::undoPressed, this, &MainWindow::undo);
     connect(m_commandLine, &CommandLine::redoPressed, this, &MainWindow::redo);
@@ -438,6 +441,13 @@ void MainWindow::redo()
 
 void MainWindow::onEscape()
 {
+    if (!m_pendingCommand.isEmpty()) {
+        m_pendingCommand.clear();
+        m_commandLine->print(tr("*Cancel*"));
+        return;
+    }
+    if (m_view->cancelSelectionWindow())
+        return;
     if (m_tools->isActive())
         m_tools->cancel();
     else
@@ -494,12 +504,28 @@ void MainWindow::runCommand(const QString& text)
             return;
     }
 
-    // Empty Enter repeats the last command, as in CAD programs.
-    const QString command = text.isEmpty() ? m_lastCommand : text;
-    if (command.isEmpty())
-        return;
-    m_lastCommand = command;
-    m_commandLine->print(tr("Command: %1").arg(command));
+    QString command;
+    if (!m_pendingCommand.isEmpty()) {
+        // Resposta à pergunta de um comando (ex.: a opção do ZOOM).
+        const QString pending = m_pendingCommand;
+        m_pendingCommand.clear();
+        if (text.isEmpty()) {
+            if (pending == QLatin1String("ZOOM"))
+                m_view->zoomExtents();
+            else if (pending == QLatin1String("SNAP"))
+                m_snapAction->toggle();
+            return;
+        }
+        m_commandLine->print(QStringLiteral("> ") + text);
+        command = pending + QLatin1Char(' ') + text;
+    } else {
+        // Empty Enter repeats the last command, as in CAD programs.
+        command = text.isEmpty() ? m_lastCommand : text;
+        if (command.isEmpty())
+            return;
+        m_lastCommand = command;
+        m_commandLine->print(tr("Command: %1").arg(command));
+    }
 
     const QString name = command.section(QLatin1Char(' '), 0, 0).toUpper();
     const QString args = command.section(QLatin1Char(' '), 1).trimmed();
@@ -507,6 +533,29 @@ void MainWindow::runCommand(const QString& text)
 
     if (m_tools->start(name))
         return;
+    // Comandos com opção: sem a opção na mesma linha, perguntam (o espaço vira Enter).
+    if (args.isEmpty()) {
+        QString question;
+        if (isOneOf(name, {"Z", "ZOOM"}))
+            question = tr("Enter an option [Extents/Initial/+/-] <Extents>:");
+        else if (name == QLatin1String("SNAP"))
+            question = tr("Specify snap spacing or [ON/OFF] <toggle>:");
+        else if (isOneOf(name, {"GOTO", "IR"}))
+            question = tr("Enter the point to center the view (E,N):");
+        else if (isOneOf(name, {"LTSCALE", "LTS"}))
+            question = tr("Enter new linetype scale factor <%1>:").arg(QLocale().toString(m_doc->linetypeScale(), 'g', 6));
+        else if (name == QLatin1String("-LAYER"))
+            question = tr("Enter an option: NEW name [color] [linetype]  or  SET name:");
+        if (!question.isEmpty()) {
+            m_pendingCommand = isOneOf(name, {"Z", "ZOOM"}) ? QStringLiteral("ZOOM")
+                               : isOneOf(name, {"GOTO", "IR"}) ? QStringLiteral("GOTO")
+                               : isOneOf(name, {"LTSCALE", "LTS"}) ? QStringLiteral("LTSCALE")
+                                                                   : name;
+            m_commandLine->print(question);
+            return;
+        }
+    }
+
     if (runModeCommand(name, args))
         return;
 

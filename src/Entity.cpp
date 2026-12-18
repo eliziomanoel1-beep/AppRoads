@@ -712,6 +712,13 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
         *height *= std::abs(u.x * v.y - u.y * v.x) / std::max(1e-12, std::hypot(u.x, u.y));
         return copy;
     }
+    case EntityType::Hatch: {
+        auto& h = static_cast<HatchEntity&>(*copy);
+        for (auto& loop : h.loops)
+            for (WorldPoint& p : loop)
+                p = t.apply(p);
+        return copy;
+    }
     case EntityType::BlockReference: {
         auto& r = static_cast<BlockReference&>(*copy);
         const WorldPoint u = t.applyVector({std::cos(r.rotation), std::sin(r.rotation)});
@@ -725,4 +732,234 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
     }
     }
     return copy;
+}
+
+// ---------------------------------------------------------------- Hachura
+
+const std::vector<HatchPattern>& hatchPatterns()
+{
+    // Padrões do acadiso.pat (unidades do desenho; ajuste com a escala).
+    static const std::vector<HatchPattern> list = {
+        {QStringLiteral("SOLID"), QStringLiteral("Solid fill"), {}},
+        {QStringLiteral("ANSI31"), QStringLiteral("ANSI Iron, Brick, Stone masonry"), {{45, 0, 0, 0, 3.175, {}}}},
+        {QStringLiteral("ANSI32"), QStringLiteral("ANSI Steel"), {{45, 0, 0, 0, 9.525, {}}, {45, 4.490128, 0, 0, 9.525, {}}}},
+        {QStringLiteral("ANSI37"), QStringLiteral("ANSI Lead, Zinc, Magnesium"), {{45, 0, 0, 0, 3.175, {}}, {135, 0, 0, 0, 3.175, {}}}},
+        {QStringLiteral("NET"), QStringLiteral("Horizontal / vertical grid"), {{0, 0, 0, 0, 3.175, {}}, {90, 0, 0, 0, 3.175, {}}}},
+        {QStringLiteral("LINE"), QStringLiteral("Parallel horizontal lines"), {{0, 0, 0, 0, 3.175, {}}}},
+        {QStringLiteral("DOTS"), QStringLiteral("A series of dots"), {{0, 0, 0, 0.79375, 1.5875, {0, -1.5875}}}},
+        {QStringLiteral("DASH"), QStringLiteral("Dashed lines"), {{0, 0, 0, 3.175, 3.175, {3.175, -3.175}}}},
+        {QStringLiteral("BRICK"), QStringLiteral("Brick or masonry-type surface"),
+         {{0, 0, 0, 0, 6.35, {}}, {90, 0, 0, 6.35, 6.35, {6.35, -6.35}}, {90, 3.175, 0, 6.35, 6.35, {-6.35, 6.35}}}},
+        {QStringLiteral("EARTH"), QStringLiteral("Earth or ground (subterranean)"),
+         {{0, 0, 0, 6.35, 6.35, {6.35, -6.35}},
+          {0, 0, 2.38125, 6.35, 6.35, {6.35, -6.35}},
+          {0, 0, 4.7625, 6.35, 6.35, {6.35, -6.35}},
+          {90, 0.79375, 5.55625, -6.35, 6.35, {6.35, -6.35}},
+          {90, 3.175, 5.55625, -6.35, 6.35, {6.35, -6.35}},
+          {90, 5.55625, 5.55625, -6.35, 6.35, {6.35, -6.35}}}},
+    };
+    return list;
+}
+
+const HatchPattern* findHatchPattern(const QString& name)
+{
+    for (const HatchPattern& p : hatchPatterns())
+        if (p.name.compare(name, Qt::CaseInsensitive) == 0)
+            return &p;
+    return nullptr;
+}
+
+bool HatchEntity::isSolid() const
+{
+    const HatchPattern* p = findHatchPattern(pattern);
+    return !p || p->families.empty();
+}
+
+bool HatchEntity::contains(const WorldPoint& p) const
+{
+    bool inside = false;
+    for (const auto& loop : loops) {
+        const size_t n = loop.size();
+        for (size_t i = 0, j = n - 1; i < n; j = i++) {
+            const WorldPoint& a = loop[i];
+            const WorldPoint& b = loop[j];
+            if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
+                inside = !inside;
+        }
+    }
+    return inside;
+}
+
+double HatchEntity::area() const
+{
+    // Área com sinal de cada contorno; ilhas são descontadas.
+    std::vector<double> areas;
+    for (const auto& loop : loops) {
+        if (loop.size() < 3) {
+            areas.push_back(0.0);
+            continue;
+        }
+        const WorldPoint o = loop.front();
+        double twice = 0.0;
+        for (size_t i = 1; i + 1 < loop.size(); ++i) {
+            const WorldPoint a = loop[i] - o, b = loop[i + 1] - o;
+            twice += a.x * b.y - b.x * a.y;
+        }
+        areas.push_back(std::abs(twice) / 2.0);
+    }
+    if (areas.empty())
+        return 0.0;
+    // O maior contorno é o de fora; os outros são ilhas.
+    const auto outer = std::max_element(areas.begin(), areas.end());
+    double total = *outer;
+    for (auto it = areas.begin(); it != areas.end(); ++it)
+        if (it != outer)
+            total -= *it;
+    return std::max(0.0, total);
+}
+
+void HatchEntity::hitSegments(std::vector<Segment>& out, double) const
+{
+    for (const auto& loop : loops)
+        for (size_t i = 0; i < loop.size(); ++i)
+            out.push_back({loop[i], loop[(i + 1) % loop.size()]});
+}
+
+double HatchEntity::distanceTo(const WorldPoint& p, double pixelsPerMeter) const
+{
+    if (contains(p))
+        return 0.0;
+    return Entity::distanceTo(p, pixelsPerMeter);
+}
+
+void HatchEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    const HatchPattern* pat = findHatchPattern(pattern);
+    if (!pat || pat->families.empty() || loops.empty() || patternScale <= 0.0)
+        return; // SOLID: preenchido pela área de desenho
+
+    Box box;
+    for (const auto& loop : loops)
+        for (const WorldPoint& p : loop)
+            box.add(p);
+    if (!box.valid())
+        return;
+    // Trabalha relativo a um ponto do desenho (precisão com UTM).
+    const WorldPoint base{std::floor(box.minX), std::floor(box.minY)};
+
+    for (const HatchLineFamily& f : pat->families) {
+        const double theta = f.angle * kPi / 180.0 + patternAngle;
+        const double c = std::cos(theta), s = std::sin(theta);
+        const double spacing = std::abs(f.deltaY) * patternScale;
+        if (spacing <= 0.0)
+            continue;
+        // Origem da família (rodada pelo ângulo da hachura), relativa à base.
+        const WorldPoint famOrigin = rotatePoint({f.originX * patternScale, f.originY * patternScale}, {0, 0}, patternAngle);
+        const WorldPoint o = famOrigin - base; // origem global (0,0) relativa à base
+        // Sistema local: u ao longo das linhas, v perpendicular.
+        auto toLocal = [&](const WorldPoint& w) {
+            const WorldPoint d = (w - base) - o;
+            return WorldPoint{d.x * c + d.y * s, -d.x * s + d.y * c};
+        };
+        auto toWorld = [&](double u, double v) {
+            return WorldPoint{base.x + o.x + u * c - v * s, base.y + o.y + u * s + v * c};
+        };
+
+        std::vector<std::vector<WorldPoint>> local;
+        double vmin = std::numeric_limits<double>::infinity(), vmax = -vmin;
+        for (const auto& loop : loops) {
+            std::vector<WorldPoint> l;
+            for (const WorldPoint& p : loop) {
+                l.push_back(toLocal(p));
+                vmin = std::min(vmin, l.back().y);
+                vmax = std::max(vmax, l.back().y);
+            }
+            local.push_back(std::move(l));
+        }
+        const long long k0 = (long long)std::ceil(vmin / spacing);
+        const long long k1 = (long long)std::floor(vmax / spacing);
+        if (k1 - k0 > 4000 || spacing * pixelsPerMeter < 0.8)
+            continue; // linhas densas demais para ver: não desenha esta família
+
+        double dashLength = 0.0;
+        for (double d : f.dashes)
+            dashLength += std::abs(d) * patternScale;
+        const double dot = 1.0 / std::max(pixelsPerMeter, 1e-9);
+
+        std::vector<double> xs;
+        for (long long k = k0; k <= k1; ++k) {
+            const double v = k * spacing;
+            xs.clear();
+            for (const auto& l : local) {
+                const size_t n = l.size();
+                for (size_t i = 0, j = n - 1; i < n; j = i++) {
+                    const WorldPoint& a = l[j];
+                    const WorldPoint& b = l[i];
+                    if ((a.y > v) != (b.y > v))
+                        xs.push_back(a.x + (v - a.y) * (b.x - a.x) / (b.y - a.y));
+                }
+            }
+            std::sort(xs.begin(), xs.end());
+            const double shift = k * f.deltaX * patternScale; // deslocamento do padrão de traços nesta linha
+            for (size_t i = 0; i + 1 < xs.size(); i += 2) {
+                const double x0 = xs[i], x1 = xs[i + 1];
+                if (f.dashes.empty() || dashLength <= 0.0) {
+                    out.push_back({toWorld(x0, v), toWorld(x1, v)});
+                    continue;
+                }
+                if ((x1 - x0) / dashLength > 2000.0) {
+                    out.push_back({toWorld(x0, v), toWorld(x1, v)});
+                    continue;
+                }
+                // Começa no início do ciclo de traços anterior a x0.
+                double x = shift + std::floor((x0 - shift) / dashLength) * dashLength;
+                for (int guard = 0; x < x1 && guard < 100000; ++guard) {
+                    for (double d : f.dashes) {
+                        const double len = std::abs(d) * patternScale;
+                        if (d >= 0.0) {
+                            const double a = std::max(x, x0);
+                            const double b = std::min(x + (d == 0.0 ? dot : len), x1);
+                            if (b > a)
+                                out.push_back({toWorld(a, v), toWorld(b, v)});
+                        }
+                        x += len;
+                        if (x >= x1)
+                            break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void HatchEntity::move(double dx, double dy)
+{
+    for (auto& loop : loops)
+        for (WorldPoint& p : loop)
+            p = p + WorldPoint{dx, dy};
+}
+
+void HatchEntity::rotate(const WorldPoint& center, double angle)
+{
+    for (auto& loop : loops)
+        for (WorldPoint& p : loop)
+            p = rotatePoint(p, center, angle);
+    patternAngle = normalizeAngle(patternAngle + angle);
+}
+
+void HatchEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    for (auto& loop : loops)
+        for (WorldPoint& p : loop)
+            p = reflectPoint(p, a, b);
+    const double lineAngle = std::atan2(b.y - a.y, b.x - a.x);
+    patternAngle = normalizeAngle(2.0 * lineAngle - patternAngle);
+}
+
+void HatchEntity::scale(const WorldPoint& center, double factor)
+{
+    for (auto& loop : loops)
+        for (WorldPoint& p : loop)
+            p = scalePoint(p, center, factor);
+    patternScale *= factor;
 }

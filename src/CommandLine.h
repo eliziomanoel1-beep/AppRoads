@@ -2,6 +2,8 @@
 
 #include <QWidget>
 
+#include <functional>
+
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
@@ -19,6 +21,9 @@ public:
     void print(const QString& text);
     void setPrompt(const QString& text);
     void focusInput();
+    // Espaço funciona como Enter (como no AutoCAD), exceto quando isto
+    // devolve falso (ao digitar um texto com espaços).
+    void setSpaceAsEnter(std::function<bool()> predicate) { m_spaceAsEnter = std::move(predicate); }
 
 signals:
     void commandEntered(const QString& text); // pode ser vazio (Enter sozinho)
@@ -34,4 +39,5 @@ private:
     QPlainTextEdit* m_history = nullptr;
     QLabel* m_prompt = nullptr;
     QLineEdit* m_input = nullptr;
+    std::function<bool()> m_spaceAsEnter;
 };

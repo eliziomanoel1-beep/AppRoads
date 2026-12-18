@@ -253,11 +253,12 @@ void DrawingView::updateCursorPoint()
             p.x = std::round(p.x / m_snapSpacing) * m_snapSpacing;
             p.y = std::round(p.y / m_snapSpacing) * m_snapSpacing;
         }
-        if (m_orthoEnabled && ref) {
-            if (std::abs(p.x - ref->x) >= std::abs(p.y - ref->y))
-                p.y = ref->y;
+        const std::optional<WorldPoint> orthoRef = m_tools->orthoReference();
+        if (m_orthoEnabled && orthoRef) {
+            if (std::abs(p.x - orthoRef->x) >= std::abs(p.y - orthoRef->y))
+                p.y = orthoRef->y;
             else
-                p.x = ref->x;
+                p.x = orthoRef->x;
         }
     }
 
@@ -268,6 +269,15 @@ void DrawingView::updateCursorPoint()
 }
 
 // ---------------------------------------------------------------- seleção
+
+bool DrawingView::cancelSelectionWindow()
+{
+    if (!m_dragging && !m_windowPending)
+        return false;
+    m_dragging = m_windowPending = false;
+    update();
+    return true;
+}
 
 quint64 DrawingView::entityAt(const WorldPoint& p) const
 {
@@ -762,8 +772,8 @@ void DrawingView::drawSelectionWindow(QPainter& painter) const
 {
     if (!m_dragging)
         return;
-    const QRectF rect = QRectF(m_dragStart, m_mouse).normalized();
-    const bool crossing = m_mouse.x() < m_dragStart.x();
+    const QRectF rect = QRectF(worldToScreen(m_dragStartWorld), m_mouse).normalized();
+    const bool crossing = m_mouse.x() < worldToScreen(m_dragStartWorld).x();
     if (crossing) {
         painter.setPen(QPen(QColor(110, 220, 110), 1, Qt::DashLine));
         painter.setBrush(QColor(110, 220, 110, 40));
@@ -844,11 +854,17 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
             m_panning = true;
             m_lastMouse = m_mouse;
         } else if (m_tools->wantsPoint()) {
+            m_dragging = m_windowPending = false;
             m_tools->pointPicked(m_cursorPoint);
             updateCursorPoint();
+        } else if (m_windowPending) {
+            // Segundo clique da janela de seleção (clique, solta, move, clique).
+            m_dragging = m_windowPending = false;
+            selectWindow(worldToScreen(m_dragStartWorld), m_mouse, event->modifiers() & Qt::ShiftModifier);
         } else {
             m_dragging = true;
             m_dragStart = m_mouse;
+            m_dragStartWorld = screenToWorld(m_mouse);
         }
     }
     update();
@@ -880,10 +896,18 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
         m_dragging = false;
         const bool remove = event->modifiers() & Qt::ShiftModifier;
         const QPointF d = event->position() - m_dragStart;
-        if (std::abs(d.x()) + std::abs(d.y()) < 5.0)
-            pickAt(event->position(), remove);
-        else
+        if (std::abs(d.x()) + std::abs(d.y()) < 5.0) {
+            // Clique sobre um objeto seleciona; clique no vazio começa uma
+            // janela que termina no próximo clique (como no AutoCAD).
+            if (entityAt(screenToWorld(event->position()))) {
+                pickAt(event->position(), remove);
+            } else {
+                m_dragging = true;
+                m_windowPending = true;
+            }
+        } else {
             selectWindow(m_dragStart, event->position(), remove);
+        }
         update();
     }
 }

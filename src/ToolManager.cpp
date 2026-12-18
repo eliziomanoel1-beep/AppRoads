@@ -340,6 +340,13 @@ std::optional<WorldPoint> ToolManager::referencePoint() const
     }
 }
 
+std::optional<WorldPoint> ToolManager::orthoReference() const
+{
+    if (m_tool == Tool::Rectangle)
+        return std::nullopt;
+    return referencePoint();
+}
+
 // ---------------------------------------------------------------- pontos
 
 void ToolManager::pointPicked(const WorldPoint& p)
@@ -416,6 +423,8 @@ void ToolManager::pointPicked(const WorldPoint& p)
             m_doc->addNewEntities({rectangle(m_points.front(), p)}, tr("Rectangle"));
             finish();
             return;
+        } else {
+            emit message(tr("The corners must differ in E and N (a rectangle cannot have zero width or height)."));
         }
         break;
 

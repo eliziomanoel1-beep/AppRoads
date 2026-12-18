@@ -78,6 +78,13 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
             emit escapePressed();
             return true;
         }
+        if (key->key() == Qt::Key_Space && key->modifiers() == Qt::NoModifier
+            && (!m_spaceAsEnter || m_spaceAsEnter())) {
+            const QString text = m_input->text();
+            m_input->clear();
+            emit commandEntered(text.trimmed());
+            return true;
+        }
         if (key->key() == Qt::Key_Delete && m_input->text().isEmpty()) {
             emit deletePressed();
             return true;

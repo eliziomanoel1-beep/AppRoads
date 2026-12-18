@@ -34,6 +34,8 @@ public:
     void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
+    // Ponto de referência do ORTO (o retângulo não usa ORTO, como no AutoCAD).
+    std::optional<WorldPoint> orthoReference() const;
 
     void pointPicked(const WorldPoint& p);
     // Texto digitado enquanto o comando está ativo. Retorna falso se for o nome de

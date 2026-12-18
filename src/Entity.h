@@ -13,7 +13,7 @@
 class Entity;
 using EntityPtr = std::shared_ptr<const Entity>;
 
-enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference };
+enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch };
 
 enum class SnapType { Endpoint, Midpoint, Center, Quadrant, Intersection, Perpendicular, Node, Insertion };
 
@@ -309,6 +309,55 @@ public:
     double scaleY = 1.0;
     double rotation = 0.0; // radianos, anti-horário
     std::vector<AttributeValue> attributes;
+};
+
+// Família de linhas de um padrão de hachura (formato .pat do AutoCAD):
+// ângulo, origem, deslocamento entre linhas (dx ao longo, dy entre linhas) e traços.
+struct HatchLineFamily
+{
+    double angle; // graus
+    double originX, originY;
+    double deltaX, deltaY;
+    std::vector<double> dashes; // vazio = linha contínua
+};
+
+struct HatchPattern
+{
+    QString name;
+    QString description;
+    std::vector<HatchLineFamily> families; // vazio = SOLID (preenchimento)
+};
+
+const std::vector<HatchPattern>& hatchPatterns();
+const HatchPattern* findHatchPattern(const QString& name);
+
+// Hachura (HATCH): contornos fechados (o que fica entre contornos alternados,
+// como ilhas, não é preenchido) com um padrão, escala e ângulo.
+class HatchEntity : public Entity
+{
+public:
+    HatchEntity(std::vector<std::vector<WorldPoint>> l, const QString& p, double s, double a)
+        : loops(std::move(l)), pattern(p), patternScale(s), patternAngle(a) {}
+    EntityType type() const override { return EntityType::Hatch; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Hatch"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<HatchEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>&) const override {}
+    double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+
+    bool isSolid() const;
+    bool contains(const WorldPoint& p) const; // regra par/ímpar
+    double area() const;
+
+    std::vector<std::vector<WorldPoint>> loops;
+    QString pattern = QStringLiteral("ANSI31");
+    double patternScale = 1.0;
+    double patternAngle = 0.0; // radianos
 };
 
 // Cópia do objeto com a transformação aplicada. Com escala não uniforme,
