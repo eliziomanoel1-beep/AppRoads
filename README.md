@@ -22,5 +22,20 @@ O programa fica em `build\AppRoads.exe`.
 
 ## Estado atual
 
-Fase 1, entrega 1 (esqueleto): janela principal, área de desenho com grade,
-zoom e pan, linha de comando e coordenada do cursor na barra de status.
+Versão 0.3 (fase 1, entregas 1 a 3):
+
+- Interface no estilo do AutoCAD: tema escuro, faixa de ferramentas com abas
+  (Home, Insert, Annotate, View, Manage), linha de comando flutuante,
+  bússola N/S/L/O, ícone dos eixos X/Y, abas Model/Layout. Inglês por padrão,
+  português em Tools › Language.
+- Desenho: PO, L, PL, REC, POL, A, C, T. Edição: M, CO, RO, MI, SC, E, X, MA,
+  desfazer/refazer. Precisão: OSNAP (F3), ORTHO (F8), GRID (F7), SNAP (F9),
+  coordenadas absolutas, @relativas e @polares. DI mede distância e azimute.
+- Layers (LA, -LAYER): cor, tipo de linha, espessura, ligar, congelar, travar.
+- Painel de propriedades (PR / Ctrl+1): layer, cor, tipo de linha e geometria.
+- Blocos: BLOCK, INSERT (escala, rotação), ATTDEF (atributos), blocos dentro
+  de blocos, redefinição que atualiza todas as inserções, EXPLODE, PURGE.
+
+Próximo passo: abrir e salvar em DXF.
+
+Testes: `build\tools_test.exe` e `build\AppRoads.exe --script tests\demo.txt`.

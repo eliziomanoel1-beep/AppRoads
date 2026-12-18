@@ -1,0 +1,569 @@
+#include "PropertiesPanel.h"
+
+#include "ColorDialog.h"
+#include "Document.h"
+
+#include <QComboBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
+#include <QTimer>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
+#include <set>
+
+namespace {
+
+const QString kVaries = QStringLiteral("*VARIES*");
+
+double toDegrees(double rad) { return rad * 180.0 / kPi; }
+double toRadians(double deg) { return deg * kPi / 180.0; }
+
+// Aceita ponto ou vírgula decimal (conforme o idioma).
+bool parseValue(const QString& text, double& value)
+{
+    bool ok = false;
+    value = QLocale::c().toDouble(text.trimmed(), &ok);
+    if (!ok)
+        value = QLocale().toDouble(text.trimmed(), &ok);
+    return ok;
+}
+
+QString fmt(double v, int decimals)
+{
+    return QLocale().toString(v, 'f', decimals);
+}
+
+const int kNamedColors[] = {1, 2, 3, 4, 5, 6, 7};
+
+} // namespace
+
+PropertiesPanel::PropertiesPanel(Document* doc, QWidget* parent)
+    : QWidget(parent)
+    , m_doc(doc)
+{
+    m_header = new QLabel(this);
+    m_header->setObjectName(QStringLiteral("PropertiesHeader"));
+    m_tree = new QTreeWidget(this);
+    m_tree->setColumnCount(2);
+    m_tree->setHeaderHidden(true);
+    m_tree->setRootIsDecorated(true);
+    m_tree->setIndentation(12);
+    m_tree->setSelectionMode(QAbstractItemView::NoSelection);
+    m_tree->setFocusPolicy(Qt::NoFocus);
+    m_tree->header()->setSectionResizeMode(0, QHeaderView::Interactive);
+    m_tree->header()->setStretchLastSection(true);
+    m_tree->setColumnWidth(0, 120);
+
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->addWidget(m_header);
+    layout->addWidget(m_tree, 1);
+
+    connect(m_doc, &Document::changed, this, &PropertiesPanel::scheduleRefresh);
+    connect(m_doc, &Document::tablesChanged, this, &PropertiesPanel::scheduleRefresh);
+    connect(m_doc, &Document::currentPropsChanged, this, &PropertiesPanel::scheduleRefresh);
+    connect(m_doc, &Document::selectionChanged, this, [this] {
+        m_vertex = 0;
+        scheduleRefresh();
+    });
+    scheduleRefresh();
+}
+
+void PropertiesPanel::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    scheduleRefresh();
+}
+
+void PropertiesPanel::scheduleRefresh()
+{
+    // Adiado: o painel pode estar no meio de um sinal do próprio editor.
+    if (m_pending)
+        return;
+    m_pending = true;
+    QTimer::singleShot(0, this, [this] {
+        m_pending = false;
+        if (isVisible())
+            refresh();
+    });
+}
+
+// ---------------------------------------------------------------- linhas
+
+QTreeWidgetItem* PropertiesPanel::addCategory(const QString& title)
+{
+    auto* item = new QTreeWidgetItem(m_tree, {title});
+    item->setFirstColumnSpanned(true);
+    QFont f = item->font(0);
+    f.setBold(true);
+    item->setFont(0, f);
+    item->setExpanded(true);
+    return item;
+}
+
+void PropertiesPanel::addReadOnly(QTreeWidgetItem* category, const QString& label, const QString& value)
+{
+    auto* item = new QTreeWidgetItem(category, {label, value});
+    item->setForeground(1, palette().color(QPalette::PlaceholderText));
+}
+
+void PropertiesPanel::addEdit(QTreeWidgetItem* category, const QString& label, const QString& value,
+                              const std::function<bool(const QString&)>& onEdited)
+{
+    auto* item = new QTreeWidgetItem(category, {label});
+    auto* edit = new QLineEdit(value, m_tree);
+    edit->setFrame(false);
+    connect(edit, &QLineEdit::editingFinished, this, [this, edit, value, onEdited] {
+        if (!edit->isModified())
+            return;
+        edit->setModified(false);
+        if (!onEdited(edit->text()))
+            edit->setText(value);
+        scheduleRefresh();
+    });
+    m_tree->setItemWidget(item, 1, edit);
+}
+
+void PropertiesPanel::addNumber(QTreeWidgetItem* category, const QString& label, double value, int decimals,
+                                const std::function<bool(double)>& onEdited)
+{
+    addEdit(category, label, fmt(value, decimals), [onEdited](const QString& text) {
+        double v = 0.0;
+        return parseValue(text, v) && onEdited(v);
+    });
+}
+
+void PropertiesPanel::addCombo(QTreeWidgetItem* category, const QString& label, const QStringList& items,
+                               int current, const std::function<void(int)>& onPicked,
+                               const std::vector<QIcon>& icons)
+{
+    auto* item = new QTreeWidgetItem(category, {label});
+    auto* combo = new QComboBox(m_tree);
+    for (int i = 0; i < items.size(); ++i) {
+        if (i < int(icons.size()))
+            combo->addItem(icons[size_t(i)], items[i]);
+        else
+            combo->addItem(items[i]);
+    }
+    combo->setCurrentIndex(current);
+    connect(combo, &QComboBox::activated, this, [this, onPicked](int index) {
+        onPicked(index);
+        scheduleRefresh();
+    });
+    m_tree->setItemWidget(item, 1, combo);
+}
+
+// ---------------------------------------------------------------- alterações
+
+void PropertiesPanel::modifySelection(const QString& description, const std::function<void(Entity&)>& fn)
+{
+    std::vector<std::pair<quint64, EntityPtr>> list;
+    for (quint64 id : m_doc->selection()) {
+        if (const EntityPtr e = m_doc->entity(id)) {
+            std::shared_ptr<Entity> copy = e->clone();
+            fn(*copy);
+            list.emplace_back(id, copy);
+        }
+    }
+    m_doc->replaceEntities(list, description);
+}
+
+void PropertiesPanel::setProps(const QString& description, const std::function<void(EntityProps&)>& fn)
+{
+    if (m_doc->selection().empty()) {
+        // Sem seleção: muda as propriedades dos próximos objetos.
+        EntityProps props = m_doc->currentProps();
+        props.layer = m_doc->currentLayer();
+        fn(props);
+        if (props.layer != m_doc->currentLayer())
+            m_doc->setCurrentLayer(props.layer);
+        m_doc->setCurrentProps(props);
+        return;
+    }
+    modifySelection(description, [&fn](Entity& e) { fn(e.props); });
+}
+
+// ---------------------------------------------------------------- montagem
+
+void PropertiesPanel::refresh()
+{
+    m_tree->clear();
+
+    std::vector<EntityPtr> selected;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id))
+            selected.push_back(e);
+
+    if (selected.empty()) {
+        m_header->setText(tr("No selection"));
+    } else {
+        std::set<QString> types;
+        for (const EntityPtr& e : selected)
+            types.insert(e->typeName());
+        m_header->setText(types.size() == 1 ? QStringLiteral("%1 (%2)").arg(*types.begin()).arg(selected.size())
+                                            : tr("All (%1)").arg(selected.size()));
+    }
+
+    addGeneral(selected);
+    if (selected.size() == 1)
+        addGeometry(*selected.front());
+}
+
+void PropertiesPanel::addGeneral(const std::vector<EntityPtr>& selected)
+{
+    QTreeWidgetItem* general = addCategory(tr("General"));
+
+    // Valores mostrados: da seleção (ou *VARIES*) ou os atuais.
+    EntityProps shown = m_doc->currentProps();
+    shown.layer = m_doc->currentLayer();
+    bool variesColor = false, variesLayer = false, variesLinetype = false, variesScale = false, variesWeight = false;
+    if (!selected.empty()) {
+        shown = selected.front()->props;
+        for (const EntityPtr& e : selected) {
+            variesColor |= e->props.color != shown.color;
+            variesLayer |= e->props.layer != shown.layer;
+            variesLinetype |= e->props.linetype.compare(shown.linetype, Qt::CaseInsensitive) != 0;
+            variesScale |= e->props.linetypeScale != shown.linetypeScale;
+            variesWeight |= e->props.lineweight != shown.lineweight;
+        }
+    }
+
+    // Cor
+    {
+        std::vector<Color> colors = {Color::byLayer(), Color::byBlock()};
+        for (int i : kNamedColors)
+            colors.push_back(Color::fromIndex(i));
+        bool listed = false;
+        for (const Color& c : colors)
+            listed |= c == shown.color;
+        if (!listed)
+            colors.push_back(shown.color);
+        QStringList names;
+        std::vector<QIcon> icons;
+        int current = 0;
+        if (variesColor) {
+            names << kVaries;
+            icons.push_back(QIcon());
+        }
+        for (const Color& c : colors) {
+            if (!variesColor && c == shown.color)
+                current = int(names.size());
+            names << c.displayName();
+            const bool real = c.kind == Color::Kind::Index || c.kind == Color::Kind::True;
+            icons.push_back(real ? colorSwatch(c.toQColor()) : QIcon());
+        }
+        names << tr("Select Color...");
+        const int offset = variesColor ? 1 : 0;
+        addCombo(general, tr("Color"), names, current,
+                 [this, colors, offset, shown](int index) {
+                     Color chosen;
+                     if (index < offset)
+                         return;
+                     if (index - offset < int(colors.size())) {
+                         chosen = colors[size_t(index - offset)];
+                     } else {
+                         chosen = shown.color;
+                         if (!ColorDialog::choose(chosen, true, this))
+                             return;
+                     }
+                     setProps(tr("Color"), [chosen](EntityProps& p) { p.color = chosen; });
+                 },
+                 icons);
+    }
+
+    // Layer
+    {
+        QStringList names;
+        std::vector<QIcon> icons;
+        int current = 0;
+        if (variesLayer) {
+            names << kVaries;
+            icons.push_back(QIcon());
+        }
+        for (const Layer& l : m_doc->layers()) {
+            if (!variesLayer && l.name.compare(shown.layer, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << l.name;
+            icons.push_back(colorSwatch(l.color.toQColor()));
+        }
+        const int offset = variesLayer ? 1 : 0;
+        addCombo(general, tr("Layer"), names, current,
+                 [this, names, offset](int index) {
+                     if (index < offset)
+                         return;
+                     const QString layer = names[index];
+                     setProps(tr("Layer"), [layer](EntityProps& p) { p.layer = layer; });
+                 },
+                 icons);
+    }
+
+    // Tipo de linha
+    {
+        QStringList names = {QStringLiteral("ByLayer"), QStringLiteral("ByBlock")};
+        for (const LinetypeDef& lt : linetypes())
+            names << lt.name;
+        int current = 0;
+        if (variesLinetype) {
+            names.prepend(kVaries);
+        } else {
+            for (int i = 0; i < names.size(); ++i)
+                if (names[i].compare(shown.linetype, Qt::CaseInsensitive) == 0)
+                    current = i;
+        }
+        addCombo(general, tr("Linetype"), names, current, [this, names, variesLinetype](int index) {
+            if (variesLinetype && index == 0)
+                return;
+            const QString lt = names[index];
+            setProps(tr("Linetype"), [lt](EntityProps& p) { p.linetype = lt; });
+        });
+    }
+
+    // Escala do tipo de linha
+    if (variesScale) {
+        addEdit(general, tr("Linetype scale"), kVaries, [this](const QString& text) {
+            double v = 0.0;
+            if (!parseValue(text, v) || v <= 0.0)
+                return false;
+            setProps(tr("Linetype scale"), [v](EntityProps& p) { p.linetypeScale = v; });
+            return true;
+        });
+    } else {
+        addNumber(general, tr("Linetype scale"), shown.linetypeScale, 4, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            setProps(tr("Linetype scale"), [v](EntityProps& p) { p.linetypeScale = v; });
+            return true;
+        });
+    }
+
+    // Espessura
+    {
+        std::vector<int> values = {kLineweightByLayer, kLineweightByBlock, kLineweightDefault};
+        values.insert(values.end(), standardLineweights().begin(), standardLineweights().end());
+        QStringList names;
+        int current = 0;
+        if (variesWeight)
+            names << kVaries;
+        for (int v : values) {
+            if (!variesWeight && v == shown.lineweight)
+                current = int(names.size());
+            names << lineweightName(v);
+        }
+        const int offset = variesWeight ? 1 : 0;
+        addCombo(general, tr("Lineweight"), names, current, [this, values, offset](int index) {
+            if (index < offset)
+                return;
+            const int lw = values[size_t(index - offset)];
+            setProps(tr("Lineweight"), [lw](EntityProps& p) { p.lineweight = lw; });
+        });
+    }
+}
+
+void PropertiesPanel::addGeometry(const Entity& e)
+{
+    const int d = 4; // casas decimais das coordenadas
+    QTreeWidgetItem* geo = addCategory(tr("Geometry"));
+    auto edit = [this](auto fn) {
+        return [this, fn](double v) {
+            modifySelection(tr("Properties"), [&](Entity& x) { fn(x, v); });
+            return true;
+        };
+    };
+
+    switch (e.type()) {
+    case EntityType::Point: {
+        const auto& p = static_cast<const PointEntity&>(e);
+        addNumber(geo, tr("Position X (E)"), p.position.x, d, edit([](Entity& x, double v) { static_cast<PointEntity&>(x).position.x = v; }));
+        addNumber(geo, tr("Position Y (N)"), p.position.y, d, edit([](Entity& x, double v) { static_cast<PointEntity&>(x).position.y = v; }));
+        break;
+    }
+    case EntityType::Line: {
+        const auto& l = static_cast<const LineEntity&>(e);
+        addNumber(geo, tr("Start X (E)"), l.start.x, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).start.x = v; }));
+        addNumber(geo, tr("Start Y (N)"), l.start.y, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).start.y = v; }));
+        addNumber(geo, tr("End X (E)"), l.end.x, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).end.x = v; }));
+        addNumber(geo, tr("End Y (N)"), l.end.y, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).end.y = v; }));
+        addReadOnly(geo, tr("Delta X"), fmt(l.end.x - l.start.x, d));
+        addReadOnly(geo, tr("Delta Y"), fmt(l.end.y - l.start.y, d));
+        addNumber(geo, tr("Length"), distance(l.start, l.end), d, [this, l](double v) {
+            const double len = distance(l.start, l.end);
+            if (v <= 0.0 || len <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [&](Entity& x) {
+                auto& line = static_cast<LineEntity&>(x);
+                line.end = line.start + (line.end - line.start) * (v / len);
+            });
+            return true;
+        });
+        addReadOnly(geo, tr("Angle"), fmt(toDegrees(normalizeAngle(std::atan2(l.end.y - l.start.y, l.end.x - l.start.x))), 4) + QStringLiteral("°"));
+        break;
+    }
+    case EntityType::Polyline: {
+        const auto& pl = static_cast<const PolylineEntity&>(e);
+        const int n = int(pl.points.size());
+        if (n == 0)
+            break;
+        m_vertex = std::clamp(m_vertex, 0, n - 1);
+        QStringList vertices;
+        for (int i = 1; i <= n; ++i)
+            vertices << QString::number(i);
+        addCombo(geo, tr("Vertex"), vertices, m_vertex, [this](int index) { m_vertex = index; });
+        const int v = m_vertex;
+        addNumber(geo, tr("Vertex X (E)"), pl.points[size_t(v)].x, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].x = val; }));
+        addNumber(geo, tr("Vertex Y (N)"), pl.points[size_t(v)].y, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].y = val; }));
+        addReadOnly(geo, tr("Length"), fmt(pl.length(), d));
+        if (pl.closed)
+            addReadOnly(geo, tr("Area"), fmt(pl.area(), d));
+        QTreeWidgetItem* misc = addCategory(tr("Misc"));
+        addCombo(misc, tr("Closed"), {tr("No"), tr("Yes")}, pl.closed ? 1 : 0, [this](int index) {
+            modifySelection(tr("Properties"), [index](Entity& x) {
+                auto& p = static_cast<PolylineEntity&>(x);
+                p.closed = index == 1 && p.points.size() > 2;
+            });
+        });
+        break;
+    }
+    case EntityType::Circle: {
+        const auto& c = static_cast<const CircleEntity&>(e);
+        auto setRadius = [this](double r) {
+            if (r <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [r](Entity& x) { static_cast<CircleEntity&>(x).radius = r; });
+            return true;
+        };
+        addNumber(geo, tr("Center X (E)"), c.center.x, d, edit([](Entity& x, double v) { static_cast<CircleEntity&>(x).center.x = v; }));
+        addNumber(geo, tr("Center Y (N)"), c.center.y, d, edit([](Entity& x, double v) { static_cast<CircleEntity&>(x).center.y = v; }));
+        addNumber(geo, tr("Radius"), c.radius, d, setRadius);
+        addNumber(geo, tr("Diameter"), 2.0 * c.radius, d, [setRadius](double v) { return setRadius(v / 2.0); });
+        addNumber(geo, tr("Circumference"), 2.0 * kPi * c.radius, d, [setRadius](double v) { return setRadius(v / (2.0 * kPi)); });
+        addNumber(geo, tr("Area"), kPi * c.radius * c.radius, d, [setRadius](double v) { return v > 0.0 && setRadius(std::sqrt(v / kPi)); });
+        break;
+    }
+    case EntityType::Arc: {
+        const auto& a = static_cast<const ArcEntity&>(e);
+        addNumber(geo, tr("Center X (E)"), a.center.x, d, edit([](Entity& x, double v) { static_cast<ArcEntity&>(x).center.x = v; }));
+        addNumber(geo, tr("Center Y (N)"), a.center.y, d, edit([](Entity& x, double v) { static_cast<ArcEntity&>(x).center.y = v; }));
+        addNumber(geo, tr("Radius"), a.radius, d, [this](double r) {
+            if (r <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [r](Entity& x) { static_cast<ArcEntity&>(x).radius = r; });
+            return true;
+        });
+        addNumber(geo, tr("Start angle"), toDegrees(a.startAngle), 4, [this](double deg) {
+            modifySelection(tr("Properties"), [deg](Entity& x) {
+                auto& arc = static_cast<ArcEntity&>(x);
+                const double end = arc.startAngle + arc.sweep;
+                arc.startAngle = normalizeAngle(toRadians(deg));
+                arc.sweep = normalizeAngle(end - arc.startAngle);
+            });
+            return true;
+        });
+        addNumber(geo, tr("End angle"), toDegrees(normalizeAngle(a.startAngle + a.sweep)), 4, [this](double deg) {
+            modifySelection(tr("Properties"), [deg](Entity& x) {
+                auto& arc = static_cast<ArcEntity&>(x);
+                arc.sweep = normalizeAngle(toRadians(deg) - arc.startAngle);
+            });
+            return true;
+        });
+        addReadOnly(geo, tr("Total angle"), fmt(toDegrees(a.sweep), 4) + QStringLiteral("°"));
+        addReadOnly(geo, tr("Arc length"), fmt(a.radius * a.sweep, d));
+        break;
+    }
+    case EntityType::Text: {
+        const auto& t = static_cast<const TextEntity&>(e);
+        QTreeWidgetItem* text = addCategory(tr("Text"));
+        addEdit(text, tr("Contents"), t.text, [this](const QString& s) {
+            if (s.isEmpty())
+                return false;
+            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<TextEntity&>(x).text = s; });
+            return true;
+        });
+        addNumber(text, tr("Height"), t.height, d, [this](double h) {
+            if (h <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [h](Entity& x) { static_cast<TextEntity&>(x).height = h; });
+            return true;
+        });
+        addNumber(text, tr("Rotation"), toDegrees(t.angle), 4, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).angle = normalizeAngle(toRadians(v)); }));
+        addNumber(geo, tr("Position X (E)"), t.position.x, d, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).position.x = v; }));
+        addNumber(geo, tr("Position Y (N)"), t.position.y, d, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).position.y = v; }));
+        break;
+    }
+    case EntityType::AttributeDefinition: {
+        const auto& a = static_cast<const AttributeDefinition&>(e);
+        QTreeWidgetItem* text = addCategory(tr("Attribute"));
+        addEdit(text, tr("Tag"), a.tag, [this](const QString& s) {
+            const QString tag = s.trimmed().toUpper();
+            if (tag.isEmpty() || tag.contains(QLatin1Char(' ')))
+                return false;
+            modifySelection(tr("Properties"), [tag](Entity& x) { static_cast<AttributeDefinition&>(x).tag = tag; });
+            return true;
+        });
+        addEdit(text, tr("Prompt"), a.prompt, [this](const QString& s) {
+            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<AttributeDefinition&>(x).prompt = s; });
+            return true;
+        });
+        addEdit(text, tr("Default value"), a.defaultValue, [this](const QString& s) {
+            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<AttributeDefinition&>(x).defaultValue = s; });
+            return true;
+        });
+        addNumber(text, tr("Height"), a.height, d, [this](double h) {
+            if (h <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [h](Entity& x) { static_cast<AttributeDefinition&>(x).height = h; });
+            return true;
+        });
+        addNumber(text, tr("Rotation"), toDegrees(a.angle), 4, edit([](Entity& x, double v) { static_cast<AttributeDefinition&>(x).angle = normalizeAngle(toRadians(v)); }));
+        addCombo(text, tr("Invisible"), {tr("No"), tr("Yes")}, a.invisible ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<AttributeDefinition&>(x).invisible = i == 1; });
+        });
+        addCombo(text, tr("Constant"), {tr("No"), tr("Yes")}, a.constant ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<AttributeDefinition&>(x).constant = i == 1; });
+        });
+        addNumber(geo, tr("Position X (E)"), a.position.x, d, edit([](Entity& x, double v) { static_cast<AttributeDefinition&>(x).position.x = v; }));
+        addNumber(geo, tr("Position Y (N)"), a.position.y, d, edit([](Entity& x, double v) { static_cast<AttributeDefinition&>(x).position.y = v; }));
+        break;
+    }
+    case EntityType::BlockReference: {
+        const auto& r = static_cast<const BlockReference&>(e);
+        QTreeWidgetItem* misc = addCategory(tr("Block"));
+        addReadOnly(misc, tr("Name"), r.block ? r.block->name : QString());
+        addNumber(geo, tr("Position X (E)"), r.position.x, d, edit([](Entity& x, double v) { static_cast<BlockReference&>(x).position.x = v; }));
+        addNumber(geo, tr("Position Y (N)"), r.position.y, d, edit([](Entity& x, double v) { static_cast<BlockReference&>(x).position.y = v; }));
+        addNumber(misc, tr("Scale X"), r.scaleX, d, [this](double v) {
+            if (v == 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<BlockReference&>(x).scaleX = v; });
+            return true;
+        });
+        addNumber(misc, tr("Scale Y"), r.scaleY, d, [this](double v) {
+            if (v == 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<BlockReference&>(x).scaleY = v; });
+            return true;
+        });
+        addNumber(misc, tr("Rotation"), toDegrees(r.rotation), 4, edit([](Entity& x, double v) { static_cast<BlockReference&>(x).rotation = normalizeAngle(toRadians(v)); }));
+        if (r.block) {
+            const auto defs = r.block->attributeDefinitions();
+            if (!defs.empty()) {
+                QTreeWidgetItem* attrs = addCategory(tr("Attributes"));
+                for (const AttributeDefinition* a : defs) {
+                    if (a->constant) {
+                        addReadOnly(attrs, a->tag, a->defaultValue);
+                        continue;
+                    }
+                    const QString tag = a->tag;
+                    addEdit(attrs, tag, r.attributeValue(*a), [this, tag](const QString& s) {
+                        modifySelection(tr("Edit attribute"), [&](Entity& x) { static_cast<BlockReference&>(x).setAttributeValue(tag, s); });
+                        return true;
+                    });
+                }
+            }
+        }
+        break;
+    }
+    }
+}

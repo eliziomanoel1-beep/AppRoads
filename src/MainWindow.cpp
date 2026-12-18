@@ -1,13 +1,24 @@
 #include "MainWindow.h"
 
+#include "ColorDialog.h"
 #include "CommandLine.h"
 #include "Document.h"
 #include "DrawingView.h"
+#include "Icons.h"
+#include "LayerDialog.h"
+#include "PropertiesPanel.h"
+#include "Ribbon.h"
 #include "ToolManager.h"
 
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QGridLayout>
+#include <QInputDialog>
+#include <QMenu>
+#include <QTabBar>
 #include <QFile>
 #include <QKeySequence>
 #include <QLabel>
@@ -20,6 +31,8 @@
 #include <QStatusBar>
 #include <QTextStream>
 #include <QToolButton>
+
+#include <functional>
 #include <QUndoStack>
 #include <QVBoxLayout>
 
@@ -59,18 +72,41 @@ MainWindow::MainWindow(QWidget* parent)
     m_doc = new Document(this);
     m_tools = new ToolManager(m_doc, this);
     m_view = new DrawingView(m_doc, m_tools, this);
-    m_commandLine = new CommandLine(this);
+    setWindowIcon(Icons::get(QStringLiteral("app")));
 
+    // Área de desenho com a linha de comando flutuando por cima, embaixo.
+    auto* canvas = new QWidget(this);
+    auto* grid = new QGridLayout(canvas);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->addWidget(m_view, 0, 0);
+    m_commandLine = new CommandLine(canvas);
+    m_commandLine->setMaximumWidth(1100);
+    auto* floating = new QWidget(canvas);
+    auto* floatingLayout = new QHBoxLayout(floating);
+    floatingLayout->setContentsMargins(110, 0, 110, 14);
+    floatingLayout->addWidget(m_commandLine, 1);
+    grid->addWidget(floating, 0, 0, Qt::AlignBottom);
+
+    m_ribbon = new Ribbon(this);
     auto* central = new QWidget(this);
     auto* layout = new QVBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(m_view, 1);
-    layout->addWidget(m_commandLine);
+    layout->addWidget(m_ribbon);
+    layout->addWidget(canvas, 1);
     setCentralWidget(central);
+
+    // Painel de propriedades à direita (PR / Ctrl+1)
+    m_properties = new PropertiesPanel(m_doc, this);
+    m_propertiesDock = new QDockWidget(tr("Properties"), this);
+    m_propertiesDock->setObjectName(QStringLiteral("PropertiesDock"));
+    m_propertiesDock->setWidget(m_properties);
+    m_propertiesDock->setMinimumWidth(270);
+    addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
 
     createActions();
     createMenus();
+    createRibbon();
     createStatusBar();
 
     connect(m_view, &DrawingView::cursorMoved, this, &MainWindow::updateCursorLabel);
@@ -86,6 +122,14 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(m_tools, &ToolManager::message, m_commandLine, &CommandLine::print);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::updateSelectionLabel);
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayerCombo);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshLayerCombo);
+    connect(m_doc, &Document::changed, this, &MainWindow::refreshLayerCombo);
+    connect(m_doc, &Document::currentPropsChanged, this, &MainWindow::refreshPropertyCombos);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshPropertyCombos);
+    connect(m_doc, &Document::changed, this, &MainWindow::refreshPropertyCombos);
+    refreshLayerCombo();
+    refreshPropertyCombos();
 
     m_commandLine->print(tr("AppRoads %1 — type HELP to list the commands.").arg(QApplication::applicationVersion()));
     m_commandLine->focusInput();
@@ -121,6 +165,37 @@ void MainWindow::createActions()
     m_gridLabelsAction->setCheckable(true);
     m_gridLabelsAction->setChecked(m_view->gridLabelsVisible());
     connect(m_gridLabelsAction, &QAction::toggled, m_view, &DrawingView::setGridLabelsVisible);
+    m_gridLabelsAction->setIcon(Icons::get(QStringLiteral("grid")));
+    m_gridAction->setIcon(Icons::get(QStringLiteral("grid")));
+
+    m_commandLineAction = new QAction(Icons::get(QStringLiteral("cmdline")), tr("Command Line"), this);
+    m_commandLineAction->setCheckable(true);
+    m_commandLineAction->setChecked(true);
+    m_commandLineAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_9));
+    m_commandLineAction->setShortcutContext(Qt::ApplicationShortcut);
+    connect(m_commandLineAction, &QAction::toggled, m_commandLine, &QWidget::setVisible);
+
+    QAction* propertiesToggle = m_propertiesDock->toggleViewAction();
+    propertiesToggle->setText(tr("Properties"));
+    propertiesToggle->setIcon(Icons::get(QStringLiteral("properties")));
+    propertiesToggle->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
+    propertiesToggle->setShortcutContext(Qt::ApplicationShortcut);
+    addAction(propertiesToggle);
+
+    const QString current = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    auto* languageGroup = new QActionGroup(this);
+    const std::pair<QString, QString> languages[] = {
+        {QStringLiteral("English"), QStringLiteral("en")},
+        {QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR")},
+    };
+    for (const auto& [label, code] : languages) {
+        auto* action = new QAction(label, this);
+        action->setCheckable(true);
+        action->setChecked(code == current);
+        languageGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, code = code] { changeLanguage(code); });
+        m_languageActions << action;
+    }
 }
 
 void MainWindow::createMenus()
@@ -147,6 +222,9 @@ void MainWindow::createMenus()
     viewMenu->addSeparator();
     viewMenu->addAction(m_gridAction);
     viewMenu->addAction(m_gridLabelsAction);
+    viewMenu->addSeparator();
+    viewMenu->addAction(m_propertiesDock->toggleViewAction());
+    viewMenu->addAction(m_commandLineAction);
 
     QMenu* drawMenu = menuBar()->addMenu(tr("&Draw"));
     const std::pair<QString, QString> drawItems[] = {
@@ -162,6 +240,23 @@ void MainWindow::createMenus()
     for (const auto& [label, command] : drawItems)
         drawMenu->addAction(label, this, [this, command] { runFromMenu(command); });
 
+    QMenu* insertMenu = menuBar()->addMenu(tr("&Insert"));
+    insertMenu->addAction(Icons::get(QStringLiteral("insert")), tr("Block... (I)"), this, &MainWindow::insertBlockFromRibbon);
+    insertMenu->addAction(Icons::get(QStringLiteral("blockcreate")), tr("Create Block (B)"), this,
+                          [this] { runFromMenu(QStringLiteral("BLOCK")); });
+    insertMenu->addAction(Icons::get(QStringLiteral("attdef")), tr("Define Attributes (ATT)"), this,
+                          [this] { runFromMenu(QStringLiteral("ATTDEF")); });
+
+    QMenu* formatMenu = menuBar()->addMenu(tr("F&ormat"));
+    formatMenu->addAction(Icons::get(QStringLiteral("layers")), tr("Layer... (LA)"), this, &MainWindow::openLayerManager);
+    formatMenu->addAction(tr("Linetype scale (LTS)..."), this, [this] {
+        bool ok = false;
+        const double v = QInputDialog::getDouble(this, tr("Linetype scale"), tr("Global linetype scale (LTSCALE):"),
+                                                 m_doc->linetypeScale(), 0.0001, 1e6, 4, &ok);
+        if (ok)
+            runCommand(QStringLiteral("LTSCALE %1").arg(QLocale::c().toString(v, 'g', 10)));
+    });
+
     QMenu* modifyMenu = menuBar()->addMenu(tr("&Modify"));
     const std::pair<QString, QString> modifyItems[] = {
         {tr("Move (M)"), QStringLiteral("MOVE")},
@@ -170,12 +265,15 @@ void MainWindow::createMenus()
         {tr("Mirror (MI)"), QStringLiteral("MIRROR")},
         {tr("Scale (SC)"), QStringLiteral("SCALE")},
         {tr("Erase (E / Delete)"), QStringLiteral("ERASE")},
+        {tr("Explode (X)"), QStringLiteral("EXPLODE")},
+        {tr("Match Properties (MA)"), QStringLiteral("MATCHPROP")},
     };
     for (const auto& [label, command] : modifyItems)
         modifyMenu->addAction(label, this, [this, command] { runFromMenu(command); });
 
     QMenu* toolsMenu = menuBar()->addMenu(tr("&Tools"));
     toolsMenu->addAction(tr("Distance (DI)"), this, [this] { runFromMenu(QStringLiteral("DIST")); });
+    toolsMenu->addAction(tr("Purge unused blocks and layers (PU)"), this, [this] { runFromMenu(QStringLiteral("PURGE")); });
     toolsMenu->addSeparator();
     toolsMenu->addAction(m_osnapAction);
     toolsMenu->addAction(m_orthoAction);
@@ -183,20 +281,8 @@ void MainWindow::createMenus()
     toolsMenu->addSeparator();
 
     // Language: English is the default; Portuguese is optional.
-    QMenu* languageMenu = toolsMenu->addMenu(tr("Language / Idioma"));
-    auto* languageGroup = new QActionGroup(this);
-    const QString current = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
-    const std::pair<QString, QString> languages[] = {
-        {QStringLiteral("English"), QStringLiteral("en")},
-        {QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR")},
-    };
-    for (const auto& [label, code] : languages) {
-        QAction* action = languageMenu->addAction(label);
-        action->setCheckable(true);
-        action->setChecked(code == current);
-        languageGroup->addAction(action);
-        connect(action, &QAction::triggered, this, [this, code = code] { changeLanguage(code); });
-    }
+    QMenu* languageMenu = toolsMenu->addMenu(Icons::get(QStringLiteral("language")), tr("Language / Idioma"));
+    languageMenu->addActions(m_languageActions);
 
     QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(tr("Commands"), this, &MainWindow::showHelp);
@@ -232,6 +318,16 @@ void MainWindow::createStatusBar()
     m_selectionLabel = new QLabel(this);
     m_scaleLabel = new QLabel(this);
 
+    // Abas Model / Layout (as folhas de impressão chegam numa próxima etapa).
+    auto* tabs = new QTabBar(this);
+    tabs->setObjectName(QStringLiteral("ModelTabs"));
+    tabs->setFocusPolicy(Qt::NoFocus);
+    tabs->setDrawBase(false);
+    tabs->addTab(tr("Model"));
+    tabs->addTab(tr("Layout1"));
+    tabs->setTabEnabled(1, false);
+    tabs->setTabToolTip(1, tr("Layouts (paper sheets for printing) come in a later version."));
+    statusBar()->addWidget(tabs);
     statusBar()->addWidget(m_coordLabel);
     statusBar()->addWidget(m_selectionLabel);
 
@@ -241,6 +337,7 @@ void MainWindow::createStatusBar()
         button->setDefaultAction(action);
         button->setFocusPolicy(Qt::NoFocus);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        button->setObjectName(QStringLiteral("StatusToggle"));
         statusBar()->addPermanentWidget(button);
     }
     statusBar()->addPermanentWidget(m_scaleLabel);
@@ -271,7 +368,9 @@ void MainWindow::showHelp()
 {
     const QStringList lines = {
         tr("DRAW:  POINT (PO)  LINE (L)  PLINE (PL)  RECTANG (REC)  POLYGON (POL)  ARC (A)  CIRCLE (C)  TEXT (T)"),
-        tr("MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)"),
+        tr("MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)  EXPLODE (X)"),
+        tr("BLOCKS:  BLOCK (B)  INSERT (I)  ATTDEF (ATT)      PROPERTIES:  LAYER (LA)  PROPERTIES (PR or Ctrl+1)"
+           "  MATCHPROP (MA)  LTSCALE (LTS)  PURGE (PU)"),
         tr("INQUIRY:  DIST (DI)      EDIT:  UNDO (U or Ctrl+Z)  REDO (Ctrl+Y)   Esc = cancel / clear selection"),
         tr("VIEW:  ZOOM E (extents)  ZOOM +  ZOOM -  ZOOM I (initial)  PAN (P)  GOTO E,N"),
         tr("MODES:  GRID (F7)  ORTHO (F8)  SNAP [spacing] (F9)  OSNAP (F3)"),
@@ -438,6 +537,54 @@ void MainWindow::runCommand(const QString& text)
         undo();
     } else if (isOneOf(name, {"REDO", "REFAZER"})) {
         redo();
+    } else if (name == QLatin1String("-LAYER") && !args.isEmpty()) {
+        // Versão de linha de comando: -LAYER NEW nome [cor] [tipo de linha] | -LAYER SET nome
+        const QStringList parts = args.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        const QString op = parts.value(0).toUpper();
+        const QString layerName = parts.value(1);
+        if (isOneOf(op, {"N", "NEW", "M", "MAKE", "NOVO"}) && isValidName(layerName)) {
+            std::vector<Layer> layers = m_doc->layers();
+            if (!m_doc->layer(layerName)) {
+                Layer l;
+                l.name = layerName;
+                Color c;
+                if (parts.size() > 2 && Color::parse(parts[2], c) && c.kind != Color::Kind::ByLayer && c.kind != Color::Kind::ByBlock)
+                    l.color = c;
+                if (parts.size() > 3 && findLinetype(parts[3]))
+                    l.linetype = findLinetype(parts[3])->name;
+                layers.push_back(l);
+            }
+            const QString current = isOneOf(op, {"M", "MAKE"}) ? layerName : m_doc->currentLayer();
+            m_doc->setLayers(layers, current, {}, tr("Layer changes"));
+            m_commandLine->print(tr("Current layer: %1").arg(m_doc->currentLayer()));
+        } else if (isOneOf(op, {"S", "SET", "ATUAL"}) && m_doc->layer(layerName)) {
+            m_doc->setCurrentLayer(layerName);
+            m_commandLine->print(tr("Current layer: %1").arg(m_doc->currentLayer()));
+        } else {
+            m_commandLine->print(tr("Usage: -LAYER NEW name [color] [linetype]   or   -LAYER SET name"));
+        }
+    } else if (isOneOf(name, {"SELECTALL", "AI_SELALL"})) {
+        std::vector<quint64> ids;
+        for (const auto& [id, e] : m_doc->entities())
+            if (m_doc->isSelectable(*e))
+                ids.push_back(id);
+        m_doc->select(ids);
+    } else if (isOneOf(name, {"LA", "LAYER", "CAMADA", "-LAYER"})) {
+        openLayerManager();
+    } else if (isOneOf(name, {"PR", "PROPERTIES", "PROPRIEDADES", "CH", "PROPS"})) {
+        showProperties();
+    } else if (isOneOf(name, {"LTSCALE", "LTS"})) {
+        bool ok = false;
+        const double v = QLocale::c().toDouble(args, &ok);
+        if (ok && v > 0.0) {
+            m_doc->setLinetypeScale(v);
+            m_commandLine->print(tr("LTSCALE = %1").arg(QLocale().toString(v, 'g', 6)));
+        } else {
+            m_commandLine->print(tr("LTSCALE = %1   (usage: LTSCALE 0.5)").arg(QLocale().toString(m_doc->linetypeScale(), 'g', 6)));
+        }
+    } else if (isOneOf(name, {"PURGE", "PU", "LIMPAR"})) {
+        const auto [blocks, layers] = m_doc->purge();
+        m_commandLine->print(tr("Purged: %1 block(s), %2 layer(s).").arg(blocks).arg(layers));
     } else if (name == QLatin1String("SCRIPT")) {
         runScript(args);
     } else if (isOneOf(name, {"EXIT", "QUIT", "SAIR"})) {
@@ -445,4 +592,331 @@ void MainWindow::runCommand(const QString& text)
     } else {
         m_commandLine->print(tr("Unknown command: %1. Type HELP.").arg(name));
     }
+}
+
+// ---------------------------------------------------------------- faixa de ferramentas
+
+void MainWindow::createRibbon()
+{
+    auto icon = [](const char* name) { return Icons::get(QString::fromLatin1(name)); };
+    auto run = [this](const char* command) {
+        const QString c = QString::fromLatin1(command);
+        return [this, c] { runFromMenu(c); };
+    };
+
+    const QString home = tr("Home");
+    RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
+    draw->addLarge(icon("line"), tr("Line"), tr("Line (L)"), run("LINE"));
+    draw->addLarge(icon("pline"), tr("Polyline"), tr("Polyline (PL)"), run("PLINE"));
+    draw->addLarge(icon("circle"), tr("Circle"), tr("Circle (C)"), run("CIRCLE"));
+    draw->addLarge(icon("arc"), tr("Arc"), tr("Arc, 3 points (A)"), run("ARC"));
+    draw->addSmall(icon("rect"), tr("Rectangle"), tr("Rectangle (REC)"), run("RECTANG"));
+    draw->addSmall(icon("polygon"), tr("Polygon"), tr("Polygon (POL)"), run("POLYGON"));
+    draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
+
+    RibbonPanel* modify = m_ribbon->addPanel(home, tr("Modify"));
+    modify->addSmall(icon("move"), tr("Move"), tr("Move (M)"), run("MOVE"));
+    modify->addSmall(icon("copy"), tr("Copy"), tr("Copy (CO)"), run("COPY"));
+    modify->addSmall(icon("erase"), tr("Erase"), tr("Erase (E / Delete)"), run("ERASE"));
+    modify->addSmall(icon("rotate"), tr("Rotate"), tr("Rotate (RO)"), run("ROTATE"));
+    modify->addSmall(icon("mirror"), tr("Mirror"), tr("Mirror (MI)"), run("MIRROR"));
+    modify->addSmall(icon("scale"), tr("Scale"), tr("Scale (SC)"), run("SCALE"));
+    modify->addSmall(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
+    modify->addSmall(icon("undo"), tr("Undo"), tr("Undo (Ctrl+Z)"), [this] { undo(); });
+    modify->addSmall(icon("redo"), tr("Redo"), tr("Redo (Ctrl+Y)"), [this] { redo(); });
+
+    RibbonPanel* annotation = m_ribbon->addPanel(home, tr("Annotation"));
+    annotation->addLarge(icon("text"), tr("Text"), tr("Text (T)"), run("TEXT"));
+    annotation->addSmall(icon("dist"), tr("Distance"), tr("Distance (DI)"), run("DIST"));
+
+    RibbonPanel* layers = m_ribbon->addPanel(home, tr("Layers"));
+    layers->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
+                     [this] { openLayerManager(); });
+    m_layerCombo = new QComboBox(this);
+    m_layerCombo->setMinimumWidth(190);
+    m_layerCombo->setToolTip(tr("Current layer. With objects selected, moves them to the chosen layer."));
+    layers->addWidget(m_layerCombo);
+    layers->addSmall(icon("layercurrent"), tr("Make Current"), tr("Make the layer of the selected object current"),
+                     [this] {
+                         if (m_doc->selection().size() == 1) {
+                             const EntityPtr e = m_doc->entity(*m_doc->selection().begin());
+                             if (e) {
+                                 m_doc->setCurrentLayer(e->props.layer);
+                                 m_commandLine->print(tr("Current layer: %1").arg(m_doc->currentLayer()));
+                             }
+                         } else {
+                             m_commandLine->print(tr("Select one object to make its layer current."));
+                         }
+                     });
+    layers->addSmall(icon("layernew"), tr("New Layer"), tr("Opens the Layer Properties Manager"),
+                     [this] { openLayerManager(); });
+    connect(m_layerCombo, &QComboBox::activated, this, [this](int index) {
+        const QString layer = m_layerCombo->itemData(index).toString();
+        if (layer.isEmpty())
+            return;
+        if (!m_doc->selection().empty()) {
+            std::vector<std::pair<quint64, EntityPtr>> list;
+            for (quint64 id : m_doc->selection()) {
+                if (const EntityPtr e = m_doc->entity(id)) {
+                    auto copy = e->clone();
+                    copy->props.layer = layer;
+                    list.emplace_back(id, copy);
+                }
+            }
+            m_doc->replaceEntities(list, tr("Layer"));
+        } else {
+            m_doc->setCurrentLayer(layer);
+        }
+        refreshLayerCombo();
+    });
+
+    RibbonPanel* block = m_ribbon->addPanel(home, tr("Block"));
+    block->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); });
+    block->addSmall(icon("blockcreate"), tr("Create"), tr("Create a block from objects (B)"), run("BLOCK"));
+    block->addSmall(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
+
+    RibbonPanel* props = m_ribbon->addPanel(home, tr("Properties"));
+    props->addLarge(icon("matchprop"), tr("Match Properties"), tr("Match Properties (MA)"), run("MATCHPROP"));
+    m_colorCombo = new QComboBox(this);
+    m_linetypeCombo = new QComboBox(this);
+    m_lineweightCombo = new QComboBox(this);
+    for (QComboBox* c : {m_colorCombo, m_linetypeCombo, m_lineweightCombo}) {
+        c->setMinimumWidth(150);
+        props->addWidget(c);
+    }
+    m_colorCombo->setToolTip(tr("Color"));
+    m_linetypeCombo->setToolTip(tr("Linetype"));
+    m_lineweightCombo->setToolTip(tr("Lineweight"));
+
+    // Aplica nas seleções; sem seleção, vale para os próximos objetos.
+    auto applyProps = [this](const QString& description, const std::function<void(EntityProps&)>& fn) {
+        if (m_doc->selection().empty()) {
+            EntityProps p = m_doc->currentProps();
+            fn(p);
+            m_doc->setCurrentProps(p);
+            return;
+        }
+        std::vector<std::pair<quint64, EntityPtr>> list;
+        for (quint64 id : m_doc->selection()) {
+            if (const EntityPtr e = m_doc->entity(id)) {
+                auto copy = e->clone();
+                fn(copy->props);
+                list.emplace_back(id, copy);
+            }
+        }
+        m_doc->replaceEntities(list, description);
+    };
+    connect(m_colorCombo, &QComboBox::activated, this, [this, applyProps](int index) {
+        const QVariant data = m_colorCombo->itemData(index);
+        if (!data.isValid())
+            return;
+        Color c;
+        const int code = data.toInt();
+        if (code == -1)
+            c = Color::byLayer();
+        else if (code == -2)
+            c = Color::byBlock();
+        else if (code == -3) {
+            c = m_doc->currentProps().color;
+            if (!ColorDialog::choose(c, true, this)) {
+                refreshPropertyCombos();
+                return;
+            }
+        } else
+            c = Color::fromIndex(code);
+        applyProps(tr("Color"), [c](EntityProps& p) { p.color = c; });
+        refreshPropertyCombos();
+    });
+    connect(m_linetypeCombo, &QComboBox::activated, this, [this, applyProps](int index) {
+        const QString lt = m_linetypeCombo->itemData(index).toString();
+        if (lt.isEmpty())
+            return;
+        applyProps(tr("Linetype"), [lt](EntityProps& p) { p.linetype = lt; });
+        refreshPropertyCombos();
+    });
+    connect(m_lineweightCombo, &QComboBox::activated, this, [this, applyProps](int index) {
+        const QVariant data = m_lineweightCombo->itemData(index);
+        if (!data.isValid())
+            return;
+        const int lw = data.toInt();
+        applyProps(tr("Lineweight"), [lw](EntityProps& p) { p.lineweight = lw; });
+        refreshPropertyCombos();
+    });
+
+    // Aba Insert
+    const QString insertTab = tr("Insert");
+    RibbonPanel* blockDef = m_ribbon->addPanel(insertTab, tr("Block"));
+    blockDef->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); });
+    blockDef->addLarge(icon("blockcreate"), tr("Create Block"), tr("Create a block from objects (B)"), run("BLOCK"));
+    blockDef->addLarge(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
+    blockDef->addLarge(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
+
+    // Aba Annotate
+    const QString annotate = tr("Annotate");
+    RibbonPanel* text = m_ribbon->addPanel(annotate, tr("Text"));
+    text->addLarge(icon("text"), tr("Single Line"), tr("Text (T)"), run("TEXT"));
+
+    // Aba View
+    const QString viewTab = tr("View");
+    RibbonPanel* navigate = m_ribbon->addPanel(viewTab, tr("Navigate"));
+    navigate->addLarge(icon("zoomext"), tr("Extents"), tr("Zoom extents (Z E)"), [this] { m_view->zoomExtents(); });
+    navigate->addLarge(icon("pan"), tr("Pan"), tr("Pan (P)"), run("PAN"));
+    navigate->addSmall(icon("zoomin"), tr("Zoom In"), tr("Zoom in"), [this] { m_view->zoomIn(); });
+    navigate->addSmall(icon("zoomout"), tr("Zoom Out"), tr("Zoom out"), [this] { m_view->zoomOut(); });
+    navigate->addSmall(icon("home"), tr("Initial View"), tr("Initial view"), [this] { m_view->zoomHome(); });
+    RibbonPanel* palettes = m_ribbon->addPanel(viewTab, tr("Palettes"));
+    palettes->addLarge(icon("properties"), tr("Properties"), tr("Properties (Ctrl+1)"), [this] { showProperties(); });
+    palettes->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
+                       [this] { openLayerManager(); });
+    palettes->addAction(m_commandLineAction);
+    RibbonPanel* display = m_ribbon->addPanel(viewTab, tr("Display"));
+    display->addAction(m_gridAction);
+    display->addAction(m_gridLabelsAction);
+
+    // Aba Manage
+    const QString manage = tr("Manage");
+    RibbonPanel* cleanup = m_ribbon->addPanel(manage, tr("Cleanup"));
+    cleanup->addLarge(icon("purge"), tr("Purge"), tr("Remove unused blocks and layers (PU)"), run("PURGE"));
+    RibbonPanel* settings = m_ribbon->addPanel(manage, tr("Settings"));
+    QToolButton* language = settings->addLarge(icon("language"), tr("Language"), tr("Language / Idioma"), [] {});
+    auto* languageMenu = new QMenu(language);
+    languageMenu->addActions(m_languageActions);
+    language->setMenu(languageMenu);
+    language->setPopupMode(QToolButton::InstantPopup);
+}
+
+void MainWindow::refreshLayerCombo()
+{
+    if (!m_layerCombo)
+        return;
+    m_updatingCombos = true;
+    m_layerCombo->clear();
+    // Com seleção, mostra o layer dos objetos; sem seleção, o layer atual.
+    QString shown = m_doc->currentLayer();
+    bool varies = false;
+    bool first = true;
+    for (quint64 id : m_doc->selection()) {
+        if (const EntityPtr e = m_doc->entity(id)) {
+            if (first)
+                shown = e->props.layer;
+            else if (e->props.layer.compare(shown, Qt::CaseInsensitive) != 0)
+                varies = true;
+            first = false;
+        }
+    }
+    if (varies)
+        m_layerCombo->addItem(QStringLiteral("*VARIES*"));
+    for (const Layer& l : m_doc->layers()) {
+        QString label = l.name;
+        if (!l.on)
+            label += tr("  (off)");
+        if (l.frozen)
+            label += tr("  (frozen)");
+        if (l.locked)
+            label += tr("  (locked)");
+        m_layerCombo->addItem(colorSwatch(l.color.toQColor()), label, l.name);
+        if (!varies && l.name.compare(shown, Qt::CaseInsensitive) == 0)
+            m_layerCombo->setCurrentIndex(m_layerCombo->count() - 1);
+    }
+    if (varies)
+        m_layerCombo->setCurrentIndex(0);
+    m_updatingCombos = false;
+}
+
+void MainWindow::refreshPropertyCombos()
+{
+    if (!m_colorCombo)
+        return;
+    EntityProps shown = m_doc->currentProps();
+    bool first = true, variesColor = false, variesLinetype = false, variesWeight = false;
+    for (quint64 id : m_doc->selection()) {
+        if (const EntityPtr e = m_doc->entity(id)) {
+            if (first) {
+                shown = e->props;
+            } else {
+                variesColor |= e->props.color != shown.color;
+                variesLinetype |= e->props.linetype.compare(shown.linetype, Qt::CaseInsensitive) != 0;
+                variesWeight |= e->props.lineweight != shown.lineweight;
+            }
+            first = false;
+        }
+    }
+
+    m_colorCombo->clear();
+    if (variesColor)
+        m_colorCombo->addItem(QStringLiteral("*VARIES*"));
+    m_colorCombo->addItem(QStringLiteral("ByLayer"), -1);
+    m_colorCombo->addItem(QStringLiteral("ByBlock"), -2);
+    for (int i = 1; i <= 7; ++i)
+        m_colorCombo->addItem(colorSwatch(aciColor(i)), Color::fromIndex(i).displayName(), i);
+    if (shown.color.kind == Color::Kind::Index && shown.color.index > 7)
+        m_colorCombo->addItem(colorSwatch(shown.color.toQColor()), shown.color.displayName(), shown.color.index);
+    m_colorCombo->addItem(tr("More Colors..."), -3);
+    int colorIndex = 0;
+    if (!variesColor) {
+        const int code = shown.color.isByLayer() ? -1 : shown.color.isByBlock() ? -2
+                         : shown.color.kind == Color::Kind::Index ? shown.color.index : -99;
+        colorIndex = std::max(0, m_colorCombo->findData(code));
+        if (code == -99) {
+            m_colorCombo->insertItem(m_colorCombo->count() - 1, colorSwatch(shown.color.toQColor()),
+                                     shown.color.displayName());
+            colorIndex = m_colorCombo->count() - 2;
+        }
+    }
+    m_colorCombo->setCurrentIndex(colorIndex);
+
+    m_linetypeCombo->clear();
+    if (variesLinetype)
+        m_linetypeCombo->addItem(QStringLiteral("*VARIES*"));
+    m_linetypeCombo->addItem(QStringLiteral("ByLayer"), QStringLiteral("ByLayer"));
+    m_linetypeCombo->addItem(QStringLiteral("ByBlock"), QStringLiteral("ByBlock"));
+    for (const LinetypeDef& lt : linetypes())
+        m_linetypeCombo->addItem(QStringLiteral("%1   %2").arg(lt.name, lt.description), lt.name);
+    if (!variesLinetype)
+        for (int i = 0; i < m_linetypeCombo->count(); ++i)
+            if (m_linetypeCombo->itemData(i).toString().compare(shown.linetype, Qt::CaseInsensitive) == 0)
+                m_linetypeCombo->setCurrentIndex(i);
+
+    m_lineweightCombo->clear();
+    if (variesWeight)
+        m_lineweightCombo->addItem(QStringLiteral("*VARIES*"));
+    std::vector<int> weights = {kLineweightByLayer, kLineweightByBlock, kLineweightDefault};
+    weights.insert(weights.end(), standardLineweights().begin(), standardLineweights().end());
+    for (int w : weights)
+        m_lineweightCombo->addItem(lineweightName(w), w);
+    if (!variesWeight)
+        m_lineweightCombo->setCurrentIndex(std::max(0, m_lineweightCombo->findData(shown.lineweight)));
+}
+
+void MainWindow::openLayerManager()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    LayerDialog dialog(m_doc, this);
+    dialog.exec();
+    m_commandLine->focusInput();
+}
+
+void MainWindow::showProperties()
+{
+    m_propertiesDock->show();
+    m_propertiesDock->raise();
+}
+
+void MainWindow::insertBlockFromRibbon()
+{
+    if (m_doc->blocks().empty()) {
+        m_commandLine->print(tr("No blocks defined yet. Use BLOCK to create one."));
+        return;
+    }
+    QStringList names;
+    for (const auto& [key, def] : m_doc->blocks())
+        names << def->name;
+    bool ok = false;
+    const QString name = QInputDialog::getItem(this, tr("Insert"), tr("Block name:"), names, 0, false, &ok);
+    m_commandLine->focusInput();
+    if (!ok || name.isEmpty())
+        return;
+    runFromMenu(QStringLiteral("INSERT"));
+    runCommand(name);
 }

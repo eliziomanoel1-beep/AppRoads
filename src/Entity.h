@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Geometry.h"
+#include "Properties.h"
 
+#include <QCoreApplication>
 #include <QFont>
 #include <QString>
 
@@ -11,14 +13,33 @@
 class Entity;
 using EntityPtr = std::shared_ptr<const Entity>;
 
-enum class EntityType { Point, Line, Polyline, Circle, Arc, Text };
+enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference };
 
-enum class SnapType { Endpoint, Midpoint, Center, Quadrant, Intersection, Perpendicular, Node };
+enum class SnapType { Endpoint, Midpoint, Center, Quadrant, Intersection, Perpendicular, Node, Insertion };
 
 struct SnapPoint
 {
     SnapType type;
     WorldPoint point;
+};
+
+// Um texto pronto para desenhar: origem na linha de base e os vetores (em
+// metros) que correspondem a 1 pixel da fonte de referência ao longo da linha
+// de base (xAxis) e para cima (yAxis). Assim qualquer escala, rotação ou
+// espelho de bloco é aplicado exatamente.
+struct TextPlacement
+{
+    WorldPoint origin;
+    WorldPoint xAxis;
+    WorldPoint yAxis;
+    QString text;
+
+    void transform(const Affine& t)
+    {
+        origin = t.apply(origin);
+        xAxis = t.applyVector(xAxis);
+        yAxis = t.applyVector(yAxis);
+    }
 };
 
 // Objeto de desenho. Objetos guardados no documento nunca são alterados:
@@ -53,6 +74,12 @@ public:
     // Espelha em relação à reta que passa por a e b.
     virtual void mirror(const WorldPoint& a, const WorldPoint& b) = 0;
     virtual void scale(const WorldPoint& center, double factor) = 0;
+
+    // Textos do objeto (desenhados com QPainter pela área de desenho).
+    virtual void texts(std::vector<TextPlacement>&) const {}
+
+    // Layer, cor, tipo de linha, escala do tipo de linha e espessura.
+    EntityProps props;
 };
 
 class PointEntity : public Entity
@@ -60,7 +87,7 @@ class PointEntity : public Entity
 public:
     explicit PointEntity(const WorldPoint& p) : position(p) {}
     EntityType type() const override { return EntityType::Point; }
-    QString typeName() const override { return QStringLiteral("Ponto"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Point"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<PointEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
@@ -78,7 +105,7 @@ class LineEntity : public Entity
 public:
     LineEntity(const WorldPoint& a, const WorldPoint& b) : start(a), end(b) {}
     EntityType type() const override { return EntityType::Line; }
-    QString typeName() const override { return QStringLiteral("Linha"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Line"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<LineEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
@@ -96,7 +123,7 @@ class PolylineEntity : public Entity
 public:
     PolylineEntity(std::vector<WorldPoint> pts, bool isClosed) : points(std::move(pts)), closed(isClosed) {}
     EntityType type() const override { return EntityType::Polyline; }
-    QString typeName() const override { return QStringLiteral("Polilinha"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Polyline"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<PolylineEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
@@ -104,6 +131,9 @@ public:
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
     void scale(const WorldPoint& center, double factor) override;
+
+    double length() const;
+    double area() const; // só faz sentido se fechada
 
     std::vector<WorldPoint> points;
     bool closed = false;
@@ -114,7 +144,7 @@ class CircleEntity : public Entity
 public:
     CircleEntity(const WorldPoint& c, double r) : center(c), radius(r) {}
     EntityType type() const override { return EntityType::Circle; }
-    QString typeName() const override { return QStringLiteral("Círculo"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Circle"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<CircleEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
@@ -139,7 +169,7 @@ public:
                                                       const WorldPoint& p3);
 
     EntityType type() const override { return EntityType::Arc; }
-    QString typeName() const override { return QStringLiteral("Arco"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Arc"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<ArcEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
@@ -164,7 +194,7 @@ public:
     TextEntity(const WorldPoint& pos, double h, double ang, const QString& t)
         : position(pos), height(h), angle(ang), text(t) {}
     EntityType type() const override { return EntityType::Text; }
-    QString typeName() const override { return QStringLiteral("Texto"); }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Text"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<TextEntity>(*this); }
     // O texto em si é desenhado pela área de desenho com QPainter.
     void segments(std::vector<Segment>&, double) const override {}
@@ -175,9 +205,12 @@ public:
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
     void scale(const WorldPoint& center, double factor) override;
+    void texts(std::vector<TextPlacement>& out) const override;
 
     static constexpr int kFontPixelSize = 100;
     static QFont font();
+    static double capHeight();
+    static TextPlacement placement(const WorldPoint& pos, double height, double angle, const QString& text);
     // Quantos metros vale 1 pixel da fonte de referência (kFontPixelSize).
     double metersPerFontPixel() const;
     double width() const;
@@ -187,3 +220,97 @@ public:
     double angle = 0.0; // radianos, anti-horário
     QString text;
 };
+
+// Definição de atributo (ATTDEF): um campo de texto que cada inserção do
+// bloco preenche com um valor (ex.: ESTACA, DIAMETRO, COTA). Fora de um bloco
+// aparece mostrando a etiqueta (tag).
+class AttributeDefinition : public Entity
+{
+public:
+    AttributeDefinition(const QString& t, const QString& p, const QString& def, const WorldPoint& pos, double h,
+                        double ang)
+        : tag(t), prompt(p), defaultValue(def), position(pos), height(h), angle(ang) {}
+    EntityType type() const override { return EntityType::AttributeDefinition; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Attribute Definition"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<AttributeDefinition>(*this); }
+    void segments(std::vector<Segment>&, double) const override {}
+    void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+    void texts(std::vector<TextPlacement>& out) const override;
+
+    // Texto equivalente mostrando um valor (usado nas inserções do bloco).
+    TextEntity asText(const QString& value) const;
+
+    QString tag;
+    QString prompt;
+    QString defaultValue;
+    WorldPoint position;
+    double height = 2.5;
+    double angle = 0.0;
+    bool invisible = false;
+    bool constant = false; // valor fixo: não pergunta na inserção
+};
+
+// Definição de bloco: um conjunto de objetos com um ponto base. As inserções
+// (BlockReference) apontam para a definição; redefinir o bloco atualiza todas.
+struct BlockDefinition
+{
+    QString name;
+    WorldPoint base;
+    std::vector<EntityPtr> entities;
+    QString description;
+
+    std::vector<const AttributeDefinition*> attributeDefinitions() const;
+    // O bloco usa (direta ou indiretamente) o bloco com este nome?
+    bool uses(const QString& blockName) const;
+};
+using BlockDefPtr = std::shared_ptr<const BlockDefinition>;
+
+struct AttributeValue
+{
+    QString tag;
+    QString value;
+};
+
+// Inserção de bloco (INSERT): ponto de inserção, escalas X/Y, rotação e os
+// valores dos atributos.
+class BlockReference : public Entity
+{
+public:
+    BlockReference(BlockDefPtr def, const WorldPoint& pos) : block(std::move(def)), position(pos) {}
+    EntityType type() const override { return EntityType::BlockReference; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Block Reference"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<BlockReference>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+    void texts(std::vector<TextPlacement>& out) const override;
+
+    // Do sistema do bloco para o desenho.
+    Affine transform() const;
+    QString attributeValue(const AttributeDefinition& def) const;
+    void setAttributeValue(const QString& tag, const QString& value);
+    // Objetos do bloco já posicionados no desenho (para EXPLODE). Os
+    // atributos viram textos com o valor preenchido.
+    std::vector<EntityPtr> explode() const;
+
+    BlockDefPtr block;
+    WorldPoint position;
+    double scaleX = 1.0;
+    double scaleY = 1.0;
+    double rotation = 0.0; // radianos, anti-horário
+    std::vector<AttributeValue> attributes;
+};
+
+// Cópia do objeto com a transformação aplicada. Com escala não uniforme,
+// círculos e arcos viram polilinhas.
+std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t);

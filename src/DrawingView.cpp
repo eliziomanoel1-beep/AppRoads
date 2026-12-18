@@ -70,6 +70,7 @@ QString snapName(SnapType t)
     case SnapType::Intersection: return QObject::tr("Intersection");
     case SnapType::Perpendicular: return QObject::tr("Perpendicular");
     case SnapType::Node: return QObject::tr("Node");
+    case SnapType::Insertion: return QObject::tr("Insertion");
     }
     return {};
 }
@@ -90,6 +91,8 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     connect(m_doc, &Document::changed, this, qOverload<>(&QWidget::update));
     connect(m_doc, &Document::selectionChanged, this, qOverload<>(&QWidget::update));
     connect(m_tools, &ToolManager::previewChanged, this, qOverload<>(&QWidget::update));
+    connect(m_doc, &Document::tablesChanged, this, qOverload<>(&QWidget::update));
+    m_tools->setPicker([this](const WorldPoint& p) { return entityAt(p); });
 }
 
 DrawingView::~DrawingView()
@@ -201,7 +204,7 @@ void DrawingView::updateCursorPoint()
         size_t index = 0;
         for (const auto& [id, e] : m_doc->entities()) {
             ++index;
-            if (!e->bounds(m_pixelsPerMeter).intersects(box))
+            if (!m_doc->isVisible(*e) || !e->bounds(m_pixelsPerMeter).intersects(box))
                 continue;
             e->snapPoints(candidates);
             std::vector<Segment> segs;
@@ -266,21 +269,28 @@ void DrawingView::updateCursorPoint()
 
 // ---------------------------------------------------------------- seleção
 
-void DrawingView::pickAt(const QPointF& screen, bool remove)
+quint64 DrawingView::entityAt(const WorldPoint& p) const
 {
-    const WorldPoint p = screenToWorld(screen);
     const double tolerance = kPickTolerancePx / m_pixelsPerMeter;
+    const Box box = Box::fromCorners(p - WorldPoint{tolerance, tolerance}, p + WorldPoint{tolerance, tolerance});
     quint64 bestId = 0;
     double best = tolerance;
     for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e) || !e->bounds(m_pixelsPerMeter).intersects(box))
+            continue;
         const double d = e->distanceTo(p, m_pixelsPerMeter);
         if (d <= best) {
             best = d;
             bestId = id;
         }
     }
-    if (bestId)
-        m_doc->select({bestId}, remove);
+    return bestId;
+}
+
+void DrawingView::pickAt(const QPointF& screen, bool remove)
+{
+    if (const quint64 id = entityAt(screenToWorld(screen)))
+        m_doc->select({id}, remove);
 }
 
 void DrawingView::selectWindow(const QPointF& a, const QPointF& b, bool remove)
@@ -289,6 +299,8 @@ void DrawingView::selectWindow(const QPointF& a, const QPointF& b, bool remove)
     const bool crossing = b.x() < a.x(); // da direita para a esquerda: seleção cruzada
     std::vector<quint64> ids;
     for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
         const bool hit = crossing ? (e->insideBox(box, m_pixelsPerMeter) || e->crossesBox(box, m_pixelsPerMeter))
                                   : e->insideBox(box, m_pixelsPerMeter);
         if (hit)
@@ -348,12 +360,14 @@ void DrawingView::paintGL()
 
     std::vector<Vertex> vertices;
     vertices.reserve(16384);
+    m_texts.clear();
     if (m_gridVisible)
         buildGrid(vertices);
+    const DrawContext top;
     for (const auto& [id, e] : m_doc->entities())
-        addEntity(vertices, *e, m_doc->isSelected(id) ? kSelectedColor : kEntityColor);
+        addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
     for (const EntityPtr& e : m_tools->preview())
-        addEntity(vertices, *e, kPreviewColor);
+        addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
         buildCursor(vertices);
 
@@ -376,7 +390,8 @@ void DrawingView::paintGL()
     drawTexts(painter);
     if (m_gridVisible && m_gridLabelsVisible)
         drawGridLabels(painter);
-    drawNorthArrow(painter);
+    drawCompass(painter);
+    drawUcsIcon(painter);
     drawSelectionWindow(painter);
     drawSnapMarker(painter);
 }
@@ -390,12 +405,130 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
     out.push_back({float(b.x - m_center.x), float(b.y - m_center.y), r, g, bl, al});
 }
 
-void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const QColor& color) const
+void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs,
+                              const LinetypeDef* linetype, double scale, const QColor& color) const
 {
+    bool continuous = !linetype || linetype->pattern.empty() || scale <= 0.0;
+    double patternLength = 0.0;
+    if (!continuous) {
+        for (double v : linetype->pattern)
+            patternLength += std::abs(v) * scale;
+        double total = 0.0;
+        for (const Segment& s : segs)
+            total += distance(s.a, s.b);
+        // Traços pequenos demais para ver (ou demais para desenhar): linha contínua.
+        continuous = patternLength * m_pixelsPerMeter < 4.0 || total / patternLength > 20000.0;
+    }
+    if (continuous) {
+        for (const Segment& s : segs)
+            addLine(out, s.a, s.b, color);
+        return;
+    }
+
+    // O padrão continua de um segmento para o outro do mesmo objeto.
+    const std::vector<double>& pattern = linetype->pattern;
+    size_t index = 0;
+    double remaining = std::abs(pattern[0]) * scale;
+    const double dot = 1.0 / m_pixelsPerMeter;
+    for (const Segment& s : segs) {
+        const double len = distance(s.a, s.b);
+        if (len <= 0.0)
+            continue;
+        const WorldPoint dir = (s.b - s.a) * (1.0 / len);
+        auto at = [&](double t) { return s.a + dir * t; };
+        double t = 0.0;
+        for (int guard = 0; guard < 100000; ++guard) {
+            const double element = pattern[index];
+            if (element == 0.0) {
+                addLine(out, at(t), at(std::min(len, t + dot)), color); // ponto
+                index = (index + 1) % pattern.size();
+                remaining = std::abs(pattern[index]) * scale;
+                if (t >= len)
+                    break;
+                continue;
+            }
+            const double step = std::min(remaining, len - t);
+            if (element > 0.0 && step > 0.0)
+                addLine(out, at(t), at(t + step), color);
+            t += step;
+            remaining -= step;
+            if (remaining <= 1e-12) {
+                index = (index + 1) % pattern.size();
+                remaining = std::abs(pattern[index]) * scale;
+            }
+            if (t >= len - 1e-12)
+                break;
+        }
+    }
+}
+
+void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
+                            const QColor* overrideColor) const
+{
+    // Layer efetivo: objetos do layer 0 dentro de bloco ficam no layer da inserção.
+    QString layerName = e.props.layer;
+    if (ctx.inBlock && layerName == QLatin1String("0"))
+        layerName = ctx.insertLayer;
+    const Layer* layer = m_doc->layer(layerName);
+    if (layer && !layer->visible())
+        return;
+
+    QColor color;
+    switch (e.props.color.kind) {
+    case Color::Kind::ByLayer: color = layer ? layer->color.toQColor() : kEntityColor; break;
+    case Color::Kind::ByBlock: color = ctx.inBlock ? ctx.byBlockColor : kEntityColor; break;
+    default: color = e.props.color.toQColor(); break;
+    }
+    QString linetypeName = e.props.linetype;
+    if (linetypeName.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) == 0)
+        linetypeName = layer ? layer->linetype : QStringLiteral("Continuous");
+    else if (linetypeName.compare(QLatin1String(kByBlock), Qt::CaseInsensitive) == 0)
+        linetypeName = ctx.inBlock ? ctx.byBlockLinetype : QStringLiteral("Continuous");
+
+    QColor drawColor = overrideColor ? *overrideColor : color;
+    if (layer && layer->locked && !overrideColor)
+        drawColor.setAlphaF(0.45f); // layer travado: mais apagado
+
+    if (e.type() == EntityType::BlockReference) {
+        const auto& ref = static_cast<const BlockReference&>(e);
+        if (!ref.block || ctx.depth > 32)
+            return;
+        DrawContext inner;
+        inner.transform = ctx.transform * ref.transform();
+        inner.inBlock = true;
+        inner.insertLayer = layerName;
+        inner.byBlockColor = color;
+        inner.byBlockLinetype = linetypeName;
+        inner.depth = ctx.depth + 1;
+        for (const EntityPtr& child : ref.block->entities) {
+            if (child->type() == EntityType::AttributeDefinition) {
+                const auto& def = static_cast<const AttributeDefinition&>(*child);
+                if (!def.invisible)
+                    addEntity(out, def.asText(ref.attributeValue(def)), inner, overrideColor);
+            } else {
+                addEntity(out, *child, inner, overrideColor);
+            }
+        }
+        return;
+    }
+
+    const bool identity = ctx.transform.isIdentity();
     std::vector<Segment> segs;
-    e.segments(segs, m_pixelsPerMeter);
-    for (const Segment& s : segs)
-        addLine(out, s.a, s.b, color);
+    e.segments(segs, m_pixelsPerMeter * (identity ? 1.0 : std::max(ctx.transform.maxScale(), 1e-12)));
+    if (!identity)
+        for (Segment& s : segs)
+            s = {ctx.transform.apply(s.a), ctx.transform.apply(s.b)};
+    if (!segs.empty())
+        addSegments(out, segs, findLinetype(linetypeName), m_doc->linetypeScale() * e.props.linetypeScale,
+                     drawColor);
+
+    std::vector<TextPlacement> placements;
+    e.texts(placements);
+    for (TextPlacement& p : placements) {
+        if (!identity)
+            p.transform(ctx.transform);
+        m_texts.push_back({p, drawColor});
+    }
 }
 
 double DrawingView::gridMinorSpacing() const
@@ -456,21 +589,30 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
 
 // ---------------------------------------------------------------- camada 2D
 
-void DrawingView::drawText(QPainter& painter, const TextEntity& t, const QColor& color) const
+void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QColor& color) const
 {
-    const double scale = t.metersPerFontPixel() * m_pixelsPerMeter;
-    const double sizePx = scale * TextEntity::kFontPixelSize;
-    const QPointF origin = worldToScreen(t.position);
+    if (t.text.isEmpty())
+        return;
+    const double unitPx = std::hypot(t.yAxis.x, t.yAxis.y) * m_pixelsPerMeter; // pixels de tela por pixel da fonte
+    const double sizePx = unitPx * TextEntity::kFontPixelSize;
+    const QPointF origin = worldToScreen(t.origin);
+    const double advance = QFontMetricsF(TextEntity::font()).horizontalAdvance(t.text);
+
+    // Fora da tela? (com folga do tamanho do texto)
+    const double reach = (std::hypot(t.xAxis.x, t.xAxis.y) * advance + std::hypot(t.yAxis.x, t.yAxis.y) * 150.0)
+                         * m_pixelsPerMeter;
+    if (origin.x() < -reach || origin.y() < -reach || origin.x() > width() + reach || origin.y() > height() + reach)
+        return;
 
     painter.save();
-    painter.translate(origin);
-    painter.rotate(-t.angle * 180.0 / kPi);
     if (sizePx < 3.0) {
         // Muito pequeno para ler: mostra só uma linha do comprimento do texto.
         painter.setPen(QPen(color, 1));
-        painter.drawLine(QPointF(0, 0), QPointF(t.width() * m_pixelsPerMeter, 0));
+        painter.drawLine(origin, worldToScreen(t.origin + t.xAxis * advance));
     } else if (sizePx < 20000.0) {
-        painter.scale(scale, scale);
+        const double k = m_pixelsPerMeter;
+        painter.setTransform(QTransform(k * t.xAxis.x, -k * t.xAxis.y, -k * t.yAxis.x, k * t.yAxis.y, origin.x(),
+                                        origin.y()));
         painter.setFont(TextEntity::font());
         painter.setPen(color);
         painter.drawText(QPointF(0, 0), t.text);
@@ -480,20 +622,13 @@ void DrawingView::drawText(QPainter& painter, const TextEntity& t, const QColor&
 
 void DrawingView::drawTexts(QPainter& painter) const
 {
-    const Box view = Box::fromCorners(screenToWorld(QPointF(0, 0)), screenToWorld(QPointF(width(), height())));
-    for (const auto& [id, e] : m_doc->entities()) {
-        if (e->type() != EntityType::Text)
-            continue;
-        if (!e->bounds(m_pixelsPerMeter).intersects(view))
-            continue;
-        drawText(painter, static_cast<const TextEntity&>(*e),
-                 m_doc->isSelected(id) ? kSelectedColor : kEntityColor);
-    }
+    for (const TextDraw& t : m_texts)
+        drawText(painter, t.placement, t.color);
 }
 
 void DrawingView::drawGridLabels(QPainter& painter) const
 {
-    // Coordenadas Norte (borda direita) e Este (borda de baixo) das linhas da grade.
+    // Coordenadas Norte (borda direita) e Este (borda de cima) das linhas da grade.
     const double minor = gridMinorSpacing();
     const double step = minor * m_pixelsPerMeter >= 100.0 ? minor : minor * 10.0;
     const int decimals = step >= 1.0 ? 0 : int(std::ceil(-std::log10(step)));
@@ -506,6 +641,8 @@ void DrawingView::drawGridLabels(QPainter& painter) const
     painter.setFont(font);
     const QFontMetricsF fm(font);
     painter.setPen(kGridLabel);
+    const double compassBottom = 150.0; // não escreve por cima da bússola
+    const double compassLeft = width() - 150.0;
 
     const long long j0 = (long long)std::ceil(bottomRight.y / step);
     const long long j1 = (long long)std::floor(topLeft.y / step);
@@ -514,6 +651,8 @@ void DrawingView::drawGridLabels(QPainter& painter) const
             const double n = j * step;
             const QString label = QStringLiteral("N ") + QLocale().toString(n, 'f', decimals);
             const double y = worldToScreen({0.0, n}).y();
+            if (y < compassBottom)
+                continue;
             const double w = fm.horizontalAdvance(label);
             painter.drawText(QPointF(width() - w - 6, y - 3), label);
         }
@@ -526,8 +665,10 @@ void DrawingView::drawGridLabels(QPainter& painter) const
             const double e = i * step;
             const QString label = QStringLiteral("E ") + QLocale().toString(e, 'f', decimals);
             const double x = worldToScreen({e, 0.0}).x();
+            if (x > compassLeft)
+                continue;
             painter.save();
-            painter.translate(x - 3, height() - 6);
+            painter.translate(x - 3, 6 + fm.horizontalAdvance(label));
             painter.rotate(-90);
             painter.drawText(QPointF(0, 0), label);
             painter.restore();
@@ -535,35 +676,86 @@ void DrawingView::drawGridLabels(QPainter& painter) const
     }
 }
 
-void DrawingView::drawNorthArrow(QPainter& painter) const
+void DrawingView::drawCompass(QPainter& painter) const
 {
-    // Seta do Norte no canto superior direito.
-    const QPointF c(width() - 45.0, 70.0);
-    const double h = 28.0, w = 11.0;
+    // Bússola no canto superior direito: anel com N, L(E), S, O(W) e a seta do Norte.
+    const QPointF c(width() - 72.0, 72.0);
+    const double r = 40.0;
+    painter.save();
+    painter.setPen(QPen(QColor(120, 132, 148), 6));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawEllipse(c, r, r);
+    painter.setPen(QPen(QColor(70, 80, 94), 1));
+    painter.drawEllipse(c, r - 4, r - 4);
 
+    // Seta do Norte (metade cheia, metade vazada)
+    const double h = 24.0, w = 9.0;
     QPainterPath left, right;
     left.moveTo(c + QPointF(0, -h));
-    left.lineTo(c + QPointF(-w, h * 0.6));
+    left.lineTo(c + QPointF(-w, h * 0.55));
     left.lineTo(c);
     left.closeSubpath();
     right.moveTo(c + QPointF(0, -h));
-    right.lineTo(c + QPointF(w, h * 0.6));
+    right.lineTo(c + QPointF(w, h * 0.55));
     right.lineTo(c);
     right.closeSubpath();
-
-    painter.setPen(QPen(QColor(220, 220, 220), 1.2));
-    painter.setBrush(QColor(220, 220, 220));
+    painter.setPen(QPen(QColor(230, 230, 230), 1.2));
+    painter.setBrush(QColor(230, 90, 80));
     painter.drawPath(left);
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(right);
 
     QFont font = painter.font();
-    font.setPointSizeF(12.0);
+    font.setPointSizeF(9.5);
     font.setBold(true);
     painter.setFont(font);
     const QFontMetricsF fm(font);
-    painter.drawText(QPointF(c.x() - fm.horizontalAdvance(QStringLiteral("N")) / 2.0, c.y() - h - 6.0),
-                     QStringLiteral("N"));
+    const QString letters[4] = {tr("N"), tr("E"), tr("S"), tr("W")};
+    const QPointF offsets[4] = {{0, -r}, {r, 0}, {0, r}, {-r, 0}};
+    for (int i = 0; i < 4; ++i) {
+        const QPointF p = c + offsets[i];
+        const QRectF box(p.x() - 9, p.y() - 9, 18, 18);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(kBackground);
+        painter.drawEllipse(box);
+        painter.setPen(i == 0 ? QColor(255, 255, 255) : QColor(170, 180, 195));
+        painter.drawText(box, Qt::AlignCenter, letters[i]);
+    }
+    painter.restore();
+}
+
+void DrawingView::drawUcsIcon(QPainter& painter) const
+{
+    // Ícone dos eixos no canto inferior esquerdo: X = Este, Y = Norte.
+    const QPointF o(28.0, height() - 120.0);
+    const double len = 48.0;
+    painter.save();
+    auto axis = [&](const QPointF& tip, const QColor& color, const QString& label, const QPointF& labelOffset) {
+        painter.setPen(QPen(color, 2.5, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLine(o, tip);
+        const QPointF d = (tip - o) / len;
+        const QPointF n(-d.y(), d.x());
+        QPainterPath head;
+        head.moveTo(tip + d * 4);
+        head.lineTo(tip - d * 8 + n * 5);
+        head.lineTo(tip - d * 8 - n * 5);
+        head.closeSubpath();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawPath(head);
+        painter.setPen(color);
+        painter.drawText(tip + labelOffset, label);
+    };
+    QFont font = painter.font();
+    font.setPointSizeF(9.0);
+    font.setBold(true);
+    painter.setFont(font);
+    axis(o + QPointF(len, 0), QColor(230, 90, 80), QStringLiteral("X"), QPointF(8, 5));
+    axis(o + QPointF(0, -len), QColor(110, 200, 110), QStringLiteral("Y"), QPointF(-4, -8));
+    painter.setPen(QPen(QColor(200, 200, 200), 1.5));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(QRectF(o.x() - 4, o.y() - 4, 8, 8));
+    painter.restore();
 }
 
 void DrawingView::drawSelectionWindow(QPainter& painter) const
@@ -617,6 +809,10 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
         painter.drawLine(QPointF(p.x() - s, p.y() + s), QPointF(p.x() - s, p.y() - s));
         painter.drawLine(QPointF(p.x() - s, p.y()), QPointF(p.x(), p.y()));
         painter.drawLine(QPointF(p.x(), p.y()), QPointF(p.x(), p.y() + s));
+        break;
+    case SnapType::Insertion:
+        painter.drawRect(QRectF(p.x() - s, p.y() - s, s, s));
+        painter.drawRect(QRectF(p.x(), p.y(), s, s));
         break;
     case SnapType::Node:
         painter.drawEllipse(p, s, s);

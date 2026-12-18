@@ -157,6 +157,30 @@ void PolylineEntity::rotate(const WorldPoint& center, double angle)
         p = rotatePoint(p, center, angle);
 }
 
+double PolylineEntity::length() const
+{
+    std::vector<Segment> segs;
+    segments(segs, 1.0);
+    double total = 0.0;
+    for (const Segment& sg : segs)
+        total += distance(sg.a, sg.b);
+    return total;
+}
+
+double PolylineEntity::area() const
+{
+    if (points.size() < 3)
+        return 0.0;
+    // Fórmula de Gauss, relativa ao primeiro ponto (precisão com UTM).
+    const WorldPoint o = points.front();
+    double twice = 0.0;
+    for (size_t i = 1; i + 1 < points.size(); ++i) {
+        const WorldPoint a = points[i] - o, b = points[i + 1] - o;
+        twice += a.x * b.y - b.x * a.y;
+    }
+    return std::abs(twice) / 2.0;
+}
+
 // ---------------------------------------------------------------- Círculo
 
 void CircleEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
@@ -245,10 +269,31 @@ QFont TextEntity::font()
     return f;
 }
 
+double TextEntity::capHeight()
+{
+    static const double value = QFontMetricsF(font()).capHeight();
+    return value;
+}
+
 double TextEntity::metersPerFontPixel() const
 {
-    static const double capHeight = QFontMetricsF(font()).capHeight();
-    return height / capHeight;
+    return height / capHeight();
+}
+
+TextPlacement TextEntity::placement(const WorldPoint& pos, double height, double angle, const QString& text)
+{
+    const double m = height / capHeight();
+    TextPlacement t;
+    t.origin = pos;
+    t.xAxis = {std::cos(angle) * m, std::sin(angle) * m};
+    t.yAxis = {-std::sin(angle) * m, std::cos(angle) * m};
+    t.text = text;
+    return t;
+}
+
+void TextEntity::texts(std::vector<TextPlacement>& out) const
+{
+    out.push_back(placement(position, height, angle, text));
 }
 
 double TextEntity::width() const
@@ -351,4 +396,333 @@ void TextEntity::scale(const WorldPoint& c, double f)
 {
     position = scalePoint(position, c, f);
     height *= f;
+}
+
+// ---------------------------------------------------------------- Atributo
+
+TextEntity AttributeDefinition::asText(const QString& value) const
+{
+    TextEntity t(position, height, angle, value);
+    t.props = props;
+    return t;
+}
+
+void AttributeDefinition::hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    asText(tag).hitSegments(out, pixelsPerMeter);
+}
+
+void AttributeDefinition::snapPoints(std::vector<SnapPoint>& out) const
+{
+    out.push_back({SnapType::Insertion, position});
+}
+
+double AttributeDefinition::distanceTo(const WorldPoint& p, double pixelsPerMeter) const
+{
+    return asText(tag).distanceTo(p, pixelsPerMeter);
+}
+
+void AttributeDefinition::move(double dx, double dy) { position = position + WorldPoint{dx, dy}; }
+
+void AttributeDefinition::rotate(const WorldPoint& center, double a)
+{
+    position = rotatePoint(position, center, a);
+    angle = normalizeAngle(angle + a);
+}
+
+void AttributeDefinition::mirror(const WorldPoint& a, const WorldPoint& b) { position = reflectPoint(position, a, b); }
+
+void AttributeDefinition::scale(const WorldPoint& c, double f)
+{
+    position = scalePoint(position, c, f);
+    height *= f;
+}
+
+void AttributeDefinition::texts(std::vector<TextPlacement>& out) const
+{
+    out.push_back(TextEntity::placement(position, height, angle, tag));
+}
+
+// ---------------------------------------------------------------- Bloco
+
+std::vector<const AttributeDefinition*> BlockDefinition::attributeDefinitions() const
+{
+    std::vector<const AttributeDefinition*> out;
+    for (const EntityPtr& e : entities)
+        if (e->type() == EntityType::AttributeDefinition)
+            out.push_back(static_cast<const AttributeDefinition*>(e.get()));
+    return out;
+}
+
+bool BlockDefinition::uses(const QString& blockName) const
+{
+    for (const EntityPtr& e : entities) {
+        if (e->type() != EntityType::BlockReference)
+            continue;
+        const auto& ref = static_cast<const BlockReference&>(*e);
+        if (!ref.block)
+            continue;
+        if (ref.block->name.compare(blockName, Qt::CaseInsensitive) == 0 || ref.block->uses(blockName))
+            return true;
+    }
+    return false;
+}
+
+Affine BlockReference::transform() const
+{
+    const WorldPoint base = block ? block->base : WorldPoint{};
+    return Affine::translation(position.x, position.y) * Affine::rotation(rotation)
+           * Affine::scaling(scaleX, scaleY) * Affine::translation(-base.x, -base.y);
+}
+
+QString BlockReference::attributeValue(const AttributeDefinition& def) const
+{
+    if (def.constant)
+        return def.defaultValue;
+    for (const AttributeValue& a : attributes)
+        if (a.tag.compare(def.tag, Qt::CaseInsensitive) == 0)
+            return a.value;
+    return def.defaultValue;
+}
+
+void BlockReference::setAttributeValue(const QString& tag, const QString& value)
+{
+    for (AttributeValue& a : attributes) {
+        if (a.tag.compare(tag, Qt::CaseInsensitive) == 0) {
+            a.value = value;
+            return;
+        }
+    }
+    attributes.push_back({tag, value});
+}
+
+namespace {
+
+void transformSegments(std::vector<Segment>& out, const std::vector<Segment>& in, const Affine& t)
+{
+    for (const Segment& s : in)
+        out.push_back({t.apply(s.a), t.apply(s.b)});
+}
+
+} // namespace
+
+void BlockReference::segments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    if (!block)
+        return;
+    const Affine t = transform();
+    const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
+    std::vector<Segment> tmp;
+    for (const EntityPtr& e : block->entities) {
+        if (e->type() == EntityType::AttributeDefinition)
+            continue;
+        tmp.clear();
+        e->segments(tmp, ppm);
+        transformSegments(out, tmp, t);
+    }
+}
+
+void BlockReference::hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    if (!block)
+        return;
+    const Affine t = transform();
+    const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
+    std::vector<Segment> tmp;
+    for (const EntityPtr& e : block->entities) {
+        tmp.clear();
+        if (e->type() == EntityType::AttributeDefinition) {
+            const auto& def = static_cast<const AttributeDefinition&>(*e);
+            if (def.invisible)
+                continue;
+            const QString value = attributeValue(def);
+            if (value.isEmpty())
+                continue;
+            def.asText(value).hitSegments(tmp, ppm);
+        } else {
+            e->hitSegments(tmp, ppm);
+        }
+        transformSegments(out, tmp, t);
+    }
+}
+
+void BlockReference::snapPoints(std::vector<SnapPoint>& out) const
+{
+    out.push_back({SnapType::Insertion, position});
+    if (!block)
+        return;
+    const Affine t = transform();
+    std::vector<SnapPoint> tmp;
+    for (const EntityPtr& e : block->entities) {
+        if (e->type() == EntityType::AttributeDefinition)
+            continue;
+        tmp.clear();
+        e->snapPoints(tmp);
+        for (const SnapPoint& s : tmp)
+            out.push_back({s.type, t.apply(s.point)});
+    }
+}
+
+void BlockReference::texts(std::vector<TextPlacement>& out) const
+{
+    if (!block)
+        return;
+    const Affine t = transform();
+    std::vector<TextPlacement> tmp;
+    for (const EntityPtr& e : block->entities) {
+        tmp.clear();
+        if (e->type() == EntityType::AttributeDefinition) {
+            const auto& def = static_cast<const AttributeDefinition&>(*e);
+            if (!def.invisible)
+                tmp.push_back(TextEntity::placement(def.position, def.height, def.angle, attributeValue(def)));
+        } else {
+            e->texts(tmp);
+        }
+        for (TextPlacement& p : tmp) {
+            p.transform(t);
+            out.push_back(p);
+        }
+    }
+}
+
+void BlockReference::move(double dx, double dy) { position = position + WorldPoint{dx, dy}; }
+
+void BlockReference::rotate(const WorldPoint& center, double angle)
+{
+    position = rotatePoint(position, center, angle);
+    rotation = normalizeAngle(rotation + angle);
+}
+
+void BlockReference::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    // Espelho = rotação de 2φ − θ com a escala Y invertida.
+    const double lineAngle = std::atan2(b.y - a.y, b.x - a.x);
+    position = reflectPoint(position, a, b);
+    rotation = normalizeAngle(2.0 * lineAngle - rotation);
+    scaleY = -scaleY;
+}
+
+void BlockReference::scale(const WorldPoint& c, double f)
+{
+    position = scalePoint(position, c, f);
+    scaleX *= f;
+    scaleY *= f;
+}
+
+std::vector<EntityPtr> BlockReference::explode() const
+{
+    std::vector<EntityPtr> out;
+    if (!block)
+        return out;
+    const Affine t = transform();
+    for (const EntityPtr& e : block->entities) {
+        if (e->type() == EntityType::AttributeDefinition) {
+            const auto& def = static_cast<const AttributeDefinition&>(*e);
+            const QString value = attributeValue(def);
+            if (def.invisible || value.isEmpty())
+                continue;
+            const TextEntity text = def.asText(value);
+            out.push_back(transformedClone(text, t));
+        } else {
+            out.push_back(transformedClone(*e, t));
+        }
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- transformação genérica
+
+std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
+{
+    std::shared_ptr<Entity> copy = e.clone();
+    const double len1 = std::hypot(t.a, t.b), len2 = std::hypot(t.c, t.d);
+    const double dot = t.a * t.c + t.b * t.d;
+    const bool similarity = len1 > 0.0 && std::abs(len1 - len2) <= 1e-9 * len1 && std::abs(dot) <= 1e-9 * len1 * len1;
+
+    if (similarity) {
+        // Semelhança: espelho (se houver) + escala + rotação + deslocamento.
+        Affine m = t;
+        const bool mirrored = t.determinant() < 0.0;
+        if (mirrored) {
+            copy->mirror({0.0, 0.0}, {1.0, 0.0}); // y -> -y
+            m = t * Affine::scaling(1.0, -1.0);
+        }
+        if (std::abs(len1 - 1.0) > 1e-12)
+            copy->scale({0.0, 0.0}, len1);
+        const double angle = std::atan2(m.b, m.a);
+        if (angle != 0.0)
+            copy->rotate({0.0, 0.0}, angle);
+        copy->move(t.tx, t.ty);
+        return copy;
+    }
+
+    // Escala não uniforme: aplica ponto a ponto.
+    switch (e.type()) {
+    case EntityType::Point: {
+        auto& p = static_cast<PointEntity&>(*copy);
+        p.position = t.apply(p.position);
+        return copy;
+    }
+    case EntityType::Line: {
+        auto& l = static_cast<LineEntity&>(*copy);
+        l.start = t.apply(l.start);
+        l.end = t.apply(l.end);
+        return copy;
+    }
+    case EntityType::Polyline: {
+        auto& pl = static_cast<PolylineEntity&>(*copy);
+        for (WorldPoint& p : pl.points)
+            p = t.apply(p);
+        return copy;
+    }
+    case EntityType::Circle:
+    case EntityType::Arc: {
+        // Vira uma polilinha (elipse aproximada).
+        std::vector<Segment> segs;
+        e.segments(segs, 200.0 / std::max(1e-9, e.bounds(1.0).maxX - e.bounds(1.0).minX));
+        std::vector<WorldPoint> pts;
+        for (const Segment& s : segs) {
+            if (pts.empty())
+                pts.push_back(t.apply(s.a));
+            pts.push_back(t.apply(s.b));
+        }
+        const bool closed = e.type() == EntityType::Circle;
+        if (closed && !pts.empty())
+            pts.pop_back();
+        auto pl = std::make_shared<PolylineEntity>(pts, closed);
+        pl->props = e.props;
+        return pl;
+    }
+    case EntityType::Text:
+    case EntityType::AttributeDefinition: {
+        WorldPoint* pos = nullptr;
+        double* height = nullptr;
+        double* angle = nullptr;
+        if (e.type() == EntityType::Text) {
+            auto& x = static_cast<TextEntity&>(*copy);
+            pos = &x.position, height = &x.height, angle = &x.angle;
+        } else {
+            auto& x = static_cast<AttributeDefinition&>(*copy);
+            pos = &x.position, height = &x.height, angle = &x.angle;
+        }
+        const WorldPoint u = t.applyVector({std::cos(*angle), std::sin(*angle)});
+        const WorldPoint v = t.applyVector({-std::sin(*angle), std::cos(*angle)});
+        *pos = t.apply(*pos);
+        *angle = normalizeAngle(std::atan2(u.y, u.x));
+        *height *= std::abs(u.x * v.y - u.y * v.x) / std::max(1e-12, std::hypot(u.x, u.y));
+        return copy;
+    }
+    case EntityType::BlockReference: {
+        auto& r = static_cast<BlockReference&>(*copy);
+        const WorldPoint u = t.applyVector({std::cos(r.rotation), std::sin(r.rotation)});
+        const WorldPoint v = t.applyVector({-std::sin(r.rotation), std::cos(r.rotation)});
+        const double lu = std::hypot(u.x, u.y);
+        r.position = t.apply(r.position);
+        r.rotation = normalizeAngle(std::atan2(u.y, u.x));
+        r.scaleX *= lu;
+        r.scaleY *= (u.x * v.y - u.y * v.x) / std::max(1e-12, lu);
+        return copy;
+    }
+    }
+    return copy;
 }

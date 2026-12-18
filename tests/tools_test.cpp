@@ -219,6 +219,215 @@ int main(int argc, char* argv[])
     tools.cancel();
     CHECK(!tools.isActive());
 
+
+    // ================= LAYERS, PROPRIEDADES, BLOCOS =================
+    {
+        Document d;
+        ToolManager t(&d);
+
+        // Layer novo, atual: objetos novos vão para ele
+        std::vector<Layer> layers = d.layers();
+        Layer road;
+        road.name = "PISTA";
+        road.color = Color::fromIndex(1);
+        road.linetype = "Dashed";
+        layers.push_back(road);
+        CHECK(d.setLayers(layers, "PISTA", {}, "layers"));
+        CHECK(d.currentLayer() == "PISTA");
+        t.start("L");
+        t.pointPicked({0, 0});
+        t.pointPicked({10, 0});
+        t.enter();
+        const auto* line = lastOf<LineEntity>(d);
+        CHECK(line && line->props.layer == "PISTA" && line->props.color.isByLayer());
+
+        // Renomear layer leva os objetos junto; desfazer volta
+        std::vector<Layer> renamed = d.layers();
+        renamed[1].name = "EIXO";
+        CHECK(d.setLayers(renamed, "EIXO", {{"PISTA", "EIXO"}}, "rename"));
+        CHECK(lastOf<LineEntity>(d)->props.layer == "EIXO");
+        d.undoStack()->undo();
+        CHECK(lastOf<LineEntity>(d)->props.layer == "PISTA" && d.currentLayer() == "PISTA");
+        d.undoStack()->redo();
+
+        // Layer desligado: objeto invisível e não selecionável
+        std::vector<Layer> off = d.layers();
+        off[1].on = false;
+        d.setLayers(off, "0", {}, "off");
+        CHECK(!d.isVisible(*lastOf<LineEntity>(d)));
+        off[1].on = true;
+        off[1].locked = true;
+        d.setLayers(off, "0", {}, "lock");
+        CHECK(d.isVisible(*lastOf<LineEntity>(d)) && !d.isSelectable(*lastOf<LineEntity>(d)));
+        off[1].locked = false;
+        d.setLayers(off, "0", {}, "unlock");
+        CHECK(d.isLayerUsed("EIXO") && !d.isLayerUsed("NADA"));
+
+        // Cor por índice e por nome
+        Color c;
+        CHECK(Color::parse("red", c) && c.kind == Color::Kind::Index && c.index == 1);
+        CHECK(Color::parse("30", c) && c.index == 30);
+        CHECK(Color::parse("10,20,30", c) && c.kind == Color::Kind::True);
+        CHECK(Color::parse("ByLayer", c) && c.isByLayer());
+
+        // ATTDEF: etiqueta ESTACA, prompt, valor padrão, ponto, altura, rotação
+        t.start("ATTDEF");
+        CHECK(t.expectsText());
+        t.input("estaca");
+        t.input("Numero da estaca");
+        t.input("0+000");
+        t.pointPicked({2, 2});
+        t.input("1.5");
+        t.input("0");
+        const auto* att = lastOf<AttributeDefinition>(d);
+        CHECK(att && att->tag == "ESTACA" && att->defaultValue == "0+000" && near(att->height, 1.5));
+
+        // Um círculo + o atributo viram o bloco MARCO (base 0,0)
+        t.start("C");
+        t.pointPicked({0, 0});
+        t.input("1");
+        d.clearSelection();
+        std::vector<quint64> all;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() != EntityType::Line)
+                all.push_back(id);
+        d.select(all);
+        const size_t beforeBlock = d.entities().size();
+        t.start("BLOCK");
+        t.input("MARCO");
+        t.pointPicked({0, 0});
+        CHECK(!t.isActive());
+        CHECK(d.block("marco") && d.block("MARCO")->entities.size() == 2);
+        CHECK(d.entities().size() == beforeBlock - 2 + 1); // 2 objetos viram 1 inserção
+        const auto* converted = lastOf<BlockReference>(d);
+        CHECK(converted && converted->block == d.block("MARCO"));
+
+        // INSERT com escala 2 e rotação 90, valor do atributo
+        t.start("I");
+        t.input("marco");
+        t.pointPicked({100, 100});
+        t.input("2");
+        t.enter();          // Y = X
+        t.input("90");
+        CHECK(t.isActive()); // pergunta o atributo
+        t.input("1+020");
+        CHECK(!t.isActive());
+        const auto* ref = lastOf<BlockReference>(d);
+        CHECK(ref && near(ref->scaleX, 2) && near(ref->scaleY, 2) && near(ref->rotation, kPi / 2));
+        CHECK(ref && ref->attributeValue(*ref->block->attributeDefinitions()[0]) == "1+020");
+        const Box b = ref->bounds(100.0);
+        CHECK(near(b.minX, 98, 1e-3) || b.minX < 98.01); // círculo raio 2 em volta de (100,100)
+        CHECK(b.maxY >= 101.99);
+        std::vector<SnapPoint> snaps;
+        ref->snapPoints(snaps);
+        bool hasCenter = false;
+        for (const SnapPoint& sp : snaps)
+            hasCenter |= sp.type == SnapType::Center && near(sp.point.x, 100) && near(sp.point.y, 100);
+        CHECK(hasCenter);
+
+        // Bloco dentro de bloco: PAR = duas inserções de MARCO
+        auto r1 = std::make_shared<BlockReference>(d.block("MARCO"), WorldPoint{0, 0});
+        auto r2 = std::make_shared<BlockReference>(d.block("MARCO"), WorldPoint{10, 0});
+        const auto ids = d.addEntities({r1, r2}, "two");
+        d.clearSelection();
+        d.select(ids);
+        t.start("B");
+        t.input("PAR");
+        t.pointPicked({0, 0});
+        CHECK(d.block("PAR") && d.block("PAR")->uses("MARCO"));
+
+        // Um bloco não pode conter a si mesmo
+        d.clearSelection();
+        d.select({lastOf<BlockReference>(d) ? std::prev(d.entities().end())->first : 0});
+        t.start("B");
+        t.input("MARCO");
+        t.input("Y");
+        t.pointPicked({0, 0});
+        CHECK(d.block("MARCO")->entities.size() == 2); // não mudou
+
+        // Redefinir MARCO (agora um círculo de raio 3) atualiza todas as inserções, até dentro de PAR
+        t.start("C");
+        t.pointPicked({0, 0});
+        t.input("3");
+        d.clearSelection();
+        d.select({std::prev(d.entities().end())->first});
+        t.start("B");
+        t.input("MARCO");
+        t.input("S");
+        t.pointPicked({0, 0});
+        CHECK(d.block("MARCO")->entities.size() == 1);
+        bool parUpdated = false;
+        for (const EntityPtr& e : d.block("PAR")->entities)
+            if (auto r = dynamic_cast<const BlockReference*>(e.get()))
+                parUpdated = r->block == d.block("MARCO");
+        CHECK(parUpdated);
+        size_t staleRefs = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto r = dynamic_cast<const BlockReference*>(e.get()))
+                if (r->block->name == "MARCO" && r->block != d.block("MARCO"))
+                    ++staleRefs;
+        CHECK(staleRefs == 0);
+        // Desfazer a redefinição volta o bloco antigo
+        d.undoStack()->undo();
+        CHECK(d.block("MARCO")->entities.size() == 2);
+        d.undoStack()->redo();
+
+        // EXPLODE da inserção escalada/girada: círculo de raio 2*3=6 no lugar certo
+        d.clearSelection();
+        quint64 refId = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto r = dynamic_cast<const BlockReference*>(e.get()))
+                if (r->block->name == "MARCO" && near(r->position.x, 100))
+                    refId = id;
+        CHECK(refId != 0);
+        d.select({refId});
+        t.start("X");
+        const auto* piece = lastOf<CircleEntity>(d);
+        CHECK(piece && near(piece->radius, 6, 1e-9) && near(piece->center.x, 100, 1e-9) && near(piece->center.y, 100, 1e-9));
+
+        // Explodir polilinha vira linhas
+        t.start("REC");
+        t.pointPicked({0, 0});
+        t.pointPicked({4, 2});
+        d.clearSelection();
+        d.select({std::prev(d.entities().end())->first});
+        const size_t beforeX = d.entities().size();
+        t.start("X");
+        CHECK(d.entities().size() == beforeX - 1 + 4);
+
+        // MA: copia layer e cor de um objeto para outro
+        auto src = std::make_shared<LineEntity>(WorldPoint{0, 50}, WorldPoint{10, 50});
+        src->props.layer = "EIXO";
+        src->props.color = Color::fromIndex(3);
+        auto dst = std::make_shared<LineEntity>(WorldPoint{0, 60}, WorldPoint{10, 60});
+        const auto pair = d.addEntities({src, dst}, "ma");
+        t.setPicker([&](const WorldPoint& p) -> quint64 { return p.y < 55 ? pair[0] : pair[1]; });
+        t.start("MA");
+        t.pointPicked({5, 50});
+        d.select({pair[1]});
+        t.enter();
+        const EntityPtr matched = d.entity(pair[1]);
+        CHECK(matched && matched->props.layer == "EIXO" && matched->props.color.index == 3);
+
+        // Transformação genérica: espelho + rotação + escala
+        {
+            CircleEntity circle({1, 0}, 1);
+            const Affine m = Affine::translation(5, 5) * Affine::rotation(kPi / 2) * Affine::scaling(2, -2);
+            auto tc = transformedClone(circle, m);
+            const auto* cc = dynamic_cast<const CircleEntity*>(tc.get());
+            CHECK(cc && near(cc->radius, 2) && near(cc->center.x, 5, 1e-9) && near(cc->center.y, 7, 1e-9));
+        }
+
+        // PURGE tira o bloco PAR? Não: ainda tem inserção. Layer sem uso sai.
+        std::vector<Layer> extra = d.layers();
+        Layer unused;
+        unused.name = "SOBRA";
+        extra.push_back(unused);
+        d.setLayers(extra, "0", {}, "extra");
+        const auto purged = d.purge();
+        CHECK(purged.second == 1 && !d.layer("SOBRA") && d.block("PAR"));
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

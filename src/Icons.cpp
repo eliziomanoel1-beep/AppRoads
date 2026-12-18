@@ -15,6 +15,7 @@ const QColor kAccent2(255, 196, 80);
 const QColor kRed(235, 95, 85);
 
 constexpr int kSize = 64;
+constexpr double kIconPi = 3.14159265358979323846;
 
 void dot(QPainter& p, QPointF c, const QColor& color = kAccent)
 {
@@ -62,7 +63,7 @@ void paint(QPainter& p, const QString& name)
     } else if (name == QLatin1String("polygon")) {
         QPolygonF poly;
         for (int i = 0; i < 6; ++i)
-            poly << QPointF(32 + 24 * std::cos(i * M_PI / 3), 32 + 24 * std::sin(i * M_PI / 3));
+            poly << QPointF(32 + 24 * std::cos(i * kIconPi / 3), 32 + 24 * std::sin(i * kIconPi / 3));
         p.drawPolygon(poly);
         dot(p, {32, 32});
     } else if (name == QLatin1String("arc")) {
@@ -160,6 +161,90 @@ void paint(QPainter& p, const QString& name)
             p.drawLine(QPointF(8 + i * 12, 8), QPointF(8 + i * 12, 56));
             p.drawLine(QPointF(8, 8 + i * 12), QPointF(56, 8 + i * 12));
         }
+    } else if (name == QLatin1String("layers") || name == QLatin1String("layernew")
+               || name == QLatin1String("layercurrent")) {
+        // Folhas empilhadas
+        const QColor fills[3] = {QColor(90, 170, 255), QColor(110, 200, 110), QColor(255, 196, 80)};
+        for (int i = 2; i >= 0; --i) {
+            QPolygonF sheet({QPointF(32, 14 + i * 12), QPointF(58, 26 + i * 12), QPointF(32, 38 + i * 12),
+                             QPointF(6, 26 + i * 12)});
+            p.setPen(QPen(kStroke, 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(fills[i]);
+            p.drawPolygon(sheet);
+        }
+        if (name == QLatin1String("layernew")) {
+            p.setPen(QPen(kAccent2, 6, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(50, 4), QPointF(50, 22));
+            p.drawLine(QPointF(41, 13), QPointF(59, 13));
+        } else if (name == QLatin1String("layercurrent")) {
+            p.setPen(QPen(QColor(120, 230, 120), 6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawPolyline(QPolygonF({QPointF(40, 12), QPointF(47, 20), QPointF(60, 4)}));
+        }
+    } else if (name == QLatin1String("properties")) {
+        p.drawRoundedRect(QRectF(8, 6, 48, 52), 4, 4);
+        for (int i = 0; i < 4; ++i) {
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(16, 18 + i * 10), QPointF(26, 18 + i * 10));
+            p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(32, 18 + i * 10), QPointF(48, 18 + i * 10));
+        }
+    } else if (name == QLatin1String("matchprop")) {
+        // Pincel
+        p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(kAccent2);
+        p.drawRoundedRect(QRectF(10, 8, 40, 16), 4, 4);
+        p.setBrush(Qt::NoBrush);
+        p.drawPolyline(QPolygonF({QPointF(50, 16), QPointF(58, 16), QPointF(58, 32), QPointF(32, 32), QPointF(32, 40)}));
+        p.setBrush(kStroke);
+        p.drawRect(QRectF(28, 40, 8, 18));
+    } else if (name == QLatin1String("blockcreate") || name == QLatin1String("insert")) {
+        // Bloco: retângulo com conteúdo e ponto base
+        p.drawRect(QRectF(10, 16, 40, 36));
+        p.setPen(QPen(kAccent, 3));
+        p.drawEllipse(QPointF(30, 34), 10, 10);
+        p.drawLine(QPointF(10, 16), QPointF(50, 52));
+        dot(p, {10, 52}, kAccent2);
+        if (name == QLatin1String("blockcreate")) {
+            p.setPen(QPen(kAccent2, 6, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(52, 2), QPointF(52, 18));
+            p.drawLine(QPointF(44, 10), QPointF(60, 10));
+        } else {
+            arrow(p, {60, 4}, {44, 18}, kAccent2);
+        }
+    } else if (name == QLatin1String("attdef")) {
+        p.drawRoundedRect(QRectF(6, 18, 52, 28), 4, 4);
+        QFont f(QStringLiteral("Arial"));
+        f.setPixelSize(18);
+        f.setBold(true);
+        p.setFont(f);
+        p.setPen(kAccent);
+        p.drawText(QRectF(6, 18, 52, 28), Qt::AlignCenter, QStringLiteral("TAG"));
+    } else if (name == QLatin1String("explode")) {
+        for (int i = 0; i < 8; ++i) {
+            const double a = i * kIconPi / 4;
+            const QPointF d(std::cos(a), std::sin(a));
+            p.setPen(QPen(i % 2 ? kAccent2 : kStroke, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(32, 32) + d * 10, QPointF(32, 32) + d * 26);
+        }
+        dot(p, {32, 32}, kRed);
+    } else if (name == QLatin1String("purge")) {
+        p.drawPolyline(QPolygonF({QPointF(12, 18), QPointF(52, 18)}));
+        p.drawPolygon(QPolygonF({QPointF(16, 18), QPointF(20, 58), QPointF(44, 58), QPointF(48, 18)}));
+        p.drawLine(QPointF(26, 10), QPointF(38, 10));
+        p.setPen(QPen(kAccent, 3));
+        p.drawLine(QPointF(27, 26), QPointF(28, 50));
+        p.drawLine(QPointF(37, 26), QPointF(36, 50));
+    } else if (name == QLatin1String("language")) {
+        p.drawEllipse(QPointF(32, 32), 24, 24);
+        p.drawEllipse(QRectF(22, 8, 20, 48));
+        p.drawLine(QPointF(8, 32), QPointF(56, 32));
+        p.drawLine(QPointF(12, 20), QPointF(52, 20));
+        p.drawLine(QPointF(12, 44), QPointF(52, 44));
+    } else if (name == QLatin1String("cmdline")) {
+        p.drawRoundedRect(QRectF(4, 16, 56, 32), 4, 4);
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+        p.drawPolyline(QPolygonF({QPointF(12, 24), QPointF(20, 32), QPointF(12, 40)}));
+        p.drawLine(QPointF(26, 40), QPointF(40, 40));
     } else if (name == QLatin1String("app")) {
         // Marca do AppRoads: estrada em perspectiva
         p.setPen(Qt::NoPen);

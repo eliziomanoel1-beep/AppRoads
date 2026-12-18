@@ -199,3 +199,41 @@ inline bool segmentIntersectsBox(const Segment& s, const Box& box)
     }
     return true;
 }
+
+// Transformação afim 2D: x' = a·x + c·y + tx ;  y' = b·x + d·y + ty.
+// Usada para posicionar o conteúdo de blocos (ponto de inserção, escala, rotação).
+struct Affine
+{
+    double a = 1.0, b = 0.0, c = 0.0, d = 1.0, tx = 0.0, ty = 0.0;
+
+    WorldPoint apply(const WorldPoint& p) const { return {a * p.x + c * p.y + tx, b * p.x + d * p.y + ty}; }
+    WorldPoint applyVector(const WorldPoint& v) const { return {a * v.x + c * v.y, b * v.x + d * v.y}; }
+
+    // (this * o)(p) = this(o(p))
+    Affine operator*(const Affine& o) const
+    {
+        Affine r;
+        r.a = a * o.a + c * o.b;
+        r.b = b * o.a + d * o.b;
+        r.c = a * o.c + c * o.d;
+        r.d = b * o.c + d * o.d;
+        r.tx = a * o.tx + c * o.ty + tx;
+        r.ty = b * o.tx + d * o.ty + ty;
+        return r;
+    }
+
+    double determinant() const { return a * d - b * c; }
+    // Maior fator de escala (para decidir quantos segmentos usar em arcos).
+    double maxScale() const { return std::max(std::hypot(a, b), std::hypot(c, d)); }
+    bool isIdentity() const { return a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 && tx == 0.0 && ty == 0.0; }
+
+    static Affine translation(double dx, double dy) { Affine t; t.tx = dx; t.ty = dy; return t; }
+    static Affine rotation(double angle)
+    {
+        Affine t;
+        t.a = std::cos(angle); t.b = std::sin(angle);
+        t.c = -t.b; t.d = t.a;
+        return t;
+    }
+    static Affine scaling(double sx, double sy) { Affine t; t.a = sx; t.d = sy; return t; }
+};

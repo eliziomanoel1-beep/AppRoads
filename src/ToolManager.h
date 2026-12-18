@@ -4,6 +4,8 @@
 
 #include <QObject>
 
+#include <functional>
+
 #include <optional>
 #include <vector>
 
@@ -25,7 +27,11 @@ public:
     bool isActive() const { return m_tool != Tool::None; }
     bool isSelecting() const { return m_selecting; }
     bool isPanMode() const { return m_tool == Tool::Pan; }
-    bool wantsPoint() const { return isActive() && !m_selecting && m_tool != Tool::Pan; }
+    bool wantsPoint() const { return isActive() && !m_selecting && m_tool != Tool::Pan && !expectsText(); }
+    // O passo atual espera um texto livre (nome, valor de atributo...)?
+    bool expectsText() const;
+    // Como achar o objeto sob um ponto (dado pela área de desenho; usado pelo MA).
+    void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
 
@@ -47,7 +53,8 @@ signals:
 private:
     enum class Tool {
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
-        Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan
+        Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
+        Block, Insert, AttDef, Explode, MatchProp
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -67,6 +74,13 @@ private:
     void replaceSelection(const std::vector<EntityPtr>& replacements, const QString& description);
     std::shared_ptr<PolylineEntity> rectangle(const WorldPoint& a, const WorldPoint& b) const;
     std::shared_ptr<PolylineEntity> polygon(const WorldPoint& center, double radius, double angle) const;
+    bool textInput(const QString& text); // passos de texto livre
+    void createBlock();
+    void explodeSelection();
+    std::shared_ptr<BlockReference> insertPreview(const WorldPoint& at, double rotation) const;
+    void nextInsertStep();
+    void commitInsert();
+    void applyMatchProps();
 
     Document* m_doc;
     Tool m_tool = Tool::None;
@@ -78,4 +92,23 @@ private:
     double m_textAngle = 0.0;
     int m_polygonSides = 4;
     bool m_polygonInscribed = true;
+
+    // BLOCK
+    QString m_blockName;
+    // INSERT
+    BlockDefPtr m_insertBlock;
+    double m_insertScaleX = 1.0;
+    double m_insertScaleY = 1.0;
+    double m_insertRotation = 0.0;
+    std::vector<const AttributeDefinition*> m_insertAttributes;
+    std::vector<AttributeValue> m_insertValues;
+    // ATTDEF
+    QString m_attTag;
+    QString m_attPrompt;
+    QString m_attDefault;
+    // MATCHPROP
+    EntityProps m_matchProps;
+    bool m_applyingMatch = false;
+
+    std::function<quint64(const WorldPoint&)> m_picker;
 };

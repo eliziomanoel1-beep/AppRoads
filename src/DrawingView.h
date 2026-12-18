@@ -42,6 +42,8 @@ public:
     void panTo(const WorldPoint& center);
 
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
+    // Objeto selecionável mais próximo do ponto (0 = nenhum).
+    quint64 entityAt(const WorldPoint& p) const;
 
     // Modos de desenho (como na barra de status dos programas CAD)
     bool gridVisible() const { return m_gridVisible; }
@@ -84,16 +86,37 @@ private:
         float r, g, b, a;
     };
 
+    // Contexto ao desenhar o conteúdo de blocos: transformação acumulada e
+    // as propriedades que os objetos "ByBlock" e do layer 0 herdam.
+    struct DrawContext
+    {
+        Affine transform;
+        bool inBlock = false;
+        QString insertLayer;
+        QColor byBlockColor{255, 255, 255};
+        QString byBlockLinetype = QStringLiteral("Continuous");
+        int depth = 0;
+    };
+    struct TextDraw
+    {
+        TextPlacement placement;
+        QColor color;
+    };
+
     void addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
                  const QColor& color) const;
-    void addEntity(std::vector<Vertex>& out, const Entity& e, const QColor& color) const;
+    void addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs, const LinetypeDef* linetype,
+                     double scale, const QColor& color) const;
+    void addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
+                   const QColor* overrideColor) const;
     void buildGrid(std::vector<Vertex>& out) const;
     void buildCursor(std::vector<Vertex>& out) const;
 
     void drawTexts(QPainter& painter) const;
-    void drawText(QPainter& painter, const TextEntity& text, const QColor& color) const;
+    void drawText(QPainter& painter, const TextPlacement& text, const QColor& color) const;
     void drawGridLabels(QPainter& painter) const;
-    void drawNorthArrow(QPainter& painter) const;
+    void drawCompass(QPainter& painter) const;
+    void drawUcsIcon(QPainter& painter) const;
     void drawSnapMarker(QPainter& painter) const;
     void drawSelectionWindow(QPainter& painter) const;
 
@@ -130,4 +153,6 @@ private:
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};
     QOpenGLVertexArrayObject m_vao;
     int m_uScale = -1;
+
+    mutable std::vector<TextDraw> m_texts; // textos juntados em paintGL
 };

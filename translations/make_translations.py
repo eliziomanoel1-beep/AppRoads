@@ -142,9 +142,114 @@ PT = {
 }
 
 
+# Entrega 3: layers, propriedades, blocos e faixa de ferramentas
+PT.update({
+    # Tipos de objeto e cores
+    "Point": "Ponto", "Line": "Linha", "Polyline": "Polilinha", "Circle": "Círculo", "Arc": "Arco", "Text": "Texto",
+    "Attribute Definition": "Definição de atributo", "Block Reference": "Inserção de bloco",
+    "Red": "Vermelho", "Yellow": "Amarelo", "Green": "Verde", "Cyan": "Ciano", "Blue": "Azul",
+    "Magenta": "Magenta", "White": "Branco", "Color %1": "Cor %1", "Default": "Padrão",
+    "Select Color": "Selecionar cor", "AutoCAD Color Index (ACI):": "Índice de cores do AutoCAD (ACI):",
+    "True Color...": "Cor verdadeira...", "True Color": "Cor verdadeira", "Purge": "Limpar",
+    "N": "N", "E": "L", "S": "S", "W": "O", "Insertion": "Inserção",
+    # Gerenciador de layers
+    "Layer Properties Manager": "Gerenciador de propriedades de layers", "New Layer": "Novo layer",
+    "Delete Layer": "Apagar layer", "Set Current": "Tornar atual", "Status": "Status", "Name": "Nome",
+    "On": "Ligado", "Freeze": "Congelar", "Lock": "Travar", "Plot": "Plotar", "Color": "Cor",
+    "Linetype": "Tipo de linha", "Lineweight": "Espessura", "Description": "Descrição",
+    "Double click to make this layer current": "Clique duas vezes para tornar este layer o atual",
+    "Click to choose the color": "Clique para escolher a cor",
+    "Current layer: %1     %n layer(s)": ("Layer atual: %1     %n layer", "Layer atual: %1     %n layers"),
+    "There is already a layer named \"%1\".": "Já existe um layer chamado \"%1\".",
+    "Invalid layer name.": "Nome de layer inválido.",
+    "The current layer cannot be frozen.": "O layer atual não pode ser congelado.",
+    "Layer 0 cannot be deleted.": "O layer 0 não pode ser apagado.",
+    "The current layer cannot be deleted.": "O layer atual não pode ser apagado.",
+    "The layer has objects (or is used inside blocks).": "O layer tem objetos (ou é usado dentro de blocos).",
+    "A frozen layer cannot be made current.": "Um layer congelado não pode ser o atual.",
+    "Layer changes": "Alterações de layers",
+    "Could not apply: check the layer names.": "Não foi possível aplicar: confira os nomes dos layers.",
+    # Janela principal
+    "Properties": "Propriedades", "Command Line": "Linha de comando", "&Insert": "&Inserir",
+    "Block... (I)": "Bloco... (I)", "Create Block (B)": "Criar bloco (B)",
+    "Define Attributes (ATT)": "Definir atributos (ATT)", "F&ormat": "F&ormatar", "Layer... (LA)": "Layer... (LA)",
+    "Linetype scale (LTS)...": "Escala do tipo de linha (LTS)...", "Linetype scale": "Escala do tipo de linha",
+    "Global linetype scale (LTSCALE):": "Escala global do tipo de linha (LTSCALE):",
+    "Explode (X)": "Explodir (X)", "Match Properties (MA)": "Copiar propriedades (MA)",
+    "Purge unused blocks and layers (PU)": "Limpar blocos e layers sem uso (PU)",
+    "Model": "Model", "Layout1": "Layout1",
+    "Layouts (paper sheets for printing) come in a later version.":
+        "Os layouts (folhas para impressão) chegam numa próxima versão.",
+    "MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)  EXPLODE (X)":
+        "MODIFICAR:  MOVER (M)  COPIAR (CO)  GIRAR (RO)  ESPELHAR (MI)  ESCALA (SC)  APAGAR (E ou Delete)  EXPLODIR (X)",
+    "BLOCKS:  BLOCK (B)  INSERT (I)  ATTDEF (ATT)      PROPERTIES:  LAYER (LA)  PROPERTIES (PR or Ctrl+1)  MATCHPROP (MA)  LTSCALE (LTS)  PURGE (PU)":
+        "BLOCOS:  BLOCO (B)  INSERIR (I)  ATRIBUTO (ATT)      PROPRIEDADES:  LAYER (LA)  PROPRIEDADES (PR ou Ctrl+1)  MA  LTSCALE (LTS)  LIMPAR (PU)",
+    "LTSCALE = %1": "LTSCALE = %1", "LTSCALE = %1   (usage: LTSCALE 0.5)": "LTSCALE = %1   (uso: LTSCALE 0.5)",
+    "Purged: %1 block(s), %2 layer(s).": "Limpos: %1 bloco(s), %2 layer(s).",
+    "Home": "Início", "Draw": "Desenho", "Modify": "Modificar", "Explode": "Explodir", "Undo": "Desfazer",
+    "Undo (Ctrl+Z)": "Desfazer (Ctrl+Z)", "Redo": "Refazer", "Redo (Ctrl+Y)": "Refazer (Ctrl+Y)",
+    "Annotation": "Anotação", "Distance": "Distância", "Layers": "Layers", "Layer Properties": "Propriedades de layers",
+    "Layer Properties Manager (LA)": "Gerenciador de layers (LA)",
+    "Current layer. With objects selected, moves them to the chosen layer.":
+        "Layer atual. Com objetos selecionados, passa os objetos para o layer escolhido.",
+    "Make Current": "Tornar atual", "Make the layer of the selected object current": "Torna atual o layer do objeto selecionado",
+    "Current layer: %1": "Layer atual: %1", "Select one object to make its layer current.": "Selecione um objeto para tornar o layer dele o atual.",
+    "Opens the Layer Properties Manager": "Abre o gerenciador de layers", "Layer": "Layer", "Block": "Bloco",
+    "Insert": "Inserir", "Insert a block (I)": "Inserir um bloco (I)", "Create": "Criar",
+    "Create a block from objects (B)": "Criar um bloco com objetos (B)", "Define Attributes": "Definir atributos",
+    "Attribute definition (ATT)": "Definição de atributo (ATT)", "Match Properties": "Copiar propriedades",
+    "Create Block": "Criar bloco", "Annotate": "Anotar", "Single Line": "Linha única", "View": "Vista",
+    "Navigate": "Navegar", "Extents": "Tudo", "Pan": "Pan", "Zoom In": "Aproximar", "Zoom Out": "Afastar",
+    "Initial View": "Vista inicial", "Palettes": "Paletas", "Properties (Ctrl+1)": "Propriedades (Ctrl+1)",
+    "Display": "Exibir", "Manage": "Gerenciar", "Cleanup": "Limpeza",
+    "Remove unused blocks and layers (PU)": "Remove blocos e layers sem uso (PU)", "Settings": "Configurações",
+    "Language": "Idioma", "  (off)": "  (desligado)", "  (frozen)": "  (congelado)", "  (locked)": "  (travado)",
+    "More Colors...": "Mais cores...", "No blocks defined yet. Use BLOCK to create one.":
+        "Ainda não há blocos. Use BLOCO (B) para criar um.", "Block name:": "Nome do bloco:",
+    # Painel de propriedades
+    "No selection": "Nada selecionado", "All (%1)": "Todos (%1)", "General": "Geral", "Select Color...": "Selecionar cor...",
+    "Geometry": "Geometria", "Position X (E)": "Posição X (E)", "Position Y (N)": "Posição Y (N)",
+    "Start X (E)": "Início X (E)", "Start Y (N)": "Início Y (N)", "End X (E)": "Fim X (E)", "End Y (N)": "Fim Y (N)",
+    "Delta X": "Delta X", "Delta Y": "Delta Y", "Length": "Comprimento", "Angle": "Ângulo", "Vertex": "Vértice",
+    "Vertex X (E)": "Vértice X (E)", "Vertex Y (N)": "Vértice Y (N)", "Area": "Área", "Misc": "Outros",
+    "Closed": "Fechada", "No": "Não", "Yes": "Sim", "Center X (E)": "Centro X (E)", "Center Y (N)": "Centro Y (N)",
+    "Radius": "Raio", "Diameter": "Diâmetro", "Circumference": "Circunferência", "Start angle": "Ângulo inicial",
+    "End angle": "Ângulo final", "Total angle": "Ângulo total", "Arc length": "Comprimento do arco",
+    "Contents": "Conteúdo", "Height": "Altura", "Rotation": "Rotação", "Attribute": "Atributo", "Tag": "Etiqueta",
+    "Prompt": "Pergunta", "Default value": "Valor padrão", "Invisible": "Invisível", "Constant": "Constante",
+    "Scale X": "Escala X", "Scale Y": "Escala Y", "Attributes": "Atributos", "Edit attribute": "Editar atributo",
+    # Comandos de bloco
+    "Enter block name:": "Digite o nome do bloco:",
+    "Block \"%1\" already exists. Redefine it? [Yes/No] <N>:": "O bloco \"%1\" já existe. Redefinir? [Sim/Não] <N>:",
+    "Specify insertion base point:": "Indique o ponto base de inserção:",
+    "Enter block name or [?]:": "Digite o nome do bloco ou [?]:", "Specify insertion point:": "Indique o ponto de inserção:",
+    "Enter X scale factor <%1>:": "Fator de escala X <%1>:",
+    "Enter Y scale factor <use X scale factor>:": "Fator de escala Y <igual ao X>:", "%1 <%2>:": "%1 <%2>:",
+    "Enter attribute tag name (no spaces):": "Digite a etiqueta do atributo (sem espaços):",
+    "Enter attribute prompt <%1>:": "Digite a pergunta do atributo <%1>:",
+    "Enter default attribute value (Enter = none):": "Digite o valor padrão (Enter = nenhum):",
+    "Select destination object(s) (Enter = finish):": "Selecione os objetos de destino (Enter = terminar):",
+    "Select source object:": "Selecione o objeto de origem:", "No object found there.": "Nenhum objeto ali.",
+    "Source: %1 (layer %2, color %3, linetype %4).": "Origem: %1 (layer %2, cor %3, tipo de linha %4).",
+    "%n found": ("%n encontrado", "%n encontrados"),
+    "Invalid name. Do not use < > / \\ \" : ; ? * | , = `": "Nome inválido. Não use < > / \\ \" : ; ? * | , = `",
+    "Blocks: %1": "Blocos: %1", "Block \"%1\" not found.": "Bloco \"%1\" não encontrado.",
+    "Enter a nonzero number (negative = mirrored).": "Digite um número diferente de zero (negativo = espelhado).",
+    "The tag cannot have spaces or special characters.": "A etiqueta não pode ter espaços nem caracteres especiais.",
+    "A block cannot contain itself.": "Um bloco não pode conter ele mesmo.", "Redefine block": "Redefinir bloco",
+    "Block \"%1\" redefined (%n object(s)).": ("Bloco \"%1\" redefinido (%n objeto).", "Bloco \"%1\" redefinido (%n objetos)."),
+    "Block \"%1\" created (%n object(s)).": ("Bloco \"%1\" criado (%n objeto).", "Bloco \"%1\" criado (%n objetos)."),
+    "Insert block": "Inserir bloco",
+    "Usage: -LAYER NEW name [color] [linetype]   or   -LAYER SET name":
+        "Uso: -LAYER NEW nome [cor] [tipo de linha]   ou   -LAYER SET nome",
+    "%n object(s) exploded.": ("%n objeto explodido.", "%n objetos explodidos."),
+    "%n object(s) could not be exploded.": ("%n objeto não pôde ser explodido.", "%n objetos não puderam ser explodidos."),
+})
+
+
 def main():
     qt_bin = pathlib.Path(sys.argv[1])
-    sources = [str(p) for p in (ROOT / "src").glob("*.cpp")]
+    sources = [str(p) for p in sorted((ROOT / "src").glob("*.cpp")) + sorted((ROOT / "src").glob("*.h"))]
     subprocess.run([str(qt_bin / "lupdate.exe"), "-no-obsolete", "-locations", "none",
                     *sources, "-ts", str(TS)], check=True)
 

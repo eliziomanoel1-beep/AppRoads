@@ -13,6 +13,9 @@
 CommandLine::CommandLine(QWidget* parent)
     : QWidget(parent)
 {
+    // Aparência de linha de comando flutuante (estilo em main.cpp).
+    setObjectName(QStringLiteral("CommandLine"));
+    setAttribute(Qt::WA_StyledBackground);
     const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
 
     m_history = new QPlainTextEdit(this);
@@ -20,7 +23,9 @@ CommandLine::CommandLine(QWidget* parent)
     m_history->setFocusPolicy(Qt::NoFocus);
     m_history->setMaximumBlockCount(500);
     m_history->setFont(mono);
-    m_history->setFixedHeight(QFontMetrics(mono).lineSpacing() * 5 + 10);
+    m_history->setFixedHeight(QFontMetrics(mono).lineSpacing() * 4 + 8);
+    m_history->setObjectName(QStringLiteral("CommandHistory"));
+    m_history->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
     m_prompt = new QLabel(tr("Command:"), this);
     m_prompt->setFont(mono);
@@ -36,7 +41,7 @@ CommandLine::CommandLine(QWidget* parent)
     inputRow->addWidget(m_input, 1);
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(4, 2, 4, 2);
+    layout->setContentsMargins(8, 6, 8, 6);
     layout->setSpacing(2);
     layout->addWidget(m_history);
     layout->addLayout(inputRow);

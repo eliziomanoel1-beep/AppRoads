@@ -5,8 +5,12 @@
 class CommandLine;
 class Document;
 class DrawingView;
+class PropertiesPanel;
 class QAction;
+class QComboBox;
+class QDockWidget;
 class QLabel;
+class Ribbon;
 class ToolManager;
 
 class MainWindow : public QMainWindow
@@ -19,10 +23,12 @@ public:
     // Roda um arquivo de script: um comando ou entrada por linha (linha vazia = Enter).
     bool runScript(const QString& path);
     DrawingView* view() const { return m_view; }
+    Document* document() const { return m_doc; }
 
 private:
     void createActions();
     void createMenus();
+    void createRibbon();
     void createStatusBar();
     void runCommand(const QString& text);
     void runFromMenu(const QString& command);
@@ -35,21 +41,36 @@ private:
     void updateSelectionLabel();
     void showHelp();
     void changeLanguage(const QString& code);
+    void openLayerManager();
+    void showProperties();
+    void insertBlockFromRibbon();
+    void refreshLayerCombo();
+    void refreshPropertyCombos();
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;
     DrawingView* m_view = nullptr;
     CommandLine* m_commandLine = nullptr;
+    Ribbon* m_ribbon = nullptr;
+    PropertiesPanel* m_properties = nullptr;
+    QDockWidget* m_propertiesDock = nullptr;
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;
     QLabel* m_selectionLabel = nullptr;
+    QComboBox* m_layerCombo = nullptr;
+    QComboBox* m_colorCombo = nullptr;
+    QComboBox* m_linetypeCombo = nullptr;
+    QComboBox* m_lineweightCombo = nullptr;
 
     QAction* m_gridAction = nullptr;
     QAction* m_gridLabelsAction = nullptr;
     QAction* m_snapAction = nullptr;
     QAction* m_orthoAction = nullptr;
     QAction* m_osnapAction = nullptr;
+    QAction* m_commandLineAction = nullptr;
+    QList<QAction*> m_languageActions;
 
     QString m_lastCommand;
+    bool m_updatingCombos = false;
 };

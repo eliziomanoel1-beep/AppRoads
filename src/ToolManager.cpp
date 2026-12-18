@@ -3,6 +3,7 @@
 #include "Document.h"
 
 #include <QLocale>
+#include <QUndoStack>
 #include <QRegularExpression>
 
 #include <map>
@@ -63,6 +64,10 @@ ToolManager::ToolManager(Document* doc, QObject* parent)
     : QObject(parent)
     , m_doc(doc)
 {
+    connect(m_doc, &Document::selectionChanged, this, [this] {
+        if (m_tool == Tool::MatchProp && m_selecting && !m_applyingMatch && !m_doc->selection().empty())
+            applyMatchProps();
+    });
 }
 
 // ---------------------------------------------------------------- nomes
@@ -87,6 +92,11 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("ESCALA"), Tool::Scale}, {QStringLiteral("SC"), Tool::Scale}, {QStringLiteral("SCALE"), Tool::Scale},
         {QStringLiteral("DIST"), Tool::Distance}, {QStringLiteral("DI"), Tool::Distance}, {QStringLiteral("DISTANCIA"), Tool::Distance}, {QStringLiteral("DISTÂNCIA"), Tool::Distance},
         {QStringLiteral("PAN"), Tool::Pan}, {QStringLiteral("P"), Tool::Pan},
+        {QStringLiteral("BLOCK"), Tool::Block}, {QStringLiteral("B"), Tool::Block}, {QStringLiteral("-BLOCK"), Tool::Block}, {QStringLiteral("BMAKE"), Tool::Block}, {QStringLiteral("BLOCO"), Tool::Block},
+        {QStringLiteral("INSERT"), Tool::Insert}, {QStringLiteral("I"), Tool::Insert}, {QStringLiteral("-INSERT"), Tool::Insert}, {QStringLiteral("DDINSERT"), Tool::Insert}, {QStringLiteral("INSERIR"), Tool::Insert},
+        {QStringLiteral("ATTDEF"), Tool::AttDef}, {QStringLiteral("ATT"), Tool::AttDef}, {QStringLiteral("-ATTDEF"), Tool::AttDef}, {QStringLiteral("ATRIBUTO"), Tool::AttDef},
+        {QStringLiteral("EXPLODE"), Tool::Explode}, {QStringLiteral("X"), Tool::Explode}, {QStringLiteral("EXPLODIR"), Tool::Explode},
+        {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
     return it == names.end() ? Tool::None : it->second;
@@ -99,7 +109,11 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("GRADE"), QStringLiteral("GRID"), QStringLiteral("SNAP"), QStringLiteral("ORTO"),
         QStringLiteral("ORTHO"), QStringLiteral("OSNAP"), QStringLiteral("DESFAZER"), QStringLiteral("U"),
         QStringLiteral("UNDO"), QStringLiteral("REFAZER"), QStringLiteral("REDO"), QStringLiteral("SAIR"),
-        QStringLiteral("SCRIPT"),
+        QStringLiteral("SCRIPT"), QStringLiteral("LA"), QStringLiteral("LAYER"), QStringLiteral("CAMADA"),
+        QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
+        QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("PURGE"), QStringLiteral("PU"),
+        QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("AI_SELALL"),
     };
     return toolFromName(name) != Tool::None || others.contains(name.toUpper());
 }
@@ -107,7 +121,18 @@ bool ToolManager::isCommandName(const QString& name)
 bool ToolManager::needsSelection(Tool tool)
 {
     return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
-           || tool == Tool::Mirror || tool == Tool::Scale;
+           || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode;
+}
+
+bool ToolManager::expectsText() const
+{
+    switch (m_tool) {
+    case Tool::Text: return m_step == 3;
+    case Tool::Block: return m_step <= 1;
+    case Tool::Insert: return m_step != 1 && m_step != 4;
+    case Tool::AttDef: return m_step <= 2;
+    default: return false;
+    }
 }
 
 bool ToolManager::start(const QString& name)
@@ -137,6 +162,23 @@ void ToolManager::begin(Tool tool)
         eraseSelection();
         return;
     }
+    if (tool == Tool::Explode) {
+        explodeSelection();
+        return;
+    }
+    if (tool == Tool::Insert) {
+        if (m_doc->blocks().empty()) {
+            emit message(tr("No blocks defined yet. Use BLOCK to create one."));
+            finish();
+            return;
+        }
+        m_insertBlock.reset();
+        m_insertScaleX = m_insertScaleY = 1.0;
+        m_insertRotation = 0.0;
+        m_insertValues.clear();
+    }
+    if (tool == Tool::MatchProp)
+        m_doc->clearSelection();
     prompt();
 }
 
@@ -232,6 +274,51 @@ void ToolManager::prompt()
     case Tool::Pan:
         text = tr("Drag with the left button to pan. Esc or Enter to exit.");
         break;
+    case Tool::Block:
+        if (m_step == 0)
+            text = tr("Enter block name:");
+        else if (m_step == 1)
+            text = tr("Block \"%1\" already exists. Redefine it? [Yes/No] <N>:").arg(m_blockName);
+        else
+            text = tr("Specify insertion base point:");
+        break;
+    case Tool::Insert:
+        if (m_step == 0)
+            text = tr("Enter block name or [?]:");
+        else if (m_step == 1)
+            text = tr("Specify insertion point:");
+        else if (m_step == 2)
+            text = tr("Enter X scale factor <%1>:").arg(formatNumber(m_insertScaleX, 4));
+        else if (m_step == 3)
+            text = tr("Enter Y scale factor <use X scale factor>:");
+        else if (m_step == 4)
+            text = tr("Specify rotation angle in degrees <%1> (number, click or Enter):")
+                       .arg(formatNumber(toDegrees(m_insertRotation), 2));
+        else {
+            const AttributeDefinition* a = m_insertAttributes[size_t(m_step - 5)];
+            text = tr("%1 <%2>:").arg(a->prompt.isEmpty() ? a->tag : a->prompt, a->defaultValue);
+        }
+        break;
+    case Tool::AttDef:
+        if (m_step == 0)
+            text = tr("Enter attribute tag name (no spaces):");
+        else if (m_step == 1)
+            text = tr("Enter attribute prompt <%1>:").arg(m_attTag);
+        else if (m_step == 2)
+            text = tr("Enter default attribute value (Enter = none):");
+        else if (m_step == 3)
+            text = tr("Specify start point of text:");
+        else if (m_step == 4)
+            text = tr("Specify height <%1> (number, click or Enter):").arg(formatNumber(m_textHeight, 2));
+        else
+            text = tr("Specify rotation angle in degrees <%1> (number, click or Enter):")
+                       .arg(formatNumber(toDegrees(m_textAngle), 2));
+        break;
+    case Tool::MatchProp:
+        text = m_selecting ? tr("Select destination object(s) (Enter = finish):") : tr("Select source object:");
+        break;
+    case Tool::Explode:
+        return;
     default:
         return;
     }
@@ -262,12 +349,12 @@ void ToolManager::pointPicked(const WorldPoint& p)
 
     switch (m_tool) {
     case Tool::Point:
-        m_doc->addEntities({std::make_shared<PointEntity>(p)}, tr("Point"));
+        m_doc->addNewEntities({std::make_shared<PointEntity>(p)}, tr("Point"));
         break;
 
     case Tool::Line:
         if (m_step > 0 && distance(m_points.back(), p) > 0.0)
-            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), p)}, tr("Line"));
+            m_doc->addNewEntities({std::make_shared<LineEntity>(m_points.back(), p)}, tr("Line"));
         m_points.push_back(p);
         m_step = 1;
         break;
@@ -283,7 +370,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             m_points = {p};
             m_step = 1;
         } else if (distance(m_points.front(), p) > 0.0) {
-            m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), distance(m_points.front(), p))},
+            m_doc->addNewEntities({std::make_shared<CircleEntity>(m_points.front(), distance(m_points.front(), p))},
                                tr("Circle"));
             finish();
             return;
@@ -299,7 +386,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
                 m_points.pop_back();
                 break;
             }
-            m_doc->addEntities({arc}, tr("Arc"));
+            m_doc->addNewEntities({arc}, tr("Arc"));
             finish();
             return;
         }
@@ -326,7 +413,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             m_points = {p};
             m_step = 1;
         } else if (p.x != m_points.front().x && p.y != m_points.front().y) {
-            m_doc->addEntities({rectangle(m_points.front(), p)}, tr("Rectangle"));
+            m_doc->addNewEntities({rectangle(m_points.front(), p)}, tr("Rectangle"));
             finish();
             return;
         }
@@ -340,7 +427,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             const double r = distance(m_points.front(), p);
             if (r > 0.0) {
                 const double angle = std::atan2(p.y - m_points.front().y, p.x - m_points.front().x);
-                m_doc->addEntities({polygon(m_points.front(), r, angle)}, tr("Polygon"));
+                m_doc->addNewEntities({polygon(m_points.front(), r, angle)}, tr("Polygon"));
                 finish();
                 return;
             }
@@ -405,6 +492,66 @@ void ToolManager::pointPicked(const WorldPoint& p)
         }
         break;
 
+    case Tool::Block:
+        if (m_step == 2) {
+            m_points = {p};
+            if (m_doc->selection().empty()) {
+                m_selecting = true;
+                emit message(tr("Select objects (click or window) and press Enter:"));
+                emit previewChanged();
+                return;
+            }
+            createBlock();
+            return;
+        }
+        break;
+
+    case Tool::Insert:
+        if (m_step == 1) {
+            m_points = {p};
+            m_step = 2;
+        } else if (m_step == 4) {
+            if (distance(m_points.front(), p) > 0.0)
+                m_insertRotation = normalizeAngle(std::atan2(p.y - m_points.front().y, p.x - m_points.front().x));
+            nextInsertStep();
+            return;
+        }
+        break;
+
+    case Tool::AttDef:
+        if (m_step == 3) {
+            m_points = {p};
+            m_step = 4;
+        } else if (m_step == 4) {
+            const double h = distance(m_points.front(), p);
+            if (h > 0.0)
+                m_textHeight = h;
+            m_step = 5;
+        } else if (m_step == 5) {
+            m_textAngle = normalizeAngle(std::atan2(p.y - m_points.front().y, p.x - m_points.front().x));
+            auto att = std::make_shared<AttributeDefinition>(m_attTag, m_attPrompt, m_attDefault, m_points.front(),
+                                                             m_textHeight, m_textAngle);
+            m_doc->addNewEntities({att}, tr("Attribute Definition"));
+            finish();
+            return;
+        }
+        break;
+
+    case Tool::MatchProp: {
+        const quint64 id = m_picker ? m_picker(p) : 0;
+        const EntityPtr e = id ? m_doc->entity(id) : nullptr;
+        if (!e) {
+            emit message(tr("No object found there."));
+            break;
+        }
+        m_matchProps = e->props;
+        emit message(tr("Source: %1 (layer %2, color %3, linetype %4).")
+                         .arg(e->typeName(), e->props.layer, e->props.color.displayName(), e->props.linetype));
+        m_doc->clearSelection();
+        m_selecting = true;
+        break;
+    }
+
     default:
         break;
     }
@@ -420,16 +567,32 @@ bool ToolManager::input(const QString& raw)
     const QString text = raw.trimmed();
     const QString upper = text.toUpper();
 
-    // Passo em que qualquer texto vale (o conteúdo do texto).
-    if (m_tool == Tool::Text && m_step == 3) {
-        if (!text.isEmpty())
-            m_doc->addEntities({std::make_shared<TextEntity>(m_points.front(), m_textHeight, m_textAngle, text)},
-                               tr("Text"));
-        finish();
-        return true;
-    }
+    // Passos em que qualquer texto vale (conteúdo do texto, nomes, valores).
+    if (expectsText())
+        return textInput(text);
 
     if (m_selecting) {
+        // Opções de seleção do AutoCAD: ALL (tudo) e L (último objeto criado).
+        if (upper == QLatin1String("ALL") || upper == QLatin1String("TODOS") || upper == QLatin1String("TUDO")) {
+            std::vector<quint64> ids;
+            for (const auto& [id, e] : m_doc->entities())
+                if (m_doc->isSelectable(*e))
+                    ids.push_back(id);
+            m_doc->select(ids);
+            emit message(tr("%n found", nullptr, int(ids.size())));
+            return true;
+        }
+        if (upper == QLatin1String("L") || upper == QLatin1String("LAST") || upper == QLatin1String("ULTIMO")
+            || upper == QStringLiteral("ÚLTIMO")) {
+            for (auto it = m_doc->entities().rbegin(); it != m_doc->entities().rend(); ++it) {
+                if (m_doc->isSelectable(*it->second)) {
+                    m_doc->select({it->first});
+                    emit message(tr("%n found", nullptr, 1));
+                    break;
+                }
+            }
+            return true;
+        }
         if (isCommandName(upper.section(QLatin1Char(' '), 0, 0)))
             return false;
         emit message(tr("Select with the mouse and press Enter to continue."));
@@ -452,7 +615,7 @@ bool ToolManager::input(const QString& raw)
     }
     if (m_tool == Tool::Line && (upper == QLatin1String("C") || upper == QLatin1String("F"))) {
         if (m_points.size() >= 3)
-            m_doc->addEntities({std::make_shared<LineEntity>(m_points.back(), m_points.front())}, tr("Line"));
+            m_doc->addNewEntities({std::make_shared<LineEntity>(m_points.back(), m_points.front())}, tr("Line"));
         finish();
         return true;
     }
@@ -478,7 +641,7 @@ bool ToolManager::input(const QString& raw)
     if (parseNumber(text, value)) {
         if (m_tool == Tool::Circle && m_step == 1) {
             if (value > 0.0) {
-                m_doc->addEntities({std::make_shared<CircleEntity>(m_points.front(), value)}, tr("Circle"));
+                m_doc->addNewEntities({std::make_shared<CircleEntity>(m_points.front(), value)}, tr("Circle"));
                 finish();
             } else {
                 emit message(tr("The radius must be greater than zero."));
@@ -501,6 +664,29 @@ bool ToolManager::input(const QString& raw)
             prompt();
             return true;
         }
+        if (m_tool == Tool::AttDef && m_step == 4) {
+            if (value > 0.0) {
+                m_textHeight = value;
+                m_step = 5;
+            } else {
+                emit message(tr("The height must be greater than zero."));
+            }
+            prompt();
+            return true;
+        }
+        if (m_tool == Tool::AttDef && m_step == 5) {
+            m_textAngle = normalizeAngle(toRadians(value));
+            auto att = std::make_shared<AttributeDefinition>(m_attTag, m_attPrompt, m_attDefault, m_points.front(),
+                                                             m_textHeight, m_textAngle);
+            m_doc->addNewEntities({att}, tr("Attribute Definition"));
+            finish();
+            return true;
+        }
+        if (m_tool == Tool::Insert && m_step == 4) {
+            m_insertRotation = normalizeAngle(toRadians(value));
+            nextInsertStep();
+            return true;
+        }
         if (m_tool == Tool::Rotate && m_step == 1) {
             applyRotation(toRadians(value));
             return true;
@@ -520,7 +706,7 @@ bool ToolManager::input(const QString& raw)
             if (value > 0.0) {
                 // Raio digitado: lado de baixo na horizontal, como no AutoCAD.
                 const double angle = m_polygonInscribed ? -kPi / 2.0 + kPi / m_polygonSides : -kPi / 2.0;
-                m_doc->addEntities({polygon(m_points.front(), value, angle)}, tr("Polygon"));
+                m_doc->addNewEntities({polygon(m_points.front(), value, angle)}, tr("Polygon"));
                 finish();
             } else {
                 emit message(tr("The radius must be greater than zero."));
@@ -558,6 +744,10 @@ void ToolManager::enter()
         return;
 
     if (m_selecting) {
+        if (m_tool == Tool::MatchProp) {
+            finish();
+            return;
+        }
         if (m_doc->selection().empty()) {
             emit message(tr("Nothing selected."));
             finish();
@@ -568,7 +758,21 @@ void ToolManager::enter()
             eraseSelection();
             return;
         }
+        if (m_tool == Tool::Explode) {
+            explodeSelection();
+            return;
+        }
+        if (m_tool == Tool::Block) {
+            createBlock();
+            return;
+        }
         prompt();
+        return;
+    }
+
+    // Enter num passo de texto = texto vazio (usa o valor sugerido).
+    if (expectsText()) {
+        textInput(QString());
         return;
     }
 
@@ -596,6 +800,26 @@ void ToolManager::enter()
             return;
         }
         break;
+    case Tool::Insert:
+        if (m_step == 4) {
+            nextInsertStep();
+            return;
+        }
+        break;
+    case Tool::AttDef:
+        if (m_step == 4 || m_step == 5) {
+            if (m_step == 5) {
+                auto att = std::make_shared<AttributeDefinition>(m_attTag, m_attPrompt, m_attDefault,
+                                                                 m_points.front(), m_textHeight, m_textAngle);
+                m_doc->addNewEntities({att}, tr("Attribute Definition"));
+                finish();
+                return;
+            }
+            ++m_step;
+            prompt();
+            return;
+        }
+        break;
     default:
         break;
     }
@@ -615,7 +839,7 @@ void ToolManager::eraseSelection()
 void ToolManager::commitPolyline(bool closed)
 {
     if (m_points.size() >= 2)
-        m_doc->addEntities({std::make_shared<PolylineEntity>(m_points, closed && m_points.size() > 2)},
+        m_doc->addNewEntities({std::make_shared<PolylineEntity>(m_points, closed && m_points.size() > 2)},
                            tr("Polyline"));
     finish();
 }
@@ -733,13 +957,19 @@ std::shared_ptr<PolylineEntity> ToolManager::polygon(const WorldPoint& center, d
 void ToolManager::setCursor(const WorldPoint& p)
 {
     m_cursor = p;
-    if (wantsPoint() && !m_points.empty())
+    if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert))
         emit previewChanged();
 }
 
 std::vector<EntityPtr> ToolManager::preview() const
 {
     std::vector<EntityPtr> out;
+    if (m_tool == Tool::Insert && m_insertBlock) {
+        if (m_step == 1)
+            out.push_back(insertPreview(m_cursor, m_insertRotation));
+        else if (m_step == 2 || m_step == 3 || m_step >= 5)
+            out.push_back(insertPreview(m_points.front(), m_insertRotation));
+    }
     if (!wantsPoint() || m_points.empty())
         return out;
 
@@ -813,8 +1043,263 @@ std::vector<EntityPtr> ToolManager::preview() const
     case Tool::Distance:
         out.push_back(std::make_shared<LineEntity>(base, c));
         break;
+    case Tool::Insert:
+        if (m_step == 4) {
+            out.push_back(std::make_shared<LineEntity>(base, c));
+            out.push_back(insertPreview(base, distance(base, c) > 0.0 ? std::atan2(c.y - base.y, c.x - base.x)
+                                                                      : m_insertRotation));
+        }
+        break;
     default:
         break;
     }
     return out;
+}
+
+// ---------------------------------------------------------------- textos livres
+
+bool ToolManager::textInput(const QString& text)
+{
+    const QString upper = text.toUpper();
+    switch (m_tool) {
+    case Tool::Text:
+        if (!text.isEmpty())
+            m_doc->addNewEntities({std::make_shared<TextEntity>(m_points.front(), m_textHeight, m_textAngle, text)},
+                                  tr("Text"));
+        finish();
+        return true;
+
+    case Tool::Block:
+        if (m_step == 0) {
+            if (text.isEmpty()) {
+                finish();
+                return true;
+            }
+            if (!isValidName(text)) {
+                emit message(tr("Invalid name. Do not use < > / \\ \" : ; ? * | , = `"));
+                prompt();
+                return true;
+            }
+            m_blockName = text;
+            if (const BlockDefPtr existing = m_doc->block(text)) {
+                m_blockName = existing->name;
+                m_step = 1;
+            } else {
+                m_step = 2;
+            }
+        } else if (m_step == 1) {
+            if (upper == QLatin1String("Y") || upper == QLatin1String("YES") || upper == QLatin1String("S")
+                || upper == QLatin1String("SIM")) {
+                m_step = 2;
+            } else {
+                m_step = 0; // não redefine: pede outro nome
+            }
+        }
+        prompt();
+        return true;
+
+    case Tool::Insert:
+        if (m_step == 0) {
+            if (text.isEmpty()) {
+                finish();
+                return true;
+            }
+            if (text == QLatin1String("?")) {
+                QStringList names;
+                for (const auto& [key, def] : m_doc->blocks())
+                    names << def->name;
+                emit message(tr("Blocks: %1").arg(names.join(QStringLiteral(", "))));
+                prompt();
+                return true;
+            }
+            m_insertBlock = m_doc->block(text);
+            if (!m_insertBlock) {
+                emit message(tr("Block \"%1\" not found.").arg(text));
+                prompt();
+                return true;
+            }
+            m_insertAttributes.clear();
+            for (const AttributeDefinition* a : m_insertBlock->attributeDefinitions())
+                if (!a->constant)
+                    m_insertAttributes.push_back(a);
+            m_step = 1;
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        if (m_step == 2 || m_step == 3) {
+            double value = 0.0;
+            if (text.isEmpty()) {
+                value = m_step == 2 ? m_insertScaleX : m_insertScaleX;
+            } else if (!parseNumber(text, value) || value == 0.0) {
+                emit message(tr("Enter a nonzero number (negative = mirrored)."));
+                prompt();
+                return true;
+            }
+            if (m_step == 2) {
+                m_insertScaleX = value;
+                m_insertScaleY = value;
+            } else {
+                m_insertScaleY = value;
+            }
+            ++m_step;
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        if (m_step >= 5) {
+            const AttributeDefinition* a = m_insertAttributes[size_t(m_step - 5)];
+            m_insertValues.push_back({a->tag, text.isEmpty() ? a->defaultValue : text});
+            nextInsertStep();
+            return true;
+        }
+        break;
+
+    case Tool::AttDef:
+        if (m_step == 0) {
+            if (text.isEmpty()) {
+                finish();
+                return true;
+            }
+            if (text.contains(QLatin1Char(' ')) || !isValidName(text)) {
+                emit message(tr("The tag cannot have spaces or special characters."));
+                prompt();
+                return true;
+            }
+            m_attTag = upper;
+            m_step = 1;
+        } else if (m_step == 1) {
+            m_attPrompt = text.isEmpty() ? m_attTag : text;
+            m_step = 2;
+        } else if (m_step == 2) {
+            m_attDefault = text;
+            m_step = 3;
+        }
+        prompt();
+        return true;
+
+    default:
+        break;
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------- blocos
+
+void ToolManager::createBlock()
+{
+    const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
+    BlockDefinition def;
+    def.name = m_blockName;
+    def.base = m_points.front();
+    for (quint64 id : ids) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        if (e->type() == EntityType::BlockReference) {
+            const auto& ref = static_cast<const BlockReference&>(*e);
+            if (ref.block && (ref.block->name.compare(m_blockName, Qt::CaseInsensitive) == 0
+                              || ref.block->uses(m_blockName))) {
+                emit message(tr("A block cannot contain itself."));
+                finish();
+                return;
+            }
+        }
+        def.entities.push_back(e);
+    }
+    if (def.entities.empty()) {
+        emit message(tr("Nothing selected."));
+        finish();
+        return;
+    }
+    const bool redefined = m_doc->block(m_blockName) != nullptr;
+    m_doc->defineBlock(def, ids, true, redefined ? tr("Redefine block") : tr("Block"));
+    emit message(redefined ? tr("Block \"%1\" redefined (%n object(s)).", nullptr, int(def.entities.size())).arg(m_blockName)
+                           : tr("Block \"%1\" created (%n object(s)).", nullptr, int(def.entities.size())).arg(m_blockName));
+    finish();
+}
+
+std::shared_ptr<BlockReference> ToolManager::insertPreview(const WorldPoint& at, double rotation) const
+{
+    auto ref = std::make_shared<BlockReference>(m_insertBlock, at);
+    ref->scaleX = m_insertScaleX;
+    ref->scaleY = m_insertScaleY;
+    ref->rotation = rotation;
+    ref->attributes = m_insertValues;
+    return ref;
+}
+
+void ToolManager::nextInsertStep()
+{
+    m_step = std::max(m_step + 1, 5);
+    if (size_t(m_step - 5) >= m_insertAttributes.size()) {
+        commitInsert();
+        return;
+    }
+    prompt();
+    emit previewChanged();
+}
+
+void ToolManager::commitInsert()
+{
+    auto ref = insertPreview(m_points.front(), m_insertRotation);
+    m_doc->addNewEntities({ref}, tr("Insert block"));
+    finish();
+}
+
+void ToolManager::explodeSelection()
+{
+    const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
+    std::vector<quint64> exploded;
+    std::vector<EntityPtr> parts;
+    int skipped = 0;
+    for (quint64 id : ids) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        if (e->type() == EntityType::BlockReference) {
+            const auto pieces = static_cast<const BlockReference&>(*e).explode();
+            parts.insert(parts.end(), pieces.begin(), pieces.end());
+            exploded.push_back(id);
+        } else if (e->type() == EntityType::Polyline) {
+            std::vector<Segment> segs;
+            e->segments(segs, 1.0);
+            for (const Segment& s : segs) {
+                auto line = std::make_shared<LineEntity>(s.a, s.b);
+                line->props = e->props;
+                parts.push_back(line);
+            }
+            exploded.push_back(id);
+        } else {
+            ++skipped;
+        }
+    }
+    if (!exploded.empty()) {
+        QUndoStack* stack = m_doc->undoStack();
+        stack->beginMacro(tr("Explode"));
+        m_doc->removeEntities(exploded, tr("Explode"));
+        m_doc->addEntities(parts, tr("Explode"));
+        stack->endMacro();
+    }
+    emit message(tr("%n object(s) exploded.", nullptr, int(exploded.size())));
+    if (skipped)
+        emit message(tr("%n object(s) could not be exploded.", nullptr, skipped));
+    finish();
+}
+
+void ToolManager::applyMatchProps()
+{
+    m_applyingMatch = true;
+    std::vector<std::pair<quint64, EntityPtr>> list;
+    for (quint64 id : m_doc->selection()) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        std::shared_ptr<Entity> copy = e->clone();
+        copy->props = m_matchProps;
+        list.emplace_back(id, copy);
+    }
+    m_doc->replaceEntities(list, tr("Match Properties"));
+    m_doc->clearSelection();
+    m_applyingMatch = false;
 }

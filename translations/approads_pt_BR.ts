@@ -1,6 +1,64 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_BR">
 <context>
+    <name>Color</name>
+    <message>
+        <source>Color %1</source>
+        <translation>Cor %1</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Vermelho</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Amarelo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Cyan</source>
+        <translation>Ciano</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Azul</translation>
+    </message>
+    <message>
+        <source>Magenta</source>
+        <translation>Magenta</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Branco</translation>
+    </message>
+</context>
+<context>
+    <name>ColorDialog</name>
+    <message>
+        <source>Select Color</source>
+        <translation>Selecionar cor</translation>
+    </message>
+    <message>
+        <source>AutoCAD Color Index (ACI):</source>
+        <translation>Índice de cores do AutoCAD (ACI):</translation>
+    </message>
+    <message>
+        <source>True Color...</source>
+        <translation>Cor verdadeira...</translation>
+    </message>
+    <message>
+        <source>True Color</source>
+        <translation>Cor verdadeira</translation>
+    </message>
+</context>
+<context>
     <name>CommandLine</name>
     <message>
         <source>Command:</source>
@@ -9,6 +67,174 @@
     <message>
         <source>Type a command (HELP for the list)</source>
         <translation>Digite um comando (AJUDA para ver a lista)</translation>
+    </message>
+</context>
+<context>
+    <name>Document</name>
+    <message>
+        <source>Purge</source>
+        <translation>Limpar</translation>
+    </message>
+</context>
+<context>
+    <name>DrawingView</name>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>L</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>O</translation>
+    </message>
+</context>
+<context>
+    <name>Entity</name>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linha</translation>
+    </message>
+    <message>
+        <source>Polyline</source>
+        <translation>Polilinha</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arco</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Attribute Definition</source>
+        <translation>Definição de atributo</translation>
+    </message>
+    <message>
+        <source>Block Reference</source>
+        <translation>Inserção de bloco</translation>
+    </message>
+</context>
+<context>
+    <name>LayerDialog</name>
+    <message>
+        <source>Layer Properties Manager</source>
+        <translation>Gerenciador de propriedades de layers</translation>
+    </message>
+    <message>
+        <source>New Layer</source>
+        <translation>Novo layer</translation>
+    </message>
+    <message>
+        <source>Delete Layer</source>
+        <translation>Apagar layer</translation>
+    </message>
+    <message>
+        <source>Set Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Ligado</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation>Congelar</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Travar</translation>
+    </message>
+    <message>
+        <source>Plot</source>
+        <translation>Plotar</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Double click to make this layer current</source>
+        <translation>Clique duas vezes para tornar este layer o atual</translation>
+    </message>
+    <message>
+        <source>Click to choose the color</source>
+        <translation>Clique para escolher a cor</translation>
+    </message>
+    <message numerus="yes">
+        <source>Current layer: %1     %n layer(s)</source>
+        <translation><numerusform>Layer atual: %1     %n layer</numerusform><numerusform>Layer atual: %1     %n layers</numerusform></translation>
+    </message>
+    <message>
+        <source>There is already a layer named "%1".</source>
+        <translation>Já existe um layer chamado "%1".</translation>
+    </message>
+    <message>
+        <source>Invalid layer name.</source>
+        <translation>Nome de layer inválido.</translation>
+    </message>
+    <message>
+        <source>The current layer cannot be frozen.</source>
+        <translation>O layer atual não pode ser congelado.</translation>
+    </message>
+    <message>
+        <source>Layer 0 cannot be deleted.</source>
+        <translation>O layer 0 não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>The current layer cannot be deleted.</source>
+        <translation>O layer atual não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>The layer has objects (or is used inside blocks).</source>
+        <translation>O layer tem objetos (ou é usado dentro de blocos).</translation>
+    </message>
+    <message>
+        <source>A frozen layer cannot be made current.</source>
+        <translation>Um layer congelado não pode ser o atual.</translation>
+    </message>
+    <message>
+        <source>Layer changes</source>
+        <translation>Alterações de layers</translation>
+    </message>
+    <message>
+        <source>Could not apply: check the layer names.</source>
+        <translation>Não foi possível aplicar: confira os nomes dos layers.</translation>
     </message>
 </context>
 <context>
@@ -232,10 +458,6 @@ Restart now?</translation>
         <translation>DESENHO:  PONTO (PO)  LINHA (L)  POLILINHA (PL)  RETANGULO (REC)  POLIGONO (POL)  ARCO (A)  CIRCULO (C)  TEXTO (T)</translation>
     </message>
     <message>
-        <source>MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)</source>
-        <translation>MODIFICAR:  MOVER (M)  COPIAR (CO)  GIRAR (RO)  ESPELHAR (MI)  ESCALA (SC)  APAGAR (E ou Delete)</translation>
-    </message>
-    <message>
         <source>INQUIRY:  DIST (DI)      EDIT:  UNDO (U or Ctrl+Z)  REDO (Ctrl+Y)   Esc = cancel / clear selection</source>
         <translation>CONSULTA:  DIST (DI)      EDITAR:  DESFAZER (U ou Ctrl+Z)  REFAZER (Ctrl+Y)   Esc = cancelar / limpar seleção</translation>
     </message>
@@ -307,6 +529,605 @@ Restart now?</translation>
         <source>Unknown command: %1. Type HELP.</source>
         <translation>Comando desconhecido: %1. Digite AJUDA.</translation>
     </message>
+    <message>
+        <source>Properties</source>
+        <translation>Propriedades</translation>
+    </message>
+    <message>
+        <source>Command Line</source>
+        <translation>Linha de comando</translation>
+    </message>
+    <message>
+        <source>&amp;Insert</source>
+        <translation>&amp;Inserir</translation>
+    </message>
+    <message>
+        <source>Block... (I)</source>
+        <translation>Bloco... (I)</translation>
+    </message>
+    <message>
+        <source>Create Block (B)</source>
+        <translation>Criar bloco (B)</translation>
+    </message>
+    <message>
+        <source>Define Attributes (ATT)</source>
+        <translation>Definir atributos (ATT)</translation>
+    </message>
+    <message>
+        <source>F&amp;ormat</source>
+        <translation>F&amp;ormatar</translation>
+    </message>
+    <message>
+        <source>Layer... (LA)</source>
+        <translation>Layer... (LA)</translation>
+    </message>
+    <message>
+        <source>Linetype scale (LTS)...</source>
+        <translation>Escala do tipo de linha (LTS)...</translation>
+    </message>
+    <message>
+        <source>Linetype scale</source>
+        <translation>Escala do tipo de linha</translation>
+    </message>
+    <message>
+        <source>Global linetype scale (LTSCALE):</source>
+        <translation>Escala global do tipo de linha (LTSCALE):</translation>
+    </message>
+    <message>
+        <source>Explode (X)</source>
+        <translation>Explodir (X)</translation>
+    </message>
+    <message>
+        <source>Match Properties (MA)</source>
+        <translation>Copiar propriedades (MA)</translation>
+    </message>
+    <message>
+        <source>Purge unused blocks and layers (PU)</source>
+        <translation>Limpar blocos e layers sem uso (PU)</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Layout1</source>
+        <translation>Layout1</translation>
+    </message>
+    <message>
+        <source>Layouts (paper sheets for printing) come in a later version.</source>
+        <translation>Os layouts (folhas para impressão) chegam numa próxima versão.</translation>
+    </message>
+    <message>
+        <source>MODIFY:  MOVE (M)  COPY (CO)  ROTATE (RO)  MIRROR (MI)  SCALE (SC)  ERASE (E or Delete)  EXPLODE (X)</source>
+        <translation>MODIFICAR:  MOVER (M)  COPIAR (CO)  GIRAR (RO)  ESPELHAR (MI)  ESCALA (SC)  APAGAR (E ou Delete)  EXPLODIR (X)</translation>
+    </message>
+    <message>
+        <source>BLOCKS:  BLOCK (B)  INSERT (I)  ATTDEF (ATT)      PROPERTIES:  LAYER (LA)  PROPERTIES (PR or Ctrl+1)  MATCHPROP (MA)  LTSCALE (LTS)  PURGE (PU)</source>
+        <translation>BLOCOS:  BLOCO (B)  INSERIR (I)  ATRIBUTO (ATT)      PROPRIEDADES:  LAYER (LA)  PROPRIEDADES (PR ou Ctrl+1)  MA  LTSCALE (LTS)  LIMPAR (PU)</translation>
+    </message>
+    <message>
+        <source>LTSCALE = %1</source>
+        <translation>LTSCALE = %1</translation>
+    </message>
+    <message>
+        <source>LTSCALE = %1   (usage: LTSCALE 0.5)</source>
+        <translation>LTSCALE = %1   (uso: LTSCALE 0.5)</translation>
+    </message>
+    <message>
+        <source>Purged: %1 block(s), %2 layer(s).</source>
+        <translation>Limpos: %1 bloco(s), %2 layer(s).</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>Draw</source>
+        <translation>Desenho</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linha</translation>
+    </message>
+    <message>
+        <source>Polyline</source>
+        <translation>Polilinha</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arco</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Retângulo</translation>
+    </message>
+    <message>
+        <source>Polygon</source>
+        <translation>Polígono</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Modificar</translation>
+    </message>
+    <message>
+        <source>Move</source>
+        <translation>Mover</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Erase</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation>Girar</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Espelhar</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Explode</source>
+        <translation>Explodir</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Desfazer</translation>
+    </message>
+    <message>
+        <source>Undo (Ctrl+Z)</source>
+        <translation>Desfazer (Ctrl+Z)</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Refazer</translation>
+    </message>
+    <message>
+        <source>Redo (Ctrl+Y)</source>
+        <translation>Refazer (Ctrl+Y)</translation>
+    </message>
+    <message>
+        <source>Annotation</source>
+        <translation>Anotação</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Distância</translation>
+    </message>
+    <message>
+        <source>Layers</source>
+        <translation>Layers</translation>
+    </message>
+    <message>
+        <source>Layer Properties</source>
+        <translation>Propriedades de layers</translation>
+    </message>
+    <message>
+        <source>Layer Properties Manager (LA)</source>
+        <translation>Gerenciador de layers (LA)</translation>
+    </message>
+    <message>
+        <source>Current layer. With objects selected, moves them to the chosen layer.</source>
+        <translation>Layer atual. Com objetos selecionados, passa os objetos para o layer escolhido.</translation>
+    </message>
+    <message>
+        <source>Make Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>Make the layer of the selected object current</source>
+        <translation>Torna atual o layer do objeto selecionado</translation>
+    </message>
+    <message>
+        <source>Current layer: %1</source>
+        <translation>Layer atual: %1</translation>
+    </message>
+    <message>
+        <source>Select one object to make its layer current.</source>
+        <translation>Selecione um objeto para tornar o layer dele o atual.</translation>
+    </message>
+    <message>
+        <source>New Layer</source>
+        <translation>Novo layer</translation>
+    </message>
+    <message>
+        <source>Opens the Layer Properties Manager</source>
+        <translation>Abre o gerenciador de layers</translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation>Layer</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloco</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inserir</translation>
+    </message>
+    <message>
+        <source>Insert a block (I)</source>
+        <translation>Inserir um bloco (I)</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Criar</translation>
+    </message>
+    <message>
+        <source>Create a block from objects (B)</source>
+        <translation>Criar um bloco com objetos (B)</translation>
+    </message>
+    <message>
+        <source>Define Attributes</source>
+        <translation>Definir atributos</translation>
+    </message>
+    <message>
+        <source>Attribute definition (ATT)</source>
+        <translation>Definição de atributo (ATT)</translation>
+    </message>
+    <message>
+        <source>Match Properties</source>
+        <translation>Copiar propriedades</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Create Block</source>
+        <translation>Criar bloco</translation>
+    </message>
+    <message>
+        <source>Annotate</source>
+        <translation>Anotar</translation>
+    </message>
+    <message>
+        <source>Single Line</source>
+        <translation>Linha única</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Vista</translation>
+    </message>
+    <message>
+        <source>Navigate</source>
+        <translation>Navegar</translation>
+    </message>
+    <message>
+        <source>Extents</source>
+        <translation>Tudo</translation>
+    </message>
+    <message>
+        <source>Pan</source>
+        <translation>Pan</translation>
+    </message>
+    <message>
+        <source>Zoom In</source>
+        <translation>Aproximar</translation>
+    </message>
+    <message>
+        <source>Zoom Out</source>
+        <translation>Afastar</translation>
+    </message>
+    <message>
+        <source>Initial View</source>
+        <translation>Vista inicial</translation>
+    </message>
+    <message>
+        <source>Palettes</source>
+        <translation>Paletas</translation>
+    </message>
+    <message>
+        <source>Properties (Ctrl+1)</source>
+        <translation>Propriedades (Ctrl+1)</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Exibir</translation>
+    </message>
+    <message>
+        <source>Manage</source>
+        <translation>Gerenciar</translation>
+    </message>
+    <message>
+        <source>Cleanup</source>
+        <translation>Limpeza</translation>
+    </message>
+    <message>
+        <source>Purge</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <source>Remove unused blocks and layers (PU)</source>
+        <translation>Remove blocos e layers sem uso (PU)</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>  (off)</source>
+        <translation>  (desligado)</translation>
+    </message>
+    <message>
+        <source>  (frozen)</source>
+        <translation>  (congelado)</translation>
+    </message>
+    <message>
+        <source>  (locked)</source>
+        <translation>  (travado)</translation>
+    </message>
+    <message>
+        <source>More Colors...</source>
+        <translation>Mais cores...</translation>
+    </message>
+    <message>
+        <source>No blocks defined yet. Use BLOCK to create one.</source>
+        <translation>Ainda não há blocos. Use BLOCO (B) para criar um.</translation>
+    </message>
+    <message>
+        <source>Block name:</source>
+        <translation>Nome do bloco:</translation>
+    </message>
+    <message>
+        <source>Layer changes</source>
+        <translation>Alterações de layers</translation>
+    </message>
+    <message>
+        <source>Usage: -LAYER NEW name [color] [linetype]   or   -LAYER SET name</source>
+        <translation>Uso: -LAYER NEW nome [cor] [tipo de linha]   ou   -LAYER SET nome</translation>
+    </message>
+</context>
+<context>
+    <name>PropertiesPanel</name>
+    <message>
+        <source>No selection</source>
+        <translation>Nada selecionado</translation>
+    </message>
+    <message>
+        <source>All (%1)</source>
+        <translation>Todos (%1)</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>Select Color...</source>
+        <translation>Selecionar cor...</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation>Layer</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>Linetype scale</source>
+        <translation>Escala do tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <source>Properties</source>
+        <translation>Propriedades</translation>
+    </message>
+    <message>
+        <source>Position X (E)</source>
+        <translation>Posição X (E)</translation>
+    </message>
+    <message>
+        <source>Position Y (N)</source>
+        <translation>Posição Y (N)</translation>
+    </message>
+    <message>
+        <source>Start X (E)</source>
+        <translation>Início X (E)</translation>
+    </message>
+    <message>
+        <source>Start Y (N)</source>
+        <translation>Início Y (N)</translation>
+    </message>
+    <message>
+        <source>End X (E)</source>
+        <translation>Fim X (E)</translation>
+    </message>
+    <message>
+        <source>End Y (N)</source>
+        <translation>Fim Y (N)</translation>
+    </message>
+    <message>
+        <source>Delta X</source>
+        <translation>Delta X</translation>
+    </message>
+    <message>
+        <source>Delta Y</source>
+        <translation>Delta Y</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Vertex</source>
+        <translation>Vértice</translation>
+    </message>
+    <message>
+        <source>Vertex X (E)</source>
+        <translation>Vértice X (E)</translation>
+    </message>
+    <message>
+        <source>Vertex Y (N)</source>
+        <translation>Vértice Y (N)</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Área</translation>
+    </message>
+    <message>
+        <source>Misc</source>
+        <translation>Outros</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Fechada</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>Center X (E)</source>
+        <translation>Centro X (E)</translation>
+    </message>
+    <message>
+        <source>Center Y (N)</source>
+        <translation>Centro Y (N)</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Diameter</source>
+        <translation>Diâmetro</translation>
+    </message>
+    <message>
+        <source>Circumference</source>
+        <translation>Circunferência</translation>
+    </message>
+    <message>
+        <source>Start angle</source>
+        <translation>Ângulo inicial</translation>
+    </message>
+    <message>
+        <source>End angle</source>
+        <translation>Ângulo final</translation>
+    </message>
+    <message>
+        <source>Total angle</source>
+        <translation>Ângulo total</translation>
+    </message>
+    <message>
+        <source>Arc length</source>
+        <translation>Comprimento do arco</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Contents</source>
+        <translation>Conteúdo</translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation>Altura</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <source>Attribute</source>
+        <translation>Atributo</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Etiqueta</translation>
+    </message>
+    <message>
+        <source>Prompt</source>
+        <translation>Pergunta</translation>
+    </message>
+    <message>
+        <source>Default value</source>
+        <translation>Valor padrão</translation>
+    </message>
+    <message>
+        <source>Invisible</source>
+        <translation>Invisível</translation>
+    </message>
+    <message>
+        <source>Constant</source>
+        <translation>Constante</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloco</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Scale X</source>
+        <translation>Escala X</translation>
+    </message>
+    <message>
+        <source>Scale Y</source>
+        <translation>Escala Y</translation>
+    </message>
+    <message>
+        <source>Attributes</source>
+        <translation>Atributos</translation>
+    </message>
+    <message>
+        <source>Edit attribute</source>
+        <translation>Editar atributo</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -337,6 +1158,10 @@ Restart now?</translation>
     <message>
         <source>Node</source>
         <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Insertion</source>
+        <translation>Inserção</translation>
     </message>
 </context>
 <context>
@@ -580,6 +1405,138 @@ Restart now?</translation>
     <message>
         <source>ΔE = %1 m   ΔN = %2 m</source>
         <translation>ΔE = %1 m   ΔN = %2 m</translation>
+    </message>
+    <message>
+        <source>No blocks defined yet. Use BLOCK to create one.</source>
+        <translation>Ainda não há blocos. Use BLOCO (B) para criar um.</translation>
+    </message>
+    <message>
+        <source>Enter block name:</source>
+        <translation>Digite o nome do bloco:</translation>
+    </message>
+    <message>
+        <source>Block "%1" already exists. Redefine it? [Yes/No] &lt;N&gt;:</source>
+        <translation>O bloco "%1" já existe. Redefinir? [Sim/Não] &lt;N&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify insertion base point:</source>
+        <translation>Indique o ponto base de inserção:</translation>
+    </message>
+    <message>
+        <source>Enter block name or [?]:</source>
+        <translation>Digite o nome do bloco ou [?]:</translation>
+    </message>
+    <message>
+        <source>Specify insertion point:</source>
+        <translation>Indique o ponto de inserção:</translation>
+    </message>
+    <message>
+        <source>Enter X scale factor &lt;%1&gt;:</source>
+        <translation>Fator de escala X &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter Y scale factor &lt;use X scale factor&gt;:</source>
+        <translation>Fator de escala Y &lt;igual ao X&gt;:</translation>
+    </message>
+    <message>
+        <source>%1 &lt;%2&gt;:</source>
+        <translation>%1 &lt;%2&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter attribute tag name (no spaces):</source>
+        <translation>Digite a etiqueta do atributo (sem espaços):</translation>
+    </message>
+    <message>
+        <source>Enter attribute prompt &lt;%1&gt;:</source>
+        <translation>Digite a pergunta do atributo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter default attribute value (Enter = none):</source>
+        <translation>Digite o valor padrão (Enter = nenhum):</translation>
+    </message>
+    <message>
+        <source>Select destination object(s) (Enter = finish):</source>
+        <translation>Selecione os objetos de destino (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Select source object:</source>
+        <translation>Selecione o objeto de origem:</translation>
+    </message>
+    <message>
+        <source>Attribute Definition</source>
+        <translation>Definição de atributo</translation>
+    </message>
+    <message>
+        <source>No object found there.</source>
+        <translation>Nenhum objeto ali.</translation>
+    </message>
+    <message>
+        <source>Source: %1 (layer %2, color %3, linetype %4).</source>
+        <translation>Origem: %1 (layer %2, cor %3, tipo de linha %4).</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
+    </message>
+    <message>
+        <source>Invalid name. Do not use &lt; &gt; / \ " : ; ? * | , = `</source>
+        <translation>Nome inválido. Não use &lt; &gt; / \ " : ; ? * | , = `</translation>
+    </message>
+    <message>
+        <source>Blocks: %1</source>
+        <translation>Blocos: %1</translation>
+    </message>
+    <message>
+        <source>Block "%1" not found.</source>
+        <translation>Bloco "%1" não encontrado.</translation>
+    </message>
+    <message>
+        <source>Enter a nonzero number (negative = mirrored).</source>
+        <translation>Digite um número diferente de zero (negativo = espelhado).</translation>
+    </message>
+    <message>
+        <source>The tag cannot have spaces or special characters.</source>
+        <translation>A etiqueta não pode ter espaços nem caracteres especiais.</translation>
+    </message>
+    <message>
+        <source>A block cannot contain itself.</source>
+        <translation>Um bloco não pode conter ele mesmo.</translation>
+    </message>
+    <message>
+        <source>Redefine block</source>
+        <translation>Redefinir bloco</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloco</translation>
+    </message>
+    <message numerus="yes">
+        <source>Block "%1" redefined (%n object(s)).</source>
+        <translation><numerusform>Bloco "%1" redefinido (%n objeto).</numerusform><numerusform>Bloco "%1" redefinido (%n objetos).</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Block "%1" created (%n object(s)).</source>
+        <translation><numerusform>Bloco "%1" criado (%n objeto).</numerusform><numerusform>Bloco "%1" criado (%n objetos).</numerusform></translation>
+    </message>
+    <message>
+        <source>Insert block</source>
+        <translation>Inserir bloco</translation>
+    </message>
+    <message>
+        <source>Explode</source>
+        <translation>Explodir</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) exploded.</source>
+        <translation><numerusform>%n objeto explodido.</numerusform><numerusform>%n objetos explodidos.</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) could not be exploded.</source>
+        <translation><numerusform>%n objeto não pôde ser explodido.</numerusform><numerusform>%n objetos não puderam ser explodidos.</numerusform></translation>
+    </message>
+    <message>
+        <source>Match Properties</source>
+        <translation>Copiar propriedades</translation>
     </message>
 </context>
 </TS>

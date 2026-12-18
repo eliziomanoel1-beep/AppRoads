@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(AppRoads VERSION 0.1.0 LANGUAGES CXX)
+project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,8 +11,12 @@ qt_standard_project_setup()
 qt_add_executable(AppRoads WIN32
     src/main.cpp
     src/Geometry.h
+    src/Properties.h
+    src/Properties.cpp
     src/Entity.h
     src/Entity.cpp
+    src/Icons.h
+    src/Icons.cpp
     src/Document.h
     src/Document.cpp
     src/ToolManager.h
@@ -23,6 +27,14 @@ qt_add_executable(AppRoads WIN32
     src/DrawingView.cpp
     src/CommandLine.h
     src/CommandLine.cpp
+    src/ColorDialog.h
+    src/ColorDialog.cpp
+    src/LayerDialog.h
+    src/LayerDialog.cpp
+    src/PropertiesPanel.h
+    src/PropertiesPanel.cpp
+    src/Ribbon.h
+    src/Ribbon.cpp
 )
 
 target_link_libraries(AppRoads PRIVATE
@@ -42,6 +54,7 @@ endif()
 # Teste automático dos comandos (sem janela)
 qt_add_executable(tools_test
     tests/tools_test.cpp
+    src/Properties.cpp
     src/Entity.cpp
     src/Document.cpp
     src/ToolManager.cpp
