@@ -83,7 +83,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("POLILINHA"), Tool::Polyline}, {QStringLiteral("PL"), Tool::Polyline}, {QStringLiteral("PLINE"), Tool::Polyline},
         {QStringLiteral("CIRCULO"), Tool::Circle}, {QStringLiteral("CÍRCULO"), Tool::Circle}, {QStringLiteral("C"), Tool::Circle}, {QStringLiteral("CIRCLE"), Tool::Circle},
         {QStringLiteral("ARCO"), Tool::Arc}, {QStringLiteral("A"), Tool::Arc}, {QStringLiteral("ARC"), Tool::Arc},
-        {QStringLiteral("TEXTO"), Tool::Text}, {QStringLiteral("T"), Tool::Text}, {QStringLiteral("TEXT"), Tool::Text}, {QStringLiteral("MTEXT"), Tool::Text},
+        {QStringLiteral("TEXTO"), Tool::Text}, {QStringLiteral("T"), Tool::Text}, {QStringLiteral("TEXT"), Tool::Text}, {QStringLiteral("MTEXT"), Tool::Text}, {QStringLiteral("MT"), Tool::Text}, {QStringLiteral("DTEXT"), Tool::Text}, {QStringLiteral("-TEXT"), Tool::Text},
         {QStringLiteral("RETANGULO"), Tool::Rectangle}, {QStringLiteral("RETÂNGULO"), Tool::Rectangle}, {QStringLiteral("REC"), Tool::Rectangle}, {QStringLiteral("RECTANG"), Tool::Rectangle}, {QStringLiteral("RECTANGLE"), Tool::Rectangle},
         {QStringLiteral("POLIGONO"), Tool::Polygon}, {QStringLiteral("POLÍGONO"), Tool::Polygon}, {QStringLiteral("POL"), Tool::Polygon}, {QStringLiteral("POLYGON"), Tool::Polygon},
         {QStringLiteral("MOVER"), Tool::Move}, {QStringLiteral("M"), Tool::Move}, {QStringLiteral("MOVE"), Tool::Move},
@@ -116,7 +116,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
     };
@@ -158,6 +158,8 @@ bool ToolManager::start(const QString& name)
     const Tool tool = toolFromName(name);
     if (tool == Tool::None)
         return false;
+    // -TEXT: texto todo pela linha de comando (scripts); os outros usam a caixa de texto.
+    m_textByCommandLine = name.compare(QLatin1String("-TEXT"), Qt::CaseInsensitive) == 0;
     begin(tool);
     return true;
 }
@@ -437,6 +439,12 @@ void ToolManager::pointPicked(const WorldPoint& p)
         break;
 
     case Tool::Text:
+        if (m_step == 0 && m_textEditor && !m_textByCommandLine) {
+            const auto editor = m_textEditor;
+            finish();
+            editor(p);
+            return;
+        }
         if (m_step == 0) {
             m_points = {p};
             m_step = 1;

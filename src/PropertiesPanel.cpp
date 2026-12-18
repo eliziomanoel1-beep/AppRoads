@@ -1,5 +1,7 @@
 #include "PropertiesPanel.h"
 
+#include <QFontDatabase>
+
 #include "ColorDialog.h"
 #include "Document.h"
 
@@ -488,6 +490,27 @@ void PropertiesPanel::addGeometry(const Entity& e)
             return true;
         });
         addNumber(text, tr("Rotation"), toDegrees(t.angle), 4, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).angle = normalizeAngle(toRadians(v)); }));
+        {
+            QStringList fonts;
+            const QStringList installed = QFontDatabase::families();
+            for (const char* name : {"Arial", "Calibri", "Times New Roman", "Verdana", "Tahoma", "Segoe UI", "Cambria",
+                                     "Georgia", "Century Gothic", "Courier New", "Arial Narrow", "Garamond",
+                                     "Trebuchet MS", "Consolas", "Book Antiqua"})
+                if (installed.contains(QLatin1String(name)))
+                    fonts << QString::fromLatin1(name);
+            if (!fonts.contains(t.fontFamily))
+                fonts << t.fontFamily;
+            addCombo(text, tr("Font"), fonts, int(fonts.indexOf(t.fontFamily)), [this, fonts](int index) {
+                const QString f = fonts.value(index);
+                modifySelection(tr("Properties"), [f](Entity& x) { static_cast<TextEntity&>(x).fontFamily = f; });
+            });
+            addCombo(text, tr("Bold"), {tr("No"), tr("Yes")}, t.bold ? 1 : 0, [this](int i) {
+                modifySelection(tr("Properties"), [i](Entity& x) { static_cast<TextEntity&>(x).bold = i == 1; });
+            });
+            addCombo(text, tr("Italic"), {tr("No"), tr("Yes")}, t.italic ? 1 : 0, [this](int i) {
+                modifySelection(tr("Properties"), [i](Entity& x) { static_cast<TextEntity&>(x).italic = i == 1; });
+            });
+        }
         addNumber(geo, tr("Position X (E)"), t.position.x, d, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).position.x = v; }));
         addNumber(geo, tr("Position Y (N)"), t.position.y, d, edit([](Entity& x, double v) { static_cast<TextEntity&>(x).position.y = v; }));
         break;

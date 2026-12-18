@@ -10,6 +10,7 @@
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
+#include "TextEditor.h"
 #include "ToolManager.h"
 
 #include <QAction>
@@ -17,7 +18,10 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCloseEvent>
+#include <QDialogButtonBox>
 #include <QDockWidget>
+#include <QFormLayout>
+#include <QLineEdit>
 #include <QFileDialog>
 #include <QDir>
 #include <QFileInfo>
@@ -114,6 +118,54 @@ MainWindow::MainWindow(QWidget* parent)
 
     connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
     m_view->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
+    // Caixa de texto no desenho (TEXT/MTEXT) e duplo clique para editar.
+    m_textEditor = new TextEditor(m_view);
+    m_tools->setTextEditor([this](const WorldPoint& p) { startTextEditor(p, 0); });
+    m_view->setClickInterceptor([this] {
+        if (!m_textEditor->isOpen())
+            return false;
+        m_textEditor->commit();
+        return true;
+    });
+    connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
+    connect(m_view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
+    connect(m_textEditor, &TextEditor::canceled, this, [this] {
+        m_editingTextId = 0;
+        m_view->setHiddenEntity(0);
+        m_commandLine->focusInput();
+    });
+    connect(m_textEditor, &TextEditor::finished, this, [this](const TextEditor::Result& r) {
+        m_lastFont = r.family;
+        m_lastTextHeight = r.height;
+        m_lastBold = r.bold;
+        m_lastItalic = r.italic;
+        const quint64 id = m_editingTextId;
+        m_editingTextId = 0;
+        m_view->setHiddenEntity(0);
+        if (id) {
+            const EntityPtr old = m_doc->entity(id);
+            if (old && old->type() == EntityType::Text) {
+                if (r.text.trimmed().isEmpty()) {
+                    m_doc->removeEntities({id}, tr("Edit Text"));
+                } else {
+                    auto copy = std::static_pointer_cast<TextEntity>(old->clone());
+                    copy->text = r.text;
+                    copy->fontFamily = r.family;
+                    copy->bold = r.bold;
+                    copy->italic = r.italic;
+                    copy->height = r.height;
+                    m_doc->replaceEntities({{id, copy}}, tr("Edit Text"));
+                }
+            }
+        } else if (!r.text.trimmed().isEmpty()) {
+            auto text = std::make_shared<TextEntity>(m_textPosition, r.height, 0.0, r.text);
+            text->fontFamily = r.family;
+            text->bold = r.bold;
+            text->italic = r.italic;
+            m_doc->addNewEntities({text}, tr("Text"));
+        }
+        m_commandLine->focusInput();
+    });
     connect(m_view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
         if (!m_tools->wantsPoint())
             return;
@@ -618,6 +670,19 @@ void MainWindow::runCommand(const QString& text)
         } else {
             m_commandLine->print(tr("Usage: GOTO E,N   (example: GOTO 712345.5,7456789.25)"));
         }
+    } else if (isOneOf(name, {"ED", "DDEDIT", "TEXTEDIT", "EATTEDIT"})) {
+        quint64 target = 0;
+        for (quint64 id : m_doc->selection()) {
+            const EntityPtr e = m_doc->entity(id);
+            if (e && (e->type() == EntityType::Text || e->type() == EntityType::BlockReference)) {
+                target = id;
+                break;
+            }
+        }
+        if (target)
+            editEntity(target);
+        else
+            m_commandLine->print(tr("Double-click a text or a block with attributes to edit it (or select one object and run ED)."));
     } else if (isOneOf(name, {"NEW", "QNEW", "NOVO"})) {
         newDrawing();
     } else if (isOneOf(name, {"OPEN", "ABRIR"})) {
@@ -1218,4 +1283,81 @@ bool MainWindow::trySnapOverride(const QString& word)
             return true;
         }
     return false;
+}
+
+// ---------------------------------------------------------------- texto e edição por duplo clique
+
+void MainWindow::startTextEditor(const WorldPoint& position, quint64 editId)
+{
+    m_editingTextId = editId;
+    m_textPosition = position;
+    TextEditor::Result initial;
+    double angle = 0.0;
+    initial.family = m_lastFont;
+    initial.height = m_lastTextHeight;
+    initial.bold = m_lastBold;
+    initial.italic = m_lastItalic;
+    if (editId) {
+        if (const EntityPtr e = m_doc->entity(editId); e && e->type() == EntityType::Text) {
+            const auto& t = static_cast<const TextEntity&>(*e);
+            initial.text = t.text;
+            initial.family = t.fontFamily;
+            initial.height = t.height;
+            initial.bold = t.bold;
+            initial.italic = t.italic;
+            angle = t.angle;
+            m_textPosition = t.position;
+        }
+    }
+    m_commandLine->print(tr("Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel."));
+    m_view->setHiddenEntity(editId);
+    m_textEditor->open(m_textPosition, angle, initial);
+}
+
+void MainWindow::editEntity(quint64 id)
+{
+    const EntityPtr e = m_doc->entity(id);
+    if (!e)
+        return;
+    if (e->type() == EntityType::Text) {
+        m_doc->clearSelection();
+        startTextEditor({}, id);
+    } else if (e->type() == EntityType::BlockReference
+               && !static_cast<const BlockReference&>(*e).attributes.empty()) {
+        editAttributes(id);
+    } else {
+        m_doc->select({id});
+        showProperties();
+    }
+}
+
+void MainWindow::editAttributes(quint64 id)
+{
+    const EntityPtr e = m_doc->entity(id);
+    if (!e || e->type() != EntityType::BlockReference)
+        return;
+    const auto& ref = static_cast<const BlockReference&>(*e);
+    if (!ref.block)
+        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Edit Attributes - %1").arg(ref.block->name));
+    auto* layout = new QFormLayout(&dialog);
+    std::vector<std::pair<QString, QLineEdit*>> fields;
+    for (const AttributeDefinition* def : ref.block->attributeDefinitions()) {
+        if (def->constant)
+            continue;
+        auto* edit = new QLineEdit(ref.attributeValue(*def), &dialog);
+        layout->addRow(def->prompt.isEmpty() ? def->tag : def->prompt, edit);
+        fields.emplace_back(def->tag, edit);
+    }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    auto copy = std::static_pointer_cast<BlockReference>(ref.clone());
+    for (const auto& [tag, edit] : fields)
+        copy->setAttributeValue(tag, edit->text());
+    m_doc->replaceEntities({{id, copy}}, tr("Edit Attributes"));
 }

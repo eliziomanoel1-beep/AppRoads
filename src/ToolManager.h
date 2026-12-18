@@ -36,6 +36,8 @@ public:
     void setViewScale(double pixelsPerMeter) { m_viewScale = pixelsPerMeter; }
     // Como achar o objeto sob um ponto (dado pela área de desenho; usado pelo MA).
     void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
+    // Abre a caixa de texto no desenho (TEXT/MTEXT); sem isto, o texto é pela linha de comando.
+    void setTextEditor(std::function<void(const WorldPoint&)> editor) { m_textEditor = std::move(editor); }
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
     // Ponto de referência do ORTO (o retângulo não usa ORTO, como no AutoCAD).
@@ -126,4 +128,6 @@ private:
     double m_viewScale = 1.0;
 
     std::function<quint64(const WorldPoint&)> m_picker;
+    std::function<void(const WorldPoint&)> m_textEditor;
+    bool m_textByCommandLine = false;
 };

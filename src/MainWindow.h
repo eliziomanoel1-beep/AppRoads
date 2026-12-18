@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Geometry.h"
+
 #include <QMainWindow>
 
 class CommandLine;
@@ -12,6 +14,7 @@ class QDockWidget;
 class QLabel;
 class QMenu;
 class Ribbon;
+class TextEditor;
 class ToolManager;
 
 class MainWindow : public QMainWindow
@@ -60,6 +63,9 @@ private:
     void openOsnapSettings();
     QMenu* createOsnapMenu(bool override);
     bool trySnapOverride(const QString& word);
+    void startTextEditor(const WorldPoint& position, quint64 editId);
+    void editEntity(quint64 id);
+    void editAttributes(quint64 id);
     void updateTitle();
 
     Document* m_doc = nullptr;
@@ -86,6 +92,13 @@ private:
     QAction* m_commandLineAction = nullptr;
     QList<QAction*> m_languageActions;
 
+    TextEditor* m_textEditor = nullptr;
+    quint64 m_editingTextId = 0; // 0 = texto novo
+    WorldPoint m_textPosition;
+    QString m_lastFont = QStringLiteral("Arial");
+    double m_lastTextHeight = 2.5;
+    bool m_lastBold = false;
+    bool m_lastItalic = false;
     QString m_filePath; // arquivo aberto (vazio = desenho novo ainda sem nome)
     QString m_lastCommand;
     QString m_pendingCommand; // comando esperando a opção (ZOOM, SNAP, GOTO...)

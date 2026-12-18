@@ -476,7 +476,8 @@ void DrawingView::paintGL()
         buildGrid(vertices);
     const DrawContext top;
     for (const auto& [id, e] : m_doc->entities())
-        addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+        if (id != m_hiddenEntity)
+            addEntity(vertices, *e, top, m_doc->isSelected(id) ? &kSelectedColor : nullptr);
     for (const EntityPtr& e : m_tools->preview())
         addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
@@ -764,7 +765,8 @@ void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QCol
     const double unitPx = std::hypot(t.yAxis.x, t.yAxis.y) * m_pixelsPerMeter; // pixels de tela por pixel da fonte
     const double sizePx = unitPx * TextEntity::kFontPixelSize;
     const QPointF origin = worldToScreen(t.origin);
-    const double advance = QFontMetricsF(TextEntity::font()).horizontalAdvance(t.text);
+    const QFont textFont = TextEntity::font(t.family, t.bold, t.italic);
+    const double advance = QFontMetricsF(textFont).horizontalAdvance(t.text);
 
     // Fora da tela? (com folga do tamanho do texto)
     const double reach = (std::hypot(t.xAxis.x, t.xAxis.y) * advance + std::hypot(t.yAxis.x, t.yAxis.y) * 150.0)
@@ -781,7 +783,7 @@ void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QCol
         const double k = m_pixelsPerMeter;
         painter.setTransform(QTransform(k * t.xAxis.x, -k * t.xAxis.y, -k * t.yAxis.x, k * t.yAxis.y, origin.x(),
                                         origin.y()));
-        painter.setFont(TextEntity::font());
+        painter.setFont(textFont);
         painter.setPen(color);
         painter.drawText(QPointF(0, 0), t.text);
     }
@@ -1101,6 +1103,8 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
 void DrawingView::mousePressEvent(QMouseEvent* event)
 {
     m_mouse = event->position();
+    if (m_clickInterceptor && m_clickInterceptor())
+        return;
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
         m_lastMouse = m_mouse;
@@ -1179,8 +1183,17 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::MiddleButton)
         zoomExtents();
-    else if (event->button() == Qt::LeftButton)
+    else if (event->button() == Qt::LeftButton) {
+        // Duplo clique num objeto (sem comando ativo) abre a edição dele.
+        if (!m_tools->isActive()) {
+            m_dragging = m_windowPending = false;
+            if (const quint64 id = entityAt(screenToWorld(event->position()))) {
+                emit entityDoubleClicked(id);
+                return;
+            }
+        }
         mousePressEvent(event); // duplo clique conta como mais um clique
+    }
 }
 
 void DrawingView::wheelEvent(QWheelEvent* event)

@@ -596,6 +596,21 @@ int main(int argc, char* argv[])
         CHECK(tb && tb->text == QStringLiteral("Interseção 1/2") && near(tb->angle, kPi / 6) && near(tb->height, 2));
         CHECK(data.contains("AC1015") && data.contains("\\U+00E7"));
 
+        // Texto com várias linhas e outra fonte (vira MTEXT no DXF).
+        {
+            QUndoStack s3;
+            Document d3(&s3);
+            auto mt = std::make_shared<TextEntity>(WorldPoint{E, N}, 3.0, 0.0, QStringLiteral("Linha {1}\nÁrea 2"));
+            mt->fontFamily = "Times New Roman";
+            mt->bold = true;
+            d3.addEntities({mt}, "t");
+            DxfDrawing r3;
+            CHECK(readDxfData(writeDxfData(d3), r3, &error) && r3.entities.size() == 1);
+            const auto* t3 = r3.entities.empty() ? nullptr : dynamic_cast<const TextEntity*>(r3.entities[0].get());
+            CHECK(t3 && t3->text == QStringLiteral("Linha {1}\nÁrea 2") && t3->fontFamily == "Times New Roman" && t3->bold
+                  && !t3->italic && near(t3->position.x, E) && near(t3->position.y, N, 1e-6) && near(t3->height, 3.0));
+        }
+
         // Leitura de recursos do AutoCAD: LWPOLYLINE com arco (bulge), MTEXT, cor 62 negativa.
         const QByteArray acad =
             "0\nSECTION\n2\nENTITIES\n"
@@ -604,12 +619,12 @@ int main(int argc, char* argv[])
             "0\nENDSEC\n0\nEOF\n";
         DxfDrawing a;
         CHECK(readDxfData(acad, a, &error));
-        CHECK(a.entities.size() == 3);
-        if (a.entities.size() == 3) {
+        CHECK(a.entities.size() == 2);
+        if (a.entities.size() == 2) {
             const auto* pl = dynamic_cast<const PolylineEntity*>(a.entities[0].get());
             CHECK(pl && pl->points.size() > 4 && near(pl->length(), 5 * kPi, 0.05) && pl->props.layer == "PISTA");
             const auto* t1 = dynamic_cast<const TextEntity*>(a.entities[1].get());
-            CHECK(t1 && t1->text == "Linha 1" && near(t1->position.y, 4.0));
+            CHECK(t1 && t1->text == "Linha 1\nLinha 2" && t1->fontFamily == "Arial" && near(t1->position.y, 4.0));
         }
         CHECK(std::any_of(a.tables.layers.begin(), a.tables.layers.end(), [](const Layer& l) { return l.name == "PISTA"; }));
     }

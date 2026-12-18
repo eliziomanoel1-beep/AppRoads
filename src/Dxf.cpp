@@ -690,6 +690,9 @@ private:
                 if (x.first == 3)
                     raw += x.second;
             raw += r.str(1);
+            // Fonte, negrito e itálico do primeiro código \f.
+            static const QRegularExpression fontCode(QStringLiteral(R"(\\f([^|;]*)(?:\|b(\d))?(?:\|i(\d))?)"));
+            const QRegularExpressionMatch fm = fontCode.match(raw);
             const QStringList lines = mtextLines(raw);
             const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
             double angle = toRadians(r.num(50));
@@ -703,16 +706,19 @@ private:
             const WorldPoint ins = r.point(10);
             const WorldPoint dir{std::cos(angle), std::sin(angle)};
             const WorldPoint up{-dir.y, dir.x};
-            for (int k = 0; k < lines.size(); ++k) {
-                if (lines[k].isEmpty())
-                    continue;
-                auto e = std::make_shared<TextEntity>(ins, h, angle, lines[k]);
-                const double w = e->width();
-                const double dx = col == 0 ? 0.0 : col == 1 ? -w / 2.0 : -w;
-                const double dy = firstBaseline - k * spacing;
-                e->position = {ins.x + dir.x * dx + up.x * dy, ins.y + dir.y * dx + up.y * dy};
-                add(out, e, r, false);
+            // Um texto só, com as linhas (alinhado pela linha mais larga).
+            auto e = std::make_shared<TextEntity>(ins, h, angle, lines.join(QLatin1Char('\n')));
+            if (fm.hasMatch() && !fm.captured(1).trimmed().isEmpty()) {
+                e->fontFamily = fm.captured(1).trimmed();
+                e->bold = fm.captured(2) == QLatin1String("1");
+                e->italic = fm.captured(3) == QLatin1String("1");
             }
+            if (e->text.trimmed().isEmpty())
+                return;
+            const double w = e->width();
+            const double dx = col == 0 ? 0.0 : col == 1 ? -w / 2.0 : -w;
+            e->position = {ins.x + dir.x * dx + up.x * firstBaseline, ins.y + dir.y * dx + up.y * firstBaseline};
+            add(out, e, r, false);
         } else if (t == QLatin1String("ATTDEF")) {
             const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
             auto e = std::make_shared<AttributeDefinition>(r.str(2).trimmed().toUpper(), decodeDxfText(r.str(3)),
@@ -1279,6 +1285,40 @@ private:
         }
         case EntityType::Text: {
             const auto& x = static_cast<const TextEntity&>(e);
+            const bool plain = !x.text.contains(QLatin1Char('\n')) && !x.bold && !x.italic
+                               && (x.fontFamily.isEmpty() || x.fontFamily == QLatin1String("Arial"));
+            if (!plain) {
+                // Várias linhas ou outra fonte: MTEXT com o código da fonte.
+                common(QStringLiteral("MTEXT"), e, owner);
+                p(100, QStringLiteral("AcDbMText"));
+                const WorldPoint up{-std::sin(x.angle), std::cos(x.angle)};
+                pt(10, x.position + up * x.height); // canto de cima à esquerda
+                p(40, x.height);
+                p(41, 0.0);
+                pi(71, 1);
+                pi(72, 1);
+                QString body = QStringLiteral("{\\f%1|b%2|i%3|c0|p34;").arg(x.fontFamily.isEmpty() ? QStringLiteral("Arial") : x.fontFamily)
+                                   .arg(x.bold ? 1 : 0).arg(x.italic ? 1 : 0);
+                QString content = x.text;
+                content.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
+                content.replace(QLatin1Char('{'), QStringLiteral("\\{"));
+                content.replace(QLatin1Char('}'), QStringLiteral("\\}"));
+                content.replace(QLatin1Char('\n'), QStringLiteral("\\P"));
+                body += encodeDxfText(content) + QLatin1Char('}');
+                // Texto longo vai em pedaços de 250 caracteres (código 3) e o fim no código 1.
+                while (body.size() > 250) {
+                    p(3, body.left(250));
+                    body.remove(0, 250);
+                }
+                p(1, body);
+                p(7, QStringLiteral("Standard"));
+                p(11, std::cos(x.angle));
+                p(21, std::sin(x.angle));
+                p(31, 0.0);
+                pi(73, 1);
+                p(44, 1.0);
+                break;
+            }
             common(QStringLiteral("TEXT"), e, owner);
             textBody(x.position, x.height, x.angle, x.text);
             p(100, QStringLiteral("AcDbText"));

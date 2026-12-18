@@ -1081,6 +1081,26 @@ Restart now?</translation>
         <source>No snap for the next point.</source>
         <translation>Sem snap para o próximo ponto.</translation>
     </message>
+    <message>
+        <source>Edit Text</source>
+        <translation>Editar texto</translation>
+    </message>
+    <message>
+        <source>Double-click a text or a block with attributes to edit it (or select one object and run ED).</source>
+        <translation>Dê dois cliques num texto ou num bloco com atributos para editar (ou selecione um objeto e use ED).</translation>
+    </message>
+    <message>
+        <source>Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel.</source>
+        <translation>Digite o texto na caixa. Enter = nova linha, Ctrl+Enter ou clicar fora = terminar, Esc = cancelar.</translation>
+    </message>
+    <message>
+        <source>Edit Attributes - %1</source>
+        <translation>Editar atributos - %1</translation>
+    </message>
+    <message>
+        <source>Edit Attributes</source>
+        <translation>Editar atributos</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -1343,6 +1363,18 @@ Restart now?</translation>
         <source>Boundaries</source>
         <translation>Contornos</translation>
     </message>
+    <message>
+        <source>Font</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrito</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Itálico</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -1361,6 +1393,41 @@ Restart now?</translation>
     <message>
         <source>This is not a valid DXF file (line %1).</source>
         <translation>Este não é um arquivo DXF válido (linha %1).</translation>
+    </message>
+</context>
+<context>
+    <name>TextEditor</name>
+    <message>
+        <source>Font</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>Text height (m)</source>
+        <translation>Altura do texto (m)</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrito</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Itálico</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Finish (Ctrl+Enter or click outside)</source>
+        <translation>Terminar (Ctrl+Enter ou clicar fora)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Altura:</translation>
     </message>
 </context>
 <context>

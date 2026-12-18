@@ -256,6 +256,21 @@ PT.update({
     "No closed objects selected (use closed polylines, rectangles, polygons or circles).":
         "Nenhum objeto fechado selecionado (use polilinhas fechadas, retângulos, polígonos ou círculos).",
     "Unknown pattern: %1": "Padrão desconhecido: %1",
+    "Edit Text": "Editar texto",
+    "Double-click a text or a block with attributes to edit it (or select one object and run ED).":
+        "Dê dois cliques num texto ou num bloco com atributos para editar (ou selecione um objeto e use ED).",
+    "Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel.":
+        "Digite o texto na caixa. Enter = nova linha, Ctrl+Enter ou clicar fora = terminar, Esc = cancelar.",
+    "Edit Attributes - %1": "Editar atributos - %1",
+    "Edit Attributes": "Editar atributos",
+    "Font": "Fonte",
+    "Bold": "Negrito",
+    "Italic": "Itálico",
+    "Text height (m)": "Altura do texto (m)",
+    "OK": "OK",
+    "Finish (Ctrl+Enter or click outside)": "Terminar (Ctrl+Enter ou clicar fora)",
+    "Cancel": "Cancelar",
+    "Height:": "Altura:",
     "Geometric Center": "Centro geométrico",
     "Extension": "Extensão",
     "Tangent": "Tangente",

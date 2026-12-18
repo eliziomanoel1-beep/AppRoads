@@ -11,6 +11,7 @@
 #include <QOpenGLWidget>
 #include <QPointF>
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -47,6 +48,11 @@ public:
     quint64 entityAt(const WorldPoint& p) const;
     // Esc durante a janela de seleção: cancela. Devolve falso se não havia janela.
     bool cancelSelectionWindow();
+    // Chamado antes de cada clique; se devolver verdadeiro, o clique é consumido
+    // (ex.: clicar fora da caixa de texto termina o texto).
+    void setClickInterceptor(std::function<bool()> f) { m_clickInterceptor = std::move(f); }
+    // Objeto que não é desenhado (o texto que está sendo editado na caixa).
+    void setHiddenEntity(quint64 id) { m_hiddenEntity = id; update(); }
 
     // Modos de desenho (como na barra de status dos programas CAD)
     bool gridVisible() const { return m_gridVisible; }
@@ -83,6 +89,7 @@ signals:
     void viewChanged(double pixelsPerMeter);
     void enterRequested();
     void snapMenuRequested(const QPoint& globalPos); // Shift + botão direito
+    void entityDoubleClicked(quint64 id);
 
 protected:
     void initializeGL() override;
@@ -173,6 +180,8 @@ private:
     std::optional<WorldPoint> m_activeSnapFrom; // origem da linha pontilhada (extensão, paralelo)
     quint32 m_osnapModes = 0;
     std::optional<SnapType> m_snapOverride;
+    std::function<bool()> m_clickInterceptor;
+    quint64 m_hiddenEntity = 0;
     bool m_snapOverrideNone = false;
     std::vector<Segment> m_acquired; // retas "marcadas" ao passar o cursor (extensão, paralelo)
 

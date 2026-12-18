@@ -21,6 +21,8 @@ qt_add_executable(AppRoads WIN32
     src/Dxf.cpp
     src/OsnapDialog.h
     src/OsnapDialog.cpp
+    src/TextEditor.h
+    src/TextEditor.cpp
     src/Icons.h
     src/Icons.cpp
     src/Document.h

@@ -1,5 +1,7 @@
 #include "Entity.h"
 
+#include <map>
+
 #include <QFontMetricsF>
 
 namespace {
@@ -281,51 +283,73 @@ void ArcEntity::rotate(const WorldPoint& c, double angle)
 
 // ---------------------------------------------------------------- Texto
 
-QFont TextEntity::font()
+QFont TextEntity::font(const QString& family, bool bold, bool italic)
 {
-    QFont f(QStringLiteral("Arial"));
+    QFont f(family.isEmpty() ? QStringLiteral("Arial") : family);
     f.setPixelSize(kFontPixelSize);
+    f.setBold(bold);
+    f.setItalic(italic);
     return f;
 }
 
-double TextEntity::capHeight()
+double TextEntity::capHeight(const QString& family, bool bold, bool italic)
 {
-    static const double value = QFontMetricsF(font()).capHeight();
+    static std::map<QString, double> cache;
+    const QString key = family + (bold ? QStringLiteral("|b") : QString()) + (italic ? QStringLiteral("|i") : QString());
+    const auto it = cache.find(key);
+    if (it != cache.end())
+        return it->second;
+    double value = QFontMetricsF(font(family, bold, italic)).capHeight();
+    if (value <= 0.0)
+        value = kFontPixelSize * 0.7;
+    cache.emplace(key, value);
     return value;
 }
 
 double TextEntity::metersPerFontPixel() const
 {
-    return height / capHeight();
+    return height / capHeight(fontFamily, bold, italic);
 }
 
-TextPlacement TextEntity::placement(const WorldPoint& pos, double height, double angle, const QString& text)
+TextPlacement TextEntity::placement(const WorldPoint& pos, double height, double angle, const QString& text,
+                                    const QString& family, bool bold, bool italic)
 {
-    const double m = height / capHeight();
+    const double m = height / capHeight(family, bold, italic);
     TextPlacement t;
     t.origin = pos;
     t.xAxis = {std::cos(angle) * m, std::sin(angle) * m};
     t.yAxis = {-std::sin(angle) * m, std::cos(angle) * m};
     t.text = text;
+    t.family = family;
+    t.bold = bold;
+    t.italic = italic;
     return t;
 }
 
 void TextEntity::texts(std::vector<TextPlacement>& out) const
 {
-    out.push_back(placement(position, height, angle, text));
+    const QStringList list = lines();
+    const WorldPoint down{std::sin(angle) * lineSpacing(), -std::cos(angle) * lineSpacing()};
+    for (int k = 0; k < list.size(); ++k)
+        out.push_back(placement(position + down * double(k), height, angle, list[k], fontFamily, bold, italic));
 }
 
 double TextEntity::width() const
 {
-    return QFontMetricsF(font()).horizontalAdvance(text) * metersPerFontPixel();
+    const QFontMetricsF fm(entityFont());
+    double w = 0.0;
+    for (const QString& line : lines())
+        w = std::max(w, fm.horizontalAdvance(line));
+    return w * metersPerFontPixel();
 }
 
 void TextEntity::hitSegments(std::vector<Segment>& out, double) const
 {
     // Retângulo em volta do texto, girado junto com ele.
-    const double descent = QFontMetricsF(font()).descent() * metersPerFontPixel();
+    const double descent = QFontMetricsF(entityFont()).descent() * metersPerFontPixel();
+    const double bottom = -descent - lineSpacing() * double(lines().size() - 1);
     const double w = width();
-    const WorldPoint local[4] = {{0, -descent}, {w, -descent}, {w, height}, {0, height}};
+    const WorldPoint local[4] = {{0, bottom}, {w, bottom}, {w, height}, {0, height}};
     WorldPoint corners[4];
     for (int i = 0; i < 4; ++i)
         corners[i] = rotatePoint(position + local[i], position, angle);
@@ -342,7 +366,8 @@ double TextEntity::distanceTo(const WorldPoint& p, double pixelsPerMeter) const
 {
     // Dentro do retângulo do texto conta como distância zero.
     const WorldPoint local = rotatePoint(p, position, -angle) - position;
-    const double descent = QFontMetricsF(font()).descent() * metersPerFontPixel();
+    const double descent = QFontMetricsF(entityFont()).descent() * metersPerFontPixel()
+                           + lineSpacing() * double(lines().size() - 1);
     if (local.x >= 0.0 && local.x <= width() && local.y >= -descent && local.y <= height)
         return 0.0;
     return Entity::distanceTo(p, pixelsPerMeter);

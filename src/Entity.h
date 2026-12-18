@@ -38,6 +38,9 @@ struct TextPlacement
     WorldPoint xAxis;
     WorldPoint yAxis;
     QString text;
+    QString family; // fonte (vazio = Arial)
+    bool bold = false;
+    bool italic = false;
 
     void transform(const Affine& t)
     {
@@ -191,8 +194,9 @@ public:
     double sweep = 0.0;
 };
 
-// Texto de uma linha. position = canto inferior esquerdo (linha de base).
-// height = altura das letras maiúsculas, em metros.
+// Texto (uma ou mais linhas, separadas por \n). position = canto inferior
+// esquerdo da primeira linha (linha de base). height = altura das letras
+// maiúsculas, em metros. Fonte: qualquer fonte instalada no Windows.
 class TextEntity : public Entity
 {
 public:
@@ -213,17 +217,24 @@ public:
     void texts(std::vector<TextPlacement>& out) const override;
 
     static constexpr int kFontPixelSize = 100;
-    static QFont font();
-    static double capHeight();
-    static TextPlacement placement(const WorldPoint& pos, double height, double angle, const QString& text);
+    static QFont font(const QString& family = QString(), bool bold = false, bool italic = false);
+    static double capHeight(const QString& family = QString(), bool bold = false, bool italic = false);
+    static TextPlacement placement(const WorldPoint& pos, double height, double angle, const QString& text,
+                                   const QString& family = QString(), bool bold = false, bool italic = false);
+    QFont entityFont() const { return font(fontFamily, bold, italic); }
     // Quantos metros vale 1 pixel da fonte de referência (kFontPixelSize).
     double metersPerFontPixel() const;
-    double width() const;
+    double width() const;       // da linha mais larga
+    double lineSpacing() const { return height * 5.0 / 3.0; } // como o AutoCAD
+    QStringList lines() const { return text.split(QLatin1Char('\n')); }
 
     WorldPoint position;
     double height = 2.5;
     double angle = 0.0; // radianos, anti-horário
     QString text;
+    QString fontFamily = QStringLiteral("Arial");
+    bool bold = false;
+    bool italic = false;
 };
 
 // Definição de atributo (ATTDEF): um campo de texto que cada inserção do
