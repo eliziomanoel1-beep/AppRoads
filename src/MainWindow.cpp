@@ -7,6 +7,7 @@
 #include "Dxf.h"
 #include "Icons.h"
 #include "LayerDialog.h"
+#include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
 #include "ToolManager.h"
@@ -34,6 +35,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QToolButton>
@@ -111,6 +113,14 @@ MainWindow::MainWindow(QWidget* parent)
     addDockWidget(Qt::RightDockWidgetArea, m_propertiesDock);
 
     connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
+    m_view->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
+    connect(m_view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
+        if (!m_tools->wantsPoint())
+            return;
+        QMenu* menu = createOsnapMenu(true);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        menu->popup(pos);
+    });
     updateTitle();
 
     createActions();
@@ -295,6 +305,7 @@ void MainWindow::createMenus()
     toolsMenu->addAction(tr("Purge unused blocks and layers (PU)"), this, [this] { runFromMenu(QStringLiteral("PURGE")); });
     toolsMenu->addSeparator();
     toolsMenu->addAction(m_osnapAction);
+    toolsMenu->addAction(tr("Object Snap Settings..."), this, &MainWindow::openOsnapSettings);
     toolsMenu->addAction(m_orthoAction);
     toolsMenu->addAction(m_snapAction);
     toolsMenu->addSeparator();
@@ -354,6 +365,11 @@ void MainWindow::createStatusBar()
     for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction}) {
         auto* button = new QToolButton(this);
         button->setDefaultAction(action);
+        if (action == m_osnapAction) {
+            // Setinha ao lado do OSNAP com os modos (como no AutoCAD).
+            button->setMenu(createOsnapMenu(false));
+            button->setPopupMode(QToolButton::MenuButtonPopup);
+        }
         button->setFocusPolicy(Qt::NoFocus);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         button->setObjectName(QStringLiteral("StatusToggle"));
@@ -486,8 +502,8 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         toggle(m_gridAction);
     } else if (isOneOf(name, {"ORTHO", "ORTO"})) {
         toggle(m_orthoAction);
-    } else if (name == QLatin1String("OSNAP")) {
-        toggle(m_osnapAction);
+    } else if (isOneOf(name, {"OSNAP", "OS", "DDOSNAP", "-OSNAP"})) {
+        openOsnapSettings();
     } else if (name == QLatin1String("SNAP")) {
         bool ok = false;
         const double spacing = QLocale::c().toDouble(args, &ok);
@@ -506,6 +522,10 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
 
 void MainWindow::runCommand(const QString& text)
 {
+    // Snap só para este ponto: END, MID, CEN... (como no AutoCAD).
+    if (m_tools->wantsPoint() && trySnapOverride(text))
+        return;
+
     // A command is running: the input goes to it.
     if (m_tools->isActive()) {
         if (text.isEmpty()) {
@@ -1116,4 +1136,86 @@ bool MainWindow::saveDrawingAs(QString path)
     updateTitle();
     m_commandLine->print(tr("Saved %1.").arg(QDir::toNativeSeparators(path)));
     return true;
+}
+
+// ---------------------------------------------------------------- OSNAP
+
+QMenu* MainWindow::createOsnapMenu(bool override)
+{
+    auto* menu = new QMenu(this);
+    if (override) {
+        // Shift + botão direito: snap só para o próximo ponto.
+        menu->addAction(tr("None"), this, [this] { m_view->setSnapOverride(std::nullopt, true); });
+        menu->addSeparator();
+    }
+    for (int i = 0; i < kSnapTypeCount; ++i) {
+        const auto type = SnapType(i);
+        QAction* a = menu->addAction(DrawingView::snapIcon(type), DrawingView::snapName(type));
+        if (override) {
+            connect(a, &QAction::triggered, this, [this, type] {
+                m_view->setSnapOverride(type);
+                m_commandLine->print(tr("Snap for the next point: %1").arg(DrawingView::snapName(type)));
+            });
+        } else {
+            a->setCheckable(true);
+            connect(a, &QAction::toggled, this, [this, i](bool on) {
+                quint32 modes = m_view->osnapModes();
+                modes = on ? (modes | (1u << i)) : (modes & ~(1u << i));
+                if (modes == m_view->osnapModes())
+                    return;
+                m_view->setOsnapModes(modes);
+                QSettings().setValue(QStringLiteral("osnapModes"), modes);
+                if (on && !m_osnapAction->isChecked())
+                    m_osnapAction->setChecked(true);
+            });
+        }
+    }
+    if (!override) {
+        menu->addSeparator();
+        menu->addAction(tr("Object Snap Settings..."), this, &MainWindow::openOsnapSettings);
+        connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+            const QList<QAction*> actions = menu->actions();
+            for (int i = 0; i < kSnapTypeCount && i < actions.size(); ++i) {
+                QSignalBlocker block(actions[i]);
+                actions[i]->setChecked(m_view->osnapMode(SnapType(i)));
+            }
+        });
+    }
+    return menu;
+}
+
+void MainWindow::openOsnapSettings()
+{
+    OsnapDialog dialog(m_view->osnapEnabled(), m_view->osnapModes(), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    m_view->setOsnapModes(dialog.modes());
+    QSettings().setValue(QStringLiteral("osnapModes"), dialog.modes());
+    m_osnapAction->setChecked(dialog.osnapEnabled());
+}
+
+bool MainWindow::trySnapOverride(const QString& word)
+{
+    static const std::pair<const char*, SnapType> words[] = {
+        {"END", SnapType::Endpoint}, {"ENDP", SnapType::Endpoint}, {"MID", SnapType::Midpoint},
+        {"CEN", SnapType::Center}, {"GCE", SnapType::GeometricCenter}, {"GCEN", SnapType::GeometricCenter},
+        {"NOD", SnapType::Node}, {"NODE", SnapType::Node}, {"QUA", SnapType::Quadrant}, {"QUAD", SnapType::Quadrant},
+        {"INT", SnapType::Intersection}, {"EXT", SnapType::Extension}, {"INS", SnapType::Insertion},
+        {"PER", SnapType::Perpendicular}, {"PERP", SnapType::Perpendicular}, {"TAN", SnapType::Tangent},
+        {"NEA", SnapType::Nearest}, {"NEAR", SnapType::Nearest}, {"APP", SnapType::ApparentIntersection},
+        {"APPINT", SnapType::ApparentIntersection}, {"PAR", SnapType::Parallel},
+    };
+    const QString w = word.trimmed().toUpper();
+    if (w == QLatin1String("NON") || w == QLatin1String("NONE")) {
+        m_view->setSnapOverride(std::nullopt, true);
+        m_commandLine->print(tr("No snap for the next point."));
+        return true;
+    }
+    for (const auto& [name, type] : words)
+        if (w == QLatin1String(name)) {
+            m_view->setSnapOverride(type);
+            m_commandLine->print(tr("Snap for the next point: %1").arg(DrawingView::snapName(type)));
+            return true;
+        }
+    return false;
 }

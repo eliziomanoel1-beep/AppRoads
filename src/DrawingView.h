@@ -3,6 +3,7 @@
 #include "Entity.h"
 
 #include <QColor>
+#include <QIcon>
 #include <QOpenGLBuffer>
 #include <QOpenGLFunctions>
 #include <QOpenGLShaderProgram>
@@ -55,6 +56,20 @@ public:
     bool orthoEnabled() const { return m_orthoEnabled; }
     bool osnapEnabled() const { return m_osnapEnabled; }
 
+    // Modos de OSNAP ligados (um bit por SnapType).
+    quint32 osnapModes() const { return m_osnapModes; }
+    bool osnapMode(SnapType t) const { return m_osnapModes & (1u << int(t)); }
+    void setOsnapModes(quint32 modes);
+    static quint32 defaultOsnapModes();
+    // Snap só para o próximo ponto (END, MID... digitado ou Shift+botão direito).
+    // nullopt com "none" = próximo ponto sem snap.
+    void setSnapOverride(std::optional<SnapType> type, bool none = false);
+
+    // Desenho do símbolo de cada snap (marcador amarelo, ícones do menu).
+    static void drawSnapGlyph(QPainter& painter, SnapType type, const QPointF& p, double s);
+    static QIcon snapIcon(SnapType type);
+    static QString snapName(SnapType type);
+
 public slots:
     void setGridVisible(bool on);
     void setGridLabelsVisible(bool on);
@@ -67,6 +82,7 @@ signals:
     void cursorMoved(double east, double north);
     void viewChanged(double pixelsPerMeter);
     void enterRequested();
+    void snapMenuRequested(const QPoint& globalPos); // Shift + botão direito
 
 protected:
     void initializeGL() override;
@@ -154,6 +170,11 @@ private:
     // Ponto efetivo do cursor (depois de snap/orto) e o snap encontrado.
     WorldPoint m_cursorPoint;
     std::optional<SnapPoint> m_activeSnap;
+    std::optional<WorldPoint> m_activeSnapFrom; // origem da linha pontilhada (extensão, paralelo)
+    quint32 m_osnapModes = 0;
+    std::optional<SnapType> m_snapOverride;
+    bool m_snapOverrideNone = false;
+    std::vector<Segment> m_acquired; // retas "marcadas" ao passar o cursor (extensão, paralelo)
 
     QOpenGLShaderProgram* m_program = nullptr;
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};

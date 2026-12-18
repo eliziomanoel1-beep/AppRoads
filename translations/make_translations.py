@@ -137,8 +137,8 @@ PT = {
     "Text": "Texto", "Rectangle": "Retângulo", "Polygon": "Polígono", "Move": "Mover", "Copy": "Copiar",
     "Rotate": "Girar", "Erase": "Apagar", "Mirror": "Espelhar", "Scale": "Escala",
     # Snaps
-    "Endpoint": "Extremidade", "Midpoint": "Meio", "Center": "Centro", "Quadrant": "Quadrante",
-    "Intersection": "Interseção", "Perpendicular": "Perpendicular", "Node": "Ponto",
+    "Endpoint": "Extremidade", "Midpoint": "Ponto médio", "Center": "Centro", "Quadrant": "Quadrante",
+    "Intersection": "Interseção", "Perpendicular": "Perpendicular", "Node": "Nó",
 }
 
 
@@ -256,6 +256,23 @@ PT.update({
     "No closed objects selected (use closed polylines, rectangles, polygons or circles).":
         "Nenhum objeto fechado selecionado (use polilinhas fechadas, retângulos, polígonos ou círculos).",
     "Unknown pattern: %1": "Padrão desconhecido: %1",
+    "Geometric Center": "Centro geométrico",
+    "Extension": "Extensão",
+    "Tangent": "Tangente",
+    "Nearest": "Mais próximo",
+    "Apparent Intersection": "Interseção aparente",
+    "Parallel": "Paralelo",
+    "Object Snap Settings...": "Configurações de snap ao objeto...",
+    "None": "Nenhum",
+    "Snap for the next point: %1": "Snap para o próximo ponto: %1",
+    "No snap for the next point.": "Sem snap para o próximo ponto.",
+    "Object Snap Settings": "Configurações de snap ao objeto",
+    "Object Snap On (F3)": "Snap ao objeto ligado (F3)",
+    "Object Snap modes": "Modos de snap ao objeto",
+    "Select All": "Marcar todos",
+    "Clear All": "Desmarcar todos",
+    "Tip: type END, MID, CEN, INT, PER, TAN, NEA... while picking a point, or use Shift + right-click, to snap only that point.":
+        "Dica: digite END, MID, CEN, INT, PER, TAN, NEA... na hora de clicar um ponto, ou use Shift + botão direito, para usar o snap só naquele ponto.",
     "&New": "&Novo",
     "&Open...": "&Abrir...",
     "&Save": "&Salvar",

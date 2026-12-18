@@ -94,6 +94,62 @@
         <source>W</source>
         <translation>O</translation>
     </message>
+    <message>
+        <source>Endpoint</source>
+        <translation>Extremidade</translation>
+    </message>
+    <message>
+        <source>Midpoint</source>
+        <translation>Ponto médio</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Geometric Center</source>
+        <translation>Centro geométrico</translation>
+    </message>
+    <message>
+        <source>Node</source>
+        <translation>Nó</translation>
+    </message>
+    <message>
+        <source>Quadrant</source>
+        <translation>Quadrante</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Extension</source>
+        <translation>Extensão</translation>
+    </message>
+    <message>
+        <source>Insertion</source>
+        <translation>Inserção</translation>
+    </message>
+    <message>
+        <source>Perpendicular</source>
+        <translation>Perpendicular</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>Nearest</source>
+        <translation>Mais próximo</translation>
+    </message>
+    <message>
+        <source>Apparent Intersection</source>
+        <translation>Interseção aparente</translation>
+    </message>
+    <message>
+        <source>Parallel</source>
+        <translation>Paralelo</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -1009,6 +1065,49 @@ Restart now?</translation>
         <source>Saved %1.</source>
         <translation>Salvo em %1.</translation>
     </message>
+    <message>
+        <source>Object Snap Settings...</source>
+        <translation>Configurações de snap ao objeto...</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>Snap for the next point: %1</source>
+        <translation>Snap para o próximo ponto: %1</translation>
+    </message>
+    <message>
+        <source>No snap for the next point.</source>
+        <translation>Sem snap para o próximo ponto.</translation>
+    </message>
+</context>
+<context>
+    <name>OsnapDialog</name>
+    <message>
+        <source>Object Snap Settings</source>
+        <translation>Configurações de snap ao objeto</translation>
+    </message>
+    <message>
+        <source>Object Snap On (F3)</source>
+        <translation>Snap ao objeto ligado (F3)</translation>
+    </message>
+    <message>
+        <source>Object Snap modes</source>
+        <translation>Modos de snap ao objeto</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Marcar todos</translation>
+    </message>
+    <message>
+        <source>Clear All</source>
+        <translation>Desmarcar todos</translation>
+    </message>
+    <message>
+        <source>Tip: type END, MID, CEN, INT, PER, TAN, NEA... while picking a point, or use Shift + right-click, to snap only that point.</source>
+        <translation>Dica: digite END, MID, CEN, INT, PER, TAN, NEA... na hora de clicar um ponto, ou use Shift + botão direito, para usar o snap só naquele ponto.</translation>
+    </message>
 </context>
 <context>
     <name>PropertiesPanel</name>
@@ -1247,38 +1346,6 @@ Restart now?</translation>
 </context>
 <context>
     <name>QObject</name>
-    <message>
-        <source>Endpoint</source>
-        <translation>Extremidade</translation>
-    </message>
-    <message>
-        <source>Midpoint</source>
-        <translation>Meio</translation>
-    </message>
-    <message>
-        <source>Center</source>
-        <translation>Centro</translation>
-    </message>
-    <message>
-        <source>Quadrant</source>
-        <translation>Quadrante</translation>
-    </message>
-    <message>
-        <source>Intersection</source>
-        <translation>Interseção</translation>
-    </message>
-    <message>
-        <source>Perpendicular</source>
-        <translation>Perpendicular</translation>
-    </message>
-    <message>
-        <source>Node</source>
-        <translation>Ponto</translation>
-    </message>
-    <message>
-        <source>Insertion</source>
-        <translation>Inserção</translation>
-    </message>
     <message>
         <source>The file is empty or is not a DXF file.</source>
         <translation>O arquivo está vazio ou não é um DXF.</translation>

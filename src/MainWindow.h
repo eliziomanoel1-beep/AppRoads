@@ -10,6 +10,7 @@ class QAction;
 class QComboBox;
 class QDockWidget;
 class QLabel;
+class QMenu;
 class Ribbon;
 class ToolManager;
 
@@ -56,6 +57,9 @@ private:
     void refreshLayerCombo();
     void refreshPropertyCombos();
     bool maybeSave();
+    void openOsnapSettings();
+    QMenu* createOsnapMenu(bool override);
+    bool trySnapOverride(const QString& word);
     void updateTitle();
 
     Document* m_doc = nullptr;

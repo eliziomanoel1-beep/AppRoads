@@ -1,4 +1,5 @@
 #include "DrawingView.h"
+#include "Document.h"
 #include "MainWindow.h"
 
 #include <QApplication>
@@ -125,7 +126,10 @@ int main(int argc, char* argv[])
         QObject::connect(dialogTimer, &QTimer::timeout, &window, [&] {
             if (QWidget* modal = QApplication::activeModalWidget()) {
                 QString file = parser.value(QStringLiteral("screenshot"));
-                file.insert(file.lastIndexOf(QLatin1Char('.')), QStringLiteral("-dialog"));
+                static int dialogCount = 0;
+                ++dialogCount;
+                file.insert(file.lastIndexOf(QLatin1Char('.')),
+                            dialogCount == 1 ? QStringLiteral("-dialog") : QStringLiteral("-dialog%1").arg(dialogCount));
                 modal->grab().save(file);
                 modal->close();
             }
@@ -145,6 +149,7 @@ int main(int argc, char* argv[])
                     QString viewFile = file;
                     viewFile.insert(viewFile.lastIndexOf(QLatin1Char('.')), QStringLiteral("-view"));
                     window.view()->grabFramebuffer().save(viewFile);
+                    window.document()->undoStack()->setClean(); // teste: fecha sem perguntar
                     app.quit();
                 });
             }

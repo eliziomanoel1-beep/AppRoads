@@ -60,21 +60,6 @@ const QColor kPreviewColor(255, 196, 80);
 const QColor kSnapColor(255, 220, 0);
 
 
-QString snapName(SnapType t)
-{
-    switch (t) {
-    case SnapType::Endpoint: return QObject::tr("Endpoint");
-    case SnapType::Midpoint: return QObject::tr("Midpoint");
-    case SnapType::Center: return QObject::tr("Center");
-    case SnapType::Quadrant: return QObject::tr("Quadrant");
-    case SnapType::Intersection: return QObject::tr("Intersection");
-    case SnapType::Perpendicular: return QObject::tr("Perpendicular");
-    case SnapType::Node: return QObject::tr("Node");
-    case SnapType::Insertion: return QObject::tr("Insertion");
-    }
-    return {};
-}
-
 } // namespace
 
 DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
@@ -84,6 +69,7 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     , m_center(kHomeCenter)
     , m_pixelsPerMeter(kHomePixelsPerMeter)
 {
+    m_osnapModes = defaultOsnapModes();
     setMouseTracking(true);
     setFocusPolicy(Qt::NoFocus); // o teclado fica sempre na linha de comando
     setCursor(Qt::BlankCursor);  // a cruz do cursor é desenhada por nós
@@ -195,27 +181,70 @@ void DrawingView::updateCursorPoint()
     const bool picking = m_tools->wantsPoint();
     const std::optional<WorldPoint> ref = m_tools->referencePoint();
 
-    if (picking && m_osnapEnabled && m_mouseInside) {
+    m_activeSnapFrom.reset();
+    const bool snapOn = (m_osnapEnabled || m_snapOverride) && !m_snapOverrideNone;
+    if (picking && snapOn && m_mouseInside) {
+        const quint32 modes = m_snapOverride ? (1u << int(*m_snapOverride)) : m_osnapModes;
+        auto on = [modes](SnapType t) { return (modes & (1u << int(t))) != 0; };
         const double aperture = kSnapAperturePx / m_pixelsPerMeter;
         const Box box = Box::fromCorners(raw - WorldPoint{aperture, aperture}, raw + WorldPoint{aperture, aperture});
 
-        std::vector<SnapPoint> candidates;
+        struct Candidate { SnapPoint snap; std::optional<WorldPoint> from; };
+        std::vector<Candidate> candidates;
+        std::vector<SnapPoint> pts;
         std::vector<std::pair<size_t, Segment>> nearSegments; // (objeto, segmento)
+        std::vector<Segment> straight;                        // retas perto do cursor
         size_t index = 0;
         for (const auto& [id, e] : m_doc->entities()) {
             ++index;
             if (!m_doc->isVisible(*e) || !e->bounds(m_pixelsPerMeter).intersects(box))
                 continue;
-            e->snapPoints(candidates);
+            e->snapPoints(pts);
             std::vector<Segment> segs;
-            e->segments(segs, m_pixelsPerMeter);
+            if (e->type() == EntityType::Hatch)
+                e->hitSegments(segs, m_pixelsPerMeter);
+            else
+                e->segments(segs, m_pixelsPerMeter);
+            const bool isStraight = e->type() == EntityType::Line || e->type() == EntityType::Polyline;
             for (const Segment& s : segs)
-                if (segmentIntersectsBox(s, box))
+                if (segmentIntersectsBox(s, box)) {
                     nearSegments.emplace_back(index, s);
+                    if (isStraight)
+                        straight.push_back(s);
+                }
+
+            // Tangente a círculo/arco a partir do último ponto.
+            if (ref && on(SnapType::Tangent)
+                && (e->type() == EntityType::Circle || e->type() == EntityType::Arc)) {
+                WorldPoint c;
+                double r = 0.0, a0 = 0.0, sw = 2.0 * kPi;
+                if (e->type() == EntityType::Circle) {
+                    const auto& ci = static_cast<const CircleEntity&>(*e);
+                    c = ci.center;
+                    r = ci.radius;
+                } else {
+                    const auto& ar = static_cast<const ArcEntity&>(*e);
+                    c = ar.center;
+                    r = ar.radius;
+                    a0 = ar.startAngle;
+                    sw = ar.sweep;
+                }
+                const double d = distance(*ref, c);
+                if (d > r && r > 0.0) {
+                    const double base = std::atan2(ref->y - c.y, ref->x - c.x);
+                    const double alpha = std::acos(r / d);
+                    for (double a : {base + alpha, base - alpha})
+                        if (normalizeAngle(a - a0) <= sw + 1e-12)
+                            candidates.push_back({{SnapType::Tangent, {c.x + r * std::cos(a), c.y + r * std::sin(a)}}, {}});
+                }
+            }
         }
+        for (const SnapPoint& sp : pts)
+            if (on(sp.type))
+                candidates.push_back({sp, {}});
 
         // Interseções entre objetos diferentes perto do cursor.
-        if (nearSegments.size() <= 400) {
+        if (on(SnapType::Intersection) && nearSegments.size() <= 400) {
             for (size_t i = 0; i < nearSegments.size(); ++i)
                 for (size_t j = i + 1; j < nearSegments.size(); ++j) {
                     if (nearSegments[i].first == nearSegments[j].first)
@@ -223,25 +252,96 @@ void DrawingView::updateCursorPoint()
                     const Segment& a = nearSegments[i].second;
                     const Segment& b = nearSegments[j].second;
                     if (auto x = segmentIntersection(a.a, a.b, b.a, b.b))
-                        candidates.push_back({SnapType::Intersection, *x});
+                        candidates.push_back({{SnapType::Intersection, *x}, {}});
                 }
         }
 
-        // Perpendicular a partir do último ponto do comando.
-        if (ref) {
-            for (const auto& [idx, s] : nearSegments)
+        // Perpendicular e mais próximo.
+        for (const auto& [idx, s] : nearSegments) {
+            if (ref && on(SnapType::Perpendicular))
                 if (auto foot = perpendicularFoot(*ref, s.a, s.b))
-                    candidates.push_back({SnapType::Perpendicular, *foot});
+                    candidates.push_back({{SnapType::Perpendicular, *foot}, {}});
+            if (on(SnapType::Nearest)) {
+                const WorldPoint d = s.b - s.a;
+                const double len2 = d.x * d.x + d.y * d.y;
+                double t = len2 > 0.0 ? ((raw.x - s.a.x) * d.x + (raw.y - s.a.y) * d.y) / len2 : 0.0;
+                t = std::clamp(t, 0.0, 1.0);
+                candidates.push_back({{SnapType::Nearest, {s.a.x + d.x * t, s.a.y + d.y * t}}, {}});
+            }
         }
 
-        double best = aperture;
-        for (const SnapPoint& c : candidates) {
-            double d = distance(c.point, raw);
-            if (c.type == SnapType::Perpendicular)
-                d += 0.3 * aperture; // pontos "fortes" ganham da perpendicular
-            if (d <= best) {
+        // Retas "marcadas" (como o AutoCAD: passar o cursor por cima):
+        // extensão, paralelo e interseção aparente (prolongamentos).
+        for (const Segment& s : straight) {
+            const bool known = std::any_of(m_acquired.begin(), m_acquired.end(), [&](const Segment& a) {
+                return distance(a.a, s.a) < 1e-9 && distance(a.b, s.b) < 1e-9;
+            });
+            if (!known) {
+                m_acquired.push_back(s);
+                if (m_acquired.size() > 4)
+                    m_acquired.erase(m_acquired.begin());
+            }
+        }
+        auto unit = [](const Segment& s) {
+            const WorldPoint d = s.b - s.a;
+            const double len = std::hypot(d.x, d.y);
+            return len > 0.0 ? WorldPoint{d.x / len, d.y / len} : WorldPoint{0.0, 0.0};
+        };
+        for (const Segment& s : m_acquired) {
+            const WorldPoint u = unit(s);
+            if (u.x == 0.0 && u.y == 0.0)
+                continue;
+            if (on(SnapType::Extension)) {
+                for (const auto& [end, sign] : {std::pair{s.b, 1.0}, std::pair{s.a, -1.0}}) {
+                    const double t = ((raw.x - end.x) * u.x + (raw.y - end.y) * u.y) * sign;
+                    if (t <= 0.0)
+                        continue;
+                    const WorldPoint foot{end.x + u.x * t * sign, end.y + u.y * t * sign};
+                    if (distance(foot, raw) < aperture)
+                        candidates.push_back({{SnapType::Extension, foot}, end});
+                }
+            }
+            if (ref && on(SnapType::Parallel)) {
+                const double t = (raw.x - ref->x) * u.x + (raw.y - ref->y) * u.y;
+                const WorldPoint foot{ref->x + u.x * t, ref->y + u.y * t};
+                if (distance(foot, raw) < aperture && std::abs(t) > aperture)
+                    candidates.push_back({{SnapType::Parallel, foot}, *ref});
+            }
+        }
+        if (on(SnapType::ApparentIntersection)) {
+            std::vector<Segment> lines = m_acquired;
+            for (size_t i = 0; i < lines.size(); ++i)
+                for (size_t j = i + 1; j < lines.size(); ++j) {
+                    const WorldPoint p0 = lines[i].a, r = lines[i].b - lines[i].a;
+                    const WorldPoint q = lines[j].a, s = lines[j].b - lines[j].a;
+                    const double rxs = r.x * s.y - r.y * s.x;
+                    if (std::abs(rxs) < 1e-12 * (std::hypot(r.x, r.y) * std::hypot(s.x, s.y) + 1e-30))
+                        continue;
+                    const double t = ((q.x - p0.x) * s.y - (q.y - p0.y) * s.x) / rxs;
+                    const WorldPoint x{p0.x + r.x * t, p0.y + r.y * t};
+                    if (distance(x, raw) < aperture)
+                        candidates.push_back({{SnapType::ApparentIntersection, x}, {}});
+                }
+        }
+
+        // O mais perto ganha; pontos "fortes" têm preferência sobre os "fracos".
+        double best = std::numeric_limits<double>::infinity();
+        for (const Candidate& c : candidates) {
+            double d = distance(c.snap.point, raw);
+            if (d > aperture)
+                continue;
+            switch (c.snap.type) {
+            case SnapType::Perpendicular:
+            case SnapType::Tangent: d += 0.3 * aperture; break;
+            case SnapType::Extension:
+            case SnapType::Parallel: d += 0.5 * aperture; break;
+            case SnapType::Nearest: d += 0.8 * aperture; break;
+            default: break;
+            }
+            if (d < best) {
                 best = d;
-                m_activeSnap = c;
+                m_activeSnap = c.snap;
+                m_activeSnapFrom = c.from;
             }
         }
         if (m_activeSnap)
@@ -842,52 +942,152 @@ void DrawingView::drawSelectionWindow(QPainter& painter) const
     painter.drawRect(rect);
 }
 
-void DrawingView::drawSnapMarker(QPainter& painter) const
+QString DrawingView::snapName(SnapType t)
 {
-    if (!m_activeSnap || !m_mouseInside)
-        return;
-    const QPointF p = worldToScreen(m_activeSnap->point);
-    const double s = 6.0;
-    painter.setPen(QPen(kSnapColor, 2));
-    painter.setBrush(Qt::NoBrush);
+    switch (t) {
+    case SnapType::Endpoint: return tr("Endpoint");
+    case SnapType::Midpoint: return tr("Midpoint");
+    case SnapType::Center: return tr("Center");
+    case SnapType::GeometricCenter: return tr("Geometric Center");
+    case SnapType::Node: return tr("Node");
+    case SnapType::Quadrant: return tr("Quadrant");
+    case SnapType::Intersection: return tr("Intersection");
+    case SnapType::Extension: return tr("Extension");
+    case SnapType::Insertion: return tr("Insertion");
+    case SnapType::Perpendicular: return tr("Perpendicular");
+    case SnapType::Tangent: return tr("Tangent");
+    case SnapType::Nearest: return tr("Nearest");
+    case SnapType::ApparentIntersection: return tr("Apparent Intersection");
+    case SnapType::Parallel: return tr("Parallel");
+    }
+    return {};
+}
 
-    switch (m_activeSnap->type) {
+void DrawingView::drawSnapGlyph(QPainter& painter, SnapType type, const QPointF& p, double s)
+{
+    const double x = p.x(), y = p.y();
+    switch (type) {
     case SnapType::Endpoint:
-        painter.drawRect(QRectF(p.x() - s, p.y() - s, 2 * s, 2 * s));
+        painter.drawRect(QRectF(x - s, y - s, 2 * s, 2 * s));
         break;
     case SnapType::Midpoint: {
-        const QPointF tri[3] = {{p.x(), p.y() - s}, {p.x() - s, p.y() + s}, {p.x() + s, p.y() + s}};
+        const QPointF tri[3] = {{x, y - s}, {x - s, y + s}, {x + s, y + s}};
         painter.drawPolygon(tri, 3);
         break;
     }
     case SnapType::Center:
         painter.drawEllipse(p, s, s);
         break;
+    case SnapType::GeometricCenter: {
+        QPointF star[10];
+        for (int k = 0; k < 10; ++k) {
+            const double a = -kPi / 2.0 + k * kPi / 5.0;
+            const double r = k % 2 ? s * 0.45 : s;
+            star[k] = {x + r * std::cos(a), y + r * std::sin(a)};
+        }
+        painter.drawPolygon(star, 10);
+        break;
+    }
+    case SnapType::Node:
+        painter.drawEllipse(p, s, s);
+        painter.drawLine(QPointF(x - s * 0.7, y - s * 0.7), QPointF(x + s * 0.7, y + s * 0.7));
+        painter.drawLine(QPointF(x - s * 0.7, y + s * 0.7), QPointF(x + s * 0.7, y - s * 0.7));
+        break;
     case SnapType::Quadrant: {
-        const QPointF dia[4] = {{p.x(), p.y() - s}, {p.x() + s, p.y()}, {p.x(), p.y() + s}, {p.x() - s, p.y()}};
+        const QPointF dia[4] = {{x, y - s}, {x + s, y}, {x, y + s}, {x - s, y}};
         painter.drawPolygon(dia, 4);
         break;
     }
     case SnapType::Intersection:
-        painter.drawLine(QPointF(p.x() - s, p.y() - s), QPointF(p.x() + s, p.y() + s));
-        painter.drawLine(QPointF(p.x() - s, p.y() + s), QPointF(p.x() + s, p.y() - s));
+        painter.drawLine(QPointF(x - s, y - s), QPointF(x + s, y + s));
+        painter.drawLine(QPointF(x - s, y + s), QPointF(x + s, y - s));
         break;
-    case SnapType::Perpendicular:
-        painter.drawLine(QPointF(p.x() - s, p.y() + s), QPointF(p.x() + s, p.y() + s));
-        painter.drawLine(QPointF(p.x() - s, p.y() + s), QPointF(p.x() - s, p.y() - s));
-        painter.drawLine(QPointF(p.x() - s, p.y()), QPointF(p.x(), p.y()));
-        painter.drawLine(QPointF(p.x(), p.y()), QPointF(p.x(), p.y() + s));
+    case SnapType::Extension:
+        painter.drawLine(QPointF(x - s, y), QPointF(x - s * 0.5, y));
+        painter.drawLine(QPointF(x - s * 0.15, y), QPointF(x + s * 0.15, y));
+        painter.drawLine(QPointF(x + s * 0.5, y), QPointF(x + s, y));
+        painter.drawLine(QPointF(x, y - s * 0.4), QPointF(x, y + s * 0.4));
         break;
     case SnapType::Insertion:
-        painter.drawRect(QRectF(p.x() - s, p.y() - s, s, s));
-        painter.drawRect(QRectF(p.x(), p.y(), s, s));
+        painter.drawPolyline(QPolygonF({QPointF(x - s, y - s), QPointF(x, y - s), QPointF(x, y), QPointF(x + s, y),
+                                        QPointF(x + s, y + s), QPointF(x - s, y + s), QPointF(x - s, y - s)}));
         break;
-    case SnapType::Node:
-        painter.drawEllipse(p, s, s);
-        painter.drawLine(QPointF(p.x() - s, p.y() - s), QPointF(p.x() + s, p.y() + s));
-        painter.drawLine(QPointF(p.x() - s, p.y() + s), QPointF(p.x() + s, p.y() - s));
+    case SnapType::Perpendicular:
+        painter.drawLine(QPointF(x - s, y + s), QPointF(x + s, y + s));
+        painter.drawLine(QPointF(x - s, y + s), QPointF(x - s, y - s));
+        painter.drawLine(QPointF(x - s, y), QPointF(x, y));
+        painter.drawLine(QPointF(x, y), QPointF(x, y + s));
+        break;
+    case SnapType::Tangent:
+        painter.drawEllipse(QPointF(x, y + s * 0.2), s * 0.8, s * 0.8);
+        painter.drawLine(QPointF(x - s, y - s * 0.6), QPointF(x + s, y - s * 0.6));
+        break;
+    case SnapType::Nearest:
+        painter.drawPolygon(QPolygonF({QPointF(x - s, y - s), QPointF(x + s, y - s), QPointF(x - s, y + s),
+                                       QPointF(x + s, y + s)}));
+        break;
+    case SnapType::ApparentIntersection:
+        painter.drawRect(QRectF(x - s, y - s, 2 * s, 2 * s));
+        painter.drawLine(QPointF(x - s, y - s), QPointF(x + s, y + s));
+        painter.drawLine(QPointF(x - s, y + s), QPointF(x + s, y - s));
+        break;
+    case SnapType::Parallel:
+        painter.drawLine(QPointF(x - s, y + s * 0.3), QPointF(x - s * 0.1, y - s));
+        painter.drawLine(QPointF(x + s * 0.1, y + s), QPointF(x + s, y - s * 0.3));
         break;
     }
+}
+
+QIcon DrawingView::snapIcon(SnapType type)
+{
+    QPixmap pm(32, 32);
+    pm.fill(Qt::transparent);
+    QPainter painter(&pm);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(QColor(255, 210, 0), 2.4));
+    painter.setBrush(Qt::NoBrush);
+    drawSnapGlyph(painter, type, QPointF(16, 16), 10);
+    return QIcon(pm);
+}
+
+void DrawingView::setOsnapModes(quint32 modes)
+{
+    m_osnapModes = modes;
+    updateCursorPoint();
+    update();
+}
+
+quint32 DrawingView::defaultOsnapModes()
+{
+    quint32 m = 0;
+    for (SnapType t : {SnapType::Endpoint, SnapType::Midpoint, SnapType::Center, SnapType::Node, SnapType::Quadrant,
+                       SnapType::Intersection, SnapType::Extension, SnapType::Insertion, SnapType::Perpendicular})
+        m |= 1u << int(t);
+    return m;
+}
+
+void DrawingView::setSnapOverride(std::optional<SnapType> type, bool none)
+{
+    m_snapOverride = type;
+    m_snapOverrideNone = none;
+    updateCursorPoint();
+    update();
+}
+
+void DrawingView::drawSnapMarker(QPainter& painter) const
+{
+    if (!m_activeSnap || !m_mouseInside)
+        return;
+    const QPointF p = worldToScreen(m_activeSnap->point);
+    const double s = 6.0;
+    if (m_activeSnapFrom) {
+        // Linha de rastreamento pontilhada (extensão, paralelo).
+        painter.setPen(QPen(QColor(120, 200, 120), 1, Qt::DotLine));
+        painter.drawLine(worldToScreen(*m_activeSnapFrom), p);
+    }
+    painter.setPen(QPen(kSnapColor, 2));
+    painter.setBrush(Qt::NoBrush);
+    drawSnapGlyph(painter, m_activeSnap->type, p, s);
 
     QFont font = painter.font();
     font.setPointSizeF(8.5);
@@ -905,7 +1105,10 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         m_panning = true;
         m_lastMouse = m_mouse;
     } else if (event->button() == Qt::RightButton) {
-        emit enterRequested();
+        if (event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))
+            emit snapMenuRequested(event->globalPosition().toPoint());
+        else
+            emit enterRequested();
     } else if (event->button() == Qt::LeftButton) {
         updateCursorPoint();
         if (m_tools->isPanMode()) {
@@ -914,6 +1117,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         } else if (m_tools->wantsPoint()) {
             m_dragging = m_windowPending = false;
             m_tools->pointPicked(m_cursorPoint);
+            m_snapOverride.reset();
+            m_snapOverrideNone = false;
             updateCursorPoint();
         } else if (m_windowPending) {
             // Segundo clique da janela de seleção (clique, solta, move, clique).

@@ -143,6 +143,20 @@ void PolylineEntity::snapPoints(std::vector<SnapPoint>& out) const
     segments(segs, 1.0);
     for (const Segment& s : segs)
         out.push_back({SnapType::Midpoint, midpoint(s.a, s.b)});
+    // Centro geométrico (centroide) da polilinha fechada.
+    if (closed && points.size() >= 3) {
+        const WorldPoint o = points.front();
+        double a2 = 0.0, cx = 0.0, cy = 0.0;
+        for (size_t i = 0; i < points.size(); ++i) {
+            const WorldPoint p = points[i] - o, q = points[(i + 1) % points.size()] - o;
+            const double cross = p.x * q.y - q.x * p.y;
+            a2 += cross;
+            cx += (p.x + q.x) * cross;
+            cy += (p.y + q.y) * cross;
+        }
+        if (std::abs(a2) > 1e-12)
+            out.push_back({SnapType::GeometricCenter, {o.x + cx / (3.0 * a2), o.y + cy / (3.0 * a2)}});
+    }
 }
 
 void PolylineEntity::move(double dx, double dy)
@@ -247,6 +261,11 @@ void ArcEntity::snapPoints(std::vector<SnapPoint>& out) const
     out.push_back({SnapType::Endpoint, pointAt(startAngle + sweep)});
     out.push_back({SnapType::Midpoint, pointAt(startAngle + sweep / 2.0)});
     out.push_back({SnapType::Center, center});
+    for (int q = 0; q < 4; ++q) {
+        const double a = q * kPi / 2.0;
+        if (normalizeAngle(a - startAngle) <= sweep)
+            out.push_back({SnapType::Quadrant, pointAt(a)});
+    }
 }
 
 void ArcEntity::move(double dx, double dy)
@@ -316,7 +335,7 @@ void TextEntity::hitSegments(std::vector<Segment>& out, double) const
 
 void TextEntity::snapPoints(std::vector<SnapPoint>& out) const
 {
-    out.push_back({SnapType::Node, position});
+    out.push_back({SnapType::Insertion, position});
 }
 
 double TextEntity::distanceTo(const WorldPoint& p, double pixelsPerMeter) const

@@ -15,7 +15,12 @@ using EntityPtr = std::shared_ptr<const Entity>;
 
 enum class EntityType { Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch };
 
-enum class SnapType { Endpoint, Midpoint, Center, Quadrant, Intersection, Perpendicular, Node, Insertion };
+// Modos de OSNAP, na ordem do menu do AutoCAD.
+enum class SnapType {
+    Endpoint, Midpoint, Center, GeometricCenter, Node, Quadrant, Intersection, Extension,
+    Insertion, Perpendicular, Tangent, Nearest, ApparentIntersection, Parallel
+};
+constexpr int kSnapTypeCount = 14;
 
 struct SnapPoint
 {
