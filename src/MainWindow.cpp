@@ -416,7 +416,7 @@ void MainWindow::changeLanguage(const QString& code)
 void MainWindow::createStatusBar()
 {
     m_coordLabel = new QLabel(this);
-    m_coordLabel->setMinimumWidth(320);
+    m_coordLabel->setMinimumWidth(250);
     m_selectionLabel = new QLabel(this);
     m_scaleLabel = new QLabel(this);
 
@@ -425,6 +425,9 @@ void MainWindow::createStatusBar()
     m_layoutTabs->setObjectName(QStringLiteral("ModelTabs"));
     m_layoutTabs->setFocusPolicy(Qt::NoFocus);
     m_layoutTabs->setDrawBase(false);
+    m_layoutTabs->setUsesScrollButtons(false);
+    m_layoutTabs->setExpanding(false);
+    m_layoutTabs->setElideMode(Qt::ElideNone);
     m_layoutTabs->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_layoutTabs, &QTabBar::currentChanged, this, [this](int index) {
         if (m_updatingTabs || index < 0)
@@ -1508,6 +1511,8 @@ void MainWindow::refreshLayoutTabs()
     const int plus = m_layoutTabs->addTab(QStringLiteral("+"));
     m_layoutTabs->setTabData(plus, -1);
     m_layoutTabs->setTabToolTip(plus, tr("New layout"));
+    // A barra de status apertada não pode esconder as abas.
+    m_layoutTabs->setMinimumWidth(m_layoutTabs->sizeHint().width());
     for (int i = 0; i < m_layoutTabs->count(); ++i)
         if (m_layoutTabs->tabData(i).toInt() == m_doc->currentSpace())
             m_layoutTabs->setCurrentIndex(i);
