@@ -43,6 +43,14 @@ public:
     void zoomExtents();
     void panTo(const WorldPoint& center);
 
+    // Rotação da vista (girar pela bússola): ângulo da vista em radianos.
+    // 0 = Norte para cima. A direção que fica para cima tem azimute -angle.
+    double viewAngle() const { return m_viewAngle; }
+    void setViewAngle(double angle);
+    // Gira suavemente até deixar o azimute dado (graus, 0 = N, 90 = L...) para cima.
+    void animateToAzimuth(double azimuthDegrees);
+    double upAzimuthDegrees() const;
+
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
     // Objeto selecionável mais próximo do ponto (0 = nenhum).
     quint64 entityAt(const WorldPoint& p) const;
@@ -90,6 +98,8 @@ signals:
     void enterRequested();
     void snapMenuRequested(const QPoint& globalPos); // Shift + botão direito
     void entityDoubleClicked(quint64 id);
+    void compassMenuRequested(const QPoint& globalPos);
+    void viewRotated(double upAzimuthDegrees);
 
 protected:
     void initializeGL() override;
@@ -182,6 +192,19 @@ private:
     std::optional<SnapType> m_snapOverride;
     std::function<bool()> m_clickInterceptor;
     quint64 m_hiddenEntity = 0;
+    double m_viewAngle = 0.0;
+    double m_cos = 1.0, m_sin = 0.0;
+    bool m_compassDrag = false;
+    double m_compassDragStart = 0.0;
+    double m_compassViewStart = 0.0;
+    class QVariantAnimation* m_rotationAnimation = nullptr;
+    QPointF compassCenter() const { return QPointF(width() - 72.0, 72.0); }
+    // Vetor do mundo -> direção na tela (pixels, y para baixo), sem escala.
+    QPointF screenDirection(const WorldPoint& v) const
+    {
+        return {v.x * m_cos + v.y * m_sin, -(-v.x * m_sin + v.y * m_cos)};
+    }
+    bool compassPress(QMouseEvent* event);
     bool m_snapOverrideNone = false;
     std::vector<Segment> m_acquired; // retas "marcadas" ao passar o cursor (extensão, paralelo)
 

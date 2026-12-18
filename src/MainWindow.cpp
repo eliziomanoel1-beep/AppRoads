@@ -129,6 +129,7 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
     connect(m_view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
+    connect(m_view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
     connect(m_textEditor, &TextEditor::canceled, this, [this] {
         m_editingTextId = 0;
         m_view->setHiddenEntity(0);
@@ -299,6 +300,12 @@ void MainWindow::createMenus()
     viewMenu->addAction(tr("Zoom extents (Z E)"), m_view, &DrawingView::zoomExtents);
     viewMenu->addAction(tr("Initial view"), m_view, &DrawingView::zoomHome);
     viewMenu->addAction(tr("Pan (P)"), this, [this] { runFromMenu(QStringLiteral("PAN")); });
+    QMenu* rotateMenu = viewMenu->addMenu(tr("Rotate view (compass)"));
+    rotateMenu->addAction(tr("North up"), this, [this] { rotateViewTo(QStringLiteral("N")); });
+    rotateMenu->addAction(tr("East up"), this, [this] { rotateViewTo(QStringLiteral("E")); });
+    rotateMenu->addAction(tr("South up"), this, [this] { rotateViewTo(QStringLiteral("S")); });
+    rotateMenu->addAction(tr("West up"), this, [this] { rotateViewTo(QStringLiteral("W")); });
+    rotateMenu->addAction(tr("Rotate to angle..."), this, [this] { runFromMenu(QStringLiteral("COMPASS")); });
     viewMenu->addSeparator();
     viewMenu->addAction(m_gridAction);
     viewMenu->addAction(m_gridLabelsAction);
@@ -632,12 +639,16 @@ void MainWindow::runCommand(const QString& text)
             question = tr("Enter the point to center the view (E,N):");
         else if (isOneOf(name, {"LTSCALE", "LTS"}))
             question = tr("Enter new linetype scale factor <%1>:").arg(QLocale().toString(m_doc->linetypeScale(), 'g', 6));
+        else if (isOneOf(name, {"COMPASS", "BUSSOLA", "ROSA", "VIEWTWIST", "GIRARVISTA"}))
+            question = tr("Direction to put at the top of the screen [N/S/E/W] or angle in degrees (0 = North, 90 = East) <%1>:")
+                           .arg(QLocale().toString(m_view->upAzimuthDegrees(), 'f', 1));
         else if (name == QLatin1String("-LAYER"))
             question = tr("Enter an option: NEW name [color] [linetype]  or  SET name:");
         if (!question.isEmpty()) {
             m_pendingCommand = isOneOf(name, {"Z", "ZOOM"}) ? QStringLiteral("ZOOM")
                                : isOneOf(name, {"GOTO", "IR"}) ? QStringLiteral("GOTO")
                                : isOneOf(name, {"LTSCALE", "LTS"}) ? QStringLiteral("LTSCALE")
+                               : isOneOf(name, {"COMPASS", "BUSSOLA", "ROSA", "VIEWTWIST", "GIRARVISTA"}) ? QStringLiteral("COMPASS")
                                                                    : name;
             m_commandLine->print(question);
             return;
@@ -670,6 +681,9 @@ void MainWindow::runCommand(const QString& text)
         } else {
             m_commandLine->print(tr("Usage: GOTO E,N   (example: GOTO 712345.5,7456789.25)"));
         }
+    } else if (isOneOf(name, {"COMPASS", "BUSSOLA", "ROSA", "VIEWTWIST", "GIRARVISTA"})) {
+        if (!rotateViewTo(args))
+            m_commandLine->print(tr("Invalid direction. Use N, S, E, W or an angle in degrees."));
     } else if (isOneOf(name, {"ED", "DDEDIT", "TEXTEDIT", "EATTEDIT"})) {
         quint64 target = 0;
         for (quint64 id : m_doc->selection()) {
@@ -1360,4 +1374,55 @@ void MainWindow::editAttributes(quint64 id)
     for (const auto& [tag, edit] : fields)
         copy->setAttributeValue(tag, edit->text());
     m_doc->replaceEntities({{id, copy}}, tr("Edit Attributes"));
+}
+
+// ---------------------------------------------------------------- bússola (girar a vista)
+
+bool MainWindow::rotateViewTo(const QString& value)
+{
+    const QString v = value.trimmed().toUpper();
+    double azimuth = 0.0;
+    if (v == QLatin1String("N") || v == QLatin1String("NORTE") || v == QLatin1String("NORTH"))
+        azimuth = 0.0;
+    else if (v == QLatin1String("E") || v == QLatin1String("L") || v == QLatin1String("LESTE") || v == QLatin1String("EAST"))
+        azimuth = 90.0;
+    else if (v == QLatin1String("S") || v == QLatin1String("SUL") || v == QLatin1String("SOUTH"))
+        azimuth = 180.0;
+    else if (v == QLatin1String("W") || v == QLatin1String("O") || v == QLatin1String("OESTE") || v == QLatin1String("WEST"))
+        azimuth = 270.0;
+    else {
+        bool ok = false;
+        azimuth = QLocale().toDouble(v, &ok);
+        if (!ok)
+            azimuth = QLocale::c().toDouble(QString(v).replace(QLatin1Char(','), QLatin1Char('.')), &ok);
+        if (!ok)
+            return false;
+    }
+    m_view->animateToAzimuth(azimuth);
+    m_commandLine->print(tr("View rotated: %1° at the top of the screen.").arg(QLocale().toString(std::fmod(std::fmod(azimuth, 360.0) + 360.0, 360.0), 'f', 1)));
+    return true;
+}
+
+void MainWindow::showCompassMenu(const QPoint& globalPos)
+{
+    QMenu menu(this);
+    const struct { const char* key; QString label; } items[] = {
+        {"N", tr("North up")}, {"E", tr("East up")}, {"S", tr("South up")}, {"W", tr("West up")}};
+    for (const auto& item : items) {
+        const QString key = QString::fromLatin1(item.key);
+        menu.addAction(item.label, this, [this, key] { rotateViewTo(key); });
+    }
+    menu.addSeparator();
+    menu.addAction(tr("Rotate to angle..."), this, [this] {
+        bool ok = false;
+        const double a = QInputDialog::getDouble(this, tr("Rotate View"),
+                                                 tr("Direction at the top of the screen (degrees, 0 = North, 90 = East):"),
+                                                 m_view->upAzimuthDegrees(), -360.0, 360.0, 2, &ok);
+        if (ok)
+            rotateViewTo(QLocale().toString(a, 'f', 2));
+    });
+    menu.addSeparator();
+    QAction* tip = menu.addAction(tr("Tip: click a letter or drag the ring to rotate"));
+    tip->setEnabled(false);
+    menu.exec(globalPos);
 }

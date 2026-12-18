@@ -1101,6 +1101,54 @@ Restart now?</translation>
         <source>Edit Attributes</source>
         <translation>Editar atributos</translation>
     </message>
+    <message>
+        <source>Rotate view (compass)</source>
+        <translation>Girar a vista (bússola)</translation>
+    </message>
+    <message>
+        <source>North up</source>
+        <translation>Norte para cima</translation>
+    </message>
+    <message>
+        <source>East up</source>
+        <translation>Leste para cima</translation>
+    </message>
+    <message>
+        <source>South up</source>
+        <translation>Sul para cima</translation>
+    </message>
+    <message>
+        <source>West up</source>
+        <translation>Oeste para cima</translation>
+    </message>
+    <message>
+        <source>Rotate to angle...</source>
+        <translation>Girar para um ângulo...</translation>
+    </message>
+    <message>
+        <source>Direction to put at the top of the screen [N/S/E/W] or angle in degrees (0 = North, 90 = East) &lt;%1&gt;:</source>
+        <translation>Direção para deixar no alto da tela [N/S/L/O] ou ângulo em graus (0 = Norte, 90 = Leste) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Invalid direction. Use N, S, E, W or an angle in degrees.</source>
+        <translation>Direção inválida. Use N, S, L, O ou um ângulo em graus.</translation>
+    </message>
+    <message>
+        <source>View rotated: %1° at the top of the screen.</source>
+        <translation>Vista girada: %1° no alto da tela.</translation>
+    </message>
+    <message>
+        <source>Rotate View</source>
+        <translation>Girar a vista</translation>
+    </message>
+    <message>
+        <source>Direction at the top of the screen (degrees, 0 = North, 90 = East):</source>
+        <translation>Direção no alto da tela (graus, 0 = Norte, 90 = Leste):</translation>
+    </message>
+    <message>
+        <source>Tip: click a letter or drag the ring to rotate</source>
+        <translation>Dica: clique numa letra ou arraste o anel para girar</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

@@ -8,6 +8,7 @@
 #include <QFontMetricsF>
 #include <QLocale>
 #include <QMouseEvent>
+#include <QVariantAnimation>
 #include <QPainter>
 #include <QPainterPath>
 #include <QVector2D>
@@ -94,14 +95,63 @@ DrawingView::~DrawingView()
 
 WorldPoint DrawingView::screenToWorld(const QPointF& screen) const
 {
-    return {m_center.x + (screen.x() - width() / 2.0) / m_pixelsPerMeter,
-            m_center.y - (screen.y() - height() / 2.0) / m_pixelsPerMeter};
+    const double vx = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
+    const double vy = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    return {m_center.x + vx * m_cos - vy * m_sin, m_center.y + vx * m_sin + vy * m_cos};
 }
 
 QPointF DrawingView::worldToScreen(const WorldPoint& world) const
 {
-    return {width() / 2.0 + (world.x - m_center.x) * m_pixelsPerMeter,
-            height() / 2.0 - (world.y - m_center.y) * m_pixelsPerMeter};
+    const double dx = world.x - m_center.x, dy = world.y - m_center.y;
+    const double vx = dx * m_cos + dy * m_sin, vy = -dx * m_sin + dy * m_cos;
+    return {width() / 2.0 + vx * m_pixelsPerMeter, height() / 2.0 - vy * m_pixelsPerMeter};
+}
+
+void DrawingView::setViewAngle(double angle)
+{
+    // Gira em volta do centro da tela.
+    m_viewAngle = normalizeAngle(angle);
+    if (m_viewAngle > kPi)
+        m_viewAngle -= 2.0 * kPi;
+    if (std::abs(m_viewAngle) < 1e-12)
+        m_viewAngle = 0.0;
+    m_cos = std::cos(m_viewAngle);
+    m_sin = std::sin(m_viewAngle);
+    if (std::abs(m_cos) < 1e-15)
+        m_cos = 0.0;
+    if (std::abs(m_sin) < 1e-15)
+        m_sin = 0.0;
+    emit viewChanged(m_pixelsPerMeter);
+    emit viewRotated(upAzimuthDegrees());
+    updateCursorPoint();
+    update();
+}
+
+double DrawingView::upAzimuthDegrees() const
+{
+    double az = -m_viewAngle * 180.0 / kPi;
+    while (az < 0.0)
+        az += 360.0;
+    while (az >= 360.0)
+        az -= 360.0;
+    return std::abs(az - 360.0) < 1e-9 ? 0.0 : az;
+}
+
+void DrawingView::animateToAzimuth(double azimuthDegrees)
+{
+    const double target = -azimuthDegrees * kPi / 180.0;
+    double delta = std::remainder(target - m_viewAngle, 2.0 * kPi); // caminho mais curto
+    if (!m_rotationAnimation) {
+        m_rotationAnimation = new QVariantAnimation(this);
+        m_rotationAnimation->setDuration(350);
+        m_rotationAnimation->setEasingCurve(QEasingCurve::InOutCubic);
+        connect(m_rotationAnimation, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant& v) { setViewAngle(v.toDouble()); });
+    }
+    m_rotationAnimation->stop();
+    m_rotationAnimation->setStartValue(m_viewAngle);
+    m_rotationAnimation->setEndValue(m_viewAngle + delta);
+    m_rotationAnimation->start();
 }
 
 void DrawingView::zoomAt(const QPointF& screen, double factor)
@@ -110,8 +160,10 @@ void DrawingView::zoomAt(const QPointF& screen, double factor)
     m_pixelsPerMeter = std::clamp(m_pixelsPerMeter * factor, kMinPixelsPerMeter, kMaxPixelsPerMeter);
 
     // Mantém o ponto sob o cursor parado na tela.
-    m_center.x = anchor.x - (screen.x() - width() / 2.0) / m_pixelsPerMeter;
-    m_center.y = anchor.y + (screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    const double vx = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
+    const double vy = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    m_center.x = anchor.x - (vx * m_cos - vy * m_sin);
+    m_center.y = anchor.y - (vx * m_sin + vy * m_cos);
 
     emit viewChanged(m_pixelsPerMeter);
     updateCursorPoint();
@@ -145,7 +197,10 @@ void DrawingView::zoomExtents()
         return;
     }
     m_center = {(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
-    const double w = box.maxX - box.minX, h = box.maxY - box.minY;
+    // Tamanho do desenho na direção da vista (a vista pode estar girada).
+    const double bw = box.maxX - box.minX, bh = box.maxY - box.minY;
+    const double w = std::abs(bw * m_cos) + std::abs(bh * m_sin);
+    const double h = std::abs(bw * m_sin) + std::abs(bh * m_cos);
     if (w > 0.0 || h > 0.0) {
         const double sx = w > 0.0 ? width() / w : kMaxPixelsPerMeter;
         const double sy = h > 0.0 ? height() / h : kMaxPixelsPerMeter;
@@ -406,6 +461,34 @@ void DrawingView::pickAt(const QPointF& screen, bool remove)
 
 void DrawingView::selectWindow(const QPointF& a, const QPointF& b, bool remove)
 {
+    if (m_viewAngle != 0.0) {
+        // Vista girada: testa na tela (a janela é um retângulo da tela).
+        const QRectF rect = QRectF(a, b).normalized();
+        const Box screenBox{rect.left(), rect.top(), rect.right(), rect.bottom()};
+        const bool crossing = b.x() < a.x();
+        std::vector<quint64> ids;
+        for (const auto& [id, e] : m_doc->entities()) {
+            if (!m_doc->isSelectable(*e))
+                continue;
+            std::vector<Segment> segs;
+            e->hitSegments(segs, m_pixelsPerMeter);
+            if (segs.empty())
+                continue;
+            bool allInside = true, anyCross = false;
+            for (Segment s : segs) {
+                const QPointF p = worldToScreen(s.a), q = worldToScreen(s.b);
+                s = {{p.x(), p.y()}, {q.x(), q.y()}};
+                if (!rect.contains(p) || !rect.contains(q))
+                    allInside = false;
+                if (segmentIntersectsBox(s, screenBox))
+                    anyCross = true;
+            }
+            if (allInside || (crossing && anyCross))
+                ids.push_back(id);
+        }
+        m_doc->select(ids, remove);
+        return;
+    }
     const Box box = Box::fromCorners(screenToWorld(a), screenToWorld(b));
     const bool crossing = b.x() < a.x(); // da direita para a esquerda: seleção cruzada
     std::vector<quint64> ids;
@@ -500,7 +583,7 @@ void DrawingView::paintGL()
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::TextAntialiasing);
     drawTexts(painter);
-    if (m_gridVisible && m_gridLabelsVisible)
+    if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0)
         drawGridLabels(painter);
     drawCompass(painter);
     drawUcsIcon(painter);
@@ -513,8 +596,10 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
 {
     const float r = color.redF(), g = color.greenF(), bl = color.blueF(), al = color.alphaF();
     // Subtração em double, depois conversão para float: números pequenos na GPU.
-    out.push_back({float(a.x - m_center.x), float(a.y - m_center.y), r, g, bl, al});
-    out.push_back({float(b.x - m_center.x), float(b.y - m_center.y), r, g, bl, al});
+    const double ax = a.x - m_center.x, ay = a.y - m_center.y;
+    const double bx = b.x - m_center.x, by = b.y - m_center.y;
+    out.push_back({float(ax * m_cos + ay * m_sin), float(-ax * m_sin + ay * m_cos), r, g, bl, al});
+    out.push_back({float(bx * m_cos + by * m_sin), float(-bx * m_sin + by * m_cos), r, g, bl, al});
 }
 
 void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs,
@@ -671,7 +756,9 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
         }
     if (!box.valid())
         return;
-    const Box view = Box::fromCorners(screenToWorld(QPointF(0, 0)), screenToWorld(QPointF(width(), height())));
+    Box view;
+    for (const QPointF& corner : {QPointF(0, 0), QPointF(width(), 0), QPointF(0, height()), QPointF(width(), height())})
+        view.add(screenToWorld(corner));
     const double y0 = std::max(box.minY, view.minY), y1 = std::min(box.maxY, view.maxY);
     if (y1 < y0)
         return;
@@ -708,10 +795,11 @@ double DrawingView::gridMinorSpacing() const
 
 void DrawingView::buildGrid(std::vector<Vertex>& out) const
 {
-    const WorldPoint topLeft = screenToWorld(QPointF(0, 0));
-    const WorldPoint bottomRight = screenToWorld(QPointF(width(), height()));
-    const double minX = topLeft.x, maxX = bottomRight.x;
-    const double minY = bottomRight.y, maxY = topLeft.y;
+    Box visible;
+    for (const QPointF& corner : {QPointF(0, 0), QPointF(width(), 0), QPointF(0, height()), QPointF(width(), height())})
+        visible.add(screenToWorld(corner));
+    const double minX = visible.minX, maxX = visible.maxX;
+    const double minY = visible.minY, maxY = visible.maxY;
 
     const double minor = gridMinorSpacing();
     const double major = minor * 10.0;
@@ -781,8 +869,10 @@ void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QCol
         painter.drawLine(origin, worldToScreen(t.origin + t.xAxis * advance));
     } else if (sizePx < 20000.0) {
         const double k = m_pixelsPerMeter;
-        painter.setTransform(QTransform(k * t.xAxis.x, -k * t.xAxis.y, -k * t.yAxis.x, k * t.yAxis.y, origin.x(),
-                                        origin.y()));
+        const QPointF xs = screenDirection(t.xAxis) * k;
+        const QPointF ys = screenDirection(t.yAxis) * k;
+        // Eixo y da fonte aponta para baixo na tela: usa -ys.
+        painter.setTransform(QTransform(xs.x(), xs.y(), -ys.x(), -ys.y(), origin.x(), origin.y()));
         painter.setFont(textFont);
         painter.setPen(color);
         painter.drawText(QPointF(0, 0), t.text);
@@ -848,25 +938,29 @@ void DrawingView::drawGridLabels(QPainter& painter) const
 
 void DrawingView::drawCompass(QPainter& painter) const
 {
-    // Bússola no canto superior direito: anel com N, L(E), S, O(W) e a seta do Norte.
-    const QPointF c(width() - 72.0, 72.0);
+    // Bússola no canto superior direito: anel com N, L(E), S, O(W) e a seta do
+    // Norte. Gira junto com a vista; clicar numa letra ou arrastar o anel gira a vista.
+    const QPointF c = compassCenter();
     const double r = 40.0;
     painter.save();
-    painter.setPen(QPen(QColor(120, 132, 148), 6));
+    painter.setPen(QPen(m_compassDrag ? QColor(90, 170, 255) : QColor(120, 132, 148), 6));
     painter.setBrush(Qt::NoBrush);
     painter.drawEllipse(c, r, r);
     painter.setPen(QPen(QColor(70, 80, 94), 1));
     painter.drawEllipse(c, r - 4, r - 4);
 
+    const QPointF north = screenDirection({0.0, 1.0});
+    const QPointF east = screenDirection({1.0, 0.0});
+
     // Seta do Norte (metade cheia, metade vazada)
     const double h = 24.0, w = 9.0;
     QPainterPath left, right;
-    left.moveTo(c + QPointF(0, -h));
-    left.lineTo(c + QPointF(-w, h * 0.55));
+    left.moveTo(c + north * h);
+    left.lineTo(c - north * (h * 0.55) - east * w);
     left.lineTo(c);
     left.closeSubpath();
-    right.moveTo(c + QPointF(0, -h));
-    right.lineTo(c + QPointF(w, h * 0.55));
+    right.moveTo(c + north * h);
+    right.lineTo(c - north * (h * 0.55) + east * w);
     right.lineTo(c);
     right.closeSubpath();
     painter.setPen(QPen(QColor(230, 230, 230), 1.2));
@@ -879,11 +973,10 @@ void DrawingView::drawCompass(QPainter& painter) const
     font.setPointSizeF(9.5);
     font.setBold(true);
     painter.setFont(font);
-    const QFontMetricsF fm(font);
     const QString letters[4] = {tr("N"), tr("E"), tr("S"), tr("W")};
-    const QPointF offsets[4] = {{0, -r}, {r, 0}, {0, r}, {-r, 0}};
+    const QPointF dirs[4] = {north, east, -north, -east};
     for (int i = 0; i < 4; ++i) {
-        const QPointF p = c + offsets[i];
+        const QPointF p = c + dirs[i] * r;
         const QRectF box(p.x() - 9, p.y() - 9, 18, 18);
         painter.setPen(Qt::NoPen);
         painter.setBrush(kBackground);
@@ -891,13 +984,58 @@ void DrawingView::drawCompass(QPainter& painter) const
         painter.setPen(i == 0 ? QColor(255, 255, 255) : QColor(170, 180, 195));
         painter.drawText(box, Qt::AlignCenter, letters[i]);
     }
+    // Ângulo da vista, quando girada.
+    if (m_viewAngle != 0.0) {
+        QFont small = painter.font();
+        small.setPointSizeF(8.0);
+        small.setBold(false);
+        painter.setFont(small);
+        painter.setPen(QColor(170, 180, 195));
+        painter.drawText(QRectF(c.x() - 50, c.y() + r + 10, 100, 16), Qt::AlignCenter,
+                         QStringLiteral("%1°").arg(QLocale().toString(upAzimuthDegrees(), 'f', 1)));
+    }
     painter.restore();
+}
+
+bool DrawingView::compassPress(QMouseEvent* event)
+{
+    const QPointF c = compassCenter();
+    const QPointF d = event->position() - c;
+    const double dist = std::hypot(d.x(), d.y());
+    const double r = 40.0;
+    if (dist > r + 14.0)
+        return false;
+    if (event->button() == Qt::RightButton) {
+        emit compassMenuRequested(event->globalPosition().toPoint());
+        return true;
+    }
+    if (event->button() != Qt::LeftButton)
+        return true;
+    // Letra: deixa essa direção para cima.
+    const QPointF north = screenDirection({0.0, 1.0});
+    const QPointF east = screenDirection({1.0, 0.0});
+    const QPointF dirs[4] = {north, east, -north, -east};
+    for (int i = 0; i < 4; ++i) {
+        const QPointF p = c + dirs[i] * r;
+        if (std::hypot(event->position().x() - p.x(), event->position().y() - p.y()) <= 12.0) {
+            animateToAzimuth(i * 90.0);
+            return true;
+        }
+    }
+    // Anel: arrasta para girar livremente.
+    m_compassDrag = true;
+    m_compassDragStart = std::atan2(-d.y(), d.x());
+    m_compassViewStart = m_viewAngle;
+    if (m_rotationAnimation)
+        m_rotationAnimation->stop();
+    update();
+    return true;
 }
 
 void DrawingView::drawUcsIcon(QPainter& painter) const
 {
     // Ícone dos eixos no canto inferior esquerdo: X = Este, Y = Norte.
-    const QPointF o(28.0, height() - 120.0);
+    const QPointF o(60.0, height() - 150.0);
     const double len = 48.0;
     painter.save();
     auto axis = [&](const QPointF& tip, const QColor& color, const QString& label, const QPointF& labelOffset) {
@@ -920,8 +1058,9 @@ void DrawingView::drawUcsIcon(QPainter& painter) const
     font.setPointSizeF(9.0);
     font.setBold(true);
     painter.setFont(font);
-    axis(o + QPointF(len, 0), QColor(230, 90, 80), QStringLiteral("X"), QPointF(8, 5));
-    axis(o + QPointF(0, -len), QColor(110, 200, 110), QStringLiteral("Y"), QPointF(-4, -8));
+    const QPointF ex = screenDirection({1.0, 0.0}), ey = screenDirection({0.0, 1.0});
+    axis(o + ex * len, QColor(230, 90, 80), QStringLiteral("X"), ex * 10 + QPointF(-4, 5));
+    axis(o + ey * len, QColor(110, 200, 110), QStringLiteral("Y"), ey * 10 + QPointF(-4, 5));
     painter.setPen(QPen(QColor(200, 200, 200), 1.5));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(QRectF(o.x() - 4, o.y() - 4, 8, 8));
@@ -1105,6 +1244,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     m_mouse = event->position();
     if (m_clickInterceptor && m_clickInterceptor())
         return;
+    if (!m_dragging && !m_panning && compassPress(event))
+        return;
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
         m_lastMouse = m_mouse;
@@ -1142,10 +1283,18 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
     m_mouse = event->position();
     m_mouseInside = true;
 
+    if (m_compassDrag) {
+        const QPointF d = m_mouse - compassCenter();
+        const double a = std::atan2(-d.y(), d.x());
+        setViewAngle(m_compassViewStart - (a - m_compassDragStart));
+        return;
+    }
+
     if (m_panning) {
         const QPointF delta = m_mouse - m_lastMouse;
-        m_center.x -= delta.x() / m_pixelsPerMeter;
-        m_center.y += delta.y() / m_pixelsPerMeter;
+        const double vx = delta.x() / m_pixelsPerMeter, vy = -delta.y() / m_pixelsPerMeter;
+        m_center.x -= vx * m_cos - vy * m_sin;
+        m_center.y -= vx * m_sin + vy * m_cos;
         m_lastMouse = m_mouse;
         emit viewChanged(m_pixelsPerMeter);
     }
@@ -1156,6 +1305,12 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
 
 void DrawingView::mouseReleaseEvent(QMouseEvent* event)
 {
+    if (m_compassDrag && event->button() == Qt::LeftButton) {
+        m_compassDrag = false;
+        // Arredonda para o grau inteiro mais próximo.
+        setViewAngle(-std::round(upAzimuthDegrees()) * kPi / 180.0);
+        return;
+    }
     if (event->button() == Qt::MiddleButton || (event->button() == Qt::LeftButton && m_panning))
         m_panning = false;
 
@@ -1185,6 +1340,9 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
         zoomExtents();
     else if (event->button() == Qt::LeftButton) {
         // Duplo clique num objeto (sem comando ativo) abre a edição dele.
+        const QPointF cd = event->position() - compassCenter();
+        if (std::hypot(cd.x(), cd.y()) <= 54.0)
+            return; // duplo clique na bússola: nada
         if (!m_tools->isActive()) {
             m_dragging = m_windowPending = false;
             if (const quint64 id = entityAt(screenToWorld(event->position()))) {

@@ -114,7 +114,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("UNDO"), QStringLiteral("REFAZER"), QStringLiteral("REDO"), QStringLiteral("SAIR"),
         QStringLiteral("SCRIPT"), QStringLiteral("LA"), QStringLiteral("LAYER"), QStringLiteral("CAMADA"),
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
-        QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("PURGE"), QStringLiteral("PU"),
+        QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("COMPASS"), QStringLiteral("BUSSOLA"), QStringLiteral("ROSA"), QStringLiteral("VIEWTWIST"), QStringLiteral("GIRARVISTA"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
