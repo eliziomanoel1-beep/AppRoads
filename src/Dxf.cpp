@@ -835,7 +835,15 @@ private:
                 return;
             const bool solid = r.integer(70) & 1;
             const QString name = solid ? QStringLiteral("SOLID") : r.str(2, QStringLiteral("ANSI31")).trimmed().toUpper();
-            add(out, std::make_shared<HatchEntity>(std::move(loops), name, r.num(41, 1.0), toRadians(r.num(52))), r, true);
+            auto hatch = std::make_shared<HatchEntity>(std::move(loops), name, r.num(41, 1.0), toRadians(r.num(52)));
+            // Origem do padrão: a base da 1ª família menos a origem dela no padrão.
+            if (const HatchPattern* pat = findHatchPattern(name); pat && !pat->families.empty() && r.has(43)) {
+                const HatchLineFamily& f = pat->families.front();
+                const WorldPoint famBase = rotatePoint({f.originX * hatch->patternScale, f.originY * hatch->patternScale},
+                                                      {0, 0}, hatch->patternAngle);
+                hatch->origin = WorldPoint{r.num(43), r.num(44)} - famBase;
+            }
+            add(out, hatch, r, true);
         } else if (t == QLatin1String("SOLID") || t == QLatin1String("TRACE")) {
             const WorldPoint p0 = r.point(10), p1 = r.point(11), p2 = r.point(12), p3 = r.point(13, p2);
             std::vector<WorldPoint> loop = {p0, p1, p3, p2};
@@ -1800,8 +1808,8 @@ private:
                     const double ox = (f.deltaX * c - f.deltaY * s) * x.patternScale;
                     const double oy = (f.deltaX * s + f.deltaY * c) * x.patternScale;
                     p(53, toDegrees(normalizeAngle(ang)));
-                    p(43, base.x);
-                    p(44, base.y);
+                    p(43, base.x + x.origin.x);
+                    p(44, base.y + x.origin.y);
                     p(45, ox);
                     p(46, oy);
                     pi(79, int(f.dashes.size()));

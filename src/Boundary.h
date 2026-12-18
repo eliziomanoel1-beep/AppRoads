@@ -16,3 +16,19 @@ std::vector<std::vector<WorldPoint>> findBoundary(const std::vector<Segment>& se
 // Área de um contorno (positiva se anti-horário).
 double signedArea(const std::vector<WorldPoint>& loop);
 bool pointInLoop(const std::vector<WorldPoint>& loop, const WorldPoint& p);
+
+class Entity;
+class HatchEntity;
+#include <functional>
+#include <memory>
+#include <QtGlobal>
+
+// Contorno de um objeto fechado (polilinha fechada ou círculo) para hachura.
+// Vazio se o objeto não for fechado.
+std::vector<WorldPoint> closedLoopOf(const Entity& e);
+
+// Hachura associativa: refaz os contornos a partir dos objetos do contorno
+// (lookup devolve o objeto atual de cada id, ou nulo se foi apagado).
+// Devolve false se não deu (contorno apagado ou aberto): a hachura deixa de ser associativa.
+bool rebuildHatchBoundary(HatchEntity& hatch, const std::function<std::shared_ptr<const Entity>(quint64)>& lookup,
+                          const std::vector<std::shared_ptr<const Entity>>& before);

@@ -64,6 +64,8 @@ public:
 
     void setCursor(const WorldPoint& p);
     std::vector<EntityPtr> preview() const;
+    // Partes já fixadas do comando em andamento (para o OSNAP achar os pontos delas).
+    std::vector<EntityPtr> snapGeometry() const;
 
 signals:
     void message(const QString& text);

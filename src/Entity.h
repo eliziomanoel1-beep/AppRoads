@@ -455,6 +455,12 @@ public:
     QString pattern = QStringLiteral("ANSI31");
     double patternScale = 1.0;
     double patternAngle = 0.0; // radianos
+    WorldPoint origin;         // origem do padrão (HPORIGIN)
+
+    // Associativa: acompanha os objetos do contorno quando eles mudam.
+    bool associative = false;
+    std::vector<quint64> boundaryIds; // objetos do contorno
+    std::vector<WorldPoint> seeds;    // pontos clicados (vazio = feita com "Selecionar objetos")
 };
 
 // Viewport (MVIEW): janela retangular numa folha (layout) que mostra o

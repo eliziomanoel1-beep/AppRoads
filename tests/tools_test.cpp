@@ -1061,6 +1061,25 @@ int main(int argc, char* argv[])
         dt.enter();
         const auto* pl = lastOf<PolylineEntity>(dd);
         CHECK(pl && pl->points.size() == 3 && near(pl->points[1].x, -30) && near(pl->points[2].y, 12));
+        // OSNAP nos trechos da polilinha que ainda está sendo desenhada.
+        CHECK(dt.start(QStringLiteral("PLINE")));
+        dt.pointPicked({0, 0});
+        CHECK(dt.snapGeometry().size() == 1);
+        dt.pointPicked({10, 0});
+        dt.pointPicked({10, 10});
+        const auto geo = dt.snapGeometry();
+        CHECK(geo.size() == 1);
+        if (!geo.empty()) {
+            std::vector<SnapPoint> sp;
+            geo.front()->snapPoints(sp);
+            bool end = false, mid = false;
+            for (const SnapPoint& s : sp) {
+                end = end || (s.type == SnapType::Endpoint && near(s.point.x, 0) && near(s.point.y, 0));
+                mid = mid || (s.type == SnapType::Midpoint && near(s.point.x, 10) && near(s.point.y, 5));
+            }
+            CHECK(end && mid);
+        }
+        dt.cancel();
     }
 
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.

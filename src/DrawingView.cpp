@@ -272,9 +272,18 @@ void DrawingView::updateCursorPoint()
         std::vector<std::pair<size_t, Segment>> nearSegments; // (objeto, segmento)
         std::vector<Segment> straight;                        // retas perto do cursor
         size_t index = 0;
-        for (const auto& [id, e] : m_doc->entities()) {
+        // Objetos do desenho e os trechos já feitos do comando atual (ex.: os
+        // vértices da polilinha que está sendo desenhada), como no AutoCAD.
+        std::vector<EntityPtr> snapSources;
+        snapSources.reserve(m_doc->entities().size() + 2);
+        for (const auto& [id, e] : m_doc->entities())
+            if (m_doc->isVisible(*e))
+                snapSources.push_back(e);
+        for (const EntityPtr& e : m_tools->snapGeometry())
+            snapSources.push_back(e);
+        for (const EntityPtr& e : snapSources) {
             ++index;
-            if (!m_doc->isVisible(*e) || !e->bounds(m_pixelsPerMeter).intersects(box))
+            if (!e->bounds(m_pixelsPerMeter).intersects(box))
                 continue;
             e->snapPoints(pts);
             std::vector<Segment> segs;

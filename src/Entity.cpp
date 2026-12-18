@@ -912,7 +912,7 @@ void HatchEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) con
             continue;
         // Origem da família (rodada pelo ângulo da hachura), relativa à base.
         const WorldPoint famOrigin = rotatePoint({f.originX * patternScale, f.originY * patternScale}, {0, 0}, patternAngle);
-        const WorldPoint o = famOrigin - base; // origem global (0,0) relativa à base
+        const WorldPoint o = origin + famOrigin - base; // origem do padrão relativa à base
         // Sistema local: u ao longo das linhas, v perpendicular.
         auto toLocal = [&](const WorldPoint& w) {
             const WorldPoint d = (w - base) - o;
@@ -994,6 +994,9 @@ void HatchEntity::move(double dx, double dy)
     for (auto& loop : loops)
         for (WorldPoint& p : loop)
             p = p + WorldPoint{dx, dy};
+    origin = origin + WorldPoint{dx, dy};
+    for (WorldPoint& s : seeds)
+        s = s + WorldPoint{dx, dy};
 }
 
 void HatchEntity::rotate(const WorldPoint& center, double angle)
@@ -1001,6 +1004,9 @@ void HatchEntity::rotate(const WorldPoint& center, double angle)
     for (auto& loop : loops)
         for (WorldPoint& p : loop)
             p = rotatePoint(p, center, angle);
+    origin = rotatePoint(origin, center, angle);
+    for (WorldPoint& s : seeds)
+        s = rotatePoint(s, center, angle);
     patternAngle = normalizeAngle(patternAngle + angle);
 }
 
@@ -1009,6 +1015,9 @@ void HatchEntity::mirror(const WorldPoint& a, const WorldPoint& b)
     for (auto& loop : loops)
         for (WorldPoint& p : loop)
             p = reflectPoint(p, a, b);
+    origin = reflectPoint(origin, a, b);
+    for (WorldPoint& s : seeds)
+        s = reflectPoint(s, a, b);
     const double lineAngle = std::atan2(b.y - a.y, b.x - a.x);
     patternAngle = normalizeAngle(2.0 * lineAngle - patternAngle);
 }
@@ -1018,6 +1027,9 @@ void HatchEntity::scale(const WorldPoint& center, double factor)
     for (auto& loop : loops)
         for (WorldPoint& p : loop)
             p = scalePoint(p, center, factor);
+    origin = scalePoint(origin, center, factor);
+    for (WorldPoint& s : seeds)
+        s = scalePoint(s, center, factor);
     patternScale *= factor;
 }
 

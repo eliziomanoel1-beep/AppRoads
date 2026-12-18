@@ -1224,6 +1224,34 @@ void ToolManager::commitHatch()
     finish();
 }
 
+std::vector<EntityPtr> ToolManager::snapGeometry() const
+{
+    std::vector<EntityPtr> out;
+    if (!wantsPoint() || m_points.empty())
+        return out;
+    switch (m_tool) {
+    case Tool::Polyline:
+        if (m_points.size() >= 2)
+            out.push_back(std::make_shared<PolylineEntity>(m_points, false));
+        else
+            out.push_back(std::make_shared<PointEntity>(m_points.front()));
+        break;
+    case Tool::Line:
+    case Tool::Arc:
+    case Tool::Circle:
+    case Tool::Rectangle:
+    case Tool::Polygon:
+    case Tool::Move:
+    case Tool::Copy:
+        // O primeiro ponto clicado também serve de referência.
+        out.push_back(std::make_shared<PointEntity>(m_points.front()));
+        break;
+    default:
+        break;
+    }
+    return out;
+}
+
 std::vector<EntityPtr> ToolManager::preview() const
 {
     std::vector<EntityPtr> out;
