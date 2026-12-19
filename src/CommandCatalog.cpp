@@ -68,6 +68,9 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("SETBYLAYER"), L({"PORLAYER"}), QCoreApplication::translate("CommandCatalog", "Sets color, linetype and lineweight of the selected objects to ByLayer"), QStringLiteral("bylayer")},
         // Consulta
         {QStringLiteral("DIST"), L({"DI", "DISTANCIA"}), QCoreApplication::translate("CommandCatalog", "Measures the distance between two points"), QStringLiteral("dist")},
+        {QStringLiteral("MEASUREGEOM"), L({"MEA", "MEDIR"}), QCoreApplication::translate("CommandCatalog", "Measures distance, radius, angle, area and volume"), QStringLiteral("dist")},
+        {QStringLiteral("ID"), {}, QCoreApplication::translate("CommandCatalog", "Shows the coordinates of a point"), QStringLiteral("dist")},
+        {QStringLiteral("AREA"), L({"AA"}), QCoreApplication::translate("CommandCatalog", "Calculates the area and perimeter of objects or of points you pick"), QStringLiteral("dist")},
         {QStringLiteral("LIST"), L({"LI", "LS", "LISTAR"}), QCoreApplication::translate("CommandCatalog", "Shows information about the selected objects"), QStringLiteral("list")},
         {QStringLiteral("COUNT"), {}, QCoreApplication::translate("CommandCatalog", "Counts the selected objects by type"), QStringLiteral("count")},
         {QStringLiteral("QUICKCALC"), L({"QC", "CALCULADORA"}), QCoreApplication::translate("CommandCatalog", "Opens the calculator"), QStringLiteral("calc")},

@@ -2049,7 +2049,28 @@ void MainWindow::createRibbon()
     });
 
     RibbonPanel* utilities = m_ribbon->addPanel(home, tr("Utilities"));
-    utilities->addLarge(icon("dist"), tr("Measure"), tr("Distance between two points (DI)"), run("DIST"));
+    {
+        // Medir, como no AutoCAD: o botão mede distância; a setinha tem as outras medidas.
+        QToolButton* measure = utilities->addLarge(icon("dist"), tr("Measure"), tr("Measure distance, radius, angle, area and volume (MEASUREGEOM / MEA)"), run("DIST"));
+        auto* menu = new QMenu(measure);
+        const std::pair<QString, QString> items[] = {
+            {tr("Distance"), QStringLiteral("D")}, {tr("Radius"), QStringLiteral("R")},
+            {tr("Angle"), QStringLiteral("A")},     {tr("Area"), QStringLiteral("AR")},
+            {tr("Volume"), QStringLiteral("V")},    {tr("Quick"), QStringLiteral("Q")},
+            {tr("ID Point"), QStringLiteral("ID")}};
+        for (const auto& [label, cmd] : items)
+            menu->addAction(icon("dist"), label, this, [this, cmd] {
+                if (cmd == QLatin1String("ID")) {
+                    runFromMenu(cmd);
+                    return;
+                }
+                runFromMenu(QStringLiteral("MEASUREGEOM"));
+                if (m_tools->isActive())
+                    m_tools->input(cmd);
+            });
+        measure->setMenu(menu);
+        measure->setPopupMode(QToolButton::MenuButtonPopup);
+    }
     utilities->addSmall(icon("calc"), QString(), tr("Calculator") + QStringLiteral("\n") + tr("QuickCalc (Ctrl+8)"), run("QUICKCALC"));
     utilities->addSmall(icon("selectall"), QString(), tr("Select All") + QStringLiteral("\n") + tr("Select all objects (Ctrl+A)"), run("SELECTALL"));
     utilities->addSmall(icon("count"), QString(), tr("Count") + QStringLiteral("\n") + tr("Count the selected objects by type (COUNT)"), run("COUNT"));

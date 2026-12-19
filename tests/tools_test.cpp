@@ -3011,6 +3011,71 @@ int main(int argc, char* argv[])
         CHECK(near(L(3)->start.x, L(3)->end.x, 1e-6));
     }
 
+    // Medições: DIST, ID, AREA (pontos, objeto, somar) e MEASUREGEOM.
+    {
+        QUndoStack st;
+        Document d(&st);
+        ToolManager t(&d);
+        t.setViewScale(100.0);
+        QStringList msgs;
+        QObject::connect(&t, &ToolManager::message, [&](const QString& m) { msgs << m; });
+        auto has = [&](const QString& part) {
+            for (const QString& m : msgs)
+                if (m.contains(part))
+                    return true;
+            return false;
+        };
+        CHECK(t.start("DIST"));
+        t.pointPicked({0, 0});
+        t.pointPicked({3, 4});
+        CHECK(has("Distance = 5") && has("Delta X = 3") && !t.isActive());
+        msgs.clear();
+        CHECK(t.start("ID"));
+        t.pointPicked({12.5, 7});
+        CHECK(has("X = 12") && has("Y = 7") && !t.isActive());
+        // AREA por pontos: quadrado 10x10.
+        msgs.clear();
+        CHECK(t.start("AREA"));
+        t.pointPicked({0, 0});
+        t.pointPicked({10, 0});
+        t.pointPicked({10, 10});
+        t.pointPicked({0, 10});
+        t.enter();
+        CHECK(has("Area = 100") && has("Perimeter = 40") && !t.isActive());
+        // AREA de um círculo (Object) e Somar.
+        d.addEntities({std::make_shared<CircleEntity>(WorldPoint{50, 50}, 1.0)}, "a");
+        d.addEntities({std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{100, 0}, {102, 0}, {102, 3}, {100, 3}}, true)}, "a");
+        msgs.clear();
+        CHECK(t.start("AREA"));
+        t.input("O");
+        t.pointPicked({51, 50});
+        CHECK(has("Area = 3") && !t.isActive());
+        msgs.clear();
+        CHECK(t.start("AREA"));
+        t.input("A");
+        t.input("O");
+        t.pointPicked({101, 0});
+        t.pointPicked({102, 1});
+        CHECK(has("Total area = 6") || has("Total area = 12"));
+        t.enter();
+        t.enter();
+        CHECK(!t.isActive());
+        // MEASUREGEOM: Radius e Angle entre duas linhas.
+        d.addEntities({std::make_shared<LineEntity>(WorldPoint{200, 0}, WorldPoint{210, 0})}, "a");
+        d.addEntities({std::make_shared<LineEntity>(WorldPoint{200, 0}, WorldPoint{200, 10})}, "a");
+        msgs.clear();
+        CHECK(t.start("MEASUREGEOM"));
+        t.input("R");
+        t.pointPicked({50, 51});
+        CHECK(has("Radius = 1") && has("Diameter = 2") && t.isActive());
+        t.input("A");
+        t.pointPicked({205, 0});
+        t.pointPicked({200, 5});
+        CHECK(has("Angle = 90"));
+        t.enter(); // <eXit>
+        CHECK(!t.isActive());
+    }
+
     // TRIM como no AutoCAD: cerca (clique no vazio), Crossing, arestas pré-selecionadas, modo Standard.
     {
         QUndoStack st;

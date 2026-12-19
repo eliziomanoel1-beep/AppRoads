@@ -872,6 +872,18 @@
         <source>Exports a table to a CSV file</source>
         <translation>Exporta uma tabela para um arquivo CSV</translation>
     </message>
+    <message>
+        <source>Measures distance, radius, angle, area and volume</source>
+        <translation>Mede distância, raio, ângulo, área e volume</translation>
+    </message>
+    <message>
+        <source>Shows the coordinates of a point</source>
+        <translation>Mostra as coordenadas de um ponto</translation>
+    </message>
+    <message>
+        <source>Calculates the area and perimeter of objects or of points you pick</source>
+        <translation>Calcula a área e o perímetro de objetos ou de pontos indicados</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -4749,10 +4761,6 @@
         <translation>Medir</translation>
     </message>
     <message>
-        <source>Distance between two points (DI)</source>
-        <translation>Distância entre dois pontos (DI)</translation>
-    </message>
-    <message>
         <source>Calculator</source>
         <translation>Calculadora</translation>
     </message>
@@ -6531,6 +6539,34 @@ Restart now?</translation>
     <message>
         <source>The reference was outside the view: zoomed to show it (ZOOM Extents).</source>
         <translation>A referência estava fora da tela: dei zoom para mostrar (ZOOM Extents).</translation>
+    </message>
+    <message>
+        <source>Measure distance, radius, angle, area and volume (MEASUREGEOM / MEA)</source>
+        <translation>Medir distância, raio, ângulo, área e volume (MEASUREGEOM / MEA)</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Distância</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Área</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>Quick</source>
+        <translation>Rápido</translation>
+    </message>
+    <message>
+        <source>ID Point</source>
+        <translation>Ponto (ID)</translation>
     </message>
 </context>
 <context>
@@ -10769,6 +10805,134 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Specify first fence point:</source>
         <translation>Indique o primeiro ponto da cerca:</translation>
+    </message>
+    <message>
+        <source>(ADD mode) </source>
+        <translation>(modo SOMAR) </translation>
+    </message>
+    <message>
+        <source>(SUBTRACT mode) </source>
+        <translation>(modo SUBTRAIR) </translation>
+    </message>
+    <message>
+        <source>Enter an option [Distance/Radius/Angle/ARea/Volume/Quick] &lt;Distance&gt;:</source>
+        <translation>Digite uma opção [Distância/Raio/Ângulo/ÁRea/Volume/Rápida] &lt;Distância&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Distance/Radius/Angle/ARea/Volume/Quick/eXit] &lt;eXit&gt;:</source>
+        <translation>Digite uma opção [Distância/Raio/Ângulo/ÁRea/Volume/Rápida/Sair] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point or [Multiple points]:</source>
+        <translation>Indique o segundo ponto ou [Múltiplos pontos]:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Length/Undo]:</source>
+        <translation>Indique o próximo ponto ou [Comprimento/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Length/Undo/Total] &lt;Total&gt;:</source>
+        <translation>Indique o próximo ponto ou [Comprimento/Desfazer/Total] &lt;Total&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify height:</source>
+        <translation>Indique a altura:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Subtract volume/eXit]:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Subtrair volume/Sair]:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Subtract area/eXit]:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Subtrair área/Sair]:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Add volume/eXit]:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Somar volume/Sair]:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Add area/eXit]:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Somar área/Sair]:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Add volume/Subtract volume/eXit] &lt;Object&gt;:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Somar volume/Subtrair volume/Sair] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Add area/Subtract area] &lt;Object&gt;:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Somar área/Subtrair área] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Object/Add area/Subtract area/eXit] &lt;Object&gt;:</source>
+        <translation>Indique o primeiro canto ou [Objeto/Somar área/Subtrair área/Sair] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Move cursor or [Distance/Radius/Angle/ARea/Volume/eXit] &lt;eXit&gt;:</source>
+        <translation>Mova o cursor ou [Distância/Raio/Ângulo/ÁRea/Volume/Sair] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Distance = %1,  Angle in XY Plane = %2,  Angle from XY Plane = 0</source>
+        <translation>Distância = %1,  Ângulo no plano XY = %2,  Ângulo a partir do plano XY = 0</translation>
+    </message>
+    <message>
+        <source>Delta X = %1,  Delta Y = %2,  Delta Z = %3</source>
+        <translation>Delta X = %1,  Delta Y = %2,  Delta Z = %3</translation>
+    </message>
+    <message>
+        <source>Azimuth (from North) = %1</source>
+        <translation>Azimute (a partir do Norte) = %1</translation>
+    </message>
+    <message>
+        <source>Area = %1, Perimeter = %2</source>
+        <translation>Área = %1, Perímetro = %2</translation>
+    </message>
+    <message>
+        <source>Total area = %1</source>
+        <translation>Área total = %1</translation>
+    </message>
+    <message>
+        <source>X = %1     Y = %2     Z = %3</source>
+        <translation>X = %1     Y = %2     Z = %3</translation>
+    </message>
+    <message>
+        <source>Distance = %1</source>
+        <translation>Distância = %1</translation>
+    </message>
+    <message>
+        <source>Object selected is not a circle or arc.</source>
+        <translation>O objeto selecionado não é um círculo nem um arco.</translation>
+    </message>
+    <message>
+        <source>Radius = %1</source>
+        <translation>Raio = %1</translation>
+    </message>
+    <message>
+        <source>Diameter = %1</source>
+        <translation>Diâmetro = %1</translation>
+    </message>
+    <message>
+        <source>Angle = %1</source>
+        <translation>Ângulo = %1</translation>
+    </message>
+    <message>
+        <source>Selected object has no area.</source>
+        <translation>O objeto selecionado não tem área.</translation>
+    </message>
+    <message>
+        <source>Specify length of line:</source>
+        <translation>Indique o comprimento da linha:</translation>
+    </message>
+    <message>
+        <source>Volume = %1</source>
+        <translation>Volume = %1</translation>
+    </message>
+    <message>
+        <source>Total volume = %1</source>
+        <translation>Volume total = %1</translation>
+    </message>
+    <message>
+        <source>Area = %1</source>
+        <translation>Área = %1</translation>
     </message>
 </context>
 <context>

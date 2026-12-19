@@ -37,7 +37,7 @@ bool ToolManager::wantsObjectPick() const
         return false;
     if (drawWantsObjectPick())
         return true;
-    if (editPickStep() || dimPickStep() || mlPickStep() || tbPickStep() || gcPickStep())
+    if (editPickStep() || dimPickStep() || mlPickStep() || tbPickStep() || gcPickStep() || msPickStep())
         return true;
     switch (m_tool) {
     case Tool::BAction: return m_actionKindSet && m_step == 1;
@@ -58,7 +58,7 @@ bool ToolManager::isValueStep() const
         return false;
     if (drawIsValueStep())
         return true;
-    if (editValueStep() || dimValueStep() || mlValueStep() || tbValueStep() || gcValueStep())
+    if (editValueStep() || dimValueStep() || mlValueStep() || tbValueStep() || gcValueStep() || msValueStep())
         return true;
     switch (m_tool) {
     case Tool::BParameter: return !m_paramKindSet;

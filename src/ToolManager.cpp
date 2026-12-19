@@ -94,7 +94,9 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("APAGAR"), Tool::Erase}, {QStringLiteral("E"), Tool::Erase}, {QStringLiteral("ERASE"), Tool::Erase},
         {QStringLiteral("ESPELHAR"), Tool::Mirror}, {QStringLiteral("MI"), Tool::Mirror}, {QStringLiteral("MIRROR"), Tool::Mirror},
         {QStringLiteral("ESCALA"), Tool::Scale}, {QStringLiteral("SC"), Tool::Scale}, {QStringLiteral("SCALE"), Tool::Scale},
-        {QStringLiteral("DIST"), Tool::Distance}, {QStringLiteral("DI"), Tool::Distance}, {QStringLiteral("DISTANCIA"), Tool::Distance}, {QStringLiteral("DISTÂNCIA"), Tool::Distance},
+        {QStringLiteral("DIST"), Tool::MeasureGeom}, {QStringLiteral("DI"), Tool::MeasureGeom}, {QStringLiteral("DISTANCIA"), Tool::MeasureGeom}, {QStringLiteral("DISTÂNCIA"), Tool::MeasureGeom},
+        {QStringLiteral("MEASUREGEOM"), Tool::MeasureGeom}, {QStringLiteral("MEA"), Tool::MeasureGeom}, {QStringLiteral("MEDIR"), Tool::MeasureGeom},
+        {QStringLiteral("ID"), Tool::MeasureGeom}, {QStringLiteral("AREA"), Tool::MeasureGeom}, {QStringLiteral("AA"), Tool::MeasureGeom}, {QStringLiteral("ÁREA"), Tool::MeasureGeom},
         {QStringLiteral("PAN"), Tool::Pan}, {QStringLiteral("P"), Tool::Pan},
         {QStringLiteral("BLOCK"), Tool::Block}, {QStringLiteral("B"), Tool::Block}, {QStringLiteral("-BLOCK"), Tool::Block}, {QStringLiteral("BMAKE"), Tool::Block}, {QStringLiteral("BLOCO"), Tool::Block},
         {QStringLiteral("INSERT"), Tool::Insert}, {QStringLiteral("I"), Tool::Insert}, {QStringLiteral("-INSERT"), Tool::Insert}, {QStringLiteral("DDINSERT"), Tool::Insert}, {QStringLiteral("INSERIR"), Tool::Insert},
@@ -313,6 +315,8 @@ bool ToolManager::start(const QString& name)
         m_tbOpName = upperName;
     if (tool == Tool::Constraint)
         m_gcCmdName = upperName;
+    if (tool == Tool::MeasureGeom)
+        m_msCmd = upperName;
     if (tool == Tool::MLeaderEdit)
         m_mlRemove = upperName == QLatin1String("AIMLEADEREDITREMOVE") ? 1 : 0;
     begin(tool);
@@ -411,6 +415,8 @@ void ToolManager::begin(Tool tool)
     }
     modifyBegin();
     drawBegin();
+    if (tool == Tool::MeasureGeom)
+        msBegin(m_msCmd);
     if (tool == Tool::Dim)
         dimBegin();
     if (tool == Tool::MLeader || tool == Tool::MLeaderEdit || tool == Tool::MLeaderAlign)
@@ -457,7 +463,7 @@ void ToolManager::cancel()
 void ToolManager::prompt()
 {
     QString text;
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -631,7 +637,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -934,7 +940,7 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
-    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -1230,7 +1236,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1592,8 +1598,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     mlPreview(out);
     tbPreview(out);
     gcPreview(out);
+    msPreview(out);
     if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign
-        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool())
+        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool())
         return out;
     if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;

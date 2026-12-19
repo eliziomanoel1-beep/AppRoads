@@ -41,6 +41,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerTable.cpp
     src/Constraint.cpp
     src/ToolManagerConstraint.cpp
+    src/ToolManagerMeasureGeom.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp
@@ -154,6 +155,7 @@ qt_add_executable(tools_test
     src/ToolManagerTable.cpp
     src/Constraint.cpp
     src/ToolManagerConstraint.cpp
+    src/ToolManagerMeasureGeom.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp

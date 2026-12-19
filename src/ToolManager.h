@@ -125,7 +125,8 @@ private:
         MLeader, MLeaderEdit, MLeaderAlign,
         Table, TableCell,
         SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
-        Constraint, DelConstraint, AutoConstrain, ConstraintBar // paramétrico (ToolManagerConstraint.cpp)
+        Constraint, DelConstraint, AutoConstrain, ConstraintBar, // paramétrico (ToolManagerConstraint.cpp)
+        MeasureGeom // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -498,6 +499,38 @@ private:
     bool m_gcDimMenu = false;  // DIMCONSTRAINT
     bool m_gcLinear = false;   // DCLINEAR: horizontal ou vertical pela posição
     QString m_gcCmdName;
+
+    // Medições (ToolManagerMeasureGeom.cpp).
+    enum class MsMode { Ask, Distance, Radius, Angle, Area, Volume, Id, Quick };
+    QString m_msCmd;
+    MsMode m_msMode = MsMode::Ask;
+    int m_msStep = 0;
+    int m_msAdd = 0;            // 1 somar, 2 subtrair (AREA/Volume)
+    double m_msTotal = 0.0;
+    double m_msBaseArea = 0.0;
+    bool m_msObject = false;
+    bool m_msMultiple = false;
+    bool m_msLengthNext = false;
+    quint64 m_msLine1 = 0;
+    Segment m_msSeg1;
+    WorldPoint m_msCenter;
+    double m_lastArea = 0.0;
+    WorldPoint m_lastIdPoint;
+    bool msTool() const;
+    bool msSingle() const;
+    void msBegin(const QString& upperName);
+    bool msPickStep() const;
+    bool msValueStep() const;
+    bool msPrompt(QString& text) const;
+    bool msPoint(const WorldPoint& p);
+    bool msInput(const QString& text, const QString& upper);
+    bool msEnter();
+    void msPreview(std::vector<EntityPtr>& out) const;
+    void msDone();
+    void msReportDistance(const WorldPoint& a, const WorldPoint& b);
+    void msReportArea(double area, double perimeter);
+    bool msObjectArea(const Entity& e, double& area, double& perimeter) const;
+    void msFinishPolygon();
     std::vector<quint64> m_gcBarIds;
     double m_acTolerance = 0.05; // AUTOCONSTRAIN: tolerâncias (como o CAD)
     double m_acAngle = 1.0;
