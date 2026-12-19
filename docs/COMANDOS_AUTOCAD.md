@@ -54,7 +54,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | PEDIT | PE | ⏳ |
 | ALIGN | AL | ⏳ |
 | DIVIDE / MEASURE | DIV, ME | ⏳ |
-| Grips (alças) | | ⏳ |
+| Grips (alças: vértices, pontas, meios, raio, cantos da viewport) | | ✅ |
 
 ## Anotação
 
@@ -76,9 +76,9 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | PROPERTIES (PR) | ✅ |
 | BLOCK, INSERT, EXPLODE | ✅ |
 | Editor de blocos (BEDIT, BSAVE, BSAVEAS, BCLOSE, BASE) | ✅ |
-| Blocos dinâmicos | ⏳ |
+| Blocos dinâmicos | ✅ |
 | XREF | ⏳ |
-| PURGE | ⏳ |
+| PURGE | ✅ |
 | GROUP | ⏳ |
 
 ## Vista e precisão
@@ -108,7 +108,11 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Distância direta (ponto + número digitado na direção do cursor) | ✅ |
 | Hachura: selecionar objetos, aba Hatch Editor, padrões novos | 🔜 |
 | 3D: orbitar, vistas Top/Front/Left/Right/Back/Bottom e isométricas, elevação da polilinha, Z da linha | 🔜 |
-| Imagens (colar, IMAGEATTACH, Paste Special), COPYBASE/PASTEORIG | 🔜 |
+| COPYCLIP, CUTCLIP, COPYBASE, PASTECLIP, PASTEORIG, PASTEBLOCK (entre desenhos) | ✅ |
+| Menu do botão direito, SELECTSIMILAR, QSELECT, COUNT, ISOLATE/HIDE OBJECTS, DRAWORDER | ✅ |
+| MVIEW Poligonal e Objeto, alças na viewport | ✅ |
+| Imagens (colar, IMAGEATTACH, Paste Special) | 🔜 |
+| Sistema de coordenadas: UTM zonas 1 a 60 N/S, LTM, datums (SIRGAS 2000, SAD69, WGS84, Córrego Alegre), conversão entre zonas e sistemas | 🔜 |
 | Abas de arquivo (vários projetos abertos) e página inicial com recentes e miniaturas | 🔜 |
 | Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 |
 | Instalador | ⏳ |
@@ -125,6 +129,75 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | AREA | ⏳ |
 | ID | ⏳ |
 | LIST | ⏳ |
+
+## Mapa das abas (prints do AutoCAD que o Elizio mandou, 19/12/2026)
+
+A estrutura das abas e painéis segue a do AutoCAD, com nomes, ícones e
+visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
+
+**Início (Home)**
+- Desenho: Linha, Polilinha, Círculo, Arco, Retângulo, Polígono ✅; Elipse, Spline, Hachura avançada 🔜
+- Modificar: Mover, Girar, Aparar, Copiar, Espelhar, Concordância, Esticar, Escala, Matriz, Explodir, Paralela ✅; Quebrar, Unir, Alongar, Alinhar, Dividir 🔜
+- Camadas: gerenciador, combo, tornar atual ✅; Isolar camada, Desligar, Congelar, Travar, Igualar camada, Estados de camada 🔜
+- Anotação: Texto ✅; Cota, Chamada (leader), Tabela 🔜
+- Bloco: Inserir, Criar, Editar, Atributos ✅
+- Propriedades: Igualar propriedades, cor, tipo e espessura de linha ✅
+- Grupos: GROUP / UNGROUP 🔜
+- Utilitários: Medir (DIST ✅; AREA, ID, LIST 🔜), Calculadora ✅, Selecionar tudo ✅
+- Área de transferência: Colar, Copiar, Recortar, Copiar com ponto base ✅
+
+**Inserir**
+- Bloco, Definição de bloco, Editor de blocos ✅
+- Referência: XREF (anexar, recortar, ajustar) 🔜; PDF/DWF underlay ❌ por enquanto (depois, se precisar)
+- Importar PDF ❌ (muito complexo para o ganho); imagens 🔜
+- Dados: Campo (FIELD) e Hiperlink 🔜; Objeto OLE ❌ (tecnologia antiga do Windows)
+- Vínculo e extração de dados: extrair dados para planilha 🔜 (já temos a planilha de layers); Data Link ❌
+
+**Anotar**
+- Texto e estilos de texto 🔜 (estilos)
+- Cotas e estilos de cota 🔜
+- Chamadas (MLEADER) 🔜, Tabelas 🔜
+- Linha de centro / marca de centro 🔜
+- Markup ❌ (é do serviço de nuvem da Autodesk)
+
+**Paramétrico**
+- Restrições geométricas e de cota (paralelo, perpendicular, tangente, fixo...) 🔜 depois dos itens acima (é grande)
+
+**Vista**
+- Navegar: Pan, Zoom ✅; Vista anterior/próxima 🔜
+- Vistas: Superior, Inferior, Esquerda, Direita, Frente, Trás e isométricas; orbitar; ViewCube 🔜
+- Estilos visuais (aramado 2D, sombreado) 🔜 junto com o 3D
+- Viewports do Model: dividir a tela em 2, 3 e 4 🔜
+- Paletas: Propriedades ✅, QuickCalc ✅, Blocos 🔜, Contagem ✅
+- Interface: abas de arquivo (Start + desenhos) 🔜, abas de layout ✅, ícone UCS ✅
+- Vistas salvas (VIEW) 🔜
+- DWG Compare / DWG History ❌ (o nosso formato é DXF; dá para fazer um "comparar DXF" no futuro)
+
+**Gerenciar**
+- Limpeza: Purge ✅; Overkill e Audit 🔜
+- Rodar script ✅ (--script); Gravador de ações ❌ por enquanto
+- CUI, apelidos de comando (atalhos editáveis) 🔜
+- Padrões CAD (verificar layers e nomes) 🔜 mais tarde
+- Visual Basic, Visual LISP, VBA ❌ (o conector MCP faz o papel da automação, com segurança)
+
+**Saída**
+- Plotar, Plotagem em lote (PUBLISH), Visualizar, Gerenciador de configuração de página ✅
+- Exportar PDF (todos os layouts / layout atual) no menu Arquivo 🔜; DWF ❌
+
+**Também fica de fora:** Colaborar (nuvem da Autodesk), Add-ins e Featured Apps (loja da Autodesk), Express Tools só os úteis entram aos poucos.
+
+## Lotes na ordem
+
+1. Exportar PDF no Arquivo, Hatch Editor e "Selecionar objetos" na hachura
+2. Visual moderno do ribbon e painéis no lugar certo (Grupos, Utilitários, Área de transferência)
+3. Vista: dividir a tela, vistas prontas e orbitar 3D, elevação e Z
+4. Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão)
+5. Abas de arquivo com página inicial, imagens, XREF
+6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos
+7. Cotas, estilos de texto e de cota, chamadas, tabelas, linha de centro
+8. Consulta (AREA, ID, LIST), Overkill, Audit, atalhos editáveis
+9. Paramétrico (restrições)
+10. Conector MCP
 
 ## Rodovias (depois do 2D)
 
