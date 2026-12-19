@@ -112,6 +112,8 @@ public:
     double elevation = 0.0;
     // Z num ponto do objeto (a linha tem Z diferente nas duas pontas).
     virtual double zAt(const WorldPoint&) const { return elevation; }
+    // REGEN: joga fora o que foi calculado e guardado (cotas, blocos, tabelas...), para refazer do zero.
+    virtual void regen() const {}
 };
 
 class PointEntity : public Entity
@@ -507,6 +509,11 @@ public:
     const std::vector<EntityPtr>& content() const;
     // Valores diferentes do padrão (precisa de bloco anônimo no DXF).
     bool isCustomized() const;
+    void regen() const override
+    {
+        m_content.reset();
+        m_contentDef = nullptr;
+    }
 
 private:
     mutable std::shared_ptr<const std::vector<EntityPtr>> m_content;

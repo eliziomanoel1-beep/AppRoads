@@ -23,6 +23,7 @@ public:
     explicit PropertiesPanel(Document* doc, QWidget* parent = nullptr);
 
     void scheduleRefresh();
+    void refreshNow() { refresh(); }
     // Vista atual (para a categoria View sem seleção): centro, altura e largura em unidades do desenho.
     struct ViewInfo
     {

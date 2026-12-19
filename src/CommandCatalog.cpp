@@ -117,6 +117,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("LAYER"), L({"LA", "CAMADA"}), QCoreApplication::translate("CommandCatalog", "Layer Properties Manager"), QStringLiteral("layers")},
         {QStringLiteral("LAYERSTATE"), L({"LAS", "ESTADOLAYER"}), QCoreApplication::translate("CommandCatalog", "Saves and restores layer settings (layer states)"), QStringLiteral("layers")},
         {QStringLiteral("LAYMRG"), L({"JUNTARLAYER"}), QCoreApplication::translate("CommandCatalog", "Merges layers: moves their objects to a target layer and deletes them"), QStringLiteral("join")},
+        {QStringLiteral("REGEN"), L({"RE", "REGERAR"}), QCoreApplication::translate("CommandCatalog", "Regenerates the drawing in the current view"), QStringLiteral("regen")},
+        {QStringLiteral("REGENALL"), L({"REA", "REGERARTUDO"}), QCoreApplication::translate("CommandCatalog", "Regenerates the drawing in all views"), QStringLiteral("regen")},
         {QStringLiteral("LAYMCH"), {}, QCoreApplication::translate("CommandCatalog", "Changes the layer of the selected objects to match a destination layer"), QStringLiteral("laymch")},
         {QStringLiteral("LAYCUR"), {}, QCoreApplication::translate("CommandCatalog", "Changes the layer of the selected objects to the current layer"), QStringLiteral("laycur")},
         {QStringLiteral("COPYTOLAYER"), {}, QCoreApplication::translate("CommandCatalog", "Copies the selected objects to another layer"), QStringLiteral("copytolayer")},

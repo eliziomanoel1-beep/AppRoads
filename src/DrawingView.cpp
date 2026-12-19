@@ -3518,6 +3518,16 @@ void DrawingView::dropEvent(QDropEvent* event)
     emit designCenterDropped(screenToWorld(event->position()));
 }
 
+void DrawingView::regen()
+{
+    makeCurrent();
+    m_textures.clear();
+    doneCurrent();
+    m_dragging = m_windowPending = m_panning = false;
+    m_lasso.clear();
+    update();
+}
+
 void DrawingView::setVertexMarker(std::optional<WorldPoint> at)
 {
     m_vertexMarker = at;

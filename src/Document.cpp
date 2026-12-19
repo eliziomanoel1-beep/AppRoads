@@ -246,6 +246,17 @@ const Layer* Document::layer(const QString& name) const
     return nullptr;
 }
 
+void Document::regen()
+{
+    for (const auto& [id, e] : m_entities)
+        e->regen();
+    for (const auto& [name, def] : m_tables.blocks)
+        if (def)
+            for (const EntityPtr& e : def->entities)
+                e->regen();
+    emit changed();
+}
+
 void Document::setLayersQuiet(const std::vector<Layer>& layers)
 {
     if (layers.size() != m_tables.layers.size())

@@ -84,6 +84,8 @@ public:
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
     // Vértice escolhido em Propriedades > Geometria (marcado com um X).
     void setVertexMarker(std::optional<WorldPoint> at);
+    // REGEN: refaz as imagens (texturas) e larga qualquer estado preso do mouse.
+    void regen();
     // Larga o que estava seguindo o mouse (janela de seleção começada, pan).
     void cancelPointerState();
     // Uma folha (layout) aberta? Unidades da folha: milímetros.

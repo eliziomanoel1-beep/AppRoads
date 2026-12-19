@@ -1253,6 +1253,21 @@ void MainWindow::onEscape()
 
 bool MainWindow::runModeCommand(const QString& name, const QString& args)
 {
+    if (isOneOf(name, {"REGEN", "RE", "REGENALL", "REA", "REGERAR", "REGERARTUDO"})) {
+        const bool all = isOneOf(name, {"REGENALL", "REA", "REGERARTUDO"});
+        m_commandLine->print(all ? tr("Regenerating drawing.") : (m_doc->currentSpace() == 0 ? tr("Regenerating model.") : tr("Regenerating layout.")));
+        m_doc->regen();
+        for (DrawingView* v : m_views)
+            if (all || v == m_view)
+                v->regen();
+        if (!all)
+            m_view->regen();
+        refreshLayerCombo();
+        refreshLayoutTabs();
+        if (m_properties)
+            m_properties->refreshNow();
+        return true;
+    }
     const QString a = args.toUpper();
     auto toggle = [&](QAction* action) {
         if (isOneOf(a, {"ON", "LIGA"}))
@@ -4495,6 +4510,28 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
                             || (qobject_cast<QComboBox*>(focus) && static_cast<QComboBox*>(focus)->isEditable());
         // Esc com o foco no painel Propriedades (ou noutro painel lateral): larga o campo,
         // volta o foco ao desenho e tira a seleção, como no CAD.
+        // Esc com o foco em qualquer outro lugar da janela (faixa de opções, abas, listas de layer,
+        // botões...): cancela o comando e tira a seleção, como no AutoCAD. O desenho e a linha de
+        // comando já cuidam do próprio Esc.
+        if (key->key() == Qt::Key_Escape && focus && watched == focus && focus->window() == this
+            && !(m_properties && m_properties->isAncestorOf(focus)) && !(m_commandLine && m_commandLine->isAncestorOf(focus))) {
+            bool inView = false;
+            for (QWidget* w = focus; w; w = w->parentWidget())
+                inView |= qobject_cast<DrawingView*>(w) != nullptr;
+            const auto* combo = qobject_cast<QComboBox*>(focus);
+            if (!inView && !(combo && combo->view() && combo->view()->isVisible())) {
+                QTimer::singleShot(0, this, [this] {
+                    onEscape();
+                    m_commandLine->focusInput(); // o teclado volta para a linha de comando
+                });
+                return true;
+            }
+        }
+        if (key->key() == Qt::Key_Escape && !focus && watched == this) {
+            onEscape();
+            m_commandLine->focusInput();
+            return true;
+        }
         if (key->key() == Qt::Key_Escape && focus && watched == focus && focus->window() == this
             && m_properties && m_properties->isAncestorOf(focus)) {
             if (auto* combo = qobject_cast<QComboBox*>(focus); combo && combo->view() && combo->view()->isVisible())
@@ -4503,7 +4540,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
             // depois devolve o foco ao desenho.
             QTimer::singleShot(0, this, [this] {
                 onEscape();
-                m_view->setFocus();
+                m_commandLine->focusInput();
             });
             return true;
         }

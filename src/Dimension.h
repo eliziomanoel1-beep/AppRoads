@@ -178,6 +178,13 @@ public:
     DimStyle style;
     QString fontFamily = QStringLiteral("Arial");
 
+public:
+    void regen() const override
+    {
+        m_parts.reset();
+        m_key.reset();
+    }
+
 private:
     struct Key
     {

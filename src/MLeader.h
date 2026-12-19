@@ -87,6 +87,13 @@ public:
     QString fontFamily = QStringLiteral("Arial");
     BlockDefPtr block;        // conteúdo bloco
 
+public:
+    void regen() const override
+    {
+        m_parts.reset();
+        m_key.reset();
+    }
+
 private:
     struct Key
     {

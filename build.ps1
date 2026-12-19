@@ -2,8 +2,13 @@
 #   .\build.ps1
 # O programa fica em build\InfoModel 3D.exe
 
-param([string]$BuildDir = 'build')
+param([string]$BuildDir = 'build', [int]$Jobs = 0, [switch]$Background)
 $ErrorActionPreference = 'Stop'
+# -Background: compila com prioridade baixa e menos núcleos, para não travar o PC enquanto ele é usado.
+if ($Background) {
+    [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'BelowNormal'
+    if ($Jobs -le 0) { $Jobs = 3 }
+}
 $root = $PSScriptRoot
 $out = Join-Path $root $BuildDir
 
@@ -39,7 +44,7 @@ if (Test-Path $exe) {
 # 4. Configura e compila
 cmake -S $root -B $out -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$($qt.FullName)"
 if ($LASTEXITCODE) { throw 'Falha ao configurar o projeto.' }
-cmake --build $out
+if ($Jobs -gt 0) { cmake --build $out -j $Jobs } else { cmake --build $out }
 if ($LASTEXITCODE) { throw 'Falha ao compilar.' }
 
 # 5. Copia as DLLs do Qt para junto do .exe
