@@ -318,6 +318,39 @@ void paint(QPainter& p, const QString& name)
                 twoArrows({6, 24}, {58, 24});
             }
         }
+    } else if (name.startsWith(QLatin1String("mleader"))) {
+        // Multileader: seta, linha até o patamar e as linhas do texto.
+        const bool style = name == QLatin1String("mleaderstyle");
+        const bool align = name == QLatin1String("mleaderalign");
+        if (!align) {
+            arrow(p, {30, 26}, {8, 54}, kStroke);
+            p.drawLine(QPointF(30, 26), QPointF(40, 26));
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(44, 22), QPointF(60, 22));
+            p.drawLine(QPointF(44, 32), QPointF(56, 32));
+        } else {
+            for (int i = 0; i < 3; ++i) {
+                const double y = 12 + i * 20;
+                arrow(p, {30, y + 6}, {6, y + 14}, kStroke);
+                p.drawLine(QPointF(30, y + 6), QPointF(38, y + 6));
+            }
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(42, 6), QPointF(42, 60));
+        }
+        p.setPen(QPen(kAccent, 5, Qt::SolidLine, Qt::RoundCap));
+        if (name == QLatin1String("mleaderadd")) {
+            p.drawLine(QPointF(14, 14), QPointF(26, 14));
+            p.drawLine(QPointF(20, 8), QPointF(20, 20));
+        } else if (name == QLatin1String("mleaderremove")) {
+            p.drawLine(QPointF(14, 14), QPointF(26, 14));
+        } else if (style) {
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawEllipse(QPointF(48, 50), 8, 8);
+            p.drawLine(QPointF(48, 37), QPointF(48, 40));
+            p.drawLine(QPointF(48, 60), QPointF(48, 63));
+            p.drawLine(QPointF(35, 50), QPointF(38, 50));
+            p.drawLine(QPointF(58, 50), QPointF(61, 50));
+        }
     } else if (name == QLatin1String("dimstyle")) {
         p.drawLine(QPointF(8, 50), QPointF(8, 24));
         p.drawLine(QPointF(40, 50), QPointF(40, 24));

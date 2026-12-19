@@ -214,6 +214,9 @@ private:
     void openDimStyles();
     void refreshDimStyleCombo();
     std::vector<QComboBox*> m_dimStyleCombos;
+    void openMLeaderStyles();
+    void refreshMLeaderStyleCombo();
+    std::vector<QComboBox*> m_mleaderStyleCombos;
     void openTextStyles();
     class QSlider* m_fadeSlider = nullptr;
     QToolButton* m_fadeButton = nullptr;
@@ -247,6 +250,8 @@ private:
 
     TextEditor* m_textEditor = nullptr;
     quint64 m_editingTextId = 0; // 0 = texto novo
+    bool m_mleaderEditing = false; // a caixa de texto é do MLEADER (o texto volta para o comando)
+    bool m_mleaderClosing = false;
     WorldPoint m_textPosition;
     QString m_lastFont = QStringLiteral("Arial");
     double m_lastTextHeight = 2.5;

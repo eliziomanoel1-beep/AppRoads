@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MLeader.h"
 #include "Document.h"
 #include "Entity.h"
 #include "Dimension.h"
@@ -53,6 +54,14 @@ public:
     void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
     // Abre a caixa de texto no desenho (TEXT/MTEXT); sem isto, o texto é pela linha de comando.
     void setTextEditor(std::function<void(const WorldPoint&)> editor) { m_textEditor = std::move(editor); }
+    // Caixa de texto do MLEADER: open(canto superior esquerdo, altura, fonte, ângulo); close fecha
+    // sem gravar (o texto veio pela linha de comando). O texto volta por mleaderText().
+    void setMLeaderTextEditor(std::function<void(const WorldPoint&, double, const QString&, double)> open, std::function<void()> close)
+    {
+        m_mlEditorOpen = std::move(open);
+        m_mlEditorClose = std::move(close);
+    }
+    void mleaderText(const QString& text);
     // Pede dois cantos de janela (ex.: área de impressão) e chama done.
     void startPickWindow(std::function<void(const WorldPoint&, const WorldPoint&)> done);
     // Pede pontos (um por mensagem) e chama done com todos (ex.: calculadora).
@@ -90,7 +99,8 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
+        MLeader, MLeaderEdit, MLeaderAlign
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -382,6 +392,35 @@ private:
     double m_actionColumnSpacing = 0.0;
     double m_actionRowSpacing = 0.0;
     bool m_textByCommandLine = false;
+
+    // Multileader (ToolManagerMLeader.cpp): MLEADER, MLEADEREDIT, MLEADERALIGN.
+    void mlBegin(const QString& upperName);
+    bool mlPickStep() const;
+    bool mlValueStep() const;
+    bool mlExpectsText() const;
+    bool mlPrompt(QString& text) const;
+    bool mlPoint(const WorldPoint& p);
+    bool mlInput(const QString& text, const QString& upper);
+    bool mlTextInput(const QString& text);
+    bool mlEnter();
+    void mlPreview(std::vector<EntityPtr>& out) const;
+    std::shared_ptr<MLeaderEntity> mlBuild(const WorldPoint& cursor) const;
+    WorldPoint mlConstrain(const WorldPoint& from, const WorldPoint& p, size_t segment) const;
+    void mlAskContent();
+    void mlCommit(const QString& text);
+    std::function<void(const WorldPoint&, double, const QString&, double)> m_mlEditorOpen;
+    std::function<void()> m_mlEditorClose;
+    int m_mlMode = 0;            // 0 = seta primeiro, 1 = patamar primeiro, 2 = conteúdo primeiro (fica para a próxima)
+    int m_mlRemove = 0;          // MLEADEREDIT: 0 = acrescentar, 1 = remover
+    MLeaderStyle m_mlStyle;      // estilo do comando (com as opções)
+    std::vector<WorldPoint> m_mlLeader;
+    std::optional<WorldPoint> m_mlLanding;
+    std::optional<WorldPoint> m_mlCorner;
+    QString m_mlTextValue;
+    bool m_mlHasText = false;
+    bool m_mlPreText = false;    // opção "pre enter Text": o texto vem antes da seta
+    quint64 m_mlTarget = 0;      // MLEADEREDIT/ALIGN: multileader escolhido
+    int m_mlReturn = 0;
 
     // Cotas (ToolManagerDim.cpp).
     enum class DimCmd { Linear, Aligned, Angular, Radius, Diameter, Ordinate, Continue, Baseline, Smart };

@@ -56,6 +56,11 @@ struct DimStyle
     static QStringList arrowLabels();  // nomes para mostrar
 };
 
+// Seta de cota/chamada (nomes do DIMBLK) com a ponta em tip; u aponta da ponta
+// para o corpo. As partes ficam no layer 0, cor c, tipo de linha PorBloco.
+void annotationArrow(std::vector<EntityPtr>& out, const QString& kind, const WorldPoint& tip, const WorldPoint& u,
+                     double size, const Color& c);
+
 // Cota: linear (horizontal, vertical ou girada), alinhada, angular, raio,
 // diâmetro e ordenada. A forma (linhas, setas e texto) sai dos pontos de
 // definição e do estilo; parts() é o que se desenha (como um bloco).

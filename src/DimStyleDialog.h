@@ -14,6 +14,11 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 class QSpinBox;
+class QPainter;
+class QTransform;
+
+// Desenha partes (linhas, SOLIDs e textos) de cotas/chamadas numa imagem de exemplo.
+void paintAnnotationParts(QPainter& p, const QTransform& world, double pixelsPerUnit, const std::vector<EntityPtr>& parts);
 
 // Imagem de exemplo de um estilo de cota (linear, alinhada, raio e angular).
 QPixmap dimStylePreview(const DimStyle& style, const QString& fontFamily, const QSize& size);

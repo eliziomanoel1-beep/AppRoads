@@ -130,8 +130,19 @@ QPixmap dimStylePreview(const DimStyle& style, const QString& fontFamily, const 
     p.setPen(QPen(QColor(120, 120, 120), 1.2));
     for (const Segment& s : geometry)
         p.drawLine(world.map(QPointF(s.a.x, s.a.y)), world.map(QPointF(s.b.x, s.b.y)));
-    for (const auto& d : dims) {
-        for (const EntityPtr& part : *d->parts()) {
+    for (const auto& d : dims)
+        paintAnnotationParts(p, world, k, *d->parts());
+    return pix;
+}
+
+void paintAnnotationParts(QPainter& p, const QTransform& world, double k, const std::vector<EntityPtr>& parts)
+{
+    {
+        for (const EntityPtr& part : parts) {
+            if (part->type() == EntityType::BlockReference) {
+                paintAnnotationParts(p, world, k, static_cast<const BlockReference&>(*part).explode());
+                continue;
+            }
             const QColor color = paintColor(part->props.color);
             if (part->type() == EntityType::Hatch) {
                 const auto& h = static_cast<const HatchEntity&>(*part);
@@ -167,7 +178,6 @@ QPixmap dimStylePreview(const DimStyle& style, const QString& fontFamily, const 
                 p.drawLine(world.map(QPointF(s.a.x, s.a.y)), world.map(QPointF(s.b.x, s.b.y)));
         }
     }
-    return pix;
 }
 
 // ---------------------------------------------------------------- editar

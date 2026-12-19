@@ -690,7 +690,7 @@ int main(int argc, char* argv[])
         CHECK(ab && near(ab->radius, 5) && near(ab->sweep, kPi, 1e-9) && near(ab->center.x, E + 55, 1e-6));
         const TextEntity* tb = lastOf<TextEntity>(d2);
         CHECK(tb && tb->text == QStringLiteral("Interseção 1/2") && near(tb->angle, kPi / 6) && near(tb->height, 2));
-        CHECK(data.contains("AC1015") && data.contains("\\U+00E7"));
+        CHECK(data.contains("AC1027") && data.contains("\\U+00E7"));
 
         // Texto com várias linhas e outra fonte (vira MTEXT no DXF).
         {
@@ -2483,6 +2483,186 @@ int main(int argc, char* argv[])
         CHECK(near(m.p2.y, 10) && near(m.measurement(), 10));
         m.scale({0, 0}, 2.0);
         CHECK(near(m.measurement(), 20));
+    }
+
+    // Multileader: MLEADER (seta primeiro, patamar primeiro, conteúdo primeiro, opções), editar, alinhar, estilos
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        t.start("MLEADER");
+        t.pointPicked({0, 0});
+        t.pointPicked({20, 10});
+        CHECK(t.expectsText());
+        t.input("CAIXA\\PDN 600");
+        auto* ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->leaders.size() == 1 && ml->leaders[0].size() == 1 && ml->direction == 1);
+        CHECK(ml && ml->text == "CAIXA\nDN 600" && near(ml->contentPoint.x, 28.0) && near(ml->contentPoint.y, 10.0));
+        CHECK(ml && ml->style.name == "Standard" && !t.isActive());
+        // Partes: linha da chamada, patamar, seta (SOLID) e as duas linhas de texto.
+        int lines = 0, solids = 0, texts = 0;
+        for (const EntityPtr& e : *ml->parts()) {
+            lines += e->type() == EntityType::Line;
+            solids += e->type() == EntityType::Hatch;
+            texts += e->type() == EntityType::Text;
+        }
+        CHECK(lines == 2 && solids == 1 && texts == 2);
+        // Texto à direita do patamar, com a 1ª linha centrada no patamar (meio da linha de cima).
+        CHECK(ml && near(ml->textTopLeft().x, 30.0) && near(ml->textTopLeft().y, 12.0));
+        // Para a esquerda: o lado vira.
+        t.start("MLD");
+        t.pointPicked({0, 0});
+        t.pointPicked({-20, 10});
+        t.input("ESQ");
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->direction == -1 && near(ml->contentPoint.x, -28.0));
+        CHECK(ml && near(ml->textTopLeft().x + ml->textWidth(), -30.0));
+        // Opções: 3 pontos e sem patamar; Enter no 2º ponto vira o patamar.
+        t.start("MLEADER");
+        t.input("O");
+        t.input("M");
+        t.input("3");
+        t.input("A");
+        t.input("N");
+        t.input("X");
+        t.pointPicked({0, 0});
+        t.pointPicked({10, 10});
+        t.pointPicked({30, 10});
+        t.input("TRES");
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->leaders[0].size() == 2 && !ml->style.landing && near(ml->contentPoint.x, 30.0));
+        // Patamar primeiro (fica para o próximo).
+        t.start("MLEADER");
+        t.input("L");
+        t.pointPicked({50, 50});
+        t.pointPicked({30, 40});
+        t.input("PAT");
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->direction == 1 && near(ml->leaders[0][0].x, 30.0) && near(ml->contentPoint.x, 58.0));
+        // Conteúdo primeiro: canto, canto oposto, texto, seta.
+        t.start("MLEADER");
+        t.input("C");
+        t.pointPicked({100, 100});
+        t.pointPicked({140, 90});
+        t.input("CONTEUDO");
+        CHECK(t.isActive());
+        t.pointPicked({80, 80});
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->direction == 1 && near(ml->textTopLeft().x, 100.0) && near(ml->textTopLeft().y, 100.0));
+        t.start("MLEADER");
+        t.input("H");
+        CHECK(t.isActive());
+        // pre enter Text: texto, seta, patamar.
+        t.input("T");
+        t.input("ANTES");
+        t.pointPicked({300, 0});
+        t.pointPicked({320, 10});
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->text == "ANTES" && near(ml->leaders[0][0].x, 300.0) && !t.isActive());
+        d.removeEntities({d.entities().rbegin()->first}, "t");
+        // MLEADEREDIT: acrescentar e remover linhas de chamada.
+        const quint64 mlId = d.entities().rbegin()->first;
+        d.select({mlId});
+        t.start("MLEADEREDIT");
+        t.pointPicked({90, 70});
+        t.pointPicked({95, 60});
+        t.enter();
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->leaders.size() == 3);
+        d.select({mlId});
+        t.start("MLE");
+        t.input("R");
+        t.pointPicked({90, 70});
+        t.enter();
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && ml->leaders.size() == 2);
+        // Estilo: mudar a altura do texto no estilo atualiza o multileader; o que só ele tem fica.
+        auto styles = d.mleaderStyles();
+        styles.front().textHeight = 2.5;
+        styles.front().arrow = "_DOT";
+        CHECK(d.setMLeaderStyles(styles, "Standard", "t"));
+        ml = lastOf<MLeaderEntity>(d);
+        CHECK(ml && near(ml->style.textHeight, 2.5) && ml->style.arrow == "_DOT");
+        bool kept = false;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() == EntityType::MLeader && !static_cast<const MLeaderEntity&>(*e).style.landing)
+                kept = static_cast<const MLeaderEntity&>(*e).style.maxPoints == 2;
+        CHECK(kept);
+        // Esticar, girar, espelhar, escalar, explodir.
+        MLeaderEntity m = *ml;
+        m.rotate({0, 0}, kPi / 2);
+        CHECK(near(m.angle, kPi / 2));
+        m.mirror({0, 0}, {0, 1});
+        CHECK(std::abs(std::sin(m.angle)) > 0.99);
+        MLeaderEntity sc = *ml;
+        sc.scale({0, 0}, 2.0);
+        CHECK(near(sc.effectiveScale(), 2.0));
+        CHECK(!ml->exploded().empty());
+        // MLEADERALIGN: os conteúdos ficam numa linha.
+        std::vector<quint64> all;
+        quint64 first = 0;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() == EntityType::MLeader) {
+                all.push_back(id);
+                if (distance(static_cast<const MLeaderEntity&>(*e).leaders[0][0], {30, 40}) < 1e-9)
+                    first = id;
+            }
+        d.select(all);
+        t.start("MLEADERALIGN");
+        const WorldPoint ref = static_cast<const MLeaderEntity&>(*d.entity(first)).contentPoint;
+        t.pointPicked(static_cast<const MLeaderEntity&>(*d.entity(first)).leaders[0][0]);
+        t.pointPicked(ref + WorldPoint{0, 10});
+        bool aligned = true;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() == EntityType::MLeader)
+                aligned &= near(static_cast<const MLeaderEntity&>(*e).contentPoint.x, ref.x);
+        CHECK(aligned && !t.isActive());
+        // DXF: os multileaders e os estilos voltam iguais.
+        auto st2 = d.mleaderStyles();
+        MLeaderStyle road;
+        road.name = "ESTACAS";
+        road.arrow = "_OPEN30";
+        road.textHeight = 3.0;
+        road.attachLeft = road.attachRight = 6;
+        road.textFrame = true;
+        road.maxPoints = 3;
+        st2.push_back(road);
+        CHECK(d.setMLeaderStyles(st2, "ESTACAS", "t"));
+        t.start("MLEADER");
+        t.pointPicked({200, 0});
+        t.pointPicked({210, 10});
+        t.pointPicked({180, 20});
+        t.input("EST 10+5,00");
+        const QByteArray data = writeDxfData(d);
+        CHECK(data.contains("MULTILEADER") && data.contains("ACAD_MLEADERSTYLE") && data.contains("CMLEADERSTYLE"));
+        DxfDrawing rd;
+        CHECK(readDxfData(data, rd, nullptr));
+        CHECK(rd.tables.mleaderStyles.size() == 2 && rd.tables.currentMLeaderStyle == "ESTACAS");
+        std::vector<const MLeaderEntity*> mine, got;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() == EntityType::MLeader)
+                mine.push_back(static_cast<const MLeaderEntity*>(e.get()));
+        for (const EntityPtr& e : rd.entities)
+            if (e->type() == EntityType::MLeader)
+                got.push_back(static_cast<const MLeaderEntity*>(e.get()));
+        CHECK(mine.size() == got.size());
+        bool same = mine.size() == got.size();
+        for (size_t k = 0; same && k < mine.size(); ++k) {
+            const MLeaderEntity& a0 = *mine[k];
+            const MLeaderEntity& b0 = *got[k];
+            const bool ok = a0.text == b0.text && a0.leaders == b0.leaders && distance(a0.contentPoint, b0.contentPoint) < 1e-9
+                            && a0.direction == b0.direction && a0.style == b0.style;
+            if (!ok) {
+                same = false;
+                fprintf(stderr, "ml %zu [%s] [%s] lead=%d style=%d dir=%d/%d\n", k, qPrintable(a0.text), qPrintable(b0.text),
+                        int(a0.leaders == b0.leaders), int(a0.style == b0.style), a0.direction, b0.direction);
+                fprintf(stderr, "  %s/%s %d/%d %g/%g %d/%d %s/%s\n", qPrintable(a0.style.name), qPrintable(b0.style.name), a0.style.maxPoints,
+                        b0.style.maxPoints, a0.style.doglegLength, b0.style.doglegLength, int(a0.style.landing), int(b0.style.landing),
+                        qPrintable(a0.style.arrow), qPrintable(b0.style.arrow));
+            }
+        }
+        CHECK(same);
     }
 
     // Geodésia: UTM/LTM, datums, conversão do desenho

@@ -1,3 +1,4 @@
+#include "MLeader.h"
 #include "Dimension.h"
 #include "PropertiesPanel.h"
 
@@ -657,6 +658,77 @@ void PropertiesPanel::addGeometry(const Entity& e)
                      const QString name = DimStyle::arrowNames().value(i);
                      modifySelection(tr("Properties"), [name](Entity& x) { static_cast<DimensionEntity&>(x).style.arrow = name; });
                  });
+        break;
+    }
+    case EntityType::MLeader: {
+        const auto& ml = static_cast<const MLeaderEntity&>(e);
+        QTreeWidgetItem* misc = addCategory(tr("Misc"));
+        QStringList names;
+        int current = 0;
+        for (const MLeaderStyle& st : m_doc->mleaderStyles()) {
+            if (st.name.compare(ml.style.name, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << st.name;
+        }
+        addCombo(misc, tr("Multileader style"), names, current, [this, names](int i) {
+            const MLeaderStyle* st = m_doc->mleaderStyle(names.value(i));
+            if (!st)
+                return;
+            const MLeaderStyle copy = *st;
+            modifySelection(tr("Properties"), [this, copy](Entity& x) {
+                if (x.type() == EntityType::MLeader)
+                    m_doc->applyMLeaderStyle(static_cast<MLeaderEntity&>(x), copy);
+            });
+        });
+        addNumber(misc, tr("Overall scale"), ml.effectiveScale(), 4, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<MLeaderEntity&>(x).style.scale = v; });
+            return true;
+        });
+        QTreeWidgetItem* lead = addCategory(tr("Leaders"));
+        addCombo(lead, tr("Leader type"), {tr("None"), tr("Straight"), tr("Spline")}, std::clamp(ml.style.leaderType, 0, 2), [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<MLeaderEntity&>(x).style.leaderType = i; });
+        });
+        addCombo(lead, tr("Arrowhead"), DimStyle::arrowLabels(), std::max(0, int(DimStyle::arrowNames().indexOf(ml.style.arrow.toUpper()))),
+                 [this](int i) {
+                     const QString name = DimStyle::arrowNames().value(i);
+                     modifySelection(tr("Properties"), [name](Entity& x) { static_cast<MLeaderEntity&>(x).style.arrow = name; });
+                 });
+        addNumber(lead, tr("Arrowhead size"), ml.style.arrowSize, d, [this](double v) {
+            if (v < 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<MLeaderEntity&>(x).style.arrowSize = v; });
+            return true;
+        });
+        addCombo(lead, tr("Horizontal landing"), {tr("No"), tr("Yes")}, ml.style.landing ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<MLeaderEntity&>(x).style.landing = i == 1; });
+        });
+        addNumber(lead, tr("Landing distance"), ml.style.doglegLength, d, [this](double v) {
+            if (v < 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<MLeaderEntity&>(x).style.doglegLength = v; });
+            return true;
+        });
+        addReadOnly(lead, tr("Leader lines"), QString::number(ml.leaders.size()));
+        if (ml.style.contentType == 2) {
+            QTreeWidgetItem* txt = addCategory(tr("Text"));
+            addEdit(txt, tr("Contents"), QString(ml.text).replace(QLatin1Char('\n'), QLatin1String("\\P")), [this](const QString& s) {
+                QString t = s;
+                t.replace(QLatin1String("\\P"), QLatin1String("\n"));
+                modifySelection(tr("Properties"), [t](Entity& x) { static_cast<MLeaderEntity&>(x).text = t; });
+                return true;
+            });
+            addNumber(txt, tr("Text height"), ml.style.textHeight, d, [this](double h) {
+                if (h <= 0.0)
+                    return false;
+                modifySelection(tr("Properties"), [h](Entity& x) { static_cast<MLeaderEntity&>(x).style.textHeight = h; });
+                return true;
+            });
+            addCombo(txt, tr("Text frame"), {tr("No"), tr("Yes")}, ml.style.textFrame ? 1 : 0, [this](int i) {
+                modifySelection(tr("Properties"), [i](Entity& x) { static_cast<MLeaderEntity&>(x).style.textFrame = i == 1; });
+            });
+        }
         break;
     }
     case EntityType::Image: {

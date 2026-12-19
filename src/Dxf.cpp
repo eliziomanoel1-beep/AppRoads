@@ -435,6 +435,21 @@ public:
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
         out.tables.currentTextStyle = m_currentTextStyle;
+        resolveMLeaderStyles();
+        if (!m_mlStyles.empty()) {
+            out.tables.mleaderStyles.clear();
+            for (const auto& [handle, st] : m_mlStyles)
+                out.tables.mleaderStyles.push_back(st);
+            std::sort(out.tables.mleaderStyles.begin(), out.tables.mleaderStyles.end(),
+                      [](const MLeaderStyle& a, const MLeaderStyle& b) { return a.name.compare(b.name, Qt::CaseInsensitive) < 0; });
+            out.tables.currentMLeaderStyle = out.tables.mleaderStyles.front().name;
+            for (const auto& [handle, key] : m_dictKey)
+                if (key == QLatin1String("CMLEADERSTYLE"))
+                    if (const auto v = m_dictVar.find(handle); v != m_dictVar.end())
+                        for (const MLeaderStyle& st : out.tables.mleaderStyles)
+                            if (st.name.compare(v->second, Qt::CaseInsensitive) == 0)
+                                out.tables.currentMLeaderStyle = st.name;
+        }
         if (!m_dimStyles.empty()) {
             out.tables.dimStyles = m_dimStyles;
             out.tables.currentDimStyle = m_dimStyles.front().name;
@@ -1107,6 +1122,9 @@ private:
                 if (c.type == QLatin1String("ATTRIB"))
                     e->attributes.push_back({c.str(2).trimmed().toUpper(), decodeDxfText(c.str(1))});
             add(out, e, r, true);
+        } else if (t == QLatin1String("MULTILEADER") || t == QLatin1String("MLEADER")) {
+            if (auto ml = mleaderFrom(r))
+                add(out, ml, r, false);
         } else if (t == QLatin1String("DIMENSION")) {
             if (auto dim = dimensionFrom(r)) {
                 m_dimAnon.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
@@ -1333,6 +1351,28 @@ private:
                 m_imageDefs[r.str(5).trimmed().toUpper()] = decodeDxfText(r.str(1).trimmed());
                 continue;
             }
+            if (atZero(QStringLiteral("DICTIONARY")) || atZero(QStringLiteral("ACDBDICTIONARYWDFLT"))) {
+                // Nome de cada objeto no dicionário (estilos de multileader, variáveis...).
+                const Raw r = readRecord();
+                QString key;
+                for (const Group& x : r.g) {
+                    if (x.first == 3)
+                        key = decodeDxfText(x.second.trimmed());
+                    else if ((x.first == 350 || x.first == 360) && !key.isEmpty())
+                        m_dictKey[x.second.trimmed().toUpper()] = key;
+                }
+                continue;
+            }
+            if (atZero(QStringLiteral("MLEADERSTYLE"))) {
+                const Raw r = readRecord();
+                m_mlStyleRaw[r.str(5).trimmed().toUpper()] = r;
+                continue;
+            }
+            if (atZero(QStringLiteral("DICTIONARYVAR"))) {
+                const Raw r = readRecord();
+                m_dictVar[r.str(5).trimmed().toUpper()] = decodeDxfText(r.str(1).trimmed());
+                continue;
+            }
             if (atZero(QStringLiteral("XRECORD"))) {
                 const Raw r = readRecord();
                 QString json, key;
@@ -1522,6 +1562,175 @@ private:
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
     std::set<QString> m_dimAnon; // *D das cotas (somem: a cota se desenha sozinha)
+    std::map<QString, QString> m_dictKey;       // handle -> nome no dicionário
+    std::map<QString, QString> m_dictVar;       // handle do DICTIONARYVAR -> valor
+    std::map<QString, Raw> m_mlStyleRaw;        // handle -> MLEADERSTYLE
+    std::map<QString, MLeaderStyle> m_mlStyles; // handle -> estilo lido
+    bool m_mlStylesResolved = false;
+
+    static Color fromRawColor(int raw)
+    {
+        const quint32 v = quint32(raw);
+        switch (v >> 24) {
+        case 0xC1: return Color::byBlock();
+        case 0xC3: return Color::fromIndex(std::clamp(int(v & 0xff), 1, 255));
+        case 0xC2: return Color::fromRgb(QColor(QRgb(v & 0xffffff)));
+        default: return Color::byLayer();
+        }
+    }
+    QString arrowOfHandle(const QString& handle) const
+    {
+        const auto b = m_blockRecords.find(handle.trimmed().toUpper());
+        return b != m_blockRecords.end() ? arrowFromBlock(b->second) : QString();
+    }
+    QString textStyleOfHandle(const QString& handle) const
+    {
+        const auto s = m_styleHandles.find(handle.trimmed().toUpper());
+        return s != m_styleHandles.end() ? s->second : QStringLiteral("Standard");
+    }
+    void resolveMLeaderStyles()
+    {
+        if (m_mlStylesResolved)
+            return;
+        m_mlStylesResolved = true;
+        for (const auto& [handle, r] : m_mlStyleRaw) {
+            MLeaderStyle st;
+            const auto key = m_dictKey.find(handle);
+            st.name = key != m_dictKey.end() ? key->second : decodeDxfText(r.str(3).trimmed());
+            if (st.name.isEmpty())
+                continue;
+            st.contentType = std::clamp(r.integer(170), 0, 2);
+            st.maxPoints = std::max(0, r.integer(90));
+            st.firstAngle = r.num(40);
+            st.secondAngle = r.num(41);
+            st.leaderType = std::clamp(r.integer(173), 0, 2);
+            if (r.has(91))
+                st.leaderColor = fromRawColor(r.integer(91));
+            st.landingGap = r.has(42) ? r.num(42) : st.landingGap;
+            st.landing = r.integer(291) != 0;
+            st.doglegLength = r.has(43) ? r.num(43) : st.doglegLength;
+            st.arrow = r.has(341) ? arrowOfHandle(r.str(341)) : QString();
+            st.arrowSize = r.has(44) ? r.num(44) : st.arrowSize;
+            st.textStyle = r.has(342) ? textStyleOfHandle(r.str(342)) : st.textStyle;
+            st.attachLeft = std::clamp(r.integer(174), 0, 8);
+            st.attachRight = r.has(178) ? std::clamp(r.integer(178), 0, 8) : st.attachLeft;
+            if (r.has(93))
+                st.textColor = fromRawColor(r.integer(93));
+            st.textHeight = r.has(45) && r.num(45) > 0 ? r.num(45) : st.textHeight;
+            st.textFrame = r.integer(292) != 0;
+            st.alwaysLeftJustify = r.integer(297) != 0;
+            if (r.has(343))
+                if (const auto b = m_blockRecords.find(r.str(343).trimmed().toUpper()); b != m_blockRecords.end())
+                    st.blockName = b->second;
+            if (r.has(94))
+                st.blockColor = fromRawColor(r.integer(94));
+            st.blockScale = r.has(47) && r.num(47) > 0 ? r.num(47) : 1.0;
+            st.scale = r.has(142) && r.num(142) > 0 ? r.num(142) : 1.0;
+            m_mlStyles[handle] = st;
+        }
+    }
+    std::shared_ptr<MLeaderEntity> mleaderFrom(const Raw& r)
+    {
+        resolveMLeaderStyles();
+        auto ml = std::make_shared<MLeaderEntity>();
+        MLeaderStyle st;
+        int depth = 0;
+        double ctxScale = 1.0, ctxTextH = 0.0, ctxGap = -1.0;
+        bool hasText = false, hasBlock = false;
+        QString text, ctxTextStyle, blockHandle;
+        WorldPoint base, textDir{1, 0}, dogleg{1, 0}, lp;
+        std::vector<WorldPoint> line;
+        bool haveDogleg = false;
+        Raw top; // só os grupos fora do CONTEXT_DATA (os da entidade)
+        int pendingCoord = 0; // 10 / 13 esperando o 20 / 23
+        double px = 0.0;
+        for (const Group& x : r.g) {
+            const int c = x.first;
+            const QString& v = x.second;
+            if (c == 300 && v.trimmed() == QLatin1String("CONTEXT_DATA{")) { depth = 1; continue; }
+            if (c == 302 && v.trimmed() == QLatin1String("LEADER{")) { depth = 2; continue; }
+            if (c == 304 && v.trimmed() == QLatin1String("LEADER_LINE{")) { depth = 3; line.clear(); continue; }
+            if (c == 305 && depth == 3) { if (!line.empty()) ml->leaders.push_back(line); depth = 2; continue; }
+            if (c == 303 && depth == 2) { depth = 1; continue; }
+            if (c == 301 && depth == 1) { depth = 0; continue; }
+            const double d = toNum(v);
+            if (depth == 3) {
+                if (c == 10) px = d;
+                else if (c == 20) line.push_back({px, d});
+                continue;
+            }
+            if (depth == 2) {
+                if (c == 11) px = d;
+                else if (c == 21 && !haveDogleg) { dogleg = {px, d}; haveDogleg = true; }
+                else if (c == 10) pendingCoord = 10, lp.x = d;
+                else if (c == 20 && pendingCoord == 10) lp.y = d, pendingCoord = 0;
+                continue;
+            }
+            if (depth == 1) {
+                switch (c) {
+                case 40: ctxScale = d > 0 ? d : 1.0; break;
+                case 10: base.x = d; break;
+                case 20: base.y = d; break;
+                case 41: ctxTextH = d; break;
+                case 145: ctxGap = d; break;
+                case 290: hasText = int(d) != 0; break;
+                case 304: text += v; break;
+                case 340: ctxTextStyle = v.trimmed(); break;
+                case 13: textDir.x = d; break;
+                case 23: textDir.y = d; break;
+                case 296: hasBlock = int(d) != 0; break;
+                case 341: blockHandle = v.trimmed(); break;
+                case 46: if (hasBlock) textDir = {std::cos(d), std::sin(d)}; break;
+                default: break;
+                }
+                continue;
+            }
+            top.g.push_back(x);
+            if (c == 340)
+                if (const auto s = m_mlStyles.find(v.trimmed().toUpper()); s != m_mlStyles.end())
+                    st = s->second;
+        }
+        const Raw& r2 = top;
+        // Valores da própria entidade (o CAD grava todos).
+        if (r2.has(170)) st.leaderType = std::clamp(r2.integer(170), 0, 2);
+        if (r2.has(91)) st.leaderColor = fromRawColor(r2.integer(91));
+        if (r2.has(291)) st.landing = r2.integer(291) != 0;
+        if (r2.has(41)) st.doglegLength = r2.num(41);
+        st.arrow = r2.has(342) ? arrowOfHandle(r2.str(342)) : st.arrow;
+        if (r2.has(42)) st.arrowSize = r2.num(42);
+        if (r2.has(172)) st.contentType = std::clamp(r2.integer(172), 0, 2);
+        if (r2.has(343)) st.textStyle = textStyleOfHandle(r2.str(343));
+        else if (!ctxTextStyle.isEmpty()) st.textStyle = textStyleOfHandle(ctxTextStyle);
+        if (r2.has(173)) st.attachLeft = std::clamp(r2.integer(173), 0, 8);
+        if (r2.has(95)) st.attachRight = std::clamp(r2.integer(95), 0, 8);
+        if (r2.has(92)) st.textColor = fromRawColor(r2.integer(92));
+        if (r2.has(292)) st.textFrame = r2.integer(292) != 0;
+        if (r2.has(93)) st.blockColor = fromRawColor(r2.integer(93));
+        st.scale = ctxScale;
+        if (ctxTextH > 0) st.textHeight = ctxTextH / ctxScale;
+        if (ctxGap >= 0) st.landingGap = ctxGap / ctxScale;
+        if (!hasText && st.contentType == 2) st.contentType = hasBlock ? 1 : 0;
+        if (hasBlock) {
+            const QString h = r2.has(344) ? r2.str(344).trimmed().toUpper() : blockHandle.toUpper();
+            if (const auto b = m_blockRecords.find(h); b != m_blockRecords.end()) {
+                st.blockName = b->second;
+                ml->block = block(b->second);
+            }
+            st.contentType = 1;
+        }
+        ml->style = st;
+        const TextStyle* ts = styleOf(st.textStyle);
+        ml->fontFamily = ts ? ts->font : QStringLiteral("Arial");
+        if (hasText)
+            ml->text = mtextLines(text).join(QLatin1Char('\n'));
+        ml->angle = std::atan2(textDir.y, textDir.x);
+        ml->contentPoint = base;
+        const WorldPoint ux{std::cos(ml->angle), std::sin(ml->angle)};
+        ml->direction = dogleg.x * ux.x + dogleg.y * ux.y >= 0 ? 1 : -1;
+        if (!haveDogleg && !ml->leaders.empty())
+            ml->updateDirection();
+        return ml;
+    }
     std::vector<DimStyle> m_dimStyles;
     QString m_currentDimStyle;
     std::map<QString, QString> m_styleHandles;        // handle do STYLE -> nome
@@ -1714,7 +1923,7 @@ private:
 };
 
 // =====================================================================
-// Gravação (DXF R2000 / AC1015)
+// Gravação (DXF 2013 / AC1027; texto só ASCII, o resto em \U+)
 // =====================================================================
 
 QString num(double v)
@@ -1866,6 +2075,25 @@ public:
             if (!def->isXref())
                 for (const EntityPtr& e : def->entities)
                     noteDim(e);
+        auto noteMl = [&](const EntityPtr& e) {
+            if (e->type() == EntityType::MLeader)
+                if (const QString a = static_cast<const MLeaderEntity&>(*e).style.arrow.toUpper(); !a.isEmpty())
+                    arrows.insert(a);
+        };
+        for (const auto& [id, e] : m_doc.entities())
+            noteMl(e);
+        for (const auto& [key, def] : m_doc.blocks())
+            if (!def->isXref())
+                for (const EntityPtr& e : def->entities)
+                    noteMl(e);
+        m_hMlStyleDict = h();
+        m_hVarDict = h();
+        m_hVarMlStyle = h();
+        for (const MLeaderStyle& st : m_doc.mleaderStyles()) {
+            m_hMlStyle[st.name.toUpper()] = h();
+            if (!st.arrow.isEmpty())
+                arrows.insert(st.arrow.toUpper());
+        }
         for (const DimStyle& st : m_doc.dimStyles()) {
             m_hDimStyle[st.name.toUpper()] = h();
             if (!st.arrow.isEmpty())
@@ -1975,7 +2203,7 @@ private:
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("HEADER"));
         p(9, QStringLiteral("$ACADVER"));
-        p(1, QStringLiteral("AC1015"));
+        p(1, QStringLiteral("AC1027"));
         p(9, QStringLiteral("$DWGCODEPAGE"));
         p(3, QStringLiteral("ANSI_1252"));
         p(9, QStringLiteral("$INSBASE"));
@@ -2021,7 +2249,8 @@ private:
         p(2, QStringLiteral("AcDbWipeout"));
         p(3, QStringLiteral("WipeOut|Product Desc: Object Enabler for WipeOut entity | Company: Autodesk, Inc. | WEB Address: www.autodesk.com"));
         pi(90, 2175);
-        pi(280, 0); // (o grupo 91 só existe a partir da versão 2004)
+        pi(91, 0);
+        pi(280, 0);
         pi(281, 1);
         // Imagens (IMAGE / IMAGEDEF).
         p(0, QStringLiteral("CLASS"));
@@ -2029,6 +2258,7 @@ private:
         p(2, QStringLiteral("AcDbRasterImageDef"));
         p(3, QStringLiteral("ISM"));
         pi(90, 0);
+        pi(91, 0);
         pi(280, 0);
         pi(281, 0);
         p(0, QStringLiteral("CLASS"));
@@ -2036,8 +2266,34 @@ private:
         p(2, QStringLiteral("AcDbRasterImage"));
         p(3, QStringLiteral("ISM"));
         pi(90, 127);
+        pi(91, 0);
         pi(280, 0);
         pi(281, 1);
+        // Multileader e o estilo dele.
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("MLEADERSTYLE"));
+        p(2, QStringLiteral("AcDbMLeaderStyle"));
+        p(3, QStringLiteral("ACDB_MLEADERSTYLE_CLASS"));
+        pi(90, 4095);
+        pi(91, int(m_doc.mleaderStyles().size()));
+        pi(280, 0);
+        pi(281, 0);
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("MULTILEADER"));
+        p(2, QStringLiteral("AcDbMLeader"));
+        p(3, QStringLiteral("ACDB_MLEADER_CLASS"));
+        pi(90, 1025);
+        pi(91, 0);
+        pi(280, 0);
+        pi(281, 1);
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("DICTIONARYVAR"));
+        p(2, QStringLiteral("AcDbDictionaryVar"));
+        p(3, QStringLiteral("ObjectDBX Classes"));
+        pi(90, 0);
+        pi(91, 0);
+        pi(280, 0);
+        pi(281, 0);
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -2126,6 +2382,7 @@ private:
                 pi(74, 0);
             }
         };
+        m_hLtByBlock = QString::number(m_next, 16).toUpper();
         ltype(QStringLiteral("ByBlock"), QString(), {});
         ltype(QStringLiteral("ByLayer"), QString(), {});
         for (const LinetypeDef& lt : m_linetypes)
@@ -2431,6 +2688,79 @@ private:
         return it != m_hArrowRecord.end() ? it->second : QString();
     }
 
+    // Cor "crua" do CAD (multileader): 0xC0 = PorLayer, 0xC1 = PorBloco, 0xC3 = índice, 0xC2 = RGB.
+    static int rawColor(const Color& c)
+    {
+        quint32 v = 0xC0000000u;
+        if (c.isByBlock())
+            v = 0xC1000000u;
+        else if (c.kind == Color::Kind::Index)
+            v = 0xC3000000u | quint32(c.index & 0xff);
+        else if (c.kind == Color::Kind::True)
+            v = 0xC2000000u | (c.rgb & 0xffffffu);
+        return int(v);
+    }
+
+    void writeMLeaderStyle(const MLeaderStyle& st)
+    {
+        p(0, QStringLiteral("MLEADERSTYLE"));
+        p(5, m_hMlStyle[st.name.toUpper()]);
+        p(102, QStringLiteral("{ACAD_REACTORS"));
+        p(330, m_hMlStyleDict);
+        p(102, QStringLiteral("}"));
+        p(330, m_hMlStyleDict);
+        p(100, QStringLiteral("AcDbMLeaderStyle"));
+        pi(179, 2);
+        pi(170, st.contentType);
+        pi(171, 1);
+        pi(172, 0);
+        pi(90, st.maxPoints == 0 ? 0 : st.maxPoints);
+        p(40, st.firstAngle);
+        p(41, st.secondAngle);
+        pi(173, st.leaderType);
+        pi(91, rawColor(st.leaderColor));
+        p(340, m_hLtByBlock);
+        pi(92, -2);
+        pi(290, 1);
+        p(42, st.landingGap);
+        pi(291, st.landing ? 1 : 0);
+        p(43, st.doglegLength);
+        p(3, encodeDxfText(st.name));
+        if (const QString a = arrowHandle(st.arrow); !a.isEmpty())
+            p(341, a);
+        p(44, st.arrowSize);
+        p(300, QString());
+        p(342, textStyleHandle(st.textStyle));
+        pi(174, st.attachLeft);
+        pi(178, st.attachRight);
+        pi(175, 1);
+        pi(176, 0);
+        pi(93, rawColor(st.textColor));
+        p(45, st.textHeight);
+        pi(292, st.textFrame ? 1 : 0);
+        pi(297, st.alwaysLeftJustify ? 1 : 0);
+        p(46, 4.0);
+        if (st.contentType == 1 && !st.blockName.isEmpty())
+            if (const auto b = m_hBlockRecord.find(st.blockName.toUpper()); b != m_hBlockRecord.end())
+                p(343, b->second);
+        pi(94, rawColor(st.blockColor));
+        p(47, st.blockScale);
+        p(49, st.blockScale);
+        p(140, st.blockScale);
+        pi(293, 1);
+        p(141, 0.0);
+        pi(294, 1);
+        pi(177, 1);
+        p(142, st.scale);
+        pi(295, 0);
+        pi(296, 0);
+        p(143, 3.75);
+        pi(271, 0);
+        pi(272, 9);
+        pi(273, 9);
+        pi(298, 0);
+    }
+
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
     {
         const auto fixed = m_fixedHandle.find(&e);
@@ -2583,6 +2913,176 @@ private:
             p(40, x.ratio);
             p(41, x.startParam);
             p(42, x.endParam);
+            break;
+        }
+        case EntityType::MLeader: {
+            const auto& x = static_cast<const MLeaderEntity&>(e);
+            const MLeaderStyle& s = x.style;
+            const double S = x.effectiveScale();
+            const WorldPoint ux{std::cos(x.angle), std::sin(x.angle)};
+            const bool hasText = s.contentType == 2 && !x.text.isEmpty();
+            const auto blockRec = x.block ? m_hBlockRecord.find(x.block->name.toUpper()) : m_hBlockRecord.end();
+            const bool hasBlock = s.contentType == 1 && blockRec != m_hBlockRecord.end();
+            const MLeaderStyle* table = m_doc.mleaderStyle(s.name);
+            if (!table)
+                table = &m_doc.mleaderStyles().front();
+            common(QStringLiteral("MULTILEADER"), e, owner);
+            p(100, QStringLiteral("AcDbMLeader"));
+            pi(270, 2);
+            p(300, QStringLiteral("CONTEXT_DATA{"));
+            p(40, S);
+            pt(10, x.contentPoint, x.elevation);
+            p(41, s.textHeight * S);
+            p(140, s.arrowSize * S);
+            p(145, s.landingGap * S);
+            pi(174, s.attachLeft);
+            pi(175, s.attachRight);
+            pi(176, 0);
+            pi(177, 0);
+            pi(290, hasText ? 1 : 0);
+            if (hasText) {
+                QString t = x.text;
+                t.replace(QLatin1Char('\n'), QLatin1String("\\P"));
+                p(304, encodeDxfText(t));
+                p(11, 0.0);
+                p(21, 0.0);
+                p(31, 1.0);
+                p(340, textStyleHandle(s.textStyle));
+                const bool right = x.direction < 0 && !s.alwaysLeftJustify;
+                const WorldPoint loc = x.textTopLeft() + (right ? ux * x.textWidth() : WorldPoint{0, 0});
+                pt(12, loc, x.elevation);
+                p(13, ux.x);
+                p(23, ux.y);
+                p(33, 0.0);
+                p(42, x.angle);
+                p(43, 0.0);
+                p(44, 0.0);
+                p(45, 1.0);
+                pi(170, 1);
+                pi(90, rawColor(s.textColor));
+                pi(171, right ? 3 : 1);
+                pi(172, 5);
+                pi(91, int(0xC0000000u));
+                p(141, 0.0);
+                pi(92, 0);
+                pi(291, 0);
+                pi(292, 0);
+                pi(173, 0);
+                pi(293, 0);
+                p(142, 0.0);
+                p(143, 0.0);
+                pi(294, 0);
+                pi(295, 0);
+            }
+            pi(296, hasBlock ? 1 : 0);
+            if (hasBlock) {
+                const double bs = s.blockScale * S;
+                p(341, blockRec->second);
+                p(14, 0.0);
+                p(24, 0.0);
+                p(34, 1.0);
+                pt(15, x.contentPoint, x.elevation);
+                p(16, bs);
+                p(26, bs);
+                p(36, bs);
+                p(46, x.angle);
+                pi(93, rawColor(s.blockColor));
+                const double c = std::cos(x.angle) * bs, sn = std::sin(x.angle) * bs;
+                const double m[16] = {c, -sn, 0, x.contentPoint.x, sn, c, 0, x.contentPoint.y, 0, 0, bs, x.elevation, 0, 0, 0, 1};
+                for (double v : m)
+                    p(47, v);
+            }
+            p(110, 0.0);
+            p(120, 0.0);
+            p(130, 0.0);
+            p(111, 1.0);
+            p(121, 0.0);
+            p(131, 0.0);
+            p(112, 0.0);
+            p(122, 1.0);
+            p(132, 0.0);
+            pi(297, 0);
+            if (!x.leaders.empty() && s.leaderType != 0) {
+                const WorldPoint ls = x.landingStart();
+                p(302, QStringLiteral("LEADER{"));
+                pi(290, 1);
+                pi(291, 1);
+                pt(10, ls, x.elevation);
+                p(11, ux.x * x.direction);
+                p(21, ux.y * x.direction);
+                p(31, 0.0);
+                pi(90, 0);
+                p(40, s.landing ? s.doglegLength * S : 0.0);
+                int index = 0;
+                for (const auto& pts : x.leaders) {
+                    p(304, QStringLiteral("LEADER_LINE{"));
+                    for (const WorldPoint& v : pts)
+                        pt(10, v, x.elevation);
+                    pi(91, index++);
+                    p(305, QStringLiteral("}"));
+                }
+                pi(271, 0);
+                p(303, QStringLiteral("}"));
+            }
+            pi(272, 9);
+            pi(273, 9);
+            p(301, QStringLiteral("}"));
+            p(340, m_hMlStyle[table->name.toUpper()]);
+            // Bits do que é diferente do estilo (como o CAD marca).
+            int flags = 279552;
+            auto mark = [&](bool differs, int bit) {
+                if (differs)
+                    flags |= bit;
+            };
+            mark(s.leaderType != table->leaderType, 1);
+            mark(!(s.leaderColor == table->leaderColor), 2);
+            mark(s.landing != table->landing, 64);
+            mark(s.doglegLength != table->doglegLength, 128);
+            mark(s.arrow.compare(table->arrow, Qt::CaseInsensitive) != 0, 256);
+            mark(s.arrowSize != table->arrowSize, 512);
+            mark(s.textStyle.compare(table->textStyle, Qt::CaseInsensitive) != 0, 2048);
+            mark(s.attachLeft != table->attachLeft, 4096);
+            mark(!(s.textColor == table->textColor), 32768);
+            mark(s.textHeight != table->textHeight, 65536);
+            mark(s.textFrame != table->textFrame, 131072);
+            mark(s.scale != table->scale, 16777216);
+            mark(s.attachRight != table->attachRight, 33554432);
+            pi(90, flags);
+            pi(170, s.leaderType);
+            pi(91, rawColor(s.leaderColor));
+            p(341, m_hLtByBlock);
+            pi(171, -2);
+            pi(290, 1);
+            pi(291, s.landing ? 1 : 0);
+            p(41, s.doglegLength);
+            if (const QString a = arrowHandle(s.arrow); !a.isEmpty())
+                p(342, a);
+            p(42, s.arrowSize);
+            pi(172, s.contentType);
+            p(343, textStyleHandle(s.textStyle));
+            pi(173, s.attachLeft);
+            pi(95, s.attachRight);
+            pi(174, 1);
+            pi(175, 0);
+            pi(92, rawColor(s.textColor));
+            pi(292, s.textFrame ? 1 : 0);
+            if (hasBlock)
+                p(344, blockRec->second);
+            pi(93, rawColor(s.blockColor));
+            p(10, s.blockScale);
+            p(20, s.blockScale);
+            p(30, s.blockScale);
+            p(43, 0.0);
+            pi(176, 0);
+            pi(293, 0);
+            pi(294, 0);
+            pi(178, 0);
+            pi(179, 1);
+            p(45, S);
+            pi(271, 0);
+            pi(272, 9);
+            pi(273, 9);
+            pi(295, 1);
             break;
         }
         case EntityType::Dimension: {
@@ -3013,6 +3513,10 @@ private:
             p(3, QStringLiteral("ACAD_IMAGE_DICT"));
             p(350, m_hImageDict);
         }
+        p(3, QStringLiteral("ACAD_MLEADERSTYLE"));
+        p(350, m_hMlStyleDict);
+        p(3, QStringLiteral("AcDbVariableDictionary"));
+        p(350, m_hVarDict);
 
         auto reactors = [&](const QString& owner) {
             p(102, QStringLiteral("{ACAD_REACTORS"));
@@ -3051,6 +3555,34 @@ private:
         p(0, QStringLiteral("ACDBPLACEHOLDER"));
         p(5, m_hPlaceholder);
         reactors(m_hPlotDict);
+
+        // Estilos de multileader.
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hMlStyleDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        for (const MLeaderStyle& st : m_doc.mleaderStyles()) {
+            p(3, encodeDxfText(st.name));
+            p(350, m_hMlStyle[st.name.toUpper()]);
+        }
+        for (const MLeaderStyle& st : m_doc.mleaderStyles())
+            writeMLeaderStyle(st);
+        // Variáveis guardadas em dicionário (estilo de multileader atual).
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hVarDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        p(3, QStringLiteral("CMLEADERSTYLE"));
+        p(350, m_hVarMlStyle);
+        p(0, QStringLiteral("DICTIONARYVAR"));
+        p(5, m_hVarMlStyle);
+        reactors(m_hVarDict);
+        p(100, QStringLiteral("DictionaryVariables"));
+        pi(280, 0);
+        p(1, encodeDxfText(m_doc.mleaderStyle(m_doc.currentMLeaderStyle()) ? m_doc.currentMLeaderStyle()
+                                                                            : m_doc.mleaderStyles().front().name));
 
         auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model,
                           const LayoutDef& def) {
@@ -3220,6 +3752,8 @@ private:
     std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
     std::map<const Entity*, size_t> m_anonOf;
     std::map<QString, QString> m_hDimStyle;    // estilo de cota (maiúsculas) -> handle
+    std::map<QString, QString> m_hMlStyle;     // estilo de multileader (maiúsculas) -> handle
+    QString m_hMlStyleDict, m_hVarDict, m_hVarMlStyle, m_hLtByBlock;
     std::map<QString, QString> m_hArrowRecord; // bloco da seta -> handle do BLOCK_RECORD
     std::vector<PaperSpace> m_papers;
 

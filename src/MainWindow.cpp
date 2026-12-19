@@ -20,6 +20,7 @@
 #include "BlockDialogs.h"
 #include "TextStyleDialog.h"
 #include "DimStyleDialog.h"
+#include "MLeaderStyleDialog.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -232,6 +233,24 @@ MainWindow::MainWindow(QWidget* parent)
     // Caixa de texto no desenho (TEXT/MTEXT) e duplo clique para editar.
     m_textEditor = new TextEditor(m_view);
     m_tools->setTextEditor([this](const WorldPoint& p) { startTextEditor(p, 0); });
+    m_tools->setMLeaderTextEditor(
+        [this](const WorldPoint& topLeft, double height, const QString& font, double angle) {
+            TextEditor::Result initial;
+            initial.family = font;
+            initial.height = height;
+            m_mleaderEditing = true;
+            m_editingTextId = 0;
+            m_commandLine->print(tr("Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel."));
+            m_textEditor->open(topLeft - WorldPoint{-std::sin(angle) * height, std::cos(angle) * height}, angle, initial);
+        },
+        [this] {
+            if (!m_mleaderEditing)
+                return;
+            m_mleaderClosing = true;
+            m_textEditor->cancel();
+            m_mleaderClosing = false;
+            m_mleaderEditing = false;
+        });
     m_view->setClickInterceptor([this] {
         if (!m_textEditor->isOpen())
             return false;
@@ -240,12 +259,40 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
     connect(m_textEditor, &TextEditor::canceled, this, [this] {
+        if (m_mleaderEditing) {
+            m_mleaderEditing = false;
+            if (!m_mleaderClosing)
+                m_tools->cancel();
+            m_commandLine->focusInput();
+            return;
+        }
         m_editingTextId = 0;
         for (DrawingView* v : m_views)
             v->setHiddenEntity(0);
         m_commandLine->focusInput();
     });
     connect(m_textEditor, &TextEditor::finished, this, [this](const TextEditor::Result& r) {
+        if (m_mleaderEditing) {
+            m_mleaderEditing = false;
+            m_tools->mleaderText(r.text);
+            m_commandLine->focusInput();
+            return;
+        }
+        if (m_editingTextId) {
+            // Texto de um multileader (duplo clique).
+            if (const EntityPtr old = m_doc->entity(m_editingTextId); old && old->type() == EntityType::MLeader) {
+                const quint64 id = m_editingTextId;
+                m_editingTextId = 0;
+                for (DrawingView* v : m_views)
+                    v->setHiddenEntity(0);
+                auto copy = std::static_pointer_cast<MLeaderEntity>(old->clone());
+                copy->text = r.text;
+                if (copy->text != static_cast<const MLeaderEntity&>(*old).text)
+                    m_doc->replaceEntities({{id, copy}}, tr("Edit Multileader"));
+                m_commandLine->focusInput();
+                return;
+            }
+        }
         m_lastFont = r.family;
         m_lastTextHeight = r.height;
         m_lastBold = r.bold;
@@ -1446,6 +1493,52 @@ void MainWindow::createRibbon()
         return combo;
     };
 
+    // Menu do multileader (acrescentar, remover, alinhar).
+    auto addMLeaderMenu = [this](QToolButton* button) {
+        auto* menu = new QMenu(button);
+        const std::tuple<const char*, const char*, QString> items[] = {
+            {"MLEADER", "mleader", tr("Multileader")},
+            {"AIMLEADEREDITADD", "mleaderadd", tr("Add Leader")},
+            {"AIMLEADEREDITREMOVE", "mleaderremove", tr("Remove Leader")},
+            {"MLEADERALIGN", "mleaderalign", tr("Align")}};
+        for (const auto& [cmd, ic, label] : items) {
+            const QString c = QString::fromLatin1(cmd);
+            menu->addAction(Icons::get(QString::fromLatin1(ic)), label, this, [this, c] { runFromMenu(c); });
+        }
+        button->setMenu(menu);
+        button->setPopupMode(QToolButton::MenuButtonPopup);
+    };
+    // Lista do estilo de multileader atual (com multileaders selecionados, troca o estilo deles).
+    auto makeMLeaderStyleCombo = [this]() {
+        auto* combo = new QComboBox(this);
+        combo->setMinimumWidth(150);
+        combo->setToolTip(tr("Current multileader style. With multileaders selected, changes their style."));
+        m_mleaderStyleCombos.push_back(combo);
+        connect(combo, &QComboBox::activated, this, [this, combo](int index) {
+            const QString name = combo->itemData(index).toString();
+            if (name == QLatin1String("#manage")) {
+                openMLeaderStyles();
+                return;
+            }
+            const MLeaderStyle* st = m_doc->mleaderStyle(name);
+            if (!st)
+                return;
+            std::vector<std::pair<quint64, EntityPtr>> list;
+            for (quint64 id : m_doc->selection())
+                if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::MLeader) {
+                    auto copy = std::static_pointer_cast<MLeaderEntity>(e->clone());
+                    m_doc->applyMLeaderStyle(*copy, *st);
+                    list.push_back({id, copy});
+                }
+            if (!list.empty())
+                m_doc->replaceEntities(list, tr("Multileader Style"));
+            else
+                m_doc->setCurrentMLeaderStyle(name);
+            refreshMLeaderStyleCombo();
+        });
+        return combo;
+    };
+
     const QString home = tr("Home");
     RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
     draw->addLarge(icon("line"), tr("Line"), tr("Line (L)"), run("LINE"));
@@ -1589,6 +1682,9 @@ void MainWindow::createRibbon()
     addDimensionMenu(annotation->addSmall(icon("dimlinear"), tr("Dimension"), tr("Linear dimension (DIMLINEAR); the arrow shows the other types"), run("DIMLINEAR")));
     annotation->addSmall(icon("dimstyle"), tr("Dimension Style"), tr("Dimension Style Manager (DIMSTYLE)"), [this] { openDimStyles(); });
     annotation->addWidget(makeDimStyleCombo(), 2);
+    addMLeaderMenu(annotation->addSmall(icon("mleader"), tr("Multileader"), tr("Multileader (MLEADER); the arrow shows add, remove and align"), run("MLEADER")));
+    annotation->addSmall(icon("mleaderstyle"), tr("Multileader Style"), tr("Multileader Style Manager (MLEADERSTYLE)"), [this] { openMLeaderStyles(); });
+    annotation->addWidget(makeMLeaderStyleCombo(), 2);
     connect(m_textStyleCombo, &QComboBox::activated, this, [this](int index) {
         const QString name = m_textStyleCombo->itemData(index).toString();
         if (name == QLatin1String("#manage")) {
@@ -1619,6 +1715,10 @@ void MainWindow::createRibbon()
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshTextStyleCombo);
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshDimStyleCombo);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshDimStyleCombo);
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshMLeaderStyleCombo);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshMLeaderStyleCombo);
+    refreshDimStyleCombo();
+    refreshMLeaderStyleCombo();
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshTextStyleCombo);
     refreshTextStyleCombo();
 
@@ -1901,6 +2001,13 @@ void MainWindow::createRibbon()
     dims->addSmall(icon("dimbaseline"), tr("Baseline"), tr("Baseline dimension (DIMBASELINE)"), run("DIMBASELINE"));
     dims->addSmall(icon("dimstyle"), tr("Dimension Style"), tr("Dimension Style Manager (DIMSTYLE)"), [this] { openDimStyles(); });
     dims->addWidget(makeDimStyleCombo(), 2);
+    RibbonPanel* leaders = m_ribbon->addPanel(annotate, tr("Leaders"));
+    addMLeaderMenu(leaders->addLarge(icon("mleader"), tr("Multileader"), tr("Multileader (MLEADER)"), run("MLEADER")));
+    leaders->addSmall(icon("mleaderadd"), tr("Add Leader"), tr("Add leader lines to a multileader (MLEADEREDIT)"), run("AIMLEADEREDITADD"));
+    leaders->addSmall(icon("mleaderremove"), tr("Remove Leader"), tr("Remove leader lines of a multileader (MLEADEREDIT)"), run("AIMLEADEREDITREMOVE"));
+    leaders->addSmall(icon("mleaderalign"), tr("Align"), tr("Align multileaders (MLEADERALIGN)"), run("MLEADERALIGN"));
+    leaders->addSmall(icon("mleaderstyle"), tr("Multileader Style"), tr("Multileader Style Manager (MLEADERSTYLE)"), [this] { openMLeaderStyles(); });
+    leaders->addWidget(makeMLeaderStyleCombo(), 2);
 
     // Aba View
     const QString viewTab = tr("View");
@@ -2352,6 +2459,36 @@ void MainWindow::openDimStyles()
     m_commandLine->focusInput();
 }
 
+void MainWindow::openMLeaderStyles()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    runMLeaderStyleManager(m_doc, this);
+    refreshMLeaderStyleCombo();
+    m_commandLine->focusInput();
+}
+
+void MainWindow::refreshMLeaderStyleCombo()
+{
+    QString shown = m_doc->currentMLeaderStyle();
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::MLeader) {
+            shown = static_cast<const MLeaderEntity&>(*e).style.name;
+            break;
+        }
+    for (QComboBox* combo : m_mleaderStyleCombos) {
+        QSignalBlocker block(combo);
+        combo->clear();
+        for (const MLeaderStyle& s : m_doc->mleaderStyles()) {
+            combo->addItem(Icons::get(QStringLiteral("mleader")), s.name, s.name);
+            if (s.name.compare(shown, Qt::CaseInsensitive) == 0)
+                combo->setCurrentIndex(combo->count() - 1);
+        }
+        combo->insertSeparator(combo->count());
+        combo->addItem(tr("Manage Multileader Styles..."), QStringLiteral("#manage"));
+    }
+}
+
 void MainWindow::refreshDimStyleCombo()
 {
     // Com cotas selecionadas mostra o estilo delas; senão, o atual.
@@ -2703,6 +2840,19 @@ void MainWindow::editEntity(quint64 id)
     if (e->type() == EntityType::Text) {
         m_doc->clearSelection();
         startTextEditor({}, id);
+    } else if (e->type() == EntityType::MLeader && static_cast<const MLeaderEntity&>(*e).style.contentType == 2) {
+        const auto& ml = static_cast<const MLeaderEntity&>(*e);
+        m_doc->clearSelection();
+        m_editingTextId = id;
+        TextEditor::Result initial;
+        initial.text = ml.text;
+        initial.family = ml.fontFamily;
+        initial.height = ml.style.textHeight * ml.effectiveScale();
+        const WorldPoint up{-std::sin(ml.angle), std::cos(ml.angle)};
+        m_commandLine->print(tr("Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel."));
+        for (DrawingView* v : m_views)
+            v->setHiddenEntity(0);
+        m_textEditor->open(ml.textTopLeft() - up * initial.height, ml.angle, initial);
     } else if (e->type() == EntityType::BlockReference
                && !static_cast<const BlockReference&>(*e).attributes.empty()) {
         editAttributes(id);

@@ -1,3 +1,4 @@
+#include "MLeader.h"
 #include "Dimension.h"
 #include "Modify.h"
 
@@ -1000,6 +1001,23 @@ std::shared_ptr<Entity> stretch(const Entity& e, const Box& w, double dx, double
                 *p = *p + d;
                 any = true;
             }
+        return any ? c : nullptr;
+    }
+    case EntityType::MLeader: {
+        // Multileader: os vértices dentro da janela andam; o conteúdo, se o ponto dele estiver dentro.
+        auto c = std::static_pointer_cast<MLeaderEntity>(e.clone());
+        bool any = false;
+        const WorldPoint d{dx, dy};
+        for (auto& pts : c->leaders)
+            for (WorldPoint& p : pts)
+                if (w.contains(p)) {
+                    p = p + d;
+                    any = true;
+                }
+        if (w.contains(c->contentPoint)) {
+            c->moveContent(c->contentPoint + d);
+            any = true;
+        }
         return any ? c : nullptr;
     }
     }

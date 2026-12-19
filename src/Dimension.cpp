@@ -83,36 +83,7 @@ struct Builder
     // Seta com a ponta em tip; u aponta da ponta para o corpo da seta.
     void arrow(const WorldPoint& tip, const WorldPoint& u)
     {
-        const QString kind = d.style.arrow.toUpper();
-        const WorldPoint n = perp(u);
-        const Color& c = d.style.dimLineColor;
-        if (kind == QLatin1String("_NONE"))
-            return;
-        if (kind == QLatin1String("_OBLIQUE") || kind == QLatin1String("_ARCHTICK")) {
-            const WorldPoint t = unit(u + n) * (asz / 2.0);
-            line(tip - t, tip + t, c, kind == QLatin1String("_ARCHTICK") ? 50 : kLineweightByBlock);
-            return;
-        }
-        if (kind == QLatin1String("_DOT") || kind == QLatin1String("_DOTSMALL")) {
-            const double r = kind == QLatin1String("_DOT") ? asz / 4.0 : asz / 16.0;
-            std::vector<WorldPoint> loop;
-            for (int i = 0; i < 24; ++i)
-                loop.push_back(tip + dirOf(2 * kPi * i / 24) * r);
-            solid(loop);
-            return;
-        }
-        const double half = kind == QLatin1String("_OPEN30") ? asz * std::tan(kPi / 12) : asz / 6.0;
-        const WorldPoint b1 = tip + u * asz + n * half, b2 = tip + u * asz - n * half;
-        if (kind == QLatin1String("_OPEN") || kind == QLatin1String("_OPEN30")) {
-            line(tip, b1, c);
-            line(tip, b2, c);
-        } else if (kind == QLatin1String("_CLOSEDBLANK") || kind == QLatin1String("_CLOSED")) {
-            line(tip, b1, c);
-            line(b1, b2, c);
-            line(b2, tip, c);
-        } else {
-            solid({tip, b1, b2});
-        }
+        annotationArrow(out, d.style.arrow, tip, u, asz, d.style.dimLineColor);
     }
     double textWidth(const QString& s) const
     {
@@ -135,6 +106,54 @@ struct Builder
 };
 
 } // namespace
+
+void annotationArrow(std::vector<EntityPtr>& out, const QString& arrowName, const WorldPoint& tip, const WorldPoint& u,
+                     double asz, const Color& c)
+{
+    auto add = [&](std::shared_ptr<Entity> e, int lw = kLineweightByBlock) {
+        e->props.layer = QStringLiteral("0");
+        e->props.color = c;
+        e->props.linetype = QStringLiteral("ByBlock");
+        e->props.lineweight = lw;
+        out.push_back(e);
+    };
+    auto line = [&](const WorldPoint& a, const WorldPoint& b, int lw = kLineweightByBlock) {
+        if (distance(a, b) > 1e-12)
+            add(std::make_shared<LineEntity>(a, b), lw);
+    };
+    auto solid = [&](const std::vector<WorldPoint>& loop) {
+        add(std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0));
+    };
+    const QString kind = arrowName.toUpper();
+    const WorldPoint n = perp(u);
+    if (kind == QLatin1String("_NONE") || asz <= 0.0)
+        return;
+    if (kind == QLatin1String("_OBLIQUE") || kind == QLatin1String("_ARCHTICK")) {
+        const WorldPoint t = unit(u + n) * (asz / 2.0);
+        line(tip - t, tip + t, kind == QLatin1String("_ARCHTICK") ? 50 : kLineweightByBlock);
+        return;
+    }
+    if (kind == QLatin1String("_DOT") || kind == QLatin1String("_DOTSMALL")) {
+        const double r = kind == QLatin1String("_DOT") ? asz / 4.0 : asz / 16.0;
+        std::vector<WorldPoint> loop;
+        for (int i = 0; i < 24; ++i)
+            loop.push_back(tip + dirOf(2 * kPi * i / 24) * r);
+        solid(loop);
+        return;
+    }
+    const double half = kind == QLatin1String("_OPEN30") ? asz * std::tan(kPi / 12) : asz / 6.0;
+    const WorldPoint b1 = tip + u * asz + n * half, b2 = tip + u * asz - n * half;
+    if (kind == QLatin1String("_OPEN") || kind == QLatin1String("_OPEN30")) {
+        line(tip, b1);
+        line(tip, b2);
+    } else if (kind == QLatin1String("_CLOSEDBLANK") || kind == QLatin1String("_CLOSED")) {
+        line(tip, b1);
+        line(b1, b2);
+        line(b2, tip);
+    } else {
+        solid({tip, b1, b2});
+    }
+}
 
 // ---------------------------------------------------------------- estilo
 

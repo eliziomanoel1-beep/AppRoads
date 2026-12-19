@@ -2,6 +2,7 @@
 
 #include "Entity.h"
 #include "Dimension.h"
+#include "MLeader.h"
 
 #include <QObject>
 #include <memory>
@@ -69,6 +70,8 @@ struct DocTables
     QString currentTextStyle = QStringLiteral("Standard");
     std::vector<DimStyle> dimStyles = DimStyle::defaults();
     QString currentDimStyle = QStringLiteral("ISO-25");
+    std::vector<MLeaderStyle> mleaderStyles = {MLeaderStyle()};
+    QString currentMLeaderStyle = QStringLiteral("Standard");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -161,6 +164,15 @@ public:
     // Cota nova: estilo atual e a fonte do estilo de texto dele.
     void applyCurrentDimStyle(DimensionEntity& dim) const;
     void applyDimStyle(DimensionEntity& dim, const DimStyle& style) const;
+    // Estilos de multileader (MLEADERSTYLE), como os de cota.
+    const std::vector<MLeaderStyle>& mleaderStyles() const { return m_tables.mleaderStyles; }
+    const MLeaderStyle* mleaderStyle(const QString& name) const;
+    QString currentMLeaderStyle() const { return m_tables.currentMLeaderStyle; }
+    void setCurrentMLeaderStyle(const QString& name);
+    bool setMLeaderStyles(const std::vector<MLeaderStyle>& styles, const QString& current, const QString& description);
+    bool isMLeaderStyleUsed(const QString& name) const;
+    void applyMLeaderStyle(MLeaderEntity& ml, const MLeaderStyle& style) const;
+    void applyCurrentMLeaderStyle(MLeaderEntity& ml) const;
     bool isTextStyleUsed(const QString& name) const;
     // Estados de layer (LAYERSTATE): ficam no DXF.
     const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }

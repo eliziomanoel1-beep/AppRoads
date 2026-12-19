@@ -384,6 +384,98 @@ bool Document::setDimStyles(const std::vector<DimStyle>& styles, const QString& 
     return true;
 }
 
+const MLeaderStyle* Document::mleaderStyle(const QString& name) const
+{
+    for (const MLeaderStyle& d : m_tables.mleaderStyles)
+        if (sameName(d.name, name))
+            return &d;
+    return nullptr;
+}
+
+void Document::setCurrentMLeaderStyle(const QString& name)
+{
+    const MLeaderStyle* d = mleaderStyle(name);
+    if (!d || d->name == m_tables.currentMLeaderStyle)
+        return;
+    m_tables.currentMLeaderStyle = d->name;
+    emit tablesChanged();
+}
+
+void Document::applyMLeaderStyle(MLeaderEntity& ml, const MLeaderStyle& style) const
+{
+    ml.style = style;
+    const TextStyle* t = textStyle(style.textStyle);
+    ml.fontFamily = t ? t->font : QStringLiteral("Arial");
+    ml.block = style.contentType == 1 && !style.blockName.isEmpty() ? block(style.blockName) : nullptr;
+}
+
+void Document::applyCurrentMLeaderStyle(MLeaderEntity& ml) const
+{
+    const MLeaderStyle* d = mleaderStyle(m_tables.currentMLeaderStyle);
+    if (!d && !m_tables.mleaderStyles.empty())
+        d = &m_tables.mleaderStyles.front();
+    applyMLeaderStyle(ml, d ? *d : MLeaderStyle());
+}
+
+bool Document::isMLeaderStyleUsed(const QString& name) const
+{
+    auto uses = [&](const Entity& e) {
+        return e.type() == EntityType::MLeader && sameName(static_cast<const MLeaderEntity&>(e).style.name, name);
+    };
+    for (const auto& [id, e] : m_entities)
+        if (uses(*e))
+            return true;
+    for (const auto& [key, def] : m_tables.blocks)
+        for (const EntityPtr& e : def->entities)
+            if (uses(*e))
+                return true;
+    return false;
+}
+
+bool Document::setMLeaderStyles(const std::vector<MLeaderStyle>& styles, const QString& current, const QString& description)
+{
+    if (styles.empty())
+        return false;
+    for (size_t i = 0; i < styles.size(); ++i) {
+        if (!isValidName(styles[i].name))
+            return false;
+        for (size_t j = i + 1; j < styles.size(); ++j)
+            if (sameName(styles[i].name, styles[j].name))
+                return false;
+    }
+    DocTables tables = m_tables;
+    tables.mleaderStyles = styles;
+    tables.currentMLeaderStyle = styles.front().name;
+    for (const MLeaderStyle& d : styles)
+        if (sameName(d.name, current))
+            tables.currentMLeaderStyle = d.name;
+    std::vector<EntityChange> changes;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (e.type() != EntityType::MLeader)
+                       return nullptr;
+                   const auto& ml = static_cast<const MLeaderEntity&>(e);
+                   const MLeaderStyle* before = mleaderStyle(ml.style.name);
+                   const MLeaderStyle* after = nullptr;
+                   for (const MLeaderStyle& d : tables.mleaderStyles)
+                       if (sameName(d.name, ml.style.name))
+                           after = &d;
+                   if (!before || !after || *before == *after)
+                       return nullptr;
+                   auto copy = std::static_pointer_cast<MLeaderEntity>(ml.clone());
+                   copy->style = MLeaderStyle::merged(ml.style, *before, *after);
+                   if (copy->style == ml.style)
+                       return nullptr;
+                   if (const TextStyle* t = textStyle(copy->style.textStyle))
+                       copy->fontFamily = t->font;
+                   copy->block = copy->style.contentType == 1 && !copy->style.blockName.isEmpty() ? block(copy->style.blockName) : nullptr;
+                   return copy;
+               },
+               changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
 bool Document::isTextStyleUsed(const QString& name) const
 {
     auto uses = [&](const Entity& e) {

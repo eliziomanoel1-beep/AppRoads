@@ -836,6 +836,22 @@
         <source>Dimension Style Manager: create and modify dimension styles</source>
         <translation>Gerenciador de estilos de cota: criar e modificar estilos de cota</translation>
     </message>
+    <message>
+        <source>Creates a multileader: arrow, leader line, landing and text or block</source>
+        <translation>Cria uma chamada (multileader): seta, linha, patamar e texto ou bloco</translation>
+    </message>
+    <message>
+        <source>Adds or removes leader lines of a multileader</source>
+        <translation>Acrescenta ou remove linhas de chamada de um multileader</translation>
+    </message>
+    <message>
+        <source>Aligns the content of multileaders along a line</source>
+        <translation>Alinha o conteúdo dos multileaders numa linha</translation>
+    </message>
+    <message>
+        <source>Multileader Style Manager: create and modify multileader styles</source>
+        <translation>Gerenciador de estilos de multileader: criar e modificar estilos de chamada</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1817,6 +1833,10 @@
         <source>Dimension</source>
         <translation>Cota</translation>
     </message>
+    <message>
+        <source>Multileader</source>
+        <translation>Multileader</translation>
+    </message>
 </context>
 <context>
     <name>LayerDialog</name>
@@ -2513,6 +2533,235 @@
     <message>
         <source>No layer states were found in this file.</source>
         <translation>Nenhum estado de layer foi encontrado nesse arquivo.</translation>
+    </message>
+</context>
+<context>
+    <name>MLeaderStyle</name>
+    <message>
+        <source>Top of top line</source>
+        <translation>Topo da linha de cima</translation>
+    </message>
+    <message>
+        <source>Middle of top line</source>
+        <translation>Meio da linha de cima</translation>
+    </message>
+    <message>
+        <source>Middle of multi-line text</source>
+        <translation>Meio do texto</translation>
+    </message>
+    <message>
+        <source>Middle of bottom line</source>
+        <translation>Meio da linha de baixo</translation>
+    </message>
+    <message>
+        <source>Bottom of bottom line</source>
+        <translation>Base da linha de baixo</translation>
+    </message>
+    <message>
+        <source>Underline bottom line</source>
+        <translation>Sublinhar a linha de baixo</translation>
+    </message>
+    <message>
+        <source>Underline top line</source>
+        <translation>Sublinhar a linha de cima</translation>
+    </message>
+    <message>
+        <source>Bottom of top line</source>
+        <translation>Base da linha de cima</translation>
+    </message>
+    <message>
+        <source>Underline all text</source>
+        <translation>Sublinhar todo o texto</translation>
+    </message>
+</context>
+<context>
+    <name>MLeaderStyleDialog</name>
+    <message>
+        <source>Default Text</source>
+        <translation>Texto padrão</translation>
+    </message>
+    <message>
+        <source>Current multileader style: &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>Estilo de multileader atual: &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Create New Multileader Style</source>
+        <translation>Criar Novo Estilo de Multileader</translation>
+    </message>
+    <message>
+        <source>Text %1, arrow %2, landing %3, scale %4</source>
+        <translation>Texto %1, seta %2, patamar %3, escala %4</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>não</translation>
+    </message>
+    <message>
+        <source>New Multileader Style: %1</source>
+        <translation>Novo Estilo de Multileader: %1</translation>
+    </message>
+    <message>
+        <source>Multileader Style</source>
+        <translation>Estilo de Multileader</translation>
+    </message>
+    <message>
+        <source>Multileader Style Manager</source>
+        <translation>Gerenciador de Estilos de Multileader</translation>
+    </message>
+</context>
+<context>
+    <name>MLeaderStyleEditDialog</name>
+    <message>
+        <source>Modify Multileader Style: %1</source>
+        <translation>Modificar Estilo de Multileader: %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;General&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Geral&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>Straight</source>
+        <translation>Reta</translation>
+    </message>
+    <message>
+        <source>Spline</source>
+        <translation>Spline</translation>
+    </message>
+    <message>
+        <source>Type:</source>
+        <translation>Tipo:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Arrowhead&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Seta&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Symbol:</source>
+        <translation>Símbolo:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamanho:</translation>
+    </message>
+    <message>
+        <source>Leader Format</source>
+        <translation>Formato da Chamada</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Constraints&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Restrições&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Maximum leader points</source>
+        <translation>Máximo de pontos da chamada</translation>
+    </message>
+    <message>
+        <source>First segment angle (0 = free):</source>
+        <translation>Ângulo do 1º segmento (0 = livre):</translation>
+    </message>
+    <message>
+        <source>Second segment angle (0 = free):</source>
+        <translation>Ângulo do 2º segmento (0 = livre):</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Landing settings&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Patamar&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Automatically include landing</source>
+        <translation>Incluir patamar automaticamente</translation>
+    </message>
+    <message>
+        <source>Set landing distance:</source>
+        <translation>Comprimento do patamar:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Scale&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Escala&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Specify scale:</source>
+        <translation>Escala:</translation>
+    </message>
+    <message>
+        <source>Leader Structure</source>
+        <translation>Estrutura da Chamada</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloco</translation>
+    </message>
+    <message>
+        <source>Mtext</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Multileader type:</source>
+        <translation>Tipo de conteúdo:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Text options&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Texto&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Text style:</source>
+        <translation>Estilo de texto:</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Cor do texto:</translation>
+    </message>
+    <message>
+        <source>Text height:</source>
+        <translation>Altura do texto:</translation>
+    </message>
+    <message>
+        <source>Always left justify</source>
+        <translation>Sempre alinhar à esquerda</translation>
+    </message>
+    <message>
+        <source>Frame text</source>
+        <translation>Moldura no texto</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Leader connection&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Ligação da chamada&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Left attachment:</source>
+        <translation>Ligação à esquerda:</translation>
+    </message>
+    <message>
+        <source>Right attachment:</source>
+        <translation>Ligação à direita:</translation>
+    </message>
+    <message>
+        <source>Landing gap:</source>
+        <translation>Afastamento do patamar:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Block options&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Bloco&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Source block:</source>
+        <translation>Bloco:</translation>
+    </message>
+    <message>
+        <source>Scale:</source>
+        <translation>Escala:</translation>
+    </message>
+    <message>
+        <source>Content</source>
+        <translation>Conteúdo</translation>
     </message>
 </context>
 <context>
@@ -5721,6 +5970,66 @@ Restart now?</translation>
         <source>Manage Dimension Styles...</source>
         <translation>Gerenciar estilos de cota...</translation>
     </message>
+    <message>
+        <source>Edit Multileader</source>
+        <translation>Editar Multileader</translation>
+    </message>
+    <message>
+        <source>Multileader</source>
+        <translation>Multileader</translation>
+    </message>
+    <message>
+        <source>Add Leader</source>
+        <translation>Acrescentar Chamada</translation>
+    </message>
+    <message>
+        <source>Remove Leader</source>
+        <translation>Remover Chamada</translation>
+    </message>
+    <message>
+        <source>Align</source>
+        <translation>Alinhar</translation>
+    </message>
+    <message>
+        <source>Current multileader style. With multileaders selected, changes their style.</source>
+        <translation>Estilo de multileader atual. Com multileaders selecionados, troca o estilo deles.</translation>
+    </message>
+    <message>
+        <source>Multileader Style</source>
+        <translation>Estilo de Multileader</translation>
+    </message>
+    <message>
+        <source>Multileader (MLEADER); the arrow shows add, remove and align</source>
+        <translation>Multileader (MLEADER); a seta mostra acrescentar, remover e alinhar</translation>
+    </message>
+    <message>
+        <source>Multileader Style Manager (MLEADERSTYLE)</source>
+        <translation>Gerenciador de estilos de multileader (MLEADERSTYLE)</translation>
+    </message>
+    <message>
+        <source>Leaders</source>
+        <translation>Chamadas</translation>
+    </message>
+    <message>
+        <source>Multileader (MLEADER)</source>
+        <translation>Multileader (MLEADER)</translation>
+    </message>
+    <message>
+        <source>Add leader lines to a multileader (MLEADEREDIT)</source>
+        <translation>Acrescentar linhas de chamada a um multileader (MLEADEREDIT)</translation>
+    </message>
+    <message>
+        <source>Remove leader lines of a multileader (MLEADEREDIT)</source>
+        <translation>Remover linhas de chamada de um multileader (MLEADEREDIT)</translation>
+    </message>
+    <message>
+        <source>Align multileaders (MLEADERALIGN)</source>
+        <translation>Alinhar multileaders (MLEADERALIGN)</translation>
+    </message>
+    <message>
+        <source>Manage Multileader Styles...</source>
+        <translation>Gerenciar estilos de multileader...</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6520,6 +6829,58 @@ Restart now?</translation>
         <source>Arrow</source>
         <translation>Seta</translation>
     </message>
+    <message>
+        <source>Multileader style</source>
+        <translation>Estilo de multileader</translation>
+    </message>
+    <message>
+        <source>Overall scale</source>
+        <translation>Escala geral</translation>
+    </message>
+    <message>
+        <source>Leaders</source>
+        <translation>Chamadas</translation>
+    </message>
+    <message>
+        <source>Leader type</source>
+        <translation>Tipo de chamada</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>Straight</source>
+        <translation>Reta</translation>
+    </message>
+    <message>
+        <source>Spline</source>
+        <translation>Spline</translation>
+    </message>
+    <message>
+        <source>Arrowhead</source>
+        <translation>Seta</translation>
+    </message>
+    <message>
+        <source>Arrowhead size</source>
+        <translation>Tamanho da seta</translation>
+    </message>
+    <message>
+        <source>Horizontal landing</source>
+        <translation>Patamar horizontal</translation>
+    </message>
+    <message>
+        <source>Landing distance</source>
+        <translation>Comprimento do patamar</translation>
+    </message>
+    <message>
+        <source>Leader lines</source>
+        <translation>Linhas de chamada</translation>
+    </message>
+    <message>
+        <source>Text frame</source>
+        <translation>Moldura no texto</translation>
+    </message>
 </context>
 <context>
     <name>PublishDialog</name>
@@ -7047,6 +7408,57 @@ Restart now?</translation>
     <message>
         <source>CIVIL ENGINEERING · BIM</source>
         <translation>ENGENHARIA CIVIL · BIM</translation>
+    </message>
+</context>
+<context>
+    <name>StyleManagerDialog</name>
+    <message>
+        <source>Styles:</source>
+        <translation>Estilos:</translation>
+    </message>
+    <message>
+        <source>Set Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Modify...</source>
+        <translation>Modificar...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>New style name (starts with a copy of %1):</source>
+        <translation>Nome do novo estilo (começa como cópia de %1):</translation>
+    </message>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Cópia de %1</translation>
+    </message>
+    <message>
+        <source>A style named %1 already exists.</source>
+        <translation>Já existe um estilo chamado %1.</translation>
+    </message>
+    <message>
+        <source>The current style cannot be deleted.</source>
+        <translation>O estilo atual não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>The style %1 is in use and cannot be deleted.</source>
+        <translation>O estilo %1 está em uso e não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>Invalid style names.</source>
+        <translation>Nomes de estilo inválidos.</translation>
     </message>
 </context>
 <context>
@@ -9114,6 +9526,134 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Linear, ordinate, or angular associative dimension required.</source>
         <translation>É preciso uma cota linear, ordenada ou angular.</translation>
+    </message>
+    <message>
+        <source>Specify leader landing location or [leader arrowHead first/Content first/Options] &lt;Options&gt;:</source>
+        <translation>Indique a posição do patamar ou [Seta primeiro/Conteúdo primeiro/Opções] &lt;Opções&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first corner of text or [leader arrowHead first/leader Landing first/Options] &lt;Options&gt;:</source>
+        <translation>Indique o primeiro canto do texto ou [Seta primeiro/patamar primeiro (L)/Opções] &lt;Opções&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify leader arrowhead location:</source>
+        <translation>Indique a posição da seta:</translation>
+    </message>
+    <message>
+        <source>Specify next point:</source>
+        <translation>Indique o próximo ponto:</translation>
+    </message>
+    <message>
+        <source>Specify leader landing location:</source>
+        <translation>Indique a posição do patamar:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Leader type/leader lAnding/Content type/Maxpoints/First angle/Second angle/eXit options] &lt;eXit options&gt;:</source>
+        <translation>Escolha uma opção [tipo de chamada (L)/pAtamar/Conteúdo/Máximo de pontos/primeiro ângulo (F)/Segundo ângulo/sair (X)] &lt;sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Select a leader type [Straight/sPline/None] &lt;Straight&gt;:</source>
+        <translation>Tipo de chamada [Reta/sPline/Nenhuma] &lt;Reta&gt;:</translation>
+    </message>
+    <message>
+        <source>Use landing [Yes/No] &lt;Yes&gt;:</source>
+        <translation>Usar patamar [Sim/Não] &lt;Sim&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify fixed landing distance &lt;%1&gt;:</source>
+        <translation>Comprimento do patamar &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select a content type [Block/Mtext/None] &lt;Mtext&gt;:</source>
+        <translation>Tipo de conteúdo [Bloco/Texto (M)/Nenhum] &lt;Texto&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter block name &lt;%1&gt;:</source>
+        <translation>Nome do bloco &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter the maximum points for leader line or &lt;None&gt; &lt;%1&gt;:</source>
+        <translation>Máximo de pontos da chamada ou &lt;Nenhum&gt; &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>Enter first angle constraint &lt;%1&gt;:</source>
+        <translation>Restrição do primeiro ângulo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter second angle constraint &lt;%1&gt;:</source>
+        <translation>Restrição do segundo ângulo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter text (\P = new line):</source>
+        <translation>Digite o texto (\P = nova linha):</translation>
+    </message>
+    <message>
+        <source>Select multileader:</source>
+        <translation>Selecione o multileader:</translation>
+    </message>
+    <message>
+        <source>Specify leader arrowhead location or [Remove leaders]:</source>
+        <translation>Indique a posição da seta ou [Remover chamadas]:</translation>
+    </message>
+    <message>
+        <source>Specify leaders to remove or [Add leader]:</source>
+        <translation>Indique as chamadas a remover ou [Acrescentar chamada]:</translation>
+    </message>
+    <message>
+        <source>Select multileader to align to or [Options]:</source>
+        <translation>Selecione o multileader de referência ou [Opções]:</translation>
+    </message>
+    <message>
+        <source>Specify direction:</source>
+        <translation>Indique a direção:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Distribute/specify Spacing/Use current spacing] &lt;Use current spacing&gt;:</source>
+        <translation>Escolha uma opção [Distribuir/Espaçamento (S)/Usar o espaçamento atual (U)] &lt;Usar o atual&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify spacing:</source>
+        <translation>Indique o espaçamento:</translation>
+    </message>
+    <message>
+        <source>Multileader</source>
+        <translation>Multileader</translation>
+    </message>
+    <message>
+        <source>Block %1 not found.</source>
+        <translation>Bloco %1 não encontrado.</translation>
+    </message>
+    <message>
+        <source>Object selected is not a multileader.</source>
+        <translation>O objeto escolhido não é um multileader.</translation>
+    </message>
+    <message>
+        <source>Add Leader</source>
+        <translation>Acrescentar Chamada</translation>
+    </message>
+    <message>
+        <source>A multileader needs at least one leader line.</source>
+        <translation>Um multileader precisa de pelo menos uma linha de chamada.</translation>
+    </message>
+    <message>
+        <source>Remove Leader</source>
+        <translation>Remover Chamada</translation>
+    </message>
+    <message>
+        <source>Align Multileaders</source>
+        <translation>Alinhar Multileaders</translation>
+    </message>
+    <message>
+        <source>Value must be 2 or more.</source>
+        <translation>O valor deve ser 2 ou mais.</translation>
+    </message>
+    <message>
+        <source>Specify leader arrowhead location or [pre enter Text/leader Landing first/Content first/Options] &lt;Options&gt;:</source>
+        <translation>Indique a posição da seta ou [Texto antes/patamar primeiro (L)/Conteúdo primeiro/Opções] &lt;Opções&gt;:</translation>
     </message>
 </context>
 <context>
