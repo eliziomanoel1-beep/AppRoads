@@ -163,7 +163,7 @@ StartPage::StartPage(QWidget* parent)
     // Coluna da esquerda: título, Novo e Abrir.
     auto* left = new QVBoxLayout;
     left->setSpacing(12);
-    m_title = new QLabel(QStringLiteral("AppRoads"), this);
+    m_title = new QLabel(QStringLiteral("InfoModel 3D"), this);
     m_title->setObjectName(QStringLiteral("StartTitle"));
     left->addWidget(m_title);
     left->addSpacing(16);

@@ -104,7 +104,7 @@ bool isOneOf(const QString& name, std::initializer_list<const char*> names)
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
-    setWindowTitle(QStringLiteral("AppRoads"));
+    setWindowTitle(QStringLiteral("InfoModel 3D"));
 
     m_doc = new Document(this);
     m_tools = new ToolManager(m_doc, this);
@@ -284,7 +284,7 @@ MainWindow::MainWindow(QWidget* parent)
     refreshLayerCombo();
     refreshPropertyCombos();
 
-    m_commandLine->print(tr("AppRoads %1 — type HELP to list the commands.").arg(QApplication::applicationVersion()));
+    m_commandLine->print(tr("InfoModel 3D %1 — type HELP to list the commands.").arg(QApplication::applicationVersion()));
     m_commandLine->focusInput();
 }
 
@@ -521,9 +521,9 @@ void MainWindow::createMenus()
 
     QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(tr("Commands"), this, &MainWindow::showHelp);
-    helpMenu->addAction(tr("About AppRoads"), this, [this] {
-        QMessageBox::about(this, tr("About AppRoads"),
-                           tr("AppRoads %1\nDesign of highways, streets and infrastructure.")
+    helpMenu->addAction(tr("About InfoModel 3D"), this, [this] {
+        QMessageBox::about(this, tr("About InfoModel 3D"),
+                           tr("InfoModel 3D %1\nDesign of highways, streets and infrastructure.")
                                .arg(QApplication::applicationVersion()));
     });
 }
@@ -538,8 +538,8 @@ void MainWindow::changeLanguage(const QString& code)
 
     const auto answer = QMessageBox::question(
         this, tr("Language / Idioma"),
-        tr("The new language will be used after AppRoads restarts.\nRestart now?\n\n"
-           "O novo idioma será usado depois de reiniciar o AppRoads.\nReiniciar agora?"));
+        tr("The new language will be used after InfoModel 3D restarts.\nRestart now?\n\n"
+           "O novo idioma será usado depois de reiniciar o InfoModel 3D.\nReiniciar agora?"));
     if (answer == QMessageBox::Yes) {
         QProcess::startDetached(QApplication::applicationFilePath(), {});
         QApplication::quit();
@@ -1939,8 +1939,8 @@ void MainWindow::updateTitle()
 {
     const QString name = currentDocName();
     const bool modified = !m_doc->undoStack()->isClean();
-    setWindowTitle(startShown() ? QStringLiteral("AppRoads - Start")
-                                : QStringLiteral("AppRoads - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
+    setWindowTitle(startShown() ? QStringLiteral("InfoModel 3D - Start")
+                                : QStringLiteral("InfoModel 3D - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
     setWindowModified(modified && !startShown());
     refreshFileTabs();
 }
@@ -1951,7 +1951,7 @@ bool MainWindow::maybeSave()
         return true;
     showDrawing();
     const QString name = currentDocName();
-    const auto answer = QMessageBox::question(this, QStringLiteral("AppRoads"),
+    const auto answer = QMessageBox::question(this, QStringLiteral("InfoModel 3D"),
                                               tr("Save changes to %1?").arg(name),
                                               QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
     if (answer == QMessageBox::Yes)
@@ -2017,7 +2017,7 @@ bool MainWindow::openDrawing(QString path)
     QApplication::restoreOverrideCursor();
     if (!ok) {
         m_commandLine->print(tr("Could not open %1: %2").arg(QFileInfo(path).fileName(), error));
-        QMessageBox::warning(this, QStringLiteral("AppRoads"),
+        QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not open %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
     }
@@ -2060,7 +2060,7 @@ bool MainWindow::saveDrawingAs(QString path)
     path = QFileInfo(path).absoluteFilePath();
     QString error;
     if (!writeDxfFile(path, *m_doc, &error)) {
-        QMessageBox::warning(this, QStringLiteral("AppRoads"),
+        QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
     }
@@ -3755,7 +3755,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
     connect(m_startPage, &StartPage::openRequested, this, [this] { openDrawing(); });
     connect(m_startPage, &StartPage::openRecentRequested, this, [this](const QString& path) {
         if (!QFileInfo::exists(path)) {
-            QMessageBox::warning(this, QStringLiteral("AppRoads"), tr("File not found:\n%1").arg(QDir::toNativeSeparators(path)));
+            QMessageBox::warning(this, QStringLiteral("InfoModel 3D"), tr("File not found:\n%1").arg(QDir::toNativeSeparators(path)));
             return;
         }
         openDrawing(path);

@@ -1248,10 +1248,6 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <source>AppRoads %1 — type HELP to list the commands.</source>
-        <translation>AppRoads %1 — digite AJUDA para ver os comandos.</translation>
-    </message>
-    <message>
         <source>&lt;%1 on&gt;</source>
         <translation>&lt;%1 ligado&gt;</translation>
     </message>
@@ -1426,28 +1422,6 @@
     <message>
         <source>Commands</source>
         <translation>Comandos</translation>
-    </message>
-    <message>
-        <source>About AppRoads</source>
-        <translation>Sobre o AppRoads</translation>
-    </message>
-    <message>
-        <source>AppRoads %1
-Design of highways, streets and infrastructure.</source>
-        <translation>AppRoads %1
-Projeto de rodovias, ruas e infraestrutura.</translation>
-    </message>
-    <message>
-        <source>The new language will be used after AppRoads restarts.
-Restart now?
-
-O novo idioma será usado depois de reiniciar o AppRoads.
-Reiniciar agora?</source>
-        <translation>O novo idioma será usado depois de reiniciar o AppRoads.
-Reiniciar agora?
-
-The new language will be used after AppRoads restarts.
-Restart now?</translation>
     </message>
     <message>
         <source>E: %1   N: %2</source>
@@ -4019,6 +3993,32 @@ Restart now?</translation>
         <source>Drawing%1.dxf</source>
         <translation>Desenho%1.dxf</translation>
     </message>
+    <message>
+        <source>InfoModel 3D %1 — type HELP to list the commands.</source>
+        <translation>InfoModel 3D %1 — digite AJUDA para ver os comandos.</translation>
+    </message>
+    <message>
+        <source>About InfoModel 3D</source>
+        <translation>Sobre o InfoModel 3D</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D %1
+Design of highways, streets and infrastructure.</source>
+        <translation>InfoModel 3D %1
+Projeto de rodovias, ruas e infraestrutura.</translation>
+    </message>
+    <message>
+        <source>The new language will be used after InfoModel 3D restarts.
+Restart now?
+
+O novo idioma será usado depois de reiniciar o InfoModel 3D.
+Reiniciar agora?</source>
+        <translation>O novo idioma será usado depois de reiniciar o InfoModel 3D.
+Reiniciar agora?
+
+The new language will be used after InfoModel 3D restarts.
+Restart now?</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -4184,10 +4184,6 @@ Restart now?</translation>
         <translation>Impressora / plotter e papel</translation>
     </message>
     <message>
-        <source>PDF file (AppRoads PDF)</source>
-        <translation>Arquivo PDF (AppRoads PDF)</translation>
-    </message>
-    <message>
         <source>Name:</source>
         <translation>Nome:</translation>
     </message>
@@ -4276,10 +4272,6 @@ Restart now?</translation>
         <translation>Mudar a cor e a espessura de cada pena e salvar como .ctb</translation>
     </message>
     <message>
-        <source>Copy a .ctb file (for example the office standard) into AppRoads</source>
-        <translation>Copiar um arquivo .ctb (por exemplo, o padrão do escritório) para o AppRoads</translation>
-    </message>
-    <message>
         <source>Plot with plot styles</source>
         <translation>Imprimir com a tabela de penas</translation>
     </message>
@@ -4326,6 +4318,14 @@ Restart now?</translation>
     <message>
         <source>Paper %1 x %2 mm. Scale used: %3.</source>
         <translation>Papel %1 x %2 mm. Escala usada: %3.</translation>
+    </message>
+    <message>
+        <source>PDF file (InfoModel 3D PDF)</source>
+        <translation>Arquivo PDF (InfoModel 3D PDF)</translation>
+    </message>
+    <message>
+        <source>Copy a .ctb file (for example the office standard) into InfoModel 3D</source>
+        <translation>Copiar um arquivo .ctb (por exemplo, o padrão do escritório) para o InfoModel 3D</translation>
     </message>
 </context>
 <context>

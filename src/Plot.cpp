@@ -736,7 +736,7 @@ bool plotToPdf(const QString& path, const Document& doc, const std::vector<PlotJ
         return false;
     QPdfWriter pdf(path);
     pdf.setResolution(1200);
-    pdf.setCreator(QStringLiteral("AppRoads"));
+    pdf.setCreator(QStringLiteral("InfoModel 3D"));
     pdf.setTitle(QFileInfo(path).completeBaseName());
     pdf.setPageLayout(QPageLayout(pageSizeFor(jobs.front()), QPageLayout::Portrait, QMarginsF(0, 0, 0, 0)));
     if (!paintJobs(pdf, doc, jobs, error))

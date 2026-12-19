@@ -38,15 +38,15 @@ PT = {
     "Mirror (MI)": "Espelhar (MI)", "Scale (SC)": "Escala (SC)", "Erase (E / Delete)": "Apagar (E / Delete)",
     "&Tools": "&Ferramentas", "Distance (DI)": "Distância (DI)",
     "Language / Idioma": "Idioma / Language",
-    "&Help": "A&juda", "Commands": "Comandos", "About AppRoads": "Sobre o AppRoads",
-    "AppRoads %1\nDesign of highways, streets and infrastructure.":
-        "AppRoads %1\nProjeto de rodovias, ruas e infraestrutura.",
-    "The new language will be used after AppRoads restarts.\nRestart now?\n\n"
-    "O novo idioma será usado depois de reiniciar o AppRoads.\nReiniciar agora?":
-        "O novo idioma será usado depois de reiniciar o AppRoads.\nReiniciar agora?\n\n"
-        "The new language will be used after AppRoads restarts.\nRestart now?",
+    "&Help": "A&juda", "Commands": "Comandos", "About InfoModel 3D": "Sobre o InfoModel 3D",
+    "InfoModel 3D %1\nDesign of highways, streets and infrastructure.":
+        "InfoModel 3D %1\nProjeto de rodovias, ruas e infraestrutura.",
+    "The new language will be used after InfoModel 3D restarts.\nRestart now?\n\n"
+    "O novo idioma será usado depois de reiniciar o InfoModel 3D.\nReiniciar agora?":
+        "O novo idioma será usado depois de reiniciar o InfoModel 3D.\nReiniciar agora?\n\n"
+        "The new language will be used after InfoModel 3D restarts.\nRestart now?",
     # Linha de comando
-    "AppRoads %1 — type HELP to list the commands.": "AppRoads %1 — digite AJUDA para ver os comandos.",
+    "InfoModel 3D %1 — type HELP to list the commands.": "InfoModel 3D %1 — digite AJUDA para ver os comandos.",
     "Command:": "Comando:", "Command: %1": "Comando: %1",
     "Type a command (HELP for the list)": "Digite um comando (AJUDA para ver a lista)",
     "Unknown command: %1. Type HELP.": "Comando desconhecido: %1. Digite AJUDA.",
@@ -457,7 +457,7 @@ PT.update({
     "Black": "Preto", "Gray (grayscale)": "Cinza (tons de cinza)", "Other...": "Outra...",
     "Save plot style table": "Salvar tabela de penas", "Name (.ctb):": "Nome (.ctb):", "Save": "Salvar",
     "Plot - %1": "Imprimir - %1", "Printer / plotter and paper": "Impressora / plotter e papel",
-    "PDF file (AppRoads PDF)": "Arquivo PDF (AppRoads PDF)", "Name:": "Nome:", "Plot area": "Área de impressão",
+    "PDF file (InfoModel 3D PDF)": "Arquivo PDF (InfoModel 3D PDF)", "Name:": "Nome:", "Plot area": "Área de impressão",
     "Window": "Janela", "Window <": "Janela <", "Pick the two corners of the area in the drawing": "Escolha os dois cantos da área no desenho",
     "Plot scale and offset": "Escala e deslocamento", "Fit to paper": "Ajustar ao papel",
     "Scale (mm on paper : mm on sheet):": "Escala (mm no papel : mm na folha):",
@@ -465,7 +465,7 @@ PT.update({
     "Offset:": "Deslocamento:", "Plot style table (pen assignments)": "Tabela de penas (CTB)", "Edit...": "Editar...",
     "Import...": "Importar...", "Change the color and lineweight of each pen and save it as a .ctb":
         "Mudar a cor e a espessura de cada pena e salvar como .ctb",
-    "Copy a .ctb file (for example the office standard) into AppRoads": "Copiar um arquivo .ctb (por exemplo, o padrão do escritório) para o AppRoads",
+    "Copy a .ctb file (for example the office standard) into InfoModel 3D": "Copiar um arquivo .ctb (por exemplo, o padrão do escritório) para o InfoModel 3D",
     "Plot with plot styles": "Imprimir com a tabela de penas", "Plot object lineweights": "Imprimir espessuras de linha",
     "Import plot style table": "Importar tabela de penas", "Plot style tables (*.ctb)": "Tabelas de penas (*.ctb)",
     "Import": "Importar", "Could not copy the file.": "Não foi possível copiar o arquivo.",

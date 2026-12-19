@@ -77,6 +77,8 @@ target_link_libraries(AppRoads PRIVATE
 )
 
 # Tradução para português (o inglês é o idioma do código-fonte)
+# Nome do programa para o usuário: InfoModel 3D.exe
+set_target_properties(AppRoads PROPERTIES OUTPUT_NAME "InfoModel 3D")
 qt_add_translations(AppRoads TS_FILES translations/approads_pt_BR.ts)
 
 if(MSVC)

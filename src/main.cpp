@@ -148,6 +148,7 @@ int main(int argc, char* argv[])
 
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("AppRoads"));
+    QApplication::setApplicationDisplayName(QStringLiteral("InfoModel 3D")); // nome que aparece (as configurações continuam em "AppRoads")
     QApplication::setApplicationVersion(QStringLiteral("0.3.0"));
     QApplication::setOrganizationName(QStringLiteral("AppRoads"));
     applyDarkTheme(app);

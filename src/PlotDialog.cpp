@@ -66,7 +66,7 @@ PlotDialog::PlotDialog(Document* doc, int space, const Box& displayBox, Mode mod
     auto* printerBox = new QGroupBox(tr("Printer / plotter and paper"), this);
     auto* pf = new QFormLayout(printerBox);
     m_device = new QComboBox(this);
-    m_device->addItem(tr("PDF file (AppRoads PDF)"), QStringLiteral("PDF"));
+    m_device->addItem(tr("PDF file (InfoModel 3D PDF)"), QStringLiteral("PDF"));
     for (const QString& p : printerNames())
         m_device->addItem(p, p);
     pf->addRow(tr("Name:"), m_device);
@@ -132,7 +132,7 @@ PlotDialog::PlotDialog(Document* doc, int space, const Box& displayBox, Mode mod
     auto* edit = new QPushButton(tr("Edit..."), this);
     auto* import = new QPushButton(tr("Import..."), this);
     edit->setToolTip(tr("Change the color and lineweight of each pen and save it as a .ctb"));
-    import->setToolTip(tr("Copy a .ctb file (for example the office standard) into AppRoads"));
+    import->setToolTip(tr("Copy a .ctb file (for example the office standard) into InfoModel 3D"));
     penRow->addWidget(m_penTable, 1);
     penRow->addWidget(edit);
     penRow->addWidget(import);
@@ -320,7 +320,7 @@ void PlotDialog::editPenTable()
     const PenTable* t = findPenTable(m_penTable->currentData().toString());
     PenTable copy = t ? *t : PenTable();
     if (!t)
-        copy.name = QStringLiteral("AppRoads.ctb");
+        copy.name = QStringLiteral("InfoModel 3D.ctb");
     PenTableDialog dialog(copy, this);
     if (dialog.exec() == QDialog::Accepted && !dialog.savedName().isEmpty()) {
         penTables(true);
