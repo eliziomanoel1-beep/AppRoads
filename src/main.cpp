@@ -186,6 +186,8 @@ int main(int argc, char* argv[])
     window.show();
     if (!parser.positionalArguments().isEmpty())
         window.openDrawing(parser.positionalArguments().constFirst());
+    else if (!parser.isSet(QStringLiteral("script")))
+        window.showStartPage(); // como o CAD: abre na tela Start
 
     if (parser.isSet(QStringLiteral("screenshot"))) {
         // Teste automático: janela modal aberta pelo script (ex.: LA) vira

@@ -1,4 +1,6 @@
 #include "MainWindow.h"
+#include "StartPage.h"
+#include <QStackedWidget>
 #include "PlotDialog.h"
 #include "Calc.h"
 #include "QuickCalc.h"
@@ -123,6 +125,7 @@ MainWindow::MainWindow(QWidget* parent)
     grid->addWidget(m_viewArea, 0, 0);
     m_commandLine = new CommandLine(canvas);
     m_commandLine->makeFloating();
+    m_canvas = canvas;
 
     // Faixa de cima numa barra fixa: ocupa a largura toda, e os painéis laterais
     // (Propriedades) ficam só na área de desenho, abaixo dela.
@@ -139,7 +142,7 @@ MainWindow::MainWindow(QWidget* parent)
     ribbonBar->toggleViewAction()->setVisible(false);
     ribbonBar->addWidget(m_ribbon);
     addToolBar(Qt::TopToolBarArea, ribbonBar);
-    setCentralWidget(canvas);
+    createFileTabs(canvas);
 
     // Painel de propriedades à direita (PR / Ctrl+1)
     m_properties = new PropertiesPanel(m_doc, this);
@@ -182,7 +185,7 @@ MainWindow::MainWindow(QWidget* parent)
         m_commandLine->focusInput();
     });
 
-    connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
+    connect(m_doc->drawingUndoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
     for (DrawingView* v : m_views)
             v->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
     // Caixa de texto no desenho (TEXT/MTEXT) e duplo clique para editar.
@@ -1005,6 +1008,11 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
 
 void MainWindow::runCommand(const QString& text)
 {
+    if (startShown()) {
+        if (text.trimmed().compare(QLatin1String("START"), Qt::CaseInsensitive) == 0)
+            return;
+        showDrawing();
+    }
     // Calculadora: CAL esperando a expressão, ou 'CAL dentro de um comando (transparente).
     if (m_calPending) {
         m_calPending = false;
@@ -1929,17 +1937,20 @@ void MainWindow::insertBlockFromRibbon()
 
 void MainWindow::updateTitle()
 {
-    const QString name = m_filePath.isEmpty() ? tr("Drawing1.dxf") : QFileInfo(m_filePath).fileName();
+    const QString name = currentDocName();
     const bool modified = !m_doc->undoStack()->isClean();
-    setWindowTitle(QStringLiteral("AppRoads - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
-    setWindowModified(modified);
+    setWindowTitle(startShown() ? QStringLiteral("AppRoads - Start")
+                                : QStringLiteral("AppRoads - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
+    setWindowModified(modified && !startShown());
+    refreshFileTabs();
 }
 
 bool MainWindow::maybeSave()
 {
     if (m_doc->undoStack()->isClean())
         return true;
-    const QString name = m_filePath.isEmpty() ? tr("Drawing1.dxf") : QFileInfo(m_filePath).fileName();
+    showDrawing();
+    const QString name = currentDocName();
     const auto answer = QMessageBox::question(this, QStringLiteral("AppRoads"),
                                               tr("Save changes to %1?").arg(name),
                                               QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
@@ -1950,23 +1961,26 @@ bool MainWindow::maybeSave()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
-    if (maybeSave())
-        event->accept();
-    else
-        event->ignore();
+    // Pergunta de cada desenho modificado, um por um.
+    const int start = m_currentDoc;
+    for (int i = 0; i < int(m_docTabs.size()); ++i) {
+        const int idx = (start + i) % int(m_docTabs.size());
+        if (idx != m_currentDoc)
+            activateDoc(idx);
+        if (!maybeSave()) {
+            event->ignore();
+            return;
+        }
+    }
+    saveThumbnail();
+    event->accept();
 }
 
 void MainWindow::newDrawing()
 {
     if (m_tools->isActive())
         m_tools->cancel();
-    if (!maybeSave())
-        return;
-    m_doc->clear();
-    m_filePath.clear();
-    m_doc->undoStack()->setClean();
-    updateTitle();
-    m_view->zoomHome();
+    addDocTab();
     m_commandLine->print(tr("New drawing."));
 }
 
@@ -1980,14 +1994,22 @@ bool MainWindow::openDrawing(QString path)
 {
     if (m_tools->isActive())
         m_tools->cancel();
-    if (!maybeSave())
-        return false;
     if (path.isEmpty()) {
         path = QFileDialog::getOpenFileName(this, tr("Open Drawing"), lastFolder(), tr("DXF drawing (*.dxf)"));
         if (path.isEmpty())
             return false;
     }
     path = QFileInfo(path).absoluteFilePath();
+    // Já aberto numa aba: só vai para ela.
+    for (int i = 0; i < int(m_docTabs.size()); ++i) {
+        const QString p = i == m_currentDoc ? m_filePath : m_docTabs[size_t(i)].path;
+        if (!p.isEmpty() && p.compare(path, Qt::CaseInsensitive) == 0) {
+            activateDoc(i);
+            showDrawing();
+            StartPage::addRecent(path);
+            return true;
+        }
+    }
     DxfDrawing drawing;
     QString error;
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -1999,8 +2021,13 @@ bool MainWindow::openDrawing(QString path)
                              tr("Could not open %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
     }
+    // Abre numa aba nova (a não ser que a aba atual seja um desenho novo vazio).
+    if (!currentDocIsBlank())
+        addDocTab();
+    showDrawing();
     m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
     m_filePath = path;
+    StartPage::addRecent(path);
     QSettings().setValue(QStringLiteral("lastFolder"), QFileInfo(path).absolutePath());
     m_doc->undoStack()->setClean();
     updateTitle();
@@ -2022,7 +2049,7 @@ bool MainWindow::saveDrawing()
 bool MainWindow::saveDrawingAs(QString path)
 {
     if (path.isEmpty()) {
-        const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + tr("Drawing1.dxf")
+        const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + currentDocName()
                                                         : m_filePath;
         path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), suggestion, tr("DXF drawing (*.dxf)"));
         if (path.isEmpty())
@@ -2041,6 +2068,8 @@ bool MainWindow::saveDrawingAs(QString path)
     QSettings().setValue(QStringLiteral("lastFolder"), QFileInfo(path).absolutePath());
     m_doc->undoStack()->setClean();
     updateTitle();
+    StartPage::addRecent(path);
+    saveThumbnail();
     m_commandLine->print(tr("Saved %1.").arg(QDir::toNativeSeparators(path)));
     return true;
 }
@@ -2885,6 +2914,14 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
             m_doc->setActiveViewport(last);
         return true;
     }
+    if (isOneOf(name, {"START", "INICIO", "INÍCIO"})) {
+        showStart();
+        return true;
+    }
+    if (isOneOf(name, {"CLOSE", "FECHAR"})) {
+        closeDocTab(m_currentDoc);
+        return true;
+    }
     if (isOneOf(name, {"PSPACE", "PS"})) {
         m_doc->setActiveViewport(0);
         return true;
@@ -3400,6 +3437,20 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
         const bool typing = qobject_cast<QLineEdit*>(focus) || qobject_cast<QTextEdit*>(focus)
                             || qobject_cast<QPlainTextEdit*>(focus) || qobject_cast<QAbstractSpinBox*>(focus)
                             || (qobject_cast<QComboBox*>(focus) && static_cast<QComboBox*>(focus)->isEditable());
+        // Esc com o foco no painel Propriedades (ou noutro painel lateral): larga o campo,
+        // volta o foco ao desenho e tira a seleção, como no CAD.
+        if (key->key() == Qt::Key_Escape && focus && watched == focus && focus->window() == this
+            && m_properties && m_properties->isAncestorOf(focus)) {
+            if (auto* combo = qobject_cast<QComboBox*>(focus); combo && combo->view() && combo->view()->isVisible())
+                return QMainWindow::eventFilter(watched, event); // lista aberta: o Esc só fecha a lista
+            // Primeiro tira a seleção (o painel se refaz sem gravar o que estava sendo digitado),
+            // depois devolve o foco ao desenho.
+            QTimer::singleShot(0, this, [this] {
+                onEscape();
+                m_view->setFocus();
+            });
+            return true;
+        }
         const QString text = key->text();
         const bool printable = !text.isEmpty() && text.at(0).isPrint()
                                && !(key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
@@ -3649,4 +3700,240 @@ void MainWindow::listSelection()
     layout->addWidget(buttons);
     dialog->resize(640, 460);
     dialog->show();
+}
+
+// ---------------------------------------------------------------- abas de arquivos e Start
+
+void MainWindow::createFileTabs(QWidget* canvas)
+{
+    auto* central = new QWidget(this);
+    auto* col = new QVBoxLayout(central);
+    col->setContentsMargins(0, 0, 0, 0);
+    col->setSpacing(0);
+
+    auto* bar = new QWidget(central);
+    bar->setObjectName(QStringLiteral("FileTabsBar"));
+    bar->setAttribute(Qt::WA_StyledBackground, true);
+    bar->setStyleSheet(QStringLiteral(
+        "#FileTabsBar { background: #1f252d; border-bottom: 1px solid #2f6fd6; }"
+        "QTabBar#FileTabs::tab { background: #262d36; color: #c9d4e0; padding: 5px 14px; margin-right: 2px;"
+        "  border-top-left-radius: 5px; border-top-right-radius: 5px; min-width: 60px; }"
+        "QTabBar#FileTabs::tab:selected { background: #2f6fd6; color: white; }"
+        "QTabBar#FileTabs::tab:hover:!selected { background: #323c48; }"
+        "QToolButton#FileTabNew { color: #c9d4e0; font-size: 14pt; font-weight: 600; border: none; padding: 0 10px; }"
+        "QToolButton#FileTabNew:hover { color: white; background: #323c48; border-radius: 4px; }"));
+    auto* row = new QHBoxLayout(bar);
+    row->setContentsMargins(6, 4, 6, 0);
+    row->setSpacing(4);
+    m_fileTabs = new QTabBar(bar);
+    m_fileTabs->setObjectName(QStringLiteral("FileTabs"));
+    m_fileTabs->setTabsClosable(true);
+    m_fileTabs->setMovable(false);
+    m_fileTabs->setExpanding(false);
+    m_fileTabs->setDrawBase(false);
+    m_fileTabs->setElideMode(Qt::ElideMiddle);
+    m_fileTabs->setFocusPolicy(Qt::NoFocus);
+    row->addWidget(m_fileTabs);
+    auto* plus = new QToolButton(bar);
+    plus->setObjectName(QStringLiteral("FileTabNew"));
+    plus->setText(QStringLiteral("+"));
+    plus->setToolTip(tr("New drawing (Ctrl+N)"));
+    plus->setFocusPolicy(Qt::NoFocus);
+    connect(plus, &QToolButton::clicked, this, [this] { newDrawing(); });
+    row->addWidget(plus);
+    row->addStretch();
+    col->addWidget(bar);
+
+    m_centerStack = new QStackedWidget(central);
+    m_startPage = new StartPage(m_centerStack);
+    m_centerStack->addWidget(m_startPage);
+    m_centerStack->addWidget(canvas);
+    col->addWidget(m_centerStack, 1);
+    setCentralWidget(central);
+
+    connect(m_startPage, &StartPage::newRequested, this, [this] { newDrawing(); });
+    connect(m_startPage, &StartPage::openRequested, this, [this] { openDrawing(); });
+    connect(m_startPage, &StartPage::openRecentRequested, this, [this](const QString& path) {
+        if (!QFileInfo::exists(path)) {
+            QMessageBox::warning(this, QStringLiteral("AppRoads"), tr("File not found:\n%1").arg(QDir::toNativeSeparators(path)));
+            return;
+        }
+        openDrawing(path);
+    });
+
+    m_docTabs.push_back(DocTab{std::make_unique<Document>(), QString(), tr("Drawing1.dxf"), {}});
+    connect(m_fileTabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (m_updatingFileTabs || index < 0)
+            return;
+        if (index == 0) {
+            showStart();
+        } else {
+            activateDoc(index - 1);
+            showDrawing();
+        }
+    });
+    connect(m_fileTabs, &QTabBar::tabCloseRequested, this, [this](int index) {
+        if (index > 0)
+            closeDocTab(index - 1);
+    });
+    m_centerStack->setCurrentWidget(canvas);
+    QTimer::singleShot(0, this, [this] { refreshFileTabs(); });
+}
+
+bool MainWindow::startShown() const
+{
+    return m_centerStack && m_centerStack->currentWidget() == m_startPage;
+}
+
+QString MainWindow::currentDocName() const
+{
+    if (!m_filePath.isEmpty())
+        return QFileInfo(m_filePath).fileName();
+    if (m_currentDoc >= 0 && m_currentDoc < int(m_docTabs.size()) && !m_docTabs[size_t(m_currentDoc)].untitled.isEmpty())
+        return m_docTabs[size_t(m_currentDoc)].untitled;
+    return tr("Drawing1.dxf");
+}
+
+bool MainWindow::currentDocIsBlank() const
+{
+    return m_filePath.isEmpty() && m_doc->entities().empty() && m_doc->drawingUndoStack()->count() == 0;
+}
+
+void MainWindow::refreshFileTabs()
+{
+    if (!m_fileTabs)
+        return;
+    m_updatingFileTabs = true;
+    while (m_fileTabs->count() < int(m_docTabs.size()) + 1)
+        m_fileTabs->addTab(QString());
+    while (m_fileTabs->count() > int(m_docTabs.size()) + 1)
+        m_fileTabs->removeTab(m_fileTabs->count() - 1);
+    m_fileTabs->setTabText(0, tr("Start"));
+    m_fileTabs->setTabToolTip(0, tr("Start: open, new and recent drawings"));
+    if (QWidget* b = m_fileTabs->tabButton(0, QTabBar::RightSide))
+        b->hide();
+    for (int i = 0; i < int(m_docTabs.size()); ++i) {
+        const bool current = i == m_currentDoc;
+        const QString path = current ? m_filePath : m_docTabs[size_t(i)].path;
+        const QString name = !path.isEmpty() ? QFileInfo(path).fileName() : m_docTabs[size_t(i)].untitled;
+        const Document* d = current ? m_doc : m_docTabs[size_t(i)].store.get();
+        const bool modified = d && !const_cast<Document*>(d)->drawingUndoStack()->isClean();
+        m_fileTabs->setTabText(i + 1, name + (modified ? QStringLiteral("*") : QString()));
+        m_fileTabs->setTabToolTip(i + 1, path.isEmpty() ? name : QDir::toNativeSeparators(path));
+    }
+    m_fileTabs->setCurrentIndex(startShown() ? 0 : m_currentDoc + 1);
+    m_updatingFileTabs = false;
+}
+
+void MainWindow::showStart()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    saveThumbnail();
+    if (m_centerStack->currentWidget() != m_startPage) {
+        // Tela Start limpa, como no CAD: o painel Propriedades volta ao sair dela.
+        m_propsBeforeStart = m_propertiesDock->isVisible();
+        m_propertiesDock->hide();
+    }
+    m_centerStack->setCurrentWidget(m_startPage);
+    updateTitle();
+}
+
+void MainWindow::showDrawing()
+{
+    if (m_centerStack->currentWidget() != m_canvas) {
+        m_centerStack->setCurrentWidget(m_canvas);
+        if (m_propsBeforeStart)
+            m_propertiesDock->show();
+        updateTitle();
+    }
+}
+
+void MainWindow::saveThumbnail()
+{
+    if (m_filePath.isEmpty() || startShown() || !m_view->isVisible())
+        return;
+    const QImage img = m_view->grabFramebuffer();
+    if (!img.isNull())
+        img.scaled(440, 280, Qt::KeepAspectRatio, Qt::SmoothTransformation).save(StartPage::thumbnailPath(m_filePath));
+}
+
+void MainWindow::activateDoc(int index)
+{
+    if (index < 0 || index >= int(m_docTabs.size()) || index == m_currentDoc)
+        return;
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (m_textEditor && m_textEditor->isOpen())
+        m_textEditor->commit();
+    saveThumbnail();
+    // Sai da viewport e guarda a vista e o arquivo da aba atual.
+    m_doc->setActiveViewport(0);
+    DocTab& cur = m_docTabs[size_t(m_currentDoc)];
+    cur.view = m_view->viewMemo();
+    cur.path = m_filePath;
+    DocTab& next = m_docTabs[size_t(index)];
+    disconnect(m_doc->drawingUndoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
+    // Troca: o conteúdo atual vai para a caixa da aba que sai; o da nova entra.
+    m_doc->swapContents(*next.store);
+    std::swap(cur.store, next.store);
+    connect(m_doc->drawingUndoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
+    m_currentDoc = index;
+    m_filePath = next.path;
+    m_selectedLayouts.clear();
+    m_view->restoreViewMemo(next.view);
+    for (DrawingView* v : m_views)
+        if (v != m_view)
+            v->zoomExtents();
+    refreshLayoutTabs();
+    refreshViewportScale();
+    updateTitle();
+}
+
+int MainWindow::addDocTab()
+{
+    QString name;
+    for (;;) {
+        name = tr("Drawing%1.dxf").arg(++m_untitledCount);
+        bool used = false;
+        for (const DocTab& t : m_docTabs)
+            used = used || t.untitled == name;
+        if (!used)
+            break;
+    }
+    m_docTabs.push_back(DocTab{std::make_unique<Document>(), QString(), name, {}});
+    activateDoc(int(m_docTabs.size()) - 1);
+    showDrawing();
+    m_view->zoomHome();
+    refreshFileTabs();
+    return m_currentDoc;
+}
+
+bool MainWindow::closeDocTab(int index)
+{
+    if (index < 0 || index >= int(m_docTabs.size()))
+        return false;
+    activateDoc(index);
+    if (!maybeSave())
+        return false;
+    saveThumbnail();
+    if (m_docTabs.size() == 1) {
+        // Última aba: fica um desenho novo vazio, e mostra a tela Start.
+        m_doc->clear();
+        m_doc->drawingUndoStack()->clear();
+        m_filePath.clear();
+        m_docTabs[0].untitled = tr("Drawing1.dxf");
+        m_untitledCount = 1;
+        m_view->zoomHome();
+        showStart();
+        return true;
+    }
+    const int other = index > 0 ? index - 1 : 1;
+    activateDoc(other);
+    m_docTabs.erase(m_docTabs.begin() + index);
+    if (m_currentDoc > index)
+        --m_currentDoc;
+    refreshFileTabs();
+    updateTitle();
+    return true;
 }

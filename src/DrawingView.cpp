@@ -2218,6 +2218,32 @@ void DrawingView::applyView(const ViewState& v)
     m_tsin = m_tilt == 0.0 ? 0.0 : std::sin(m_tilt);
 }
 
+DrawingView::ViewMemo DrawingView::viewMemo() const
+{
+    ViewMemo m;
+    m.views = m_views;
+    m.space = m_viewSpace;
+    m.current = m_viewViewport ? m_paperView : currentView();
+    m.valid = true;
+    return m;
+}
+
+void DrawingView::restoreViewMemo(const ViewMemo& memo)
+{
+    m_viewViewport = 0;
+    m_paperToView = Affine();
+    if (!memo.valid) {
+        m_views.clear();
+        m_viewSpace = m_doc->currentSpace();
+        zoomExtents();
+        return;
+    }
+    m_views = memo.views;
+    m_viewSpace = memo.space;
+    applyView(memo.current);
+    update();
+}
+
 void DrawingView::onSpaceChanged()
 {
     const int space = m_doc->currentSpace();

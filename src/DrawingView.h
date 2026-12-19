@@ -31,6 +31,26 @@ class DrawingView : public QOpenGLWidget, protected QOpenGLFunctions
     Q_OBJECT
 
 public:
+    struct ViewState
+    {
+        WorldPoint center;
+        double pixelsPerMeter = 1.0;
+        double angle = 0.0;
+        double tilt = 0.0;    // 3D: 0 = de cima (planta), 90° = de lado, 180° = de baixo
+        double centerZ = 0.0;
+    };
+    // Vistas guardadas de um desenho (abas de arquivos).
+    struct ViewMemo
+    {
+        std::map<int, ViewState> views;
+        int space = 0;
+        ViewState current;
+        bool valid = false;
+    };
+    ViewMemo viewMemo() const;
+    // Depois de trocar o documento: volta as vistas guardadas (ou mostra tudo se não houver).
+    void restoreViewMemo(const ViewMemo& memo);
+
     explicit DrawingView(Document* doc, ToolManager* tools, QWidget* parent = nullptr);
     ~DrawingView() override;
 
@@ -180,14 +200,6 @@ private:
         QColor color;
         QRectF clip; // vazio = sem recorte (texto dentro de viewport)
         QPolygonF clipPoly; // viewport poligonal (tela)
-    };
-    struct ViewState
-    {
-        WorldPoint center;
-        double pixelsPerMeter = 1.0;
-        double angle = 0.0;
-        double tilt = 0.0;    // 3D: 0 = de cima (planta), 90° = de lado, 180° = de baixo
-        double centerZ = 0.0;
     };
 
     void addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,

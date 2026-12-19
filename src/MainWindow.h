@@ -1,10 +1,13 @@
 #pragma once
 
 #include "Document.h"
+#include "DrawingView.h"
 #include "Geometry.h"
 
 #include <QMainWindow>
+#include <memory>
 #include <set>
+#include <vector>
 
 class CommandLine;
 class Document;
@@ -20,6 +23,8 @@ class QMenu;
 class QTabBar;
 class QToolButton;
 class Ribbon;
+class QStackedWidget;
+class StartPage;
 class TextEditor;
 class ToolManager;
 
@@ -40,6 +45,7 @@ public:
     bool openDrawing(QString path = QString());
     bool saveDrawing();
     bool saveDrawingAs(QString path = QString());
+    void showStartPage() { showStart(); }
 
 protected:
     // Teclas digitadas fora de um campo de texto vão para a linha de comando.
@@ -213,6 +219,36 @@ private:
     bool m_lastBold = false;
     bool m_lastItalic = false;
     QString m_filePath; // arquivo aberto (vazio = desenho novo ainda sem nome)
+
+    // Abas de arquivos (como no CAD): a primeira é a tela Start. O desenho da aba ativa
+    // fica sempre em m_doc; os outros ficam guardados em DocTab::store.
+    struct DocTab
+    {
+        std::unique_ptr<Document> store;
+        QString path;
+        QString untitled; // "Drawing2.dxf" enquanto não foi salvo
+        DrawingView::ViewMemo view;
+    };
+    std::vector<DocTab> m_docTabs;
+    int m_currentDoc = 0;
+    int m_untitledCount = 1;
+    QTabBar* m_fileTabs = nullptr;
+    QStackedWidget* m_centerStack = nullptr;
+    StartPage* m_startPage = nullptr;
+    QWidget* m_canvas = nullptr;
+    bool m_updatingFileTabs = false;
+    bool m_propsBeforeStart = true; // painel Propriedades aberto antes da tela Start
+    void createFileTabs(QWidget* canvas);
+    void refreshFileTabs();
+    void showStart();
+    void showDrawing();
+    bool startShown() const;
+    void activateDoc(int index);
+    int addDocTab(); // novo desenho vazio numa aba nova; já ativa
+    bool closeDocTab(int index);
+    QString currentDocName() const;
+    bool currentDocIsBlank() const;
+    void saveThumbnail();
     QString m_lastCommand;
     QString m_pendingCommand; // comando esperando a opção (ZOOM, SNAP, GOTO...)
     bool m_updatingCombos = false;

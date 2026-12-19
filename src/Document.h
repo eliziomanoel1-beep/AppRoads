@@ -3,6 +3,7 @@
 #include "Entity.h"
 
 #include <QObject>
+#include <memory>
 #include <QUndoStack>
 
 #include <functional>
@@ -88,8 +89,12 @@ public:
     Box bounds(double pixelsPerMeter) const;
 
     // No Editor de blocos o desfazer é só da edição do bloco (como no AutoCAD).
-    QUndoStack* undoStack() { return m_blockEditing ? &m_editorStack : &m_undoStack; }
-    QUndoStack* drawingUndoStack() { return &m_undoStack; }
+    QUndoStack* undoStack() { return m_blockEditing ? m_editorStack.get() : m_undoStack.get(); }
+    QUndoStack* drawingUndoStack() { return m_undoStack.get(); }
+    // Abas de arquivos: troca todo o conteúdo (objetos, tabelas, desfazer...) com outro
+    // documento guardado e avisa a tela. Os comandos de desfazer apontam sempre para o
+    // documento ativo, por isso a troca é segura.
+    void swapContents(Document& other);
     // Um comando inteiro (ex.: LINE com vários segmentos) vira um passo só no Ctrl+Z.
     void beginUndoGroup() { m_groupWanted = true; }
     void endUndoGroup();
@@ -150,7 +155,7 @@ public:
     // Grava o bloco (redefine; as inserções acompanham). Fica no editor.
     bool saveBlockEditor(const QString& name, QString* error = nullptr);
     void closeBlockEditor(); // sai sem gravar o que não foi salvo
-    bool blockEditorModified() const { return m_blockEditing && !m_editorStack.isClean(); }
+    bool blockEditorModified() const { return m_blockEditing && !m_editorStack->isClean(); }
     double blockEditorTextHeight() const { return m_blockEditTextHeight; }
     // Visibilidade no editor: estado atual e objetos escondidos nele.
     quint64 visibilityParameterId() const;
@@ -243,8 +248,8 @@ private:
     double m_ltscale = 1.0;
     int m_space = 0;
     quint64 m_activeViewport = 0;
-    QUndoStack m_undoStack;
-    QUndoStack m_editorStack;
+    std::unique_ptr<QUndoStack> m_undoStack = std::make_unique<QUndoStack>();
+    std::unique_ptr<QUndoStack> m_editorStack = std::make_unique<QUndoStack>();
     bool m_blockEditing = false;
     QString m_blockEditName;
     WorldPoint m_blockEditBase;

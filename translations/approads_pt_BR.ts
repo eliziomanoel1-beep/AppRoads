@@ -3997,6 +3997,28 @@ Restart now?</translation>
         <source>Back to the sheet (PSPACE).</source>
         <translation>De volta à folha (PSPACE).</translation>
     </message>
+    <message>
+        <source>New drawing (Ctrl+N)</source>
+        <translation>Novo desenho (Ctrl+N)</translation>
+    </message>
+    <message>
+        <source>File not found:
+%1</source>
+        <translation>Arquivo não encontrado:
+%1</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>Start: open, new and recent drawings</source>
+        <translation>Início: abrir, novo e desenhos recentes</translation>
+    </message>
+    <message>
+        <source>Drawing%1.dxf</source>
+        <translation>Desenho%1.dxf</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5144,6 +5166,61 @@ Restart now?</translation>
     <message>
         <source>Use letters, digits and _ in the name (start with a letter).</source>
         <translation>Use letras, números e _ no nome (comece com uma letra).</translation>
+    </message>
+</context>
+<context>
+    <name>StartPage</name>
+    <message>
+        <source>New drawing</source>
+        <translation>Novo desenho</translation>
+    </message>
+    <message>
+        <source>Start a new drawing (NEW, Ctrl+N)</source>
+        <translation>Começar um desenho novo (NEW, Ctrl+N)</translation>
+    </message>
+    <message>
+        <source>Open...</source>
+        <translation>Abrir...</translation>
+    </message>
+    <message>
+        <source>Open a drawing (OPEN, Ctrl+O)</source>
+        <translation>Abrir um desenho (OPEN, Ctrl+O)</translation>
+    </message>
+    <message>
+        <source>Recent drawings</source>
+        <translation>Desenhos recentes</translation>
+    </message>
+    <message>
+        <source>Show as thumbnails</source>
+        <translation>Mostrar em miniaturas</translation>
+    </message>
+    <message>
+        <source>Show as a list</source>
+        <translation>Mostrar em lista</translation>
+    </message>
+    <message>
+        <source>No recent drawings yet. Open or save a drawing and it will show up here.</source>
+        <translation>Ainda não há desenhos recentes. Abra ou salve um desenho e ele aparece aqui.</translation>
+    </message>
+    <message>
+        <source>(file not found)</source>
+        <translation>(arquivo não encontrado)</translation>
+    </message>
+    <message>
+        <source>Last opened: %1</source>
+        <translation>Aberto por último: %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Open file location</source>
+        <translation>Abrir a pasta do arquivo</translation>
+    </message>
+    <message>
+        <source>Remove from list</source>
+        <translation>Tirar da lista</translation>
     </message>
 </context>
 <context>

@@ -63,6 +63,32 @@ Document::Document(QObject* parent)
     m_tables.layers.push_back(zero);
 }
 
+void Document::swapContents(Document& o)
+{
+    endUndoGroup();
+    o.endUndoGroup();
+    std::swap(m_entities, o.m_entities);
+    std::swap(m_selection, o.m_selection);
+    std::swap(m_nextId, o.m_nextId);
+    std::swap(m_tables, o.m_tables);
+    std::swap(m_currentProps, o.m_currentProps);
+    std::swap(m_ltscale, o.m_ltscale);
+    std::swap(m_space, o.m_space);
+    std::swap(m_activeViewport, o.m_activeViewport);
+    std::swap(m_undoStack, o.m_undoStack);
+    std::swap(m_editorStack, o.m_editorStack);
+    std::swap(m_blockEditing, o.m_blockEditing);
+    std::swap(m_blockEditName, o.m_blockEditName);
+    std::swap(m_blockEditBase, o.m_blockEditBase);
+    std::swap(m_blockEditTextHeight, o.m_blockEditTextHeight);
+    std::swap(m_blockEditState, o.m_blockEditState);
+    emit tablesChanged();
+    emit currentPropsChanged();
+    emit spaceChanged();
+    emit selectionChanged();
+    emit changed();
+}
+
 EntityPtr Document::entity(quint64 id) const
 {
     const auto it = m_entities.find(id);
@@ -797,9 +823,9 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
     endUndoGroup();
     if (m_blockEditing) {
         m_blockEditing = false;
-        m_editorStack.clear();
+        m_editorStack->clear();
     }
-    m_undoStack.clear();
+    m_undoStack->clear();
     m_entities.clear();
     m_selection.clear();
     m_nextId = 1;
@@ -867,7 +893,7 @@ bool Document::openBlockEditor(const QString& name, double textHeight, QString* 
     m_blockEditBase = def ? def->base : WorldPoint{};
     m_blockEditTextHeight = textHeight > 0 ? textHeight : 1.0;
     m_blockEditState = 0;
-    m_editorStack.clear();
+    m_editorStack->clear();
 
     if (def) {
         // Objetos do bloco no espaço do editor (fora do desfazer).
@@ -1025,7 +1051,7 @@ bool Document::saveBlockEditor(const QString& name, QString* error)
     defineBlock(def, {}, false, tr("Save block %1").arg(name));
     m_blockEditing = true;
     m_blockEditName = def.name;
-    m_editorStack.setClean();
+    m_editorStack->setClean();
     return true;
 }
 
@@ -1038,7 +1064,7 @@ void Document::closeBlockEditor()
         it = it->second->space == kBlockEditorSpace ? m_entities.erase(it) : std::next(it);
     m_selection.clear();
     m_blockEditing = false;
-    m_editorStack.clear();
+    m_editorStack->clear();
     emit spaceChanged();
     notifyChanged(true);
     emit selectionChanged();
