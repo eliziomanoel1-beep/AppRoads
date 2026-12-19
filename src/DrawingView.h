@@ -77,6 +77,18 @@ public:
     bool snapEnabled() const { return m_snapEnabled; }
     double snapSpacing() const { return m_snapSpacing; }
     bool orthoEnabled() const { return m_orthoEnabled; }
+    // Rastreamento polar (F10), isométrico, entrada dinâmica (F12), ciclo de seleção.
+    void setPolarEnabled(bool on) { m_polarEnabled = on; update(); }
+    bool polarEnabled() const { return m_polarEnabled; }
+    void setPolarIncrement(double degrees) { m_polarIncrement = degrees; update(); }
+    double polarIncrement() const { return m_polarIncrement; }
+    void setIsoEnabled(bool on) { m_isoEnabled = on; update(); }
+    bool isoEnabled() const { return m_isoEnabled; }
+    void setDynamicInput(bool on) { m_dynInput = on; update(); }
+    bool dynamicInput() const { return m_dynInput; }
+    void setDynamicPrompt(const QString& text) { m_dynPrompt = text; if (m_dynInput) update(); }
+    void setSelectionCycling(bool on) { m_selCycling = on; }
+    bool selectionCycling() const { return m_selCycling; }
     bool lineweightsShown() const { return m_showLineweights; }
     bool osnapEnabled() const { return m_osnapEnabled; }
 
@@ -259,6 +271,18 @@ private:
     bool m_snapEnabled = false;
     double m_snapSpacing = 1.0;
     bool m_orthoEnabled = false;
+    bool m_polarEnabled = false;
+    double m_polarIncrement = 45.0;
+    bool m_isoEnabled = false;
+    bool m_dynInput = false;
+    QString m_dynPrompt;
+    bool m_selCycling = false;
+    std::optional<std::pair<WorldPoint, double>> m_polarTrack; // origem e ângulo da linha de rastreamento
+    QPointF m_cycleScreen{-1e9, -1e9};
+    std::vector<quint64> m_cycleIds;
+    size_t m_cycleIndex = 0;
+    std::vector<quint64> entitiesAt(const WorldPoint& p) const;
+    void drawDynamicInput(QPainter& painter) const;
     bool m_showLineweights = false;
     mutable double m_lineWidthPx = 0.0;            // espessura da linha sendo desenhada
     mutable std::vector<Vertex>* m_thick = nullptr; // triângulos das linhas grossas

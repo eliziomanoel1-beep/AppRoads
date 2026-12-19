@@ -116,6 +116,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("BACTIONROTATE"), Tool::BAction}, {QStringLiteral("BACTIONFLIP"), Tool::BAction}, {QStringLiteral("BACTIONARRAY"), Tool::BAction},
         {QStringLiteral("BVHIDE"), Tool::BVisHide}, {QStringLiteral("BVSHOW"), Tool::BVisShow},
         {QStringLiteral("BASE"), Tool::BBase}, {QStringLiteral("BPOINTBASE"), Tool::BBase},
+        {QStringLiteral("LIST"), Tool::List}, {QStringLiteral("LI"), Tool::List}, {QStringLiteral("LS"), Tool::List}, {QStringLiteral("LISTAR"), Tool::List},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -148,7 +149,7 @@ bool ToolManager::needsSelection(Tool tool)
 {
     return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
            || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
-           || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow;
+           || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List;
 }
 
 bool ToolManager::expectsText() const
@@ -250,6 +251,11 @@ void ToolManager::begin(Tool tool)
     }
     if (tool == Tool::Erase) {
         eraseSelection();
+        return;
+    }
+    if (tool == Tool::List) {
+        finish();
+        emit listRequested();
         return;
     }
     if (tool == Tool::BVisHide || tool == Tool::BVisShow) {
@@ -1014,6 +1020,11 @@ void ToolManager::enter()
         m_selecting = false;
         if (m_tool == Tool::Erase) {
             eraseSelection();
+            return;
+        }
+        if (m_tool == Tool::List) {
+            finish();
+            emit listRequested();
             return;
         }
         if (m_tool == Tool::BVisHide || m_tool == Tool::BVisShow) {

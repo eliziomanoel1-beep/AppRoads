@@ -455,11 +455,40 @@ void DrawingView::updateCursorPoint()
         }
         const std::optional<WorldPoint> orthoRef =
             m_hotGrip ? std::optional<WorldPoint>(m_hotGrip->world) : m_tools->orthoReference();
-        if (m_orthoEnabled && orthoRef) {
+        m_polarTrack.reset();
+        if (m_orthoEnabled && orthoRef && m_isoEnabled) {
+            // Isométrico: só 30°, 90° e 150° (e os opostos).
+            const WorldPoint d = p - *orthoRef;
+            double bestDot = -1;
+            WorldPoint bestDir{1, 0};
+            for (double deg : {30.0, 90.0, 150.0}) {
+                const WorldPoint u{std::cos(deg * kPi / 180), std::sin(deg * kPi / 180)};
+                const double dt = std::abs(d.x * u.x + d.y * u.y);
+                if (dt > bestDot) {
+                    bestDot = dt;
+                    bestDir = u;
+                }
+            }
+            const double t = d.x * bestDir.x + d.y * bestDir.y;
+            p = *orthoRef + bestDir * t;
+        } else if (m_orthoEnabled && orthoRef) {
             if (std::abs(p.x - orthoRef->x) >= std::abs(p.y - orthoRef->y))
                 p.y = orthoRef->y;
             else
                 p.x = orthoRef->x;
+        } else if (m_polarEnabled && orthoRef && distance(p, *orthoRef) > 0) {
+            // Polar: perto de um múltiplo do ângulo, prende na linha (como no CAD).
+            const double inc = std::max(1.0, m_polarIncrement) * kPi / 180;
+            const double ang = std::atan2(p.y - orthoRef->y, p.x - orthoRef->x);
+            const double snapped = std::round(ang / inc) * inc;
+            const WorldPoint u{std::cos(snapped), std::sin(snapped)};
+            const WorldPoint d = p - *orthoRef;
+            const double along = d.x * u.x + d.y * u.y;
+            const double off = std::abs(d.x * u.y - d.y * u.x);
+            if (along > 0 && off * m_pixelsPerMeter < 10.0) {
+                p = *orthoRef + u * along;
+                m_polarTrack = std::make_pair(*orthoRef, snapped);
+            }
         }
     }
 
@@ -510,8 +539,45 @@ quint64 DrawingView::entityAt(const WorldPoint& p) const
     return bestId;
 }
 
+std::vector<quint64> DrawingView::entitiesAt(const WorldPoint& p) const
+{
+    const double tolerance = kPickTolerancePx / m_pixelsPerMeter;
+    const Box box = Box::fromCorners(p - WorldPoint{tolerance, tolerance}, p + WorldPoint{tolerance, tolerance});
+    std::vector<std::pair<double, quint64>> found;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e) || !e->bounds(m_pixelsPerMeter).intersects(box))
+            continue;
+        const double d = e->distanceTo(p, m_pixelsPerMeter);
+        if (d <= tolerance)
+            found.push_back({d, id});
+    }
+    std::sort(found.begin(), found.end());
+    std::vector<quint64> ids;
+    for (const auto& f : found)
+        ids.push_back(f.second);
+    return ids;
+}
+
 void DrawingView::pickAt(const QPointF& screen, bool remove)
 {
+    // Ciclo de seleção: clicar de novo no mesmo lugar pega o próximo objeto sobreposto.
+    if (m_selCycling) {
+        const std::vector<quint64> ids = entitiesAt(screenToWorld(screen));
+        if (ids.empty())
+            return;
+        if (QLineF(screen, m_cycleScreen).length() < 4 && ids == m_cycleIds) {
+            const quint64 previous = m_cycleIds[m_cycleIndex % m_cycleIds.size()];
+            m_cycleIndex = (m_cycleIndex + 1) % ids.size();
+            if (!remove)
+                m_doc->select({previous}, true);
+        } else {
+            m_cycleIds = ids;
+            m_cycleIndex = 0;
+        }
+        m_cycleScreen = screen;
+        m_doc->select({ids[m_cycleIndex]}, remove);
+        return;
+    }
     if (const quint64 id = entityAt(screenToWorld(screen)))
         m_doc->select({id}, remove);
 }
@@ -690,6 +756,23 @@ void DrawingView::paintGL()
     if (paper)
         drawActiveViewport(painter);
     drawDynGrips(painter);
+    if (m_polarTrack && m_mouseInside) {
+        // Linha de rastreamento polar pontilhada e a dica com distância e ângulo.
+        const QPointF a = worldToScreen(m_polarTrack->first);
+        const QPointF dir(std::cos(m_polarTrack->second), -std::sin(m_polarTrack->second));
+        const QPointF far = a + QPointF(dir.x() * m_cos - dir.y() * -m_sin, dir.y() * m_cos + dir.x() * -m_sin) * 4000;
+        painter.setPen(QPen(QColor(120, 200, 120), 1, Qt::DashLine));
+        painter.drawLine(a, far);
+        const QPointF c = worldToScreen(m_cursorPoint);
+        const QString tip = tr("Polar: %1 < %2°").arg(QLocale().toString(distance(m_cursorPoint, m_polarTrack->first), 'f', 3),
+                                                       QLocale().toString(m_polarTrack->second * 180 / kPi, 'f', 0));
+        const QRectF r = QRectF(painter.fontMetrics().boundingRect(tip).adjusted(-6, -3, 6, 3)).translated(c + QPointF(18, 34));
+        painter.fillRect(r, QColor(30, 34, 40, 230));
+        painter.setPen(QColor(220, 225, 232));
+        painter.drawText(r, Qt::AlignCenter, tip);
+    }
+    if (m_dynInput && m_mouseInside)
+        drawDynamicInput(painter);
     if (m_doc->inBlockEditor()) {
         // Faixa no topo: qual bloco está aberto.
         painter.save();
@@ -855,6 +938,11 @@ void DrawingView::copySettingsFrom(const DrawingView& o)
     m_snapEnabled = o.m_snapEnabled;
     m_snapSpacing = o.m_snapSpacing;
     m_orthoEnabled = o.m_orthoEnabled;
+    m_polarEnabled = o.m_polarEnabled;
+    m_polarIncrement = o.m_polarIncrement;
+    m_isoEnabled = o.m_isoEnabled;
+    m_dynInput = o.m_dynInput;
+    m_selCycling = o.m_selCycling;
     m_showLineweights = o.m_showLineweights;
     m_osnapEnabled = o.m_osnapEnabled;
     m_osnapModes = o.m_osnapModes;
@@ -1444,13 +1532,14 @@ bool DrawingView::compassPress(QMouseEvent* event)
 void DrawingView::drawUcsIcon(QPainter& painter) const
 {
     // Ícone dos eixos no canto inferior esquerdo: X = Este, Y = Norte.
-    const QPointF o(26.0, height() - 26.0); // encostado no canto, como no AutoCAD
+    const QPointF o(m_tilt > 1e-6 ? 40.0 : 26.0, height() - (m_tilt > 1e-6 ? 40.0 : 26.0)); // no canto, como no AutoCAD
     const double len = 48.0;
     painter.save();
     auto axis = [&](const QPointF& tip, const QColor& color, const QString& label, const QPointF& labelOffset) {
         painter.setPen(QPen(color, 2.5, Qt::SolidLine, Qt::RoundCap));
         painter.drawLine(o, tip);
-        const QPointF d = (tip - o) / len;
+        const double tl = std::max(1e-6, std::hypot(tip.x() - o.x(), tip.y() - o.y()));
+        const QPointF d = (tip - o) / tl;
         const QPointF n(-d.y(), d.x());
         QPainterPath head;
         head.moveTo(tip + d * 4);
@@ -1467,9 +1556,21 @@ void DrawingView::drawUcsIcon(QPainter& painter) const
     font.setPointSizeF(9.0);
     font.setBold(true);
     painter.setFont(font);
-    const QPointF ex = screenDirection({1.0, 0.0}), ey = screenDirection({0.0, 1.0});
-    axis(o + ex * len, QColor(230, 90, 80), QStringLiteral("X"), ex * 10 + QPointF(-4, 5));
-    axis(o + ey * len, QColor(110, 200, 110), QStringLiteral("Y"), ey * 10 + QPointF(-4, 5));
+    if (m_tilt > 1e-6) {
+        // 3D: os três eixos projetados como a vista (X vermelho, Y verde, Z azul), como no CAD.
+        const QPointF ex(m_cos, m_sin * m_tcos), ey(m_sin, -m_cos * m_tcos), ez(0.0, -m_tsin);
+        auto unitOf = [](const QPointF& v) { const double l = std::hypot(v.x(), v.y()); return l > 1e-6 ? v / l : QPointF(0, 0); };
+        if (std::hypot(ex.x(), ex.y()) > 0.15)
+            axis(o + ex * len, QColor(230, 90, 80), QStringLiteral("X"), unitOf(ex) * 10 + QPointF(-4, 5));
+        if (std::hypot(ey.x(), ey.y()) > 0.15)
+            axis(o + ey * len, QColor(110, 200, 110), QStringLiteral("Y"), unitOf(ey) * 10 + QPointF(-4, 5));
+        if (std::hypot(ez.x(), ez.y()) > 0.15)
+            axis(o + ez * len, QColor(90, 150, 240), QStringLiteral("Z"), unitOf(ez) * 10 + QPointF(-4, 5));
+    } else {
+        const QPointF ex = screenDirection({1.0, 0.0}), ey = screenDirection({0.0, 1.0});
+        axis(o + ex * len, QColor(230, 90, 80), QStringLiteral("X"), ex * 10 + QPointF(-4, 5));
+        axis(o + ey * len, QColor(110, 200, 110), QStringLiteral("Y"), ey * 10 + QPointF(-4, 5));
+    }
     painter.setPen(QPen(QColor(200, 200, 200), 1.5));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(QRectF(o.x() - 4, o.y() - 4, 8, 8));
@@ -2503,4 +2604,33 @@ void DrawingView::finishDynGripDrag(const WorldPoint& cursor)
     if (result && id)
         m_doc->replaceEntities({{id, result}}, tr("Change block parameter"));
     update();
+}
+
+// Entrada dinâmica: o pedido do comando e as medidas ao lado do cursor.
+void DrawingView::drawDynamicInput(QPainter& painter) const
+{
+    const QPointF c = worldToScreen(m_cursorPoint);
+    QStringList lines;
+    if (m_tools->isActive() && !m_dynPrompt.isEmpty())
+        lines << m_dynPrompt;
+    if (const std::optional<WorldPoint> ref = m_tools->referencePoint(); ref && m_tools->wantsPoint()) {
+        const double ang = std::atan2(m_cursorPoint.y - ref->y, m_cursorPoint.x - ref->x) * 180 / kPi;
+        lines << tr("Distance: %1   Angle: %2°").arg(QLocale().toString(distance(*ref, m_cursorPoint), 'f', 3),
+                                                     QLocale().toString(ang < 0 ? ang + 360 : ang, 'f', 1));
+    } else if (m_tools->wantsPoint() || !m_tools->isActive()) {
+        lines << QStringLiteral("E %1   N %2").arg(QLocale().toString(m_cursorPoint.x, 'f', 3), QLocale().toString(m_cursorPoint.y, 'f', 3));
+    }
+    if (lines.isEmpty())
+        return;
+    const QFontMetrics fm = painter.fontMetrics();
+    int w = 0;
+    for (const QString& l : lines)
+        w = std::max(w, fm.horizontalAdvance(l));
+    const QRectF r(c + QPointF(20, 18), QSizeF(w + 14, lines.size() * (fm.height() + 2) + 6));
+    painter.setPen(QColor(59, 130, 246));
+    painter.setBrush(QColor(28, 32, 38, 235));
+    painter.drawRoundedRect(r, 4, 4);
+    painter.setPen(QColor(226, 232, 240));
+    for (int i = 0; i < lines.size(); ++i)
+        painter.drawText(QPointF(r.left() + 7, r.top() + 3 + fm.ascent() + i * (fm.height() + 2)), lines[i]);
 }

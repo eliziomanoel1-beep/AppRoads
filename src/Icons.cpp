@@ -351,6 +351,12 @@ void paint(QPainter& p, const QString& name)
             p.setPen(QPen(kAccent2, 3.5));
             p.drawArc(QRectF(2, 14, 60, 36), 200 * 16, 280 * 16);
         }
+    } else if (name == QLatin1String("list")) {
+        p.setPen(QPen(kStroke, 3.5));
+        p.drawRoundedRect(QRectF(10, 6, 44, 52), 4, 4);
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+        for (int i = 0; i < 4; ++i)
+            p.drawLine(QPointF(18, 18 + i * 10), QPointF(46 - (i % 2) * 8, 18 + i * 10));
     } else if (name.startsWith(QLatin1String("st_"))) {
         // Barra de status (ícones compactos).
         const QString c = name.mid(3);
@@ -377,6 +383,30 @@ void paint(QPainter& p, const QString& name)
                 p.setPen(QPen(kStroke, 3 + i * 4, Qt::SolidLine, Qt::FlatCap));
                 p.drawLine(QPointF(8, 14 + i * 16), QPointF(56, 14 + i * 16));
             }
+        } else if (c == QLatin1String("polar")) {
+            p.setPen(QPen(kStroke, 4));
+            p.drawLine(QPointF(8, 54), QPointF(56, 54));
+            p.setPen(QPen(kAccent, 4, Qt::DashLine));
+            p.drawLine(QPointF(8, 54), QPointF(52, 10));
+            p.setPen(QPen(kStroke, 3));
+            p.drawArc(QRectF(-14, 32, 44, 44), 0, 45 * 16);
+        } else if (c == QLatin1String("iso")) {
+            p.setPen(QPen(kStroke, 4));
+            p.drawPolygon(QPolygonF({QPointF(32, 6), QPointF(56, 20), QPointF(56, 46), QPointF(32, 60), QPointF(8, 46), QPointF(8, 20)}));
+            p.drawLine(QPointF(32, 34), QPointF(32, 60));
+            p.drawLine(QPointF(32, 34), QPointF(8, 20));
+            p.drawLine(QPointF(32, 34), QPointF(56, 20));
+        } else if (c == QLatin1String("dyn")) {
+            p.setPen(QPen(kStroke, 4));
+            p.drawLine(QPointF(10, 6), QPointF(10, 30));
+            p.drawLine(QPointF(0, 18), QPointF(22, 18));
+            p.setPen(QPen(kAccent, 4));
+            p.drawRoundedRect(QRectF(24, 34, 36, 22), 4, 4);
+        } else if (c == QLatin1String("cycle")) {
+            p.setPen(QPen(kStroke, 4));
+            p.drawRect(QRectF(8, 8, 30, 30));
+            p.setPen(QPen(kAccent, 4));
+            p.drawRect(QRectF(24, 24, 32, 32));
         }
     } else if (name.startsWith(QLatin1String("vp_"))) {
         // Tela dividida: retângulo com as divisões.

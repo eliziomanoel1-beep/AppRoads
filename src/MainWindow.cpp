@@ -20,6 +20,8 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QStyle>
 #include <QSplitter>
 #include <QCheckBox>
@@ -296,6 +298,18 @@ void MainWindow::createActions()
                                &DrawingView::setOsnapEnabled, tr("Object snap"));
     m_lwtAction = makeToggle(tr("LWT"), QKeySequence(), false, &DrawingView::setLineweightsShown, tr("Lineweight"));
     m_lwtAction->setToolTip(tr("Show lineweights on screen (LWT)"));
+    m_polarAction = makeToggle(tr("POLAR"), QKeySequence(Qt::Key_F10), false, &DrawingView::setPolarEnabled, tr("Polar tracking"));
+    m_isoAction = makeToggle(tr("ISO"), QKeySequence(), false, &DrawingView::setIsoEnabled, tr("Isometric drafting"));
+    m_isoAction->setToolTip(tr("Isometric drafting: with ORTHO, lines go at 30, 90 and 150 degrees"));
+    m_dynAction = makeToggle(tr("DYN"), QKeySequence(Qt::Key_F12), false, &DrawingView::setDynamicInput, tr("Dynamic input"));
+    m_dynAction->setToolTip(tr("Dynamic input (F12): the prompt, distance and angle next to the cursor"));
+    m_cycleAction = makeToggle(tr("CYCLE"), QKeySequence(), false, &DrawingView::setSelectionCycling, tr("Selection cycling"));
+    m_cycleAction->setToolTip(tr("Selection cycling: click again on the same spot to pick the next overlapping object"));
+    connect(m_tools, &ToolManager::message, this, [this](const QString& text) {
+        for (DrawingView* v : m_views)
+            v->setDynamicPrompt(text);
+    });
+    m_coordDecimals = QSettings().value(QStringLiteral("units/decimals"), 3).toInt();
 
     m_gridLabelsAction = new QAction(tr("N/E coordinates on grid"), this);
     m_gridLabelsAction->setCheckable(true);
@@ -644,10 +658,31 @@ void MainWindow::createStatusBar()
     statusBar()->addPermanentWidget(m_modelButton);
 
     // On/off buttons, like the status bar of CAD programs.
-    for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction, m_lwtAction}) {
+    for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction, m_lwtAction, m_polarAction,
+                            m_isoAction, m_dynAction, m_cycleAction}) {
         auto* button = new QToolButton(this);
         m_statusToggles.push_back(button);
         button->setDefaultAction(action);
+        if (action == m_polarAction) {
+            // Setinha do POLAR: o ângulo de incremento.
+            auto* menu = new QMenu(button);
+            for (double inc : {90.0, 45.0, 30.0, 22.5, 18.0, 15.0, 10.0, 5.0}) {
+                QAction* a = menu->addAction(QStringLiteral("%1°").arg(QLocale().toString(inc, 'g', 4)));
+                a->setCheckable(true);
+                connect(a, &QAction::triggered, this, [this, inc] {
+                    for (DrawingView* v : m_views)
+                        v->setPolarIncrement(inc);
+                    m_polarAction->setChecked(true);
+                    m_commandLine->print(tr("Polar angle: %1°").arg(QLocale().toString(inc, 'g', 4)));
+                });
+            }
+            connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+                for (QAction* a : menu->actions())
+                    a->setChecked(a->text() == QStringLiteral("%1°").arg(QLocale().toString(m_view->polarIncrement(), 'g', 4)));
+            });
+            button->setMenu(menu);
+            button->setPopupMode(QToolButton::MenuButtonPopup);
+        }
         if (action == m_osnapAction) {
             // Setinha ao lado do OSNAP com os modos (como no AutoCAD).
             button->setMenu(createOsnapMenu(false));
@@ -660,6 +695,34 @@ void MainWindow::createStatusBar()
     }
     statusBar()->addPermanentWidget(m_vpLockButton);
     statusBar()->addPermanentWidget(m_vpScaleCombo);
+    // Escala de anotação (guardada; usada pelas cotas e textos anotativos).
+    m_annoScaleCombo = new QComboBox(this);
+    m_annoScaleCombo->setFocusPolicy(Qt::ClickFocus);
+    m_annoScaleCombo->setToolTip(tr("Annotation scale of the Model"));
+    for (const char* sc : {"1:1", "1:100", "1:200", "1:250", "1:500", "1:1000", "1:2000", "1:2500", "1:5000", "1:10000"})
+        m_annoScaleCombo->addItem(QString::fromLatin1(sc));
+    m_annoScaleCombo->setCurrentText(QSettings().value(QStringLiteral("annoScale"), QStringLiteral("1:1000")).toString());
+    connect(m_annoScaleCombo, &QComboBox::textActivated, this, [this](const QString& t) {
+        QSettings().setValue(QStringLiteral("annoScale"), t);
+        m_commandLine->print(tr("Annotation scale: %1").arg(t));
+    });
+    statusBar()->addPermanentWidget(m_annoScaleCombo);
+    // Unidades: casas decimais das coordenadas.
+    m_unitsButton = new QToolButton(this);
+    m_unitsButton->setObjectName(QStringLiteral("StatusToggle"));
+    m_unitsButton->setFocusPolicy(Qt::NoFocus);
+    m_unitsButton->setPopupMode(QToolButton::InstantPopup);
+    m_unitsButton->setToolTip(tr("Units: meters, decimal. Click to choose the decimal places of the coordinates"));
+    auto* unitsMenu = new QMenu(m_unitsButton);
+    for (int d = 0; d <= 4; ++d)
+        unitsMenu->addAction(tr("Decimal - %1 decimal places").arg(d), this, [this, d] {
+            m_coordDecimals = d;
+            QSettings().setValue(QStringLiteral("units/decimals"), d);
+            m_unitsButton->setText(tr("m 0.%1").arg(QString(d, QLatin1Char('0'))));
+        });
+    m_unitsButton->setMenu(unitsMenu);
+    m_unitsButton->setText(tr("m 0.%1").arg(QString(m_coordDecimals, QLatin1Char('0'))));
+    statusBar()->addPermanentWidget(m_unitsButton);
     statusBar()->addPermanentWidget(m_scaleLabel);
 
     // ☰ Personalizar: escolhe o que aparece na barra (como no AutoCAD).
@@ -670,10 +733,16 @@ void MainWindow::createStatusBar()
         {QStringLiteral("snap"), tr("Snap Mode"), m_statusToggles[1]},
         {QStringLiteral("ortho"), tr("Ortho Mode"), m_statusToggles[2]},
         {QStringLiteral("osnap"), tr("2D Object Snap"), m_statusToggles[3]},
+        {QStringLiteral("polar"), tr("Polar Tracking"), m_statusToggles[5]},
         {QStringLiteral("lwt"), tr("LineWeight"), m_statusToggles[4]},
+        {QStringLiteral("iso"), tr("Isometric Drafting"), m_statusToggles[6]},
+        {QStringLiteral("dyn"), tr("Dynamic Input"), m_statusToggles[7]},
+        {QStringLiteral("cycle"), tr("Selection Cycling"), m_statusToggles[8]},
         {QStringLiteral("selection"), tr("Selection Count"), m_selectionLabel},
         {QStringLiteral("vplock"), tr("Viewport Lock"), m_vpLockButton, true},
         {QStringLiteral("vpscale"), tr("Viewport Scale"), m_vpScaleCombo, true},
+        {QStringLiteral("annoscale"), tr("Annotation Scale"), m_annoScaleCombo},
+        {QStringLiteral("units"), tr("Units"), m_unitsButton},
         {QStringLiteral("pixel"), tr("Screen Scale (1 pixel = ...)"), m_scaleLabel},
     };
     auto* custom = new QToolButton(this);
@@ -722,7 +791,7 @@ void MainWindow::updateCursorLabel(double east, double north)
         m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));
         return;
     }
-    m_coordLabel->setText(tr("E: %1   N: %2").arg(locale.toString(east, 'f', 3), locale.toString(north, 'f', 3)));
+    m_coordLabel->setText(tr("E: %1   N: %2").arg(locale.toString(east, 'f', m_coordDecimals), locale.toString(north, 'f', m_coordDecimals)));
 }
 
 void MainWindow::updateScaleLabel(double pixelsPerMeter)
@@ -736,7 +805,7 @@ void MainWindow::updateScaleLabel(double pixelsPerMeter)
 void MainWindow::updateSelectionLabel()
 {
     const int n = int(m_doc->selection().size());
-    m_selectionLabel->setText(n ? tr("%n object(s) selected", nullptr, n) : QString());
+    m_selectionLabel->setText(n ? tr("%n object(s) selected", nullptr, n) : tr("0 selected"));
 }
 
 void MainWindow::showHelp()
@@ -1338,6 +1407,7 @@ void MainWindow::createRibbon()
     utilities->addSmall(icon("calc"), QString(), tr("Calculator") + QStringLiteral("\n") + tr("QuickCalc (Ctrl+8)"), run("QUICKCALC"));
     utilities->addSmall(icon("selectall"), QString(), tr("Select All") + QStringLiteral("\n") + tr("Select all objects (Ctrl+A)"), run("SELECTALL"));
     utilities->addSmall(icon("count"), QString(), tr("Count") + QStringLiteral("\n") + tr("Count the selected objects by type (COUNT)"), run("COUNT"));
+    utilities->addSmall(icon("list"), QString(), tr("List") + QStringLiteral("\n") + tr("Information about the selected objects (LIST / LI)"), run("LIST"));
 
     RibbonPanel* clip = m_ribbon->addPanel(home, tr("Clipboard"));
     QToolButton* paste = clip->addLarge(icon("paste"), tr("Paste"), tr("Paste (Ctrl+V)"), run("PASTECLIP"));
@@ -1549,6 +1619,7 @@ void MainWindow::createRibbon()
     connect(m_doc, &Document::changed, this, &MainWindow::refreshHatchUi);
     connect(m_tools, &ToolManager::previewChanged, this, &MainWindow::refreshHatchUi);
     connect(m_tools, &ToolManager::message, this, &MainWindow::refreshHatchUi);
+    connect(m_tools, &ToolManager::listRequested, this, &MainWindow::listSelection);
 }
 
 std::vector<quint64> MainWindow::selectedHatches() const
@@ -2454,10 +2525,17 @@ void MainWindow::refreshViewportScale()
     if (!m_vpScaleCombo)
         return;
     const bool paper = m_doc->currentSpace() != 0;
-    m_vpScaleCombo->setVisible(paper && statusItemShown(QStringLiteral("vpscale")));
-    m_vpLockButton->setVisible(paper && statusItemShown(QStringLiteral("vplock")));
-    if (!paper)
+    // Aparecem sempre que marcados no ☰; no Model ficam apagados (não há viewport).
+    m_vpScaleCombo->setVisible(statusItemShown(QStringLiteral("vpscale")));
+    m_vpLockButton->setVisible(statusItemShown(QStringLiteral("vplock")));
+    if (!paper) {
+        m_vpScaleCombo->setEnabled(false);
+        m_vpLockButton->setEnabled(false);
+        const QSignalBlocker block(m_vpScaleCombo);
+        m_vpScaleCombo->setEditText(tr("(no viewport)"));
+        m_vpLockButton->setToolTip(tr("Viewport lock: works on the layouts"));
         return;
+    }
     const quint64 id = targetViewport();
     const auto vp = id ? std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id)) : nullptr;
     m_vpScaleCombo->setEnabled(vp != nullptr);
@@ -3189,11 +3267,103 @@ void MainWindow::applyStatusItems()
 void MainWindow::setCompactStatus(bool compact)
 {
     // Ícones pequenos no lugar dos nomes (o nome fica na dica).
-    static const char* icons[] = {"st_grid", "st_snap", "st_ortho", "st_osnap", "st_lwt"};
-    for (size_t i = 0; i < m_statusToggles.size() && i < 5; ++i) {
+    static const char* icons[] = {"st_grid", "st_snap", "st_ortho", "st_osnap", "st_lwt", "st_polar", "st_iso", "st_dyn", "st_cycle"};
+    for (size_t i = 0; i < m_statusToggles.size() && i < 9; ++i) {
         QToolButton* b = m_statusToggles[i];
         b->setIcon(Icons::get(QString::fromLatin1(icons[i])));
         b->setIconSize(QSize(18, 18));
         b->setToolButtonStyle(compact ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextOnly);
     }
+}
+
+// LIST: informações de cada objeto selecionado, numa janela de texto (como no CAD).
+void MainWindow::listSelection()
+{
+    const QLocale loc;
+    auto n = [&](double v, int d = 3) { return loc.toString(v, 'f', d); };
+    auto pt = [&](const WorldPoint& p, double z = 0.0) {
+        return tr("E=%1  N=%2  Z=%3").arg(n(p.x), n(p.y), n(z));
+    };
+    auto deg = [&](double rad) { double d = rad * 180.0 / kPi; while (d < 0) d += 360; while (d >= 360) d -= 360; return n(d, 4) + QStringLiteral("°"); };
+    QStringList out;
+    int count = 0;
+    for (quint64 id : m_doc->selection()) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        ++count;
+        out << QStringLiteral("──────────────────────────────────────────");
+        out << tr("%1      Layer: \"%2\"").arg(e->typeName().toUpper(), e->props.layer);
+        out << tr("    Space: %1").arg(e->space == 0 ? tr("Model space") : tr("Paper space (%1)").arg(m_doc->layoutDef(e->space) ? m_doc->layoutDef(e->space)->name : QString()));
+        out << tr("    Color: %1    Linetype: %2    Lineweight: %3").arg(e->props.color.displayName(), e->props.linetype, lineweightName(e->props.lineweight));
+        out << tr("    Handle = %1").arg(QString::number(id, 16).toUpper());
+        if (auto* l = dynamic_cast<const LineEntity*>(e.get())) {
+            const double dx = l->end.x - l->start.x, dy = l->end.y - l->start.y, dz = l->endZ - l->elevation;
+            out << tr("    from point: %1").arg(pt(l->start, l->elevation));
+            out << tr("      to point: %1").arg(pt(l->end, l->endZ));
+            out << tr("    Length = %1,  Angle in XY plane = %2").arg(n(std::sqrt(dx * dx + dy * dy + dz * dz)), deg(std::atan2(dy, dx)));
+            out << tr("    Delta E = %1,  Delta N = %2,  Delta Z = %3").arg(n(dx), n(dy), n(dz));
+        } else if (auto* c = dynamic_cast<const CircleEntity*>(e.get())) {
+            out << tr("    center point: %1").arg(pt(c->center, c->elevation));
+            out << tr("    radius %1").arg(n(c->radius));
+            out << tr("    circumference %1").arg(n(2 * kPi * c->radius));
+            out << tr("    area %1").arg(n(kPi * c->radius * c->radius));
+        } else if (auto* a = dynamic_cast<const ArcEntity*>(e.get())) {
+            out << tr("    center point: %1").arg(pt(a->center, a->elevation));
+            out << tr("    radius %1").arg(n(a->radius));
+            out << tr("    start angle %1").arg(deg(a->startAngle));
+            out << tr("      end angle %1").arg(deg(a->startAngle + a->sweep));
+            out << tr("    length %1").arg(n(a->radius * a->sweep));
+            out << tr("    total angle %1").arg(n(a->sweep * 180 / kPi, 4) + QStringLiteral("°"));
+        } else if (auto* pl = dynamic_cast<const PolylineEntity*>(e.get())) {
+            out << (pl->closed ? tr("    Closed") : tr("    Open"));
+            out << tr("    Constant width    0.000");
+            out << tr("    elevation %1").arg(n(pl->elevation));
+            if (pl->closed)
+                out << tr("    area %1").arg(n(pl->area()));
+            out << tr("    %1 %2").arg(pl->closed ? tr("perimeter") : tr("length"), n(pl->length()));
+            for (size_t i = 0; i < pl->points.size(); ++i)
+                out << tr("    at point %1  %2").arg(int(i) + 1).arg(pt(pl->points[i], pl->elevation));
+        } else if (auto* p = dynamic_cast<const PointEntity*>(e.get())) {
+            out << tr("    at point %1").arg(pt(p->position, p->elevation));
+        } else if (auto* t = dynamic_cast<const TextEntity*>(e.get())) {
+            out << tr("    Text: %1").arg(t->text);
+            out << tr("    start point: %1").arg(pt(t->position, t->elevation));
+            out << tr("    height %1    rotation angle %2").arg(n(t->height), deg(t->angle));
+        } else if (auto* b = dynamic_cast<const BlockReference*>(e.get())) {
+            out << tr("    Block Name: \"%1\"").arg(b->block ? b->block->name : QString());
+            out << tr("    at point: %1").arg(pt(b->position, b->elevation));
+            out << tr("    X scale factor: %1    Y scale factor: %2").arg(n(b->scaleX, 4), n(b->scaleY, 4));
+            out << tr("    rotation angle: %1").arg(deg(b->rotation));
+        } else if (auto* h = dynamic_cast<const HatchEntity*>(e.get())) {
+            out << tr("    Pattern: %1    scale %2    angle %3").arg(h->pattern, n(h->patternScale, 4), deg(h->patternAngle));
+            out << tr("    Boundaries: %1").arg(int(h->loops.size()));
+            out << tr("    area %1").arg(n(h->area()));
+        }
+    }
+    if (!count) {
+        m_commandLine->print(tr("Nothing selected."));
+        return;
+    }
+    out << QStringLiteral("──────────────────────────────────────────");
+    m_commandLine->print(tr("LIST: %n object(s). See the text window.", nullptr, count));
+    auto* dialog = new QDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Text Window - LIST"));
+    auto* layout = new QVBoxLayout(dialog);
+    auto* text = new QPlainTextEdit(dialog);
+    text->setReadOnly(true);
+    QFont f(QStringLiteral("Cascadia Mono"));
+    f.setStyleHint(QFont::Monospace);
+    f.setPointSizeF(10);
+    text->setFont(f);
+    text->setPlainText(out.join(QLatin1Char('\n')));
+    layout->addWidget(text);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+    QPushButton* copy = buttons->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
+    connect(copy, &QPushButton::clicked, dialog, [text] { QGuiApplication::clipboard()->setText(text->toPlainText()); });
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
+    layout->addWidget(buttons);
+    dialog->resize(640, 460);
+    dialog->show();
 }

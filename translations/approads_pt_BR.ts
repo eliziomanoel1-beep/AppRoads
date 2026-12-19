@@ -344,6 +344,14 @@
         <source>RIGHT</source>
         <translation>DIR</translation>
     </message>
+    <message>
+        <source>Polar: %1 &lt; %2°</source>
+        <translation>Polar: %1 &lt; %2°</translation>
+    </message>
+    <message>
+        <source>Distance: %1   Angle: %2°</source>
+        <translation>Distância: %1   Ângulo: %2°</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -3081,6 +3089,274 @@ Restart now?</translation>
     <message>
         <source>Continue</source>
         <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>POLAR</source>
+        <translation>POLAR</translation>
+    </message>
+    <message>
+        <source>Polar tracking</source>
+        <translation>Rastreamento polar</translation>
+    </message>
+    <message>
+        <source>ISO</source>
+        <translation>ISO</translation>
+    </message>
+    <message>
+        <source>Isometric drafting</source>
+        <translation>Desenho isométrico</translation>
+    </message>
+    <message>
+        <source>Isometric drafting: with ORTHO, lines go at 30, 90 and 150 degrees</source>
+        <translation>Desenho isométrico: com ORTO, as linhas vão a 30, 90 e 150 graus</translation>
+    </message>
+    <message>
+        <source>DYN</source>
+        <translation>DYN</translation>
+    </message>
+    <message>
+        <source>Dynamic input</source>
+        <translation>Entrada dinâmica</translation>
+    </message>
+    <message>
+        <source>Dynamic input (F12): the prompt, distance and angle next to the cursor</source>
+        <translation>Entrada dinâmica (F12): o pedido, a distância e o ângulo ao lado do cursor</translation>
+    </message>
+    <message>
+        <source>CYCLE</source>
+        <translation>CICLO</translation>
+    </message>
+    <message>
+        <source>Selection cycling</source>
+        <translation>Ciclo de seleção</translation>
+    </message>
+    <message>
+        <source>Selection cycling: click again on the same spot to pick the next overlapping object</source>
+        <translation>Ciclo de seleção: clique de novo no mesmo lugar para pegar o próximo objeto sobreposto</translation>
+    </message>
+    <message>
+        <source>Polar angle: %1°</source>
+        <translation>Ângulo polar: %1°</translation>
+    </message>
+    <message>
+        <source>Annotation scale of the Model</source>
+        <translation>Escala de anotação do Model</translation>
+    </message>
+    <message>
+        <source>Annotation scale: %1</source>
+        <translation>Escala de anotação: %1</translation>
+    </message>
+    <message>
+        <source>Units: meters, decimal. Click to choose the decimal places of the coordinates</source>
+        <translation>Unidades: metros, decimal. Clique para escolher as casas decimais das coordenadas</translation>
+    </message>
+    <message>
+        <source>Decimal - %1 decimal places</source>
+        <translation>Decimal - %1 casas</translation>
+    </message>
+    <message>
+        <source>m 0.%1</source>
+        <translation>m 0.%1</translation>
+    </message>
+    <message>
+        <source>Polar Tracking</source>
+        <translation>Rastreamento polar</translation>
+    </message>
+    <message>
+        <source>Isometric Drafting</source>
+        <translation>Desenho isométrico</translation>
+    </message>
+    <message>
+        <source>Dynamic Input</source>
+        <translation>Entrada dinâmica</translation>
+    </message>
+    <message>
+        <source>Selection Cycling</source>
+        <translation>Ciclo de seleção</translation>
+    </message>
+    <message>
+        <source>Annotation Scale</source>
+        <translation>Escala de anotação</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Unidades</translation>
+    </message>
+    <message>
+        <source>0 selected</source>
+        <translation>0 selecionados</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>Listar</translation>
+    </message>
+    <message>
+        <source>Information about the selected objects (LIST / LI)</source>
+        <translation>Informações dos objetos selecionados (LIST / LI)</translation>
+    </message>
+    <message>
+        <source>Viewport lock: works on the layouts</source>
+        <translation>Travar viewport: funciona nos layouts</translation>
+    </message>
+    <message>
+        <source>E=%1  N=%2  Z=%3</source>
+        <translation>E=%1  N=%2  Z=%3</translation>
+    </message>
+    <message>
+        <source>%1      Layer: "%2"</source>
+        <translation>%1      Layer: "%2"</translation>
+    </message>
+    <message>
+        <source>    Space: %1</source>
+        <translation>    Espaço: %1</translation>
+    </message>
+    <message>
+        <source>Model space</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Paper space (%1)</source>
+        <translation>Folha (%1)</translation>
+    </message>
+    <message>
+        <source>    Color: %1    Linetype: %2    Lineweight: %3</source>
+        <translation>    Cor: %1    Tipo de linha: %2    Espessura: %3</translation>
+    </message>
+    <message>
+        <source>    Handle = %1</source>
+        <translation>    Handle = %1</translation>
+    </message>
+    <message>
+        <source>    from point: %1</source>
+        <translation>    do ponto: %1</translation>
+    </message>
+    <message>
+        <source>      to point: %1</source>
+        <translation>      ao ponto: %1</translation>
+    </message>
+    <message>
+        <source>    Length = %1,  Angle in XY plane = %2</source>
+        <translation>    Comprimento = %1,  Ângulo no plano XY = %2</translation>
+    </message>
+    <message>
+        <source>    Delta E = %1,  Delta N = %2,  Delta Z = %3</source>
+        <translation>    Delta E = %1,  Delta N = %2,  Delta Z = %3</translation>
+    </message>
+    <message>
+        <source>    center point: %1</source>
+        <translation>    centro: %1</translation>
+    </message>
+    <message>
+        <source>    radius %1</source>
+        <translation>    raio %1</translation>
+    </message>
+    <message>
+        <source>    circumference %1</source>
+        <translation>    circunferência %1</translation>
+    </message>
+    <message>
+        <source>    area %1</source>
+        <translation>    área %1</translation>
+    </message>
+    <message>
+        <source>    start angle %1</source>
+        <translation>    ângulo inicial %1</translation>
+    </message>
+    <message>
+        <source>      end angle %1</source>
+        <translation>      ângulo final %1</translation>
+    </message>
+    <message>
+        <source>    length %1</source>
+        <translation>    comprimento %1</translation>
+    </message>
+    <message>
+        <source>    total angle %1</source>
+        <translation>    ângulo total %1</translation>
+    </message>
+    <message>
+        <source>    Closed</source>
+        <translation>    Fechada</translation>
+    </message>
+    <message>
+        <source>    Open</source>
+        <translation>    Aberta</translation>
+    </message>
+    <message>
+        <source>    Constant width    0.000</source>
+        <translation>    Largura constante    0.000</translation>
+    </message>
+    <message>
+        <source>    elevation %1</source>
+        <translation>    elevação %1</translation>
+    </message>
+    <message>
+        <source>    %1 %2</source>
+        <translation>    %1 %2</translation>
+    </message>
+    <message>
+        <source>perimeter</source>
+        <translation>perímetro</translation>
+    </message>
+    <message>
+        <source>length</source>
+        <translation>comprimento</translation>
+    </message>
+    <message>
+        <source>    at point %1  %2</source>
+        <translation>    vértice %1  %2</translation>
+    </message>
+    <message>
+        <source>    at point %1</source>
+        <translation>    no ponto %1</translation>
+    </message>
+    <message>
+        <source>    Text: %1</source>
+        <translation>    Texto: %1</translation>
+    </message>
+    <message>
+        <source>    start point: %1</source>
+        <translation>    ponto inicial: %1</translation>
+    </message>
+    <message>
+        <source>    height %1    rotation angle %2</source>
+        <translation>    altura %1    rotação %2</translation>
+    </message>
+    <message>
+        <source>    Block Name: "%1"</source>
+        <translation>    Nome do bloco: "%1"</translation>
+    </message>
+    <message>
+        <source>    at point: %1</source>
+        <translation>    no ponto: %1</translation>
+    </message>
+    <message>
+        <source>    X scale factor: %1    Y scale factor: %2</source>
+        <translation>    escala X: %1    escala Y: %2</translation>
+    </message>
+    <message>
+        <source>    rotation angle: %1</source>
+        <translation>    rotação: %1</translation>
+    </message>
+    <message>
+        <source>    Pattern: %1    scale %2    angle %3</source>
+        <translation>    Padrão: %1    escala %2    ângulo %3</translation>
+    </message>
+    <message>
+        <source>    Boundaries: %1</source>
+        <translation>    Contornos: %1</translation>
+    </message>
+    <message>
+        <source>Nothing selected.</source>
+        <translation>Nada selecionado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>LIST: %n object(s). See the text window.</source>
+        <translation><numerusform>LIST: %n objeto(s). Veja a janela de texto.</numerusform><numerusform>LIST: %n objeto(s). Veja a janela de texto.</numerusform></translation>
+    </message>
+    <message>
+        <source>Text Window - LIST</source>
+        <translation>Janela de texto - LIST</translation>
     </message>
 </context>
 <context>

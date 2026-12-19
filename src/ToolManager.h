@@ -70,6 +70,8 @@ public:
 signals:
     void message(const QString& text);
     void previewChanged();
+    // LIST: mostrar as informações dos objetos selecionados.
+    void listRequested();
 
 private:
     enum class Tool {
@@ -77,7 +79,8 @@ private:
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
-        BParameter, BAction, BVisHide, BVisShow, BBase // Editor de blocos (ToolManagerBlock.cpp)
+        BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
+        List
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);

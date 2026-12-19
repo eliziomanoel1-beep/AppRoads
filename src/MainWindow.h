@@ -188,6 +188,14 @@ private:
     QAction* m_orthoAction = nullptr;
     QAction* m_osnapAction = nullptr;
     QAction* m_lwtAction = nullptr;
+    QAction* m_polarAction = nullptr;
+    QAction* m_isoAction = nullptr;
+    QAction* m_dynAction = nullptr;
+    QAction* m_cycleAction = nullptr;
+    QComboBox* m_annoScaleCombo = nullptr;
+    QToolButton* m_unitsButton = nullptr;
+    int m_coordDecimals = 3;
+    void listSelection();
     QAction* m_commandLineAction = nullptr;
     QList<QAction*> m_languageActions;
 
