@@ -1402,6 +1402,12 @@ void MainWindow::runCommand(const QString& text)
                            .arg(QLocale().toString(m_view->upAzimuthDegrees(), 'f', 1));
         else if (name == QLatin1String("-LAYER"))
             question = tr("Enter an option: NEW name [color] [linetype]  or  SET name:");
+        else if (name == QLatin1String("XDWGFADECTL"))
+            question = tr("Enter new value for XDWGFADECTL <%1>:").arg(DrawingView::xrefFade());
+        else if (name == QLatin1String("LAYLOCKFADECTL"))
+            question = tr("Enter new value for LAYLOCKFADECTL <%1>:").arg(DrawingView::lockFade());
+        else if (name == QLatin1String("CETRANSPARENCY"))
+            question = tr("Enter new value for CETRANSPARENCY <\"%1\">:").arg(transparencyName(m_doc->currentProps().transparency));
         if (!question.isEmpty()) {
             m_pendingCommand = isOneOf(name, {"Z", "ZOOM"}) ? QStringLiteral("ZOOM")
                                : isOneOf(name, {"GOTO", "IR"}) ? QStringLiteral("GOTO")
@@ -1950,6 +1956,12 @@ void MainWindow::createRibbon()
     layers->addSmall(icon("laythw"), QString(), tr("Thaw All") + QStringLiteral("\n") + tr("Thaw all layers (LAYTHW)"), run("LAYTHW"));
     layers->addSmall(icon("laylck"), QString(), tr("Lock") + QStringLiteral("\n") + tr("Lock the layers of the selected objects (LAYLCK)"), run("LAYLCK"));
     layers->addSmall(icon("layulk"), QString(), tr("Unlock") + QStringLiteral("\n") + tr("Unlock the layers of the selected objects (LAYULK)"), run("LAYULK"));
+    layers->addSmall(icon("laymch"), QString(), tr("Match Layer") + QStringLiteral("\n") + tr("Change the layer of selected objects to match a destination layer (LAYMCH)"), run("LAYMCH"));
+    layers->addSmall(icon("laycur"), QString(), tr("Change to Current Layer") + QStringLiteral("\n") + tr("Move the selected objects to the current layer (LAYCUR)"), run("LAYCUR"));
+    layers->addSmall(icon("laycopy"), QString(), tr("Copy Objects to New Layer") + QStringLiteral("\n") + tr("Copy the selected objects to another layer (COPYTOLAYER)"), run("COPYTOLAYER"));
+    layers->addSmall(icon("laywalk"), QString(), tr("Layer Walk") + QStringLiteral("\n") + tr("Show only the layers picked in a list (LAYWALK)"), run("LAYWALK"));
+    layers->addSmall(icon("layerp"), QString(), tr("Previous") + QStringLiteral("\n") + tr("Undo the last change to layer settings (LAYERP)"), run("LAYERP"));
+    layers->addSmall(icon("laydel"), QString(), tr("Delete") + QStringLiteral("\n") + tr("Delete a layer and all objects on it (LAYDEL)"), run("LAYDEL"));
     layers->addSmall(icon("join"), QString(), tr("Merge") + QStringLiteral("\n") + tr("Merge layers into one (LAYMRG)"), run("LAYMRG"));
     // Estados de layer (LAYERSTATE) e o apagado dos layers travados (LAYLOCKFADECTL).
     m_layerStateCombo = new QComboBox(this);
@@ -2171,6 +2183,60 @@ void MainWindow::createRibbon()
                                tr("Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     m_referencePanel->addLarge(icon("xref"), tr("External References"),
                                tr("Manage the attached drawings and images: reload, detach, bind, change path (XREF)"), run("XREF"));
+    m_referencePanel->addSmall(icon("adjust"), tr("Adjust"), tr("Brightness, contrast and fade of an image (ADJUST)"), run("ADJUST"));
+    {
+        // Frames: como o botão do AutoCAD (vary / hide / display and plot / display not plot).
+        QToolButton* frames = m_referencePanel->addSmall(icon("imageframe"), tr("Frames"), tr("Image frames (FRAME)"), {});
+        auto* menu = new QMenu(frames);
+        menu->addAction(tr("Hide Frames"), this, [this] { runCommand(QStringLiteral("FRAME 0")); });
+        menu->addAction(tr("Display and Plot Frames"), this, [this] { runCommand(QStringLiteral("FRAME 1")); });
+        menu->addAction(tr("Display but Don't Plot Frames"), this, [this] { runCommand(QStringLiteral("FRAME 2")); });
+        frames->setMenu(menu);
+        frames->setPopupMode(QToolButton::InstantPopup);
+    }
+    {
+        // Esmaecimento das referências externas (XDWGFADECTL), com o botão liga/desliga e a barra.
+        auto* fade = new QWidget(this);
+        auto* rowLayout = new QHBoxLayout(fade);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        rowLayout->setSpacing(4);
+        auto* button = new QToolButton(fade);
+        button->setIcon(icon("xref"));
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        button->setToolTip(tr("Xref fading: objects of external references look faded (XDWGFADECTL)"));
+        auto* slider = new QSlider(Qt::Horizontal, fade);
+        slider->setRange(0, 90);
+        slider->setFixedWidth(110);
+        slider->setToolTip(button->toolTip());
+        auto* value = new QLabel(fade);
+        value->setMinimumWidth(30);
+        rowLayout->addWidget(button);
+        rowLayout->addWidget(slider);
+        rowLayout->addWidget(value);
+        m_referencePanel->addWidget(fade, 3);
+        DrawingView::setXrefFade(QSettings().value(QStringLiteral("xrefFade"), 50).toInt());
+        BlockDefinition::imageFrame() = std::clamp(QSettings().value(QStringLiteral("imageFrame"), 1).toInt(), 0, 2);
+        auto show = [button, slider, value] {
+            const int v = DrawingView::xrefFade();
+            QSignalBlocker b1(slider), b2(button);
+            slider->setValue(std::abs(v));
+            slider->setEnabled(v > 0);
+            button->setChecked(v > 0);
+            value->setText(QStringLiteral("%1%").arg(std::abs(v)));
+        };
+        show();
+        connect(slider, &QSlider::valueChanged, this, [this, show](int v) {
+            setXrefFade(std::max(v, 1));
+            show();
+        });
+        connect(button, &QToolButton::toggled, this, [this, show](bool on) {
+            const int v = std::max(1, std::abs(DrawingView::xrefFade()));
+            setXrefFade(on ? v : -v);
+            show();
+        });
+        connect(this, &MainWindow::xrefFadeChanged, this, show);
+    }
 
     // Aba de contexto: Editor de blocos (só aparece com o BEDIT aberto)
     m_blockEditorTab = tr("Block Editor");
@@ -2899,6 +2965,15 @@ void MainWindow::openLayerStates()
     dialog.exec();
     refreshLayerStateCombo();
     m_commandLine->focusInput();
+}
+
+void MainWindow::setXrefFade(int percent)
+{
+    DrawingView::setXrefFade(percent);
+    QSettings().setValue(QStringLiteral("xrefFade"), DrawingView::xrefFade());
+    for (DrawingView* v : m_views)
+        v->update();
+    emit xrefFadeChanged();
 }
 
 void MainWindow::setLockFade(int percent)

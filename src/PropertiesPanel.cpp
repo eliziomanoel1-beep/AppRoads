@@ -373,7 +373,7 @@ void PropertiesPanel::addGeneral(const std::vector<EntityPtr>& selected)
     // Valores mostrados: da seleção (ou *VARIES*) ou os atuais.
     EntityProps shown = m_doc->currentProps();
     shown.layer = m_doc->currentLayer();
-    bool variesColor = false, variesLayer = false, variesLinetype = false, variesScale = false, variesWeight = false;
+    bool variesColor = false, variesLayer = false, variesLinetype = false, variesScale = false, variesWeight = false, variesTransp = false;
     if (!selected.empty()) {
         shown = selected.front()->props;
         for (const EntityPtr& e : selected) {
@@ -382,6 +382,7 @@ void PropertiesPanel::addGeneral(const std::vector<EntityPtr>& selected)
             variesLinetype |= e->props.linetype.compare(shown.linetype, Qt::CaseInsensitive) != 0;
             variesScale |= e->props.linetypeScale != shown.linetypeScale;
             variesWeight |= e->props.lineweight != shown.lineweight;
+            variesTransp |= e->props.transparency != shown.transparency;
         }
     }
 
@@ -514,6 +515,15 @@ void PropertiesPanel::addGeneral(const std::vector<EntityPtr>& selected)
             setProps(tr("Lineweight"), [lw](EntityProps& p) { p.lineweight = lw; });
         });
     }
+
+    // Transparência: ByLayer, ByBlock ou 0 a 90 (digitando o número também).
+    addEdit(general, tr("Transparency"), variesTransp ? kVaries : transparencyName(shown.transparency), [this](const QString& text) {
+        int t = 0;
+        if (!parseTransparency(text, t))
+            return false;
+        setProps(tr("Transparency"), [t](EntityProps& p) { p.transparency = t; });
+        return true;
+    });
 }
 
 void PropertiesPanel::addGeometry(const Entity& e)

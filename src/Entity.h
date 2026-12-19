@@ -451,6 +451,8 @@ struct BlockDefinition
     bool xrefLoaded = false;  // o arquivo foi encontrado e lido
 
     bool isXref() const { return !xrefPath.isEmpty(); }
+    // IMAGEFRAME / FRAME: 0 = moldura das imagens escondida, 1 = mostra e imprime, 2 = mostra e não imprime.
+    static int& imageFrame() { static int v = 1; return v; }
     bool isDynamic() const { return !parameters.empty(); }
     const BlockParameter* parameter(const QString& name) const;
     std::vector<const AttributeDefinition*> attributeDefinitions() const;
@@ -680,6 +682,8 @@ public:
     WorldPoint v;
     bool showFrame = true;
     int fade = 0; // 0 a 100
+    int brightness = 50; // ADJUST: 0 a 100
+    int contrast = 50;   // ADJUST: 0 a 100
     QSize pixels;  // tamanho em pixels guardado no DXF (para quando o arquivo não é encontrado)
 };
 

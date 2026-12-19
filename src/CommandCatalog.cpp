@@ -126,6 +126,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("LAYDEL"), {}, QCoreApplication::translate("CommandCatalog", "Deletes a layer and every object on it"), QStringLiteral("laydel")},
         {QStringLiteral("LAYERP"), {}, QCoreApplication::translate("CommandCatalog", "Undoes the last change to layer settings (Layer Previous)"), QStringLiteral("layerp")},
         {QStringLiteral("XDWGFADECTL"), {}, QCoreApplication::translate("CommandCatalog", "How faded external references look (0 to 90%)"), QStringLiteral("xreffade")},
+        {QStringLiteral("FRAME"), L({"IMAGEFRAME", "MOLDURA"}), QCoreApplication::translate("CommandCatalog", "Shows or hides the frames of images (0, 1 or 2)"), QStringLiteral("imageframe")},
+        {QStringLiteral("ADJUST"), L({"IMAGEADJUST", "IAD", "AJUSTAR"}), QCoreApplication::translate("CommandCatalog", "Brightness, contrast and fade of an image"), QStringLiteral("adjust")},
         {QStringLiteral("CETRANSPARENCY"), {}, QCoreApplication::translate("CommandCatalog", "Transparency of new objects (ByLayer, ByBlock or 0 to 90)"), QStringLiteral("transparency")},
         {QStringLiteral("LAYLOCKFADECTL"), {}, QCoreApplication::translate("CommandCatalog", "How faded objects on locked layers look (0 to 90%)"), QStringLiteral("laylck")},
         {QStringLiteral("LAYISO"), {}, QCoreApplication::translate("CommandCatalog", "Isolates the layers of the selected objects"), QStringLiteral("layiso")},

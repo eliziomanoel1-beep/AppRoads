@@ -32,7 +32,7 @@ private:
         QString originalName; // vazio = layer novo
     };
 
-    enum Column { Status, Name, On, Freeze, Lock, Plot, ColorCol, Linetype, Lineweight, Description, ColumnCount };
+    enum Column { Status, Name, On, Freeze, Lock, Plot, ColorCol, Linetype, Lineweight, Transparency, Description, ColumnCount };
 
     void load();
     void rebuild();

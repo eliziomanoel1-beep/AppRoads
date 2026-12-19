@@ -34,6 +34,8 @@ class DrawingView : public QOpenGLWidget, protected QOpenGLFunctions
 public:
     // LAYLOCKFADECTL: quanto (0 a 90%) os objetos de layers travados ficam apagados; negativo = desligado.
     static int lockFade();
+    static int xrefFade();
+    static void setXrefFade(int percent);
     static void setLockFade(int percent);
 
     struct ViewState
@@ -221,6 +223,8 @@ private:
         QColor byBlockColor{255, 255, 255};
         QString byBlockLinetype = QStringLiteral("Continuous");
         int byBlockLineweight = 25;
+        int byBlockTransparency = 0;
+        bool xref = false;  // dentro de uma referência externa (XDWGFADECTL)
         bool paper = false; // desenhando numa folha (espessura em mm do papel)
         double z = 0.0;     // Z da inserção (blocos)
         int depth = 0;

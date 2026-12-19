@@ -17,6 +17,9 @@
 #include <QClipboard>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QHBoxLayout>
+#include <QSpinBox>
+#include <QSlider>
 #include <QLabel>
 #include <QListWidget>
 #include <QDialog>
@@ -222,6 +225,39 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         layerTool(name);
         return true;
     }
+    if (isAny(name, {"FRAME", "IMAGEFRAME", "MOLDURA"})) {
+        // Moldura das imagens: 0 = escondida, 1 = mostra e imprime, 2 = mostra e não imprime.
+        int& frame = BlockDefinition::imageFrame();
+        bool ok = false;
+        const int v = args.trimmed().toInt(&ok);
+        if (args.trimmed().isEmpty()) {
+            m_commandLine->print(tr("Enter new value for FRAME <%1>: (0 = hidden, 1 = shown and plotted, 2 = shown, not plotted)").arg(frame));
+            return true;
+        }
+        if (!ok || v < 0 || v > 2) {
+            m_commandLine->print(tr("Requires an integer between 0 and 2."));
+            return true;
+        }
+        frame = v;
+        QSettings().setValue(QStringLiteral("imageFrame"), v);
+        m_doc->regen();
+        m_commandLine->print(v == 0 ? tr("Image frames hidden.") : v == 1 ? tr("Image frames shown and plotted.") : tr("Image frames shown, not plotted."));
+        return true;
+    }
+    if (isAny(name, {"ADJUST", "IMAGEADJUST", "IAD", "AJUSTAR"})) {
+        if (askSelection([this, name] { runEditCommand(name, QString()); }))
+            return true;
+        std::vector<std::shared_ptr<const ImageEntity>> images;
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Image)
+                images.push_back(std::static_pointer_cast<const ImageEntity>(e));
+        if (images.empty()) {
+            m_commandLine->print(tr("Select an image to adjust."));
+            return true;
+        }
+        adjustImages();
+        return true;
+    }
     if (isAny(name, {"LAYMCH", "LAYCUR", "COPYTOLAYER", "LAYDEL", "LAYWALK", "LAYERP"})) {
         layerCommand(name);
         return true;
@@ -343,17 +379,32 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         openLayerStates();
         return true;
     }
+    if (isAny(name, {"CETRANSPARENCY"})) {
+        int t = 0;
+        if (!parseTransparency(args, t)) {
+            m_commandLine->print(tr("Requires ByLayer, ByBlock or an integer between 0 and 90."));
+            return true;
+        }
+        EntityProps p = m_doc->currentProps();
+        p.transparency = t;
+        m_doc->setCurrentProps(p);
+        m_commandLine->print(tr("Transparency of new objects: %1").arg(transparencyName(t)));
+        return true;
+    }
+    if (isAny(name, {"XDWGFADECTL"})) {
+        bool ok = false;
+        const int v = args.trimmed().toInt(&ok);
+        if (!ok || v < -90 || v > 90) {
+            m_commandLine->print(tr("Requires an integer between -90 and 90."));
+            return true;
+        }
+        setXrefFade(v);
+        m_commandLine->print(tr("Xref fading: %1").arg(v > 0 ? QStringLiteral("%1%").arg(v) : tr("off")));
+        return true;
+    }
     if (isAny(name, {"LAYLOCKFADECTL"})) {
         // Variável: 0 a 90 (negativo = desligado), como no CAD.
-        QString value = args.trimmed();
-        if (value.isEmpty()) {
-            bool ok = false;
-            value = QInputDialog::getText(this, QStringLiteral("LAYLOCKFADECTL"),
-                                          tr("Enter new value for LAYLOCKFADECTL <%1>:").arg(DrawingView::lockFade()),
-                                          QLineEdit::Normal, QString::number(DrawingView::lockFade()), &ok);
-            if (!ok)
-                return true;
-        }
+        const QString value = args.trimmed();
         bool ok = false;
         const int v = value.trimmed().toInt(&ok);
         if (!ok || v < -90 || v > 90) {
@@ -1067,6 +1118,62 @@ void MainWindow::layerCommand(const QString& name)
     }
     if (cmd == QLatin1String("LAYWALK"))
         layerWalk();
+}
+
+// ADJUST (Image Adjust): brilho, contraste e esmaecimento da imagem, como no AutoCAD.
+void MainWindow::adjustImages()
+{
+    std::vector<quint64> ids;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Image)
+            ids.push_back(id);
+    if (ids.empty())
+        return;
+    const auto first = std::static_pointer_cast<const ImageEntity>(m_doc->entity(ids.front()));
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Image Adjust"));
+    auto* form = new QFormLayout(&dialog);
+    auto row = [&](const QString& label, int value) {
+        auto* box = new QWidget(&dialog);
+        auto* h = new QHBoxLayout(box);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto* slider = new QSlider(Qt::Horizontal, box);
+        slider->setRange(0, 100);
+        slider->setValue(value);
+        slider->setMinimumWidth(220);
+        auto* spin = new QSpinBox(box);
+        spin->setRange(0, 100);
+        spin->setValue(value);
+        connect(slider, &QSlider::valueChanged, spin, &QSpinBox::setValue);
+        connect(spin, &QSpinBox::valueChanged, slider, &QSlider::setValue);
+        h->addWidget(slider, 1);
+        h->addWidget(spin);
+        form->addRow(label, box);
+        return spin;
+    };
+    QSpinBox* brightness = row(tr("Brightness"), first->brightness);
+    QSpinBox* contrast = row(tr("Contrast"), first->contrast);
+    QSpinBox* fade = row(tr("Fade"), first->fade);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Reset, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons->button(QDialogButtonBox::Reset), &QPushButton::clicked, &dialog, [=] {
+        brightness->setValue(50);
+        contrast->setValue(50);
+        fade->setValue(0);
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    std::vector<std::pair<quint64, EntityPtr>> changed;
+    for (quint64 id : ids) {
+        auto copy = std::static_pointer_cast<ImageEntity>(m_doc->entity(id)->clone());
+        copy->brightness = brightness->value();
+        copy->contrast = contrast->value();
+        copy->fade = fade->value();
+        changed.push_back({id, copy});
+    }
+    m_doc->replaceEntities(changed, tr("Image Adjust"));
 }
 
 // LAYWALK: lista dos layers; só os escolhidos ficam visíveis enquanto a janela está aberta.

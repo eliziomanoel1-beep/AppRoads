@@ -762,6 +762,27 @@ void paint(QPainter& p, const QString& name)
             if (name == QLatin1String("laylck"))
                 shackle.lineTo(b.x() + 6, b.y() - 2);
             p.drawPath(shackle);
+        } else if (name == QLatin1String("laymch") || name == QLatin1String("laycur")) {
+            // Seta curva entrando na folha (mudar para o layer de destino / atual).
+            p.setPen(QPen(name == QLatin1String("laycur") ? QColor(120, 230, 120) : kAccent2, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawLine(b + QPointF(-10, -8), b + QPointF(8, 8));
+            p.drawPolyline(QPolygonF({b + QPointF(-2, 8), b + QPointF(8, 8), b + QPointF(8, -2)}));
+        } else if (name == QLatin1String("laycopy")) {
+            p.setPen(QPen(kAccent2, 3.5));
+            p.drawRect(QRectF(b.x() - 10, b.y() - 10, 13, 13));
+            p.drawRect(QRectF(b.x() - 3, b.y() - 3, 13, 13));
+        } else if (name == QLatin1String("laywalk")) {
+            p.setPen(QPen(kAccent2, 3.5, Qt::SolidLine, Qt::RoundCap));
+            for (int i = 0; i < 3; ++i)
+                p.drawLine(b + QPointF(-10, -8 + i * 8), b + QPointF(10, -8 + i * 8));
+        } else if (name == QLatin1String("laydel")) {
+            p.setPen(QPen(QColor(240, 90, 90), 4.5, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(b + QPointF(-9, -9), b + QPointF(9, 9));
+            p.drawLine(b + QPointF(-9, 9), b + QPointF(9, -9));
+        } else if (name == QLatin1String("layerp")) {
+            p.setPen(QPen(kAccent2, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawArc(QRectF(b.x() - 10, b.y() - 10, 20, 20), 30 * 16, 260 * 16);
+            p.drawPolyline(QPolygonF({b + QPointF(10, -12), b + QPointF(9, -4), b + QPointF(1, -5)}));
         }
     } else if (name.startsWith(QLatin1String("v3d_")) || name == QLatin1String("orbit")) {
         // Cubo em isométrica; a face da vista fica azul.

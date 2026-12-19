@@ -15,6 +15,7 @@
 #include "Icons.h"
 
 #include <QComboBox>
+#include <QSpinBox>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -77,7 +78,7 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     m_table = new QTableWidget(this);
     m_table->setColumnCount(ColumnCount);
     m_table->setHorizontalHeaderLabels({tr("Status"), tr("Name"), tr("On"), tr("Freeze"), tr("Lock"), tr("Plot"),
-                                        tr("Color"), tr("Linetype"), tr("Lineweight"), tr("Description")});
+                                        tr("Color"), tr("Linetype"), tr("Lineweight"), tr("Transparency"), tr("Description")});
     m_table->verticalHeader()->setVisible(false);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -89,6 +90,7 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     m_table->setColumnWidth(ColorCol, 110);
     m_table->setColumnWidth(Linetype, 120);
     m_table->setColumnWidth(Lineweight, 110);
+    m_table->setColumnWidth(Transparency, 90);
     // Filtros à esquerda, layers à direita.
     m_filterTree = new QTreeWidget(this);
     m_filterTree->setHeaderLabel(tr("Filters"));
@@ -228,6 +230,14 @@ void LayerDialog::rebuild()
             m_rows[size_t(r)].layer.lineweight = lineweight->currentData().toInt();
         });
         m_table->setCellWidget(r, Lineweight, lineweight);
+
+        // Transparência do layer (0 a 90%), como no AutoCAD.
+        auto* transparency = new QSpinBox(m_table);
+        transparency->setRange(0, 90);
+        transparency->setValue(l.transparency);
+        transparency->setFrame(false);
+        connect(transparency, &QSpinBox::valueChanged, this, [this, r](int v) { m_rows[size_t(r)].layer.transparency = v; });
+        m_table->setCellWidget(r, Transparency, transparency);
 
         m_table->setItem(r, Description, new QTableWidgetItem(l.description));
     }

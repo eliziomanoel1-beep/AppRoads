@@ -222,3 +222,52 @@ bool LayerFilter::matches(const Layer& l) const
         return false;
     return wildcardMatch(namePattern, l.name);
 }
+
+QString transparencyName(int t)
+{
+    if (t == kTransparencyByLayer)
+        return QStringLiteral("ByLayer");
+    if (t == kTransparencyByBlock)
+        return QStringLiteral("ByBlock");
+    return QString::number(std::clamp(t, 0, 90));
+}
+
+bool parseTransparency(const QString& text, int& out)
+{
+    const QString u = text.trimmed().toUpper();
+    if (u == QLatin1String("BYLAYER") || u == QLatin1String("PORLAYER") || u == QLatin1String("BL")) {
+        out = kTransparencyByLayer;
+        return true;
+    }
+    if (u == QLatin1String("BYBLOCK") || u == QLatin1String("PORBLOCO") || u == QLatin1String("BB")) {
+        out = kTransparencyByBlock;
+        return true;
+    }
+    bool ok = false;
+    QString n = u;
+    n.remove(QLatin1Char('%'));
+    const int v = n.toInt(&ok);
+    if (!ok || v < 0 || v > 90)
+        return false;
+    out = v;
+    return true;
+}
+
+int transparencyToDxf(int t)
+{
+    if (t == kTransparencyByBlock)
+        return 0x01000000;
+    const int pct = std::clamp(t, 0, 90);
+    const int alpha = int(std::lround(255.0 * (100 - pct) / 100.0));
+    return 0x02000000 | alpha;
+}
+
+int transparencyFromDxf(int v)
+{
+    if (v & 0x01000000)
+        return kTransparencyByBlock;
+    if (!(v & 0x02000000))
+        return kTransparencyByLayer;
+    const int alpha = v & 0xff;
+    return std::clamp(int(std::lround(100.0 - alpha * 100.0 / 255.0)), 0, 90);
+}

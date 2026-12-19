@@ -1983,7 +1983,7 @@ QSize ImageEntity::pixelSize() const
 void ImageEntity::segments(std::vector<Segment>& out, double) const
 {
     const WorldPoint c[4] = {origin, origin + u, origin + u + v, origin + v};
-    if (!showFrame && found())
+    if ((!showFrame || BlockDefinition::imageFrame() == 0) && found())
         return;
     for (int i = 0; i < 4; ++i)
         out.push_back({c[i], c[(i + 1) % 4]});

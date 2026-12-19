@@ -63,11 +63,14 @@ const char* kImageFragmentShader = R"(#version 330 core
 in vec2 vUV;
 uniform sampler2D uTex;
 uniform float uOpacity;
+uniform float uBrightness; // -0.5..0.5 (ADJUST: brilho 0..100, 50 = normal)
+uniform float uContrast;   // 0..2 (ADJUST: contraste 0..100, 50 = normal)
 out vec4 fragColor;
 void main()
 {
     vec4 c = texture(uTex, vUV);
-    fragColor = vec4(c.rgb, c.a * uOpacity);
+    vec3 rgb = clamp((c.rgb - 0.5) * uContrast + 0.5 + uBrightness, 0.0, 1.0);
+    fragColor = vec4(rgb, c.a * uOpacity);
 }
 )";
 
@@ -91,6 +94,7 @@ constexpr double kHomePixelsPerMeter = 1.0;
 
 const QColor kBackground(0x0d, 0x13, 0x20); // área de desenho (identidade visual)
 int s_lockFade = 50;
+int s_xrefFade = 50;
 const QColor kGridMinor(0x17, 0x20, 0x33);
 const QColor kGridMajor(0x26, 0x32, 0x4a);
 const QColor kGridLabel(0x9a, 0xa8, 0xbd);
@@ -1281,6 +1285,8 @@ void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segmen
 }
 
 int DrawingView::lockFade() { return s_lockFade; }
+int DrawingView::xrefFade() { return s_xrefFade; }
+void DrawingView::setXrefFade(int percent) { s_xrefFade = std::clamp(percent, -90, 90); }
 void DrawingView::setLockFade(int percent) { s_lockFade = std::clamp(percent, -90, 90); }
 
 void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
@@ -1311,6 +1317,19 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         drawColor = QColor(20, 20, 20); // cor 7 (branco) sai preta no papel branco
     if (layer && layer->locked && !overrideColor && s_lockFade > 0)
         drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - std::min(s_lockFade, 90) / 100.0)); // layer travado: mais apagado
+    // Transparência do objeto (ou do layer / do bloco) e esmaecimento das referências externas.
+    int transparency = e.props.transparency;
+    if (transparency == kTransparencyByLayer)
+        transparency = layer ? layer->transparency : 0;
+    else if (transparency == kTransparencyByBlock)
+        transparency = ctx.inBlock ? ctx.byBlockTransparency : 0;
+    transparency = std::clamp(transparency, 0, 90);
+    if (!overrideColor) {
+        if (transparency > 0)
+            drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - transparency / 100.0));
+        if (ctx.xref && s_xrefFade > 0)
+            drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - std::min(s_xrefFade, 90) / 100.0));
+    }
 
     // Espessura (LWT na tela).
     int lw = e.props.lineweight;
@@ -1339,6 +1358,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.byBlockLineweight = lw;
         inner.transform = ctx.transform * ref.transform();
         inner.inBlock = true;
+        inner.byBlockTransparency = transparency;
+        inner.xref = ctx.xref || ref.block->isXref();
         inner.z = ctx.z + ref.elevation;
         inner.insertLayer = layerName;
         inner.byBlockColor = color;
@@ -1359,6 +1380,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         // Cota: as partes ficam no layer 0 com cor PorBloco (pegam as da cota).
         DrawContext inner = ctx;
         inner.byBlockLineweight = lw;
+        inner.byBlockTransparency = transparency;
         inner.inBlock = true;
         inner.z = ctx.z + e.elevation;
         inner.insertLayer = layerName;
@@ -1531,9 +1553,18 @@ void DrawingView::drawImages()
             data[k * 4 + 3] = uv[i][1];
         }
         double opacity = 1.0 - std::clamp(img->fade, 0, 100) / 100.0;
-        if (const Layer* l = m_doc->layer(img->props.layer); l && l->locked && s_lockFade > 0)
+        const Layer* imgLayer = m_doc->layer(img->props.layer);
+        if (imgLayer && imgLayer->locked && s_lockFade > 0)
             opacity *= 1.0 - std::min(s_lockFade, 90) / 100.0;
+        int transparency = img->props.transparency;
+        if (transparency == kTransparencyByLayer)
+            transparency = imgLayer ? imgLayer->transparency : 0;
+        if (transparency > 0)
+            opacity *= 1.0 - std::min(transparency, 90) / 100.0;
         m_imageProgram->setUniformValue("uOpacity", float(opacity));
+        m_imageProgram->setUniformValue("uBrightness", float((std::clamp(img->brightness, 0, 100) - 50) / 100.0));
+        const int contrast = std::clamp(img->contrast, 0, 100);
+        m_imageProgram->setUniformValue("uContrast", float(contrast <= 50 ? contrast / 50.0 : 1.0 + (contrast - 50) / 25.0));
         tex->bind(0);
         m_imageVbo.allocate(data, int(sizeof(data)));
         glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -1635,6 +1666,23 @@ void DrawingView::buildGrid(std::vector<Vertex>& out) const
 void DrawingView::buildCursor(std::vector<Vertex>& out) const
 {
     const QColor cursorColor = inPaper() ? QColor(25, 25, 25) : kCursorColor;
+    // Na folha o cursor fica escuro sobre o papel branco e claro sobre o fundo escuro em volta,
+    // para nunca sumir (cada pedaço da cruz pega a cor certa para o que está embaixo).
+    const LayoutDef* sheetDef = inPaper() ? m_doc->layoutDef(m_doc->currentSpace()) : nullptr;
+    const Affine viewToPaper = sheetDef ? m_paperToView.inverted() : Affine();
+    auto addLine = [&](std::vector<Vertex>& o, const WorldPoint& a, const WorldPoint& b, const QColor& c) {
+        if (!sheetDef) {
+            DrawingView::addLine(o, a, b, c);
+            return;
+        }
+        const int pieces = 16;
+        for (int i = 0; i < pieces; ++i) {
+            const WorldPoint p0 = a + (b - a) * (double(i) / pieces), p1 = a + (b - a) * (double(i + 1) / pieces);
+            const WorldPoint mid = viewToPaper.apply((p0 + p1) * 0.5);
+            const bool onSheet = mid.x >= 0.0 && mid.y >= 0.0 && mid.x <= sheetDef->paperWidth && mid.y <= sheetDef->paperHeight;
+            DrawingView::addLine(o, p0, p1, onSheet ? c : QColor(235, 235, 235));
+        }
+    };
     // Cruz de 25 px; quadradinho de seleção só quando não está pedindo ponto.
     const double arm = 25.0, box = 4.0;
     const QPointF m = worldToScreen(m_cursorPoint);

@@ -49,6 +49,7 @@ public:
 
 signals:
     void lockFadeChanged();
+    void xrefFadeChanged();
 
 protected:
     // Teclas digitadas fora de um campo de texto vão para a linha de comando.
@@ -126,6 +127,7 @@ private:
     std::vector<std::vector<Layer>> m_layerPrevious; // LAYERP: as configurações de layer antes de cada mudança
     void layerCommand(const QString& name);
     void layerWalk();
+    void adjustImages();
     std::shared_ptr<std::function<void()>> m_layerDelStep;
     void pushLayerPrevious() { m_layerPrevious.push_back(m_doc->layers()); if (m_layerPrevious.size() > 50) m_layerPrevious.erase(m_layerPrevious.begin()); }
     void showDrawingContextMenu(const QPoint& globalPos);
@@ -246,6 +248,7 @@ private:
     void refreshLayerStateCombo();
     void openLayerStates();
     void setLockFade(int percent); // negativo = desligado
+    void setXrefFade(int percent); // XDWGFADECTL: negativo = desligado
     QComboBox* m_colorCombo = nullptr;
     QComboBox* m_linetypeCombo = nullptr;
     QComboBox* m_lineweightCombo = nullptr;

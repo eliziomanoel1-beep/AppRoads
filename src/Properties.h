@@ -74,6 +74,16 @@ constexpr int kLineweightDefault = -3;
 const std::vector<int>& standardLineweights();
 QString lineweightName(int lw);
 
+// Transparência (como no AutoCAD: 0 a 90%); valores especiais:
+constexpr int kTransparencyByLayer = -1;
+constexpr int kTransparencyByBlock = -2;
+QString transparencyName(int t);
+// Lê BYLAYER, BYBLOCK ou 0..90; false se não entendeu.
+bool parseTransparency(const QString& text, int& out);
+// Código 440 do DXF (0x02000000 | opacidade 0..255) e de volta.
+int transparencyToDxf(int t);
+int transparencyFromDxf(int v);
+
 // Propriedades comuns de todo objeto.
 struct EntityProps
 {
@@ -82,11 +92,12 @@ struct EntityProps
     QString linetype = QStringLiteral("ByLayer");
     double linetypeScale = 1.0;
     int lineweight = kLineweightByLayer;
+    int transparency = kTransparencyByLayer; // 0..90 (%), ou ByLayer/ByBlock
 
     bool operator==(const EntityProps& o) const
     {
         return layer == o.layer && color == o.color && linetype == o.linetype
-               && linetypeScale == o.linetypeScale && lineweight == o.lineweight;
+               && linetypeScale == o.linetypeScale && lineweight == o.lineweight && transparency == o.transparency;
     }
 };
 
@@ -101,13 +112,14 @@ struct Layer
     bool locked = false;
     bool plot = true;
     QString description;
+    int transparency = 0; // 0..90 (%)
 
     bool visible() const { return on && !frozen; }
     bool operator==(const Layer& o) const
     {
         return name == o.name && color == o.color && linetype == o.linetype && lineweight == o.lineweight
                && on == o.on && frozen == o.frozen && locked == o.locked && plot == o.plot
-               && description == o.description;
+               && description == o.description && transparency == o.transparency;
     }
 };
 

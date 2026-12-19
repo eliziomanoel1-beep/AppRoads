@@ -720,6 +720,18 @@ private:
                 if (l.lineweight == kLineweightByLayer || l.lineweight == kLineweightByBlock)
                     l.lineweight = kLineweightDefault;
                 l.plot = r.integer(290, 1) != 0;
+                {
+                    bool inside = false;
+                    for (const Group& x : r.g) {
+                        if (x.first == 1001)
+                            inside = x.second.trimmed().compare(QLatin1String("AcCmTransparency"), Qt::CaseInsensitive) == 0;
+                        else if (inside && x.first == 1071) {
+                            const int t = transparencyFromDxf(int(x.second.trimmed().toLongLong()));
+                            l.transparency = t < 0 ? 0 : t;
+                            break;
+                        }
+                    }
+                }
                 if (l.name == QLatin1String("0"))
                     m_layers.insert(m_layers.begin(), l);
                 else
@@ -843,6 +855,7 @@ private:
         e.props.linetype = lt;
         e.props.linetypeScale = r.num(48, 1.0);
         e.props.lineweight = r.has(370) ? r.integer(370) : kLineweightByLayer;
+        e.props.transparency = r.has(440) ? transparencyFromDxf(r.integer(440)) : kTransparencyByLayer;
     }
 
     // Objetos com sistema de coordenadas espelhado (extrusão 0,0,-1).
@@ -1340,6 +1353,8 @@ private:
             auto e = std::make_shared<ImageEntity>(def != m_imageDefs.end() ? def->second : QString(), r.point(10), u, v);
             e->pixels = QSize(int(w), int(hgt));
             e->fade = std::clamp(r.integer(283), 0, 100);
+            e->brightness = std::clamp(r.integer(281, 50), 0, 100);
+            e->contrast = std::clamp(r.integer(282, 50), 0, 100);
             add(out, e, r, true);
         } else if (t == QLatin1String("ELLIPSE")) {
             const WorldPoint c = r.point(10), m = r.point(11);
@@ -2367,6 +2382,7 @@ public:
         for (const auto& [key, def] : m_doc.blocks())
             m_hBlockRecord[key] = h();
         m_hAppidDyn = h();
+        m_hAppidTransp = h();
         m_hLayerStates = h();
         m_hLayerFilters = h();
         m_hCoordSys = h();
@@ -2833,6 +2849,10 @@ private:
             pi(290, l.plot ? 1 : 0);
             pi(370, l.lineweight);
             p(390, m_hPlaceholder);
+            if (l.transparency > 0) {
+                p(1001, QStringLiteral("AcCmTransparency"));
+                pi(1071, transparencyToDxf(l.transparency));
+            }
         }
         p(0, QStringLiteral("ENDTAB"));
 
@@ -2868,12 +2888,15 @@ private:
         tableStart(QStringLiteral("UCS"), m_hUcsTable, 0);
         p(0, QStringLiteral("ENDTAB"));
 
-        tableStart(QStringLiteral("APPID"), m_hAppidTable, 2);
+        tableStart(QStringLiteral("APPID"), m_hAppidTable, 3);
         record(QStringLiteral("APPID"), m_hAppid, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
         p(2, QStringLiteral("ACAD"));
         pi(70, 0);
         record(QStringLiteral("APPID"), m_hAppidDyn, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
         p(2, kDynApp);
+        pi(70, 0);
+        record(QStringLiteral("APPID"), m_hAppidTransp, m_hAppidTable, QStringLiteral("AcDbRegAppTableRecord"));
+        p(2, QStringLiteral("AcCmTransparency"));
         pi(70, 0);
         p(0, QStringLiteral("ENDTAB"));
 
@@ -3285,6 +3308,8 @@ private:
             pi(370, e.props.lineweight);
         if (e.props.linetypeScale != 1.0)
             p(48, e.props.linetypeScale);
+        if (e.props.transparency != kTransparencyByLayer)
+            pi(440, transparencyToDxf(e.props.transparency));
         return handle;
     }
 
@@ -3354,8 +3379,8 @@ private:
             p(340, m_hImageDef[x.path]);
             pi(70, 7);
             pi(280, 0);
-            pi(281, 50);
-            pi(282, 50);
+            pi(281, x.brightness);
+            pi(282, x.contrast);
             pi(283, x.fade);
             pi(71, 1);
             pi(91, 2);
@@ -4381,7 +4406,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints;
+    QString m_hAppidDyn, m_hAppidTransp, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints;
     std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
     std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras
     std::map<const Entity*, std::vector<const Entity*>> m_hatchSources; // hachura -> contorno
