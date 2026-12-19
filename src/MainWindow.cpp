@@ -444,6 +444,11 @@ void MainWindow::createMenus()
         {tr("Circle (C)"), QStringLiteral("CIRCLE")},
         {tr("Ellipse (EL)"), QStringLiteral("ELLIPSE")},
         {tr("Construction Line (XL)"), QStringLiteral("XLINE")},
+        {tr("Donut (DO)"), QStringLiteral("DONUT")},
+        {tr("Revision Cloud"), QStringLiteral("REVCLOUD")},
+        {tr("Divide (DIV)"), QStringLiteral("DIVIDE")},
+        {tr("Measure (ME)"), QStringLiteral("MEASURE")},
+        {tr("Boundary (BO)"), QStringLiteral("BOUNDARY")},
         {tr("Ray"), QStringLiteral("RAY")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
         {tr("Hatch (H)"), QStringLiteral("HATCH")},
@@ -1295,6 +1300,19 @@ void MainWindow::createRibbon()
     }
     draw->addSmall(icon("xline"), tr("Construction Line"), tr("Construction Line (XL): infinite line; options Hor, Ver, Ang, Bisect, Offset"), run("XLINE"));
     draw->addSmall(icon("ray"), tr("Ray"), tr("Ray: line from a point to infinity"), run("RAY"));
+    {
+        // Mais ferramentas do painel Desenho (como a parte que abre para baixo no CAD).
+        QToolButton* more = draw->addSmall(icon("revcloud"), tr("More"), tr("More drawing tools"), [] {});
+        auto* menu = new QMenu(more);
+        menu->addAction(icon("revcloud"), tr("Revision Cloud"), this, [this] { runFromMenu(QStringLiteral("REVCLOUD")); });
+        menu->addAction(icon("donut"), tr("Donut"), this, [this] { runFromMenu(QStringLiteral("DONUT")); });
+        menu->addAction(icon("point"), tr("Multiple Points"), this, [this] { runFromMenu(QStringLiteral("POINT")); });
+        menu->addAction(icon("divide"), tr("Divide"), this, [this] { runFromMenu(QStringLiteral("DIVIDE")); });
+        menu->addAction(icon("measure"), tr("Measure"), this, [this] { runFromMenu(QStringLiteral("MEASURE")); });
+        menu->addAction(icon("boundary"), tr("Boundary"), this, [this] { runFromMenu(QStringLiteral("BOUNDARY")); });
+        more->setMenu(menu);
+        more->setPopupMode(QToolButton::InstantPopup);
+    }
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
     draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
 

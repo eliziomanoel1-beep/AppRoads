@@ -510,6 +510,26 @@
         <source>Line from a point to infinity</source>
         <translation>Linha de um ponto até o infinito</translation>
     </message>
+    <message>
+        <source>Filled ring or disc</source>
+        <translation>Anel ou disco preenchido</translation>
+    </message>
+    <message>
+        <source>Revision cloud: rectangular, polygonal or from an object</source>
+        <translation>Nuvem de revisão: retangular, poligonal ou a partir de um objeto</translation>
+    </message>
+    <message>
+        <source>Places points dividing an object in equal parts</source>
+        <translation>Coloca pontos dividindo um objeto em partes iguais</translation>
+    </message>
+    <message>
+        <source>Places points every given length along an object</source>
+        <translation>Coloca pontos a cada distância ao longo de um objeto</translation>
+    </message>
+    <message>
+        <source>Creates a closed polyline around a point inside an area</source>
+        <translation>Cria uma polilinha fechada em volta de um ponto dentro de uma área</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -3889,6 +3909,50 @@ Restart now?</translation>
         <source>Ray: line from a point to infinity</source>
         <translation>Semirreta: linha de um ponto até o infinito</translation>
     </message>
+    <message>
+        <source>Donut (DO)</source>
+        <translation>Rosca (DO)</translation>
+    </message>
+    <message>
+        <source>Revision Cloud</source>
+        <translation>Nuvem de revisão</translation>
+    </message>
+    <message>
+        <source>Divide (DIV)</source>
+        <translation>Dividir (DIV)</translation>
+    </message>
+    <message>
+        <source>Measure (ME)</source>
+        <translation>Medir (ME)</translation>
+    </message>
+    <message>
+        <source>Boundary (BO)</source>
+        <translation>Contorno (BO)</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>More drawing tools</source>
+        <translation>Mais ferramentas de desenho</translation>
+    </message>
+    <message>
+        <source>Donut</source>
+        <translation>Rosca</translation>
+    </message>
+    <message>
+        <source>Multiple Points</source>
+        <translation>Vários pontos</translation>
+    </message>
+    <message>
+        <source>Divide</source>
+        <translation>Dividir</translation>
+    </message>
+    <message>
+        <source>Boundary</source>
+        <translation>Contorno</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6070,6 +6134,114 @@ Restart now?</translation>
     <message>
         <source>Pick a line or construction line.</source>
         <translation>Escolha uma linha ou linha de construção.</translation>
+    </message>
+    <message>
+        <source>Specify inside diameter of donut &lt;%1&gt;:</source>
+        <translation>Indique o diâmetro interno da rosca &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify outside diameter of donut &lt;%1&gt;:</source>
+        <translation>Indique o diâmetro externo da rosca &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify center of donut (Enter = finish):</source>
+        <translation>Indique o centro da rosca (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Select object to divide:</source>
+        <translation>Selecione o objeto a dividir:</translation>
+    </message>
+    <message>
+        <source>Enter the number of segments (2 or more):</source>
+        <translation>Digite o número de partes (2 ou mais):</translation>
+    </message>
+    <message>
+        <source>Select object to measure:</source>
+        <translation>Selecione o objeto a medir:</translation>
+    </message>
+    <message>
+        <source>Specify length of segment:</source>
+        <translation>Indique o comprimento de cada parte:</translation>
+    </message>
+    <message>
+        <source>Specify arc length &lt;%1&gt;:</source>
+        <translation>Indique o comprimento do arco &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>automatic</source>
+        <translation>automático</translation>
+    </message>
+    <message>
+        <source>Select a closed object (polyline, circle, ellipse, rectangle):</source>
+        <translation>Selecione um objeto fechado (polilinha, círculo, elipse, retângulo):</translation>
+    </message>
+    <message>
+        <source>Specify start point or [Arc length/Rectangular/Object]:</source>
+        <translation>Indique o ponto inicial ou [comprimento do Arco (A)/Retangular (R)/Objeto (O)]:</translation>
+    </message>
+    <message>
+        <source>Specify next point (Enter = close the cloud):</source>
+        <translation>Indique o próximo ponto (Enter = fechar a nuvem):</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or [Arc length/Polygonal/Object]:</source>
+        <translation>Indique o primeiro canto ou [comprimento do Arco (A)/Poligonal (P)/Objeto (O)]:</translation>
+    </message>
+    <message>
+        <source>Pick internal point (Enter = finish):</source>
+        <translation>Clique dentro da área (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>No point placed: the object is shorter than the segment.</source>
+        <translation>Nenhum ponto colocado: o objeto é menor que a parte.</translation>
+    </message>
+    <message>
+        <source>Divide</source>
+        <translation>Dividir</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>Medir</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point(s) placed. Turn on the Node object snap to use them.</source>
+        <translation><numerusform>%n ponto(s) colocado(s). Ligue o snap Nó para usá-los.</numerusform><numerusform>%n ponto(s) colocado(s). Ligue o snap Nó para usá-los.</numerusform></translation>
+    </message>
+    <message>
+        <source>Donut</source>
+        <translation>Rosca</translation>
+    </message>
+    <message>
+        <source>Pick a line, polyline, circle, arc or ellipse.</source>
+        <translation>Escolha uma linha, polilinha, círculo, arco ou elipse.</translation>
+    </message>
+    <message>
+        <source>Pick a closed object.</source>
+        <translation>Escolha um objeto fechado.</translation>
+    </message>
+    <message>
+        <source>Revision Cloud</source>
+        <translation>Nuvem de revisão</translation>
+    </message>
+    <message>
+        <source>No closed boundary found around this point.</source>
+        <translation>Não há área fechada em volta deste ponto.</translation>
+    </message>
+    <message>
+        <source>Boundary</source>
+        <translation>Contorno</translation>
+    </message>
+    <message numerus="yes">
+        <source>BOUNDARY created %n polyline(s).</source>
+        <translation><numerusform>CONTORNO criou %n polilinha(s).</numerusform><numerusform>CONTORNO criou %n polilinha(s).</numerusform></translation>
+    </message>
+    <message>
+        <source>The outside diameter must be bigger than the inside one.</source>
+        <translation>O diâmetro externo precisa ser maior que o interno.</translation>
+    </message>
+    <message>
+        <source>Enter a number from 2 to 32767.</source>
+        <translation>Digite um número de 2 a 32767.</translation>
     </message>
 </context>
 <context>

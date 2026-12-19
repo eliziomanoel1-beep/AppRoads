@@ -80,7 +80,7 @@ private:
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
-        List, Ellipse, XLine, Ray
+        List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -161,6 +161,18 @@ private:
     bool xlineInput(const QString& upper, double value, bool number);
     void xlinePreview(std::vector<EntityPtr>& out) const;
     void addConstruction(const WorldPoint& base, const WorldPoint& dir);
+    // DONUT, DIVIDE, MEASURE, REVCLOUD, BOUNDARY (ToolManagerDraw2.cpp).
+    double m_donutInner = 0.5, m_donutOuter = 1.0;
+    double m_revArc = 0.0; // comprimento do arco da nuvem (0 = automático)
+    int m_revMode = 0;     // 0 = retangular, 1 = poligonal, 2 = objeto
+    quint64 m_divideId = 0;
+    bool draw2Prompt(QString& text) const;
+    bool draw2Point(const WorldPoint& p);
+    bool draw2Input(const QString& upper, double value, bool number);
+    bool draw2Enter();
+    void draw2Preview(std::vector<EntityPtr>& out) const;
+    void placeAlong(const Entity& e, double step, int count);
+    std::shared_ptr<PolylineEntity> cloudFrom(const std::vector<WorldPoint>& loop) const;
 
     // TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY, STRETCH (ToolManagerModify.cpp)
     void modifyBegin();

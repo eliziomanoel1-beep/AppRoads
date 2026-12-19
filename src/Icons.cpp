@@ -71,6 +71,27 @@ void paint(QPainter& p, const QString& name)
         dot(p, {10, 36});
         dot(p, {32, 14});
         dot(p, {54, 36});
+    } else if (name == QLatin1String("revcloud")) {
+        for (int i = 0; i < 4; ++i) {
+            p.drawArc(QRectF(6 + i * 13, 10, 14, 14), 0, 180 * 16);
+            p.drawArc(QRectF(6 + i * 13, 40, 14, 14), 180 * 16, 180 * 16);
+        }
+        p.drawArc(QRectF(0, 22, 14, 20), 90 * 16, 180 * 16);
+        p.drawArc(QRectF(50, 22, 14, 20), -90 * 16, 180 * 16);
+    } else if (name == QLatin1String("donut")) {
+        QPainterPath ring;
+        ring.addEllipse(QPointF(32, 32), 24, 24);
+        ring.addEllipse(QPointF(32, 32), 12, 12);
+        p.fillPath(ring, p.pen().color());
+    } else if (name == QLatin1String("divide") || name == QLatin1String("measure")) {
+        p.drawLine(QPointF(6, 40), QPointF(58, 40));
+        for (int i = 0; i < 4; ++i)
+            dot(p, {6.0 + i * (name == QLatin1String("divide") ? 17.3 : 14.0) + (name == QLatin1String("divide") ? 0 : 6), 40});
+        if (name == QLatin1String("measure"))
+            p.drawLine(QPointF(6, 24), QPointF(20, 24));
+    } else if (name == QLatin1String("boundary")) {
+        p.drawRect(QRectF(10, 12, 44, 40));
+        p.drawRect(QRectF(24, 24, 16, 16));
     } else if (name == QLatin1String("xline")) {
         p.drawLine(QPointF(2, 50), QPointF(62, 14));
         dot(p, {32, 32});

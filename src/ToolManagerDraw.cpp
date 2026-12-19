@@ -316,6 +316,10 @@ bool ToolManager::drawWantsObjectPick() const
 {
     if (m_tool == Tool::XLine && m_xlMode == 5 && m_step == 1)
         return true;
+    if ((m_tool == Tool::Divide || m_tool == Tool::Measure) && m_step == 0)
+        return true;
+    if (m_tool == Tool::Revcloud && m_revMode == 2 && m_step == 0)
+        return true;
     return m_tool == Tool::Circle && (m_circleMode == CircleMode::TTR || m_circleMode == CircleMode::TTT)
            && m_step < (m_circleMode == CircleMode::TTR ? 2 : 3);
 }
@@ -323,6 +327,12 @@ bool ToolManager::drawWantsObjectPick() const
 bool ToolManager::drawIsValueStep() const
 {
     if (m_tool == Tool::XLine && ((m_xlMode == 3 && m_step == 0) || (m_xlMode == 5 && m_step == 0)))
+        return true;
+    if ((m_tool == Tool::Divide || m_tool == Tool::Measure) && m_step == 1)
+        return true;
+    if (m_tool == Tool::Donut && m_step < 2)
+        return true;
+    if (m_tool == Tool::Revcloud && m_step == 10)
         return true;
     return m_tool == Tool::Circle && m_circleMode == CircleMode::TTR && m_step == 2;
 }
@@ -340,6 +350,8 @@ void ToolManager::drawBegin()
     m_ellipseIncluded = false;
     m_xlMode = 0;
     m_xlSource = 0;
+    m_divideId = 0;
+    m_revMode = 0;
 }
 
 // Menu Arco: aplica a opção planejada no passo certo.
@@ -376,6 +388,8 @@ bool ToolManager::drawPrompt(QString& text) const
         return ellipsePrompt(text);
     if (m_tool == Tool::XLine || m_tool == Tool::Ray)
         return xlinePrompt(text);
+    if (m_tool >= Tool::Donut)
+        return draw2Prompt(text);
     const QString r = formatNumber(m_lastCircleRadius, 4);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
@@ -467,6 +481,8 @@ bool ToolManager::drawPointPicked(const WorldPoint& p)
         return ellipsePoint(p);
     if (m_tool == Tool::XLine || m_tool == Tool::Ray)
         return xlinePoint(p);
+    if (m_tool >= Tool::Donut)
+        return draw2Point(p);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
         case CircleMode::CenterRadius:
@@ -637,6 +653,8 @@ bool ToolManager::drawInput(const QString& text, const QString& upper)
         return ellipseInput(upper, value, number);
     if (m_tool == Tool::XLine || m_tool == Tool::Ray)
         return xlineInput(upper, value, number);
+    if (m_tool >= Tool::Donut)
+        return draw2Input(upper, value, number);
     if (m_tool == Tool::Circle) {
         if (m_step == 0 && m_circleMode == CircleMode::CenterRadius) {
             CircleMode mode = m_circleMode;
@@ -807,6 +825,8 @@ bool ToolManager::drawEnter()
 {
     if (m_tool == Tool::XLine && m_xlMode == 5 && m_step == 0)
         return xlineInput(QString(), m_xlOffset, true); // distância sugerida
+    if (m_tool >= Tool::Donut && draw2Enter())
+        return true;
     if (m_tool == Tool::Circle && m_circleMode == CircleMode::TTR && m_step == 2 && m_lastCircleRadius > 0)
         return drawInput(QString::number(m_lastCircleRadius, 'g', 15), QString());
     if (m_tool == Tool::Circle && m_step == 1
@@ -858,6 +878,10 @@ bool ToolManager::drawPreview(std::vector<EntityPtr>& out) const
     }
     if (m_tool == Tool::XLine || m_tool == Tool::Ray) {
         xlinePreview(out);
+        return true;
+    }
+    if (m_tool >= Tool::Donut) {
+        draw2Preview(out);
         return true;
     }
     if (m_tool != Tool::Circle && m_tool != Tool::Arc)

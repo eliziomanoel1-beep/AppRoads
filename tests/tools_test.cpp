@@ -1334,6 +1334,56 @@ int main(int argc, char* argv[])
         CHECK((near(a0.y, -5.0) && near(a1.x, 10.0)) || (near(a1.y, -5.0) && near(a0.x, 10.0)));
     }
 
+    // DONUT, DIVIDE, MEASURE, REVCLOUD, BOUNDARY.
+    {
+        Document dd;
+        ToolManager dt(&dd);
+        dt.start("DONUT");
+        dt.input("2");
+        dt.input("4");
+        dt.pointPicked({0, 0});
+        dt.enter();
+        auto h = lastOf<HatchEntity>(dd);
+        CHECK(h && h->loops.size() == 2);
+        dd.addNewEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0})}, QStringLiteral("t"));
+        const quint64 lineId = lastIdOf<LineEntity>(dd);
+        dt.setViewScale(10.0);
+        dt.start("DIVIDE");
+        dt.pointPicked({5, 0});
+        dt.input("4");
+        int pts = 0;
+        for (const auto& [id, e] : dd.entities())
+            if (auto* p = dynamic_cast<const PointEntity*>(e.get()); p && std::abs(p->position.y) < 1e-9)
+                ++pts;
+        CHECK(pts == 3 && !dt.isActive());
+        dt.start("MEASURE");
+        dt.pointPicked({4, 0}); // longe dos pontos do DIVIDE
+        dt.input("3");
+        pts = 0;
+        for (const auto& [id, e] : dd.entities())
+            if (dynamic_cast<const PointEntity*>(e.get()))
+                ++pts;
+        CHECK(pts == 6); // 3 do DIVIDE + 3 do MEASURE (3, 6, 9)
+        (void)lineId;
+        // Nuvem retangular: polilinha fechada com arcos.
+        dt.start("REVCLOUD");
+        dt.pointPicked({0, 0});
+        dt.pointPicked({20, 10});
+        auto cloud = lastOf<PolylineEntity>(dd);
+        CHECK(cloud && cloud->closed && cloud->hasArcs() && cloud->area() > 200.0);
+        // Contorno de um quadrado feito de linhas.
+        Document bd2;
+        ToolManager bt2(&bd2);
+        bt2.setViewScale(10.0);
+        for (auto [a, b] : std::vector<std::pair<WorldPoint, WorldPoint>>{{{0, 0}, {10, 0}}, {{10, 0}, {10, 10}}, {{10, 10}, {0, 10}}, {{0, 10}, {0, 0}}})
+            bd2.addNewEntities({std::make_shared<LineEntity>(a, b)}, QStringLiteral("t"));
+        bt2.start("BO");
+        bt2.pointPicked({5, 5});
+        bt2.enter();
+        auto bo = lastOf<PolylineEntity>(bd2);
+        CHECK(bo && bo->closed && near(std::abs(bo->area()), 100.0, 1e-6));
+    }
+
     // XLINE e RAY.
     {
         Document xd;
