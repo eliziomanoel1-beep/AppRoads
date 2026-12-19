@@ -39,6 +39,15 @@ static const T* lastOf(const Document& doc)
     return nullptr;
 }
 
+template <typename T>
+static quint64 lastIdOf(const Document& doc)
+{
+    for (auto it = doc.entities().rbegin(); it != doc.entities().rend(); ++it)
+        if (dynamic_cast<const T*>(it->second.get()))
+            return it->first;
+    return 0;
+}
+
 int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
@@ -520,6 +529,46 @@ int main(int argc, char* argv[])
             auto copy = std::static_pointer_cast<HatchEntity>(h->clone());
             copy->scale({E, N}, 2.0);
             CHECK(near(copy->area(), 800.0, 1e-6) && near(copy->patternScale, 2.0));
+        }
+        // Associativa: esticar o retângulo pela alça muda a hachura junto.
+        CHECK(h && h->associative && h->boundaryIds.size() == 1 && h->seeds.empty());
+        if (h) {
+            const quint64 hid = lastIdOf<HatchEntity>(d);
+            const quint64 rid = h->boundaryIds.front();
+            auto r = d.entity(rid)->clone();
+            CHECK(r->moveGrip(2, {E + 40, N + 10})); // canto (20,10) vai para (40,10)
+            d.replaceEntities({{rid, r}}, QStringLiteral("grip"));
+            const auto* h2 = static_cast<const HatchEntity*>(d.entity(hid).get());
+            CHECK(near(h2->area(), 300.0, 1e-6) && h2->associative);
+            d.undoStack()->undo();
+            CHECK(near(static_cast<const HatchEntity*>(d.entity(hid).get())->area(), 200.0, 1e-6));
+        }
+        // Clicando dentro: o contorno (retângulo + círculo) é guardado; mover o círculo refaz a ilha.
+        {
+            const HatchEntity* first = nullptr;
+            quint64 firstId = 0;
+            for (const auto& [id, e] : d.entities())
+                if (e->type() == EntityType::Hatch && static_cast<const HatchEntity&>(*e).loops.size() == 2) {
+                    first = static_cast<const HatchEntity*>(e.get());
+                    firstId = id;
+                    break;
+                }
+            CHECK(first && first->associative && first->boundaryIds.size() == 2 && first->seeds.size() == 1);
+            if (first) {
+                quint64 cid = 0;
+                for (quint64 b : first->boundaryIds)
+                    if (d.entity(b)->type() == EntityType::Circle)
+                        cid = b;
+                auto c = d.entity(cid)->clone();
+                c->move(5, 0);
+                d.replaceEntities({{cid, c}}, QStringLiteral("move"));
+                const auto* hh = static_cast<const HatchEntity*>(d.entity(firstId).get());
+                CHECK(hh->contains({E + 10, N + 5}) && !hh->contains({E + 15, N + 5}));
+                // Apagar o contorno: a hachura fica, mas deixa de ser associativa.
+                d.removeEntities({cid}, QStringLiteral("erase"));
+                hh = static_cast<const HatchEntity*>(d.entity(firstId).get());
+                CHECK(hh && !hh->associative);
+            }
         }
     }
 

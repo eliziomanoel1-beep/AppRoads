@@ -1,5 +1,7 @@
 #include "Document.h"
 
+#include "Boundary.h"
+
 #include <algorithm>
 
 #include <QUndoCommand>
@@ -81,6 +83,7 @@ void Document::commit(std::vector<EntityChange> changes, std::optional<DocTables
 {
     if (changes.empty() && !newTables)
         return;
+    updateAssociativeHatches(changes);
     std::optional<DocTables> before;
     if (newTables)
         before = m_tables;
@@ -1033,4 +1036,43 @@ void Document::closeBlockEditor()
     emit spaceChanged();
     notifyChanged(true);
     emit selectionChanged();
+}
+
+void Document::updateAssociativeHatches(std::vector<EntityChange>& changes) const
+{
+    std::map<quint64, const EntityChange*> changed;
+    for (const EntityChange& c : changes)
+        changed[c.id] = &c;
+    std::vector<EntityChange> extra;
+    for (const auto& [id, e] : m_entities) {
+        if (e->type() != EntityType::Hatch || changed.count(id))
+            continue;
+        const auto& h = static_cast<const HatchEntity&>(*e);
+        if (!h.associative || h.boundaryIds.empty())
+            continue;
+        bool touched = false;
+        std::vector<std::shared_ptr<const Entity>> before;
+        for (quint64 b : h.boundaryIds) {
+            const auto it = changed.find(b);
+            touched = touched || it != changed.end();
+            before.push_back(it != changed.end() ? it->second->before : entity(b));
+        }
+        if (!touched)
+            continue;
+        auto copy = std::static_pointer_cast<HatchEntity>(h.clone());
+        auto lookup = [&](quint64 b) -> std::shared_ptr<const Entity> {
+            const auto it = changed.find(b);
+            return it != changed.end() ? it->second->after : entity(b);
+        };
+        if (!rebuildHatchBoundary(*copy, lookup, before)) {
+            // Contorno apagado ou aberto: a hachura fica como está e deixa de ser associativa.
+            copy = std::static_pointer_cast<HatchEntity>(h.clone());
+            copy->associative = false;
+            copy->boundaryIds.clear();
+            copy->seeds.clear();
+        }
+        extra.push_back({id, e, copy});
+    }
+    for (EntityChange& c : extra)
+        changes.push_back(std::move(c));
 }

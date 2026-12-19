@@ -20,6 +20,8 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QCheckBox>
+#include <QDoubleSpinBox>
 #include <QCloseEvent>
 #include <QDialogButtonBox>
 #include <QDockWidget>
@@ -358,6 +360,10 @@ void MainWindow::createMenus()
         ->setShortcut(QKeySequence::Print);
     fileMenu->addAction(Icons::get(QStringLiteral("publish")), tr("Pu&blish (several sheets in one PDF)..."), this,
                         [this] { runFromMenu(QStringLiteral("PUBLISH")); });
+    // Exportar PDF direto, com a configuração de página salva em cada layout (sem a caixa do PLOT).
+    QMenu* exportMenu = fileMenu->addMenu(Icons::get(QStringLiteral("pdf")), tr("&Export to PDF"));
+    exportMenu->addAction(tr("Current Layout"), this, [this] { runFromMenu(QStringLiteral("EXPORTPDF")); });
+    exportMenu->addAction(tr("All Layouts"), this, [this] { runFromMenu(QStringLiteral("-PUBLISH")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
@@ -1245,7 +1251,13 @@ void MainWindow::createRibbon()
     plotPanel->addLarge(icon("pagesetup"), tr("Page Setup"), tr("Page setup of this sheet (PAGESETUP)"), run("PAGESETUP"));
     plotPanel->addLarge(icon("publish"), tr("Publish"), tr("Several sheets in one PDF (PUBLISH)"), run("PUBLISH"));
     RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
-    exportPanel->addLarge(icon("pdf"), tr("Export PDF"), tr("PDF of this sheet with its page setup (EXPORTPDF)"), run("EXPORTPDF"));
+    QToolButton* exportPdf = exportPanel->addLarge(icon("pdf"), tr("Export PDF"),
+                                                   tr("PDF of this sheet with its page setup (EXPORTPDF)"), run("EXPORTPDF"));
+    auto* exportPdfMenu = new QMenu(exportPdf);
+    exportPdfMenu->addAction(tr("Current Layout"), this, [this] { runFromMenu(QStringLiteral("EXPORTPDF")); });
+    exportPdfMenu->addAction(tr("All Layouts"), this, [this] { runFromMenu(QStringLiteral("-PUBLISH")); });
+    exportPdf->setMenu(exportPdfMenu);
+    exportPdf->setPopupMode(QToolButton::MenuButtonPopup);
 
     // Aba Manage
     const QString manage = tr("Manage");
@@ -1257,6 +1269,154 @@ void MainWindow::createRibbon()
     languageMenu->addActions(m_languageActions);
     language->setMenu(languageMenu);
     language->setPopupMode(QToolButton::InstantPopup);
+
+    // Aba de contexto da hachura: aparece no HATCH ou com hachura selecionada (depois do Manage).
+    m_hatchTab = tr("Hatch");
+    RibbonPanel* hBoundary = m_ribbon->addPanel(m_hatchTab, tr("Boundaries"));
+    hBoundary->addLarge(icon("hatch"), tr("Pick Points"), tr("Click inside closed areas"), [this] { m_tools->hatchPickMode(); });
+    hBoundary->addLarge(icon("pline"), tr("Select Objects"), tr("Select closed polylines, rectangles, polygons or circles"),
+                        [this] { m_tools->hatchSelectMode(); });
+    RibbonPanel* hPattern = m_ribbon->addPanel(m_hatchTab, tr("Pattern"));
+    m_hatchPatternCombo = new QComboBox(this);
+    m_hatchPatternCombo->setMinimumWidth(130);
+    for (const HatchPattern& p : hatchPatterns())
+        m_hatchPatternCombo->addItem(p.name);
+    m_hatchPatternCombo->setToolTip(tr("Hatch pattern"));
+    hPattern->addWidget(m_hatchPatternCombo, 2);
+    RibbonPanel* hProps = m_ribbon->addPanel(m_hatchTab, tr("Properties"));
+    m_hatchScaleSpin = new QDoubleSpinBox(this);
+    m_hatchScaleSpin->setDecimals(4);
+    m_hatchScaleSpin->setRange(0.0001, 1e6);
+    m_hatchScaleSpin->setPrefix(tr("Scale "));
+    m_hatchScaleSpin->setToolTip(tr("Pattern scale"));
+    hProps->addWidget(m_hatchScaleSpin, 2);
+    m_hatchAngleSpin = new QDoubleSpinBox(this);
+    m_hatchAngleSpin->setDecimals(2);
+    m_hatchAngleSpin->setRange(-360, 360);
+    m_hatchAngleSpin->setPrefix(tr("Angle "));
+    m_hatchAngleSpin->setSuffix(QStringLiteral("\u00B0"));
+    m_hatchAngleSpin->setToolTip(tr("Pattern angle"));
+    hProps->addWidget(m_hatchAngleSpin, 2);
+    RibbonPanel* hOrigin = m_ribbon->addPanel(m_hatchTab, tr("Origin"));
+    hOrigin->addLarge(icon("point"), tr("Set Origin"), tr("Click the point where the pattern starts"), [this] {
+        const std::vector<quint64> ids = selectedHatches();
+        if (ids.empty()) {
+            m_commandLine->print(tr("Select a hatch first."));
+            return;
+        }
+        m_tools->startPickPoints({tr("Specify the new origin of the pattern:")}, [this, ids](const std::vector<WorldPoint>& pts) {
+            std::vector<std::pair<quint64, EntityPtr>> changes;
+            for (quint64 id : ids)
+                if (const EntityPtr e = m_doc->entity(id)) {
+                    auto h = std::static_pointer_cast<HatchEntity>(e->clone());
+                    h->origin = pts.front();
+                    changes.push_back({id, h});
+                }
+            m_doc->replaceEntities(changes, tr("Hatch origin"));
+            m_doc->select(ids);
+        });
+    });
+    RibbonPanel* hOptions = m_ribbon->addPanel(m_hatchTab, tr("Options"));
+    m_hatchAssocCheck = new QCheckBox(tr("Associative"), this);
+    m_hatchAssocCheck->setToolTip(tr("The hatch follows its boundary when the boundary is moved or edited"));
+    hOptions->addWidget(m_hatchAssocCheck, 2);
+    RibbonPanel* hClose = m_ribbon->addPanel(m_hatchTab, tr("Close"));
+    hClose->addLarge(icon("bclose"), tr("Close Hatch"), tr("Finish the hatch (Enter)"), [this] {
+        if (m_tools->hatchActive())
+            m_tools->finishHatch();
+        else
+            m_doc->clearSelection();
+    });
+    m_ribbon->setTabShown(m_hatchTab, false);
+    connect(m_hatchPatternCombo, &QComboBox::activated, this, [this] { applyHatchOptions(); });
+    connect(m_hatchScaleSpin, &QDoubleSpinBox::editingFinished, this, [this] { applyHatchOptions(); });
+    connect(m_hatchAngleSpin, &QDoubleSpinBox::editingFinished, this, [this] { applyHatchOptions(); });
+    connect(m_hatchAssocCheck, &QCheckBox::toggled, this, [this] { applyHatchOptions(); });
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshHatchUi);
+    connect(m_doc, &Document::changed, this, &MainWindow::refreshHatchUi);
+    connect(m_tools, &ToolManager::previewChanged, this, &MainWindow::refreshHatchUi);
+    connect(m_tools, &ToolManager::message, this, &MainWindow::refreshHatchUi);
+}
+
+std::vector<quint64> MainWindow::selectedHatches() const
+{
+    std::vector<quint64> ids;
+    for (quint64 id : m_doc->selection()) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e || e->type() != EntityType::Hatch)
+            return {};
+        ids.push_back(id);
+    }
+    return ids;
+}
+
+void MainWindow::refreshHatchUi()
+{
+    if (!m_hatchPatternCombo || m_updatingHatchUi)
+        return;
+    const bool creating = m_tools->hatchActive();
+    const std::vector<quint64> ids = creating ? std::vector<quint64>{} : selectedHatches();
+    const bool show = creating || !ids.empty();
+    if (show != m_hatchTabShown) {
+        m_hatchTabShown = show;
+        m_ribbon->setTabShown(m_hatchTab, show, show);
+    }
+    if (!show)
+        return;
+    m_updatingHatchUi = true;
+    QString pattern = m_tools->hatchPattern();
+    double scale = m_tools->hatchScale(), angle = m_tools->hatchAngle();
+    bool assoc = m_tools->hatchAssociative();
+    if (!ids.empty()) {
+        const auto& h = static_cast<const HatchEntity&>(*m_doc->entity(ids.front()));
+        pattern = h.pattern;
+        scale = h.patternScale;
+        angle = h.patternAngle;
+        assoc = h.associative;
+    }
+    m_hatchPatternCombo->setCurrentIndex(std::max(0, m_hatchPatternCombo->findText(pattern, Qt::MatchFixedString)));
+    m_hatchScaleSpin->setValue(scale);
+    m_hatchAngleSpin->setValue(angle * 180.0 / 3.14159265358979323846);
+    m_hatchAssocCheck->setChecked(assoc);
+    // Uma hachura que perdeu o contorno não volta a ser associativa por aqui.
+    m_hatchAssocCheck->setEnabled(creating || assoc);
+    m_updatingHatchUi = false;
+}
+
+void MainWindow::applyHatchOptions()
+{
+    if (m_updatingHatchUi)
+        return;
+    const QString pattern = m_hatchPatternCombo->currentText();
+    const double scale = m_hatchScaleSpin->value();
+    const double angle = m_hatchAngleSpin->value() * 3.14159265358979323846 / 180.0;
+    const bool assoc = m_hatchAssocCheck->isChecked();
+    if (m_tools->hatchActive()) {
+        m_tools->setHatchOptions(pattern, scale, angle, assoc);
+        return;
+    }
+    const std::vector<quint64> ids = selectedHatches();
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    for (quint64 id : ids) {
+        const auto& old = static_cast<const HatchEntity&>(*m_doc->entity(id));
+        if (old.pattern == pattern && old.patternScale == scale && std::abs(old.patternAngle - angle) < 1e-12
+            && old.associative == assoc)
+            continue;
+        auto h = std::static_pointer_cast<HatchEntity>(old.clone());
+        h->pattern = pattern;
+        h->patternScale = scale;
+        h->patternAngle = angle;
+        if (!assoc) {
+            h->associative = false;
+            h->boundaryIds.clear();
+            h->seeds.clear();
+        }
+        changes.push_back({id, h});
+    }
+    if (!changes.empty()) {
+        m_doc->replaceEntities(changes, tr("Hatch Edit"));
+        m_doc->select(ids);
+    }
 }
 
 void MainWindow::refreshLayerCombo()

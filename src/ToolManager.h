@@ -167,6 +167,22 @@ private:
     double m_hatchScale = 1.0;
     double m_hatchAngle = 0.0;
     std::vector<std::vector<WorldPoint>> m_hatchLoops;
+    std::vector<quint64> m_hatchBoundaryIds; // objetos do contorno (hachura associativa)
+    std::vector<WorldPoint> m_hatchSeeds;    // pontos clicados dentro
+    bool m_hatchBySelection = false;
+public:
+    // Opções da hachura (aba de criação/edição de hachura no ribbon).
+    QString hatchPattern() const { return m_hatchPattern; }
+    double hatchScale() const { return m_hatchScale; }
+    double hatchAngle() const { return m_hatchAngle; }
+    bool hatchAssociative() const { return m_hatchAssociative; }
+    void setHatchOptions(const QString& pattern, double scale, double angle, bool associative);
+    void hatchSelectMode(); // botão "Selecionar objetos"
+    void hatchPickMode();   // botão "Clicar dentro"
+    bool hatchActive() const { return m_tool == Tool::Hatch; }
+    void finishHatch() { if (m_tool == Tool::Hatch) commitHatch(); }
+private:
+    bool m_hatchAssociative = true;
     double m_viewScale = 1.0;
 
     // OFFSET (distância < 0 = "Através"), FILLET, CHAMFER, ARRAY, STRETCH

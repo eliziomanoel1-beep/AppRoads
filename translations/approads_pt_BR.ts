@@ -2454,6 +2454,110 @@ Restart now?</translation>
         <source>Count</source>
         <translation>Contar</translation>
     </message>
+    <message>
+        <source>&amp;Export to PDF</source>
+        <translation>&amp;Exportar para PDF</translation>
+    </message>
+    <message>
+        <source>Current Layout</source>
+        <translation>Layout atual</translation>
+    </message>
+    <message>
+        <source>All Layouts</source>
+        <translation>Todos os layouts</translation>
+    </message>
+    <message>
+        <source>Boundaries</source>
+        <translation>Contornos</translation>
+    </message>
+    <message>
+        <source>Pick Points</source>
+        <translation>Clicar dentro</translation>
+    </message>
+    <message>
+        <source>Click inside closed areas</source>
+        <translation>Clique dentro de áreas fechadas</translation>
+    </message>
+    <message>
+        <source>Select Objects</source>
+        <translation>Selecionar objetos</translation>
+    </message>
+    <message>
+        <source>Select closed polylines, rectangles, polygons or circles</source>
+        <translation>Selecione polilinhas fechadas, retângulos, polígonos ou círculos</translation>
+    </message>
+    <message>
+        <source>Pattern</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Hatch pattern</source>
+        <translation>Padrão da hachura</translation>
+    </message>
+    <message>
+        <source>Scale </source>
+        <translation>Escala </translation>
+    </message>
+    <message>
+        <source>Pattern scale</source>
+        <translation>Escala do padrão</translation>
+    </message>
+    <message>
+        <source>Angle </source>
+        <translation>Ângulo </translation>
+    </message>
+    <message>
+        <source>Pattern angle</source>
+        <translation>Ângulo do padrão</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <source>Set Origin</source>
+        <translation>Definir origem</translation>
+    </message>
+    <message>
+        <source>Click the point where the pattern starts</source>
+        <translation>Clique no ponto onde o padrão começa</translation>
+    </message>
+    <message>
+        <source>Select a hatch first.</source>
+        <translation>Selecione uma hachura primeiro.</translation>
+    </message>
+    <message>
+        <source>Specify the new origin of the pattern:</source>
+        <translation>Indique a nova origem do padrão:</translation>
+    </message>
+    <message>
+        <source>Hatch origin</source>
+        <translation>Origem da hachura</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opções</translation>
+    </message>
+    <message>
+        <source>Associative</source>
+        <translation>Associativa</translation>
+    </message>
+    <message>
+        <source>The hatch follows its boundary when the boundary is moved or edited</source>
+        <translation>A hachura acompanha o contorno quando ele é movido ou editado</translation>
+    </message>
+    <message>
+        <source>Close Hatch</source>
+        <translation>Fechar hachura</translation>
+    </message>
+    <message>
+        <source>Finish the hatch (Enter)</source>
+        <translation>Termina a hachura (Enter)</translation>
+    </message>
+    <message>
+        <source>Hatch Edit</source>
+        <translation>Editar hachura</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

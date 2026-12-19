@@ -273,8 +273,12 @@ void ToolManager::begin(Tool tool)
     }
     if (tool == Tool::MatchProp)
         m_doc->clearSelection();
-    if (tool == Tool::Hatch)
+    if (tool == Tool::Hatch) {
         m_hatchLoops.clear();
+        m_hatchBoundaryIds.clear();
+        m_hatchSeeds.clear();
+        m_hatchBySelection = false;
+    }
     modifyBegin();
     prompt();
 }
@@ -692,6 +696,44 @@ void ToolManager::pointPicked(const WorldPoint& p)
             break;
         }
         emit message(tr("Boundary found (%n island(s)).", nullptr, int(loops.size()) - 1));
+        // Objetos do contorno: os que têm trechos em cima das bordas achadas.
+        {
+            Box box;
+            for (const auto& loop : loops)
+                for (const WorldPoint& q : loop)
+                    box.add(q);
+            const double tol = std::max(box.maxX - box.minX, box.maxY - box.minY) * 1e-6 + 1e-9;
+            auto onLoop = [&](const WorldPoint& q) {
+                for (const auto& loop : loops)
+                    for (size_t i = 0; i < loop.size(); ++i) {
+                        const WorldPoint& a = loop[i];
+                        const WorldPoint& b = loop[(i + 1) % loop.size()];
+                        const WorldPoint d = b - a;
+                        const double len2 = d.x * d.x + d.y * d.y;
+                        double t = len2 > 0 ? ((q.x - a.x) * d.x + (q.y - a.y) * d.y) / len2 : 0.0;
+                        t = std::clamp(t, 0.0, 1.0);
+                        if (distance(a + d * t, q) <= tol)
+                            return true;
+                    }
+                return false;
+            };
+            for (const auto& [id, e] : m_doc->entities()) {
+                if (!m_doc->isVisible(*e) || e->type() == EntityType::Hatch || e->type() == EntityType::Text
+                    || e->type() == EntityType::Point || e->type() == EntityType::AttributeDefinition)
+                    continue;
+                if (!e->bounds(ppm).intersects(Box::fromCorners({box.minX - tol, box.minY - tol}, {box.maxX + tol, box.maxY + tol})))
+                    continue;
+                std::vector<Segment> es;
+                e->hitSegments(es, ppm);
+                for (const Segment& s : es)
+                    if (onLoop((s.a + s.b) * 0.5)) {
+                        if (std::find(m_hatchBoundaryIds.begin(), m_hatchBoundaryIds.end(), id) == m_hatchBoundaryIds.end())
+                            m_hatchBoundaryIds.push_back(id);
+                        break;
+                    }
+            }
+            m_hatchSeeds.push_back(p);
+        }
         for (auto& loop : loops)
             m_hatchLoops.push_back(std::move(loop));
         break;
@@ -1195,6 +1237,7 @@ void ToolManager::addHatchLoopsFromSelection()
                 if (closedByPoints)
                     loop.pop_back();
                 m_hatchLoops.push_back(std::move(loop));
+                m_hatchBoundaryIds.push_back(id);
                 ++added;
             }
         } else if (e->type() == EntityType::Circle) {
@@ -1206,9 +1249,12 @@ void ToolManager::addHatchLoopsFromSelection()
                 loop.push_back({c.center.x + c.radius * std::cos(a), c.center.y + c.radius * std::sin(a)});
             }
             m_hatchLoops.push_back(std::move(loop));
+            m_hatchBoundaryIds.push_back(id);
             ++added;
         }
     }
+    if (added)
+        m_hatchBySelection = true;
     m_doc->clearSelection();
     if (added == 0)
         emit message(tr("No closed objects selected (use closed polylines, rectangles, polygons or circles)."));
@@ -1218,9 +1264,18 @@ void ToolManager::commitHatch()
 {
     if (!m_hatchLoops.empty()) {
         auto hatch = std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle);
+        // Associativa se o contorno veio só de um jeito (clicando dentro ou selecionando).
+        const bool mixed = m_hatchBySelection && !m_hatchSeeds.empty();
+        if (m_hatchAssociative && !mixed && !m_hatchBoundaryIds.empty()) {
+            hatch->associative = true;
+            hatch->boundaryIds = m_hatchBoundaryIds;
+            hatch->seeds = m_hatchSeeds;
+        }
         m_doc->addNewEntities({hatch}, tr("Hatch"));
     }
     m_hatchLoops.clear();
+    m_hatchBoundaryIds.clear();
+    m_hatchSeeds.clear();
     finish();
 }
 
@@ -1624,4 +1679,40 @@ void ToolManager::applyMatchProps()
     m_doc->replaceEntities(list, tr("Match Properties"));
     m_doc->clearSelection();
     m_applyingMatch = false;
+}
+
+void ToolManager::setHatchOptions(const QString& pattern, double scale, double angle, bool associative)
+{
+    if (!pattern.isEmpty())
+        m_hatchPattern = pattern.toUpper();
+    if (scale > 0.0)
+        m_hatchScale = scale;
+    m_hatchAngle = angle;
+    m_hatchAssociative = associative;
+    if (m_tool == Tool::Hatch) {
+        prompt();
+        emit previewChanged();
+    }
+}
+
+void ToolManager::hatchSelectMode()
+{
+    if (m_tool != Tool::Hatch)
+        start(QStringLiteral("HATCH"));
+    if (m_tool == Tool::Hatch) {
+        m_step = 0;
+        m_selecting = true;
+        prompt();
+    }
+}
+
+void ToolManager::hatchPickMode()
+{
+    if (m_tool != Tool::Hatch)
+        start(QStringLiteral("HATCH"));
+    if (m_tool == Tool::Hatch) {
+        m_step = 0;
+        m_selecting = false;
+        prompt();
+    }
 }

@@ -254,3 +254,88 @@ std::vector<std::vector<WorldPoint>> findBoundary(const std::vector<Segment>& in
             p = p + point;
     return result;
 }
+
+// ---------------------------------------------------------------- hachura associativa
+
+#include "Entity.h"
+
+std::vector<WorldPoint> closedLoopOf(const Entity& e)
+{
+    std::vector<WorldPoint> loop;
+    if (e.type() == EntityType::Polyline) {
+        const auto& pl = static_cast<const PolylineEntity&>(e);
+        const bool closedByPoints = pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9;
+        if ((pl.closed || closedByPoints) && pl.points.size() >= 3) {
+            loop = pl.points;
+            if (closedByPoints)
+                loop.pop_back();
+        }
+    } else if (e.type() == EntityType::Circle) {
+        const auto& c = static_cast<const CircleEntity&>(e);
+        const int n = 128;
+        for (int i = 0; i < n; ++i) {
+            const double a = 2.0 * kPi * i / n;
+            loop.push_back({c.center.x + c.radius * std::cos(a), c.center.y + c.radius * std::sin(a)});
+        }
+    }
+    return loop;
+}
+
+bool rebuildHatchBoundary(HatchEntity& hatch, const std::function<std::shared_ptr<const Entity>(quint64)>& lookup,
+                          const std::vector<std::shared_ptr<const Entity>>& before)
+{
+    std::vector<std::shared_ptr<const Entity>> now;
+    for (quint64 id : hatch.boundaryIds) {
+        auto e = lookup(id);
+        if (!e)
+            return false; // contorno apagado
+        now.push_back(std::move(e));
+    }
+    if (now.empty())
+        return false;
+    std::vector<std::vector<WorldPoint>> loops;
+    if (hatch.seeds.empty()) {
+        // Feita com "Selecionar objetos": um contorno por objeto.
+        for (const auto& e : now) {
+            auto loop = closedLoopOf(*e);
+            if (loop.size() < 3)
+                return false;
+            loops.push_back(std::move(loop));
+        }
+    } else {
+        // Feita clicando dentro: acha de novo a área em volta de cada ponto,
+        // só com as linhas do contorno. Se o contorno andou, o ponto anda junto.
+        Box boxNow, boxBefore;
+        for (const auto& e : now)
+            boxNow.add(e->bounds(1.0));
+        for (const auto& e : before)
+            if (e)
+                boxBefore.add(e->bounds(1.0));
+        const double size = std::max({boxNow.maxX - boxNow.minX, boxNow.maxY - boxNow.minY, 1e-6});
+        const double ppm = 4000.0 / size;
+        std::vector<Segment> segs;
+        for (const auto& e : now)
+            e->hitSegments(segs, ppm);
+        const WorldPoint shift = boxBefore.valid()
+                                     ? WorldPoint{(boxNow.minX + boxNow.maxX - boxBefore.minX - boxBefore.maxX) / 2.0,
+                                                  (boxNow.minY + boxNow.maxY - boxBefore.minY - boxBefore.maxY) / 2.0}
+                                     : WorldPoint{0.0, 0.0};
+        std::vector<WorldPoint> newSeeds;
+        for (const WorldPoint& seed : hatch.seeds) {
+            WorldPoint s = seed;
+            auto found = findBoundary(segs, s);
+            if (found.empty()) {
+                s = seed + shift;
+                found = findBoundary(segs, s);
+            }
+            if (found.empty())
+                return false;
+            newSeeds.push_back(s);
+            for (auto& l : found)
+                loops.push_back(std::move(l));
+        }
+        hatch.seeds = newSeeds;
+    }
+    hatch.loops = std::move(loops);
+    return true;
+}

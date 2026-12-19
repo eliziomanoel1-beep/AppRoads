@@ -208,6 +208,8 @@ public:
     void apply(quint64 id, const EntityPtr& entity);
     void applyTables(const DocTables& tables);
     void notifyChanged(bool tablesChanged);
+    // Hachuras associativas acompanham os objetos do contorno (na mesma etapa de desfazer).
+    void updateAssociativeHatches(std::vector<EntityChange>& changes) const;
     std::set<const Entity*> m_tempHidden;
     std::vector<EntityPtr> m_tempHiddenRefs;
 

@@ -11,6 +11,8 @@ class DrawingView;
 class PropertiesPanel;
 class QAction;
 class QComboBox;
+class QDoubleSpinBox;
+class QCheckBox;
 class QDockWidget;
 class QLabel;
 class QMenu;
@@ -120,6 +122,17 @@ private:
     void blockVisibilityStates();
     void refreshBlockEditorUi();
     QComboBox* m_visStateCombo = nullptr;
+    // Aba de contexto da hachura (criar / editar)
+    QString m_hatchTab;
+    QComboBox* m_hatchPatternCombo = nullptr;
+    QDoubleSpinBox* m_hatchScaleSpin = nullptr;
+    QDoubleSpinBox* m_hatchAngleSpin = nullptr;
+    QCheckBox* m_hatchAssocCheck = nullptr;
+    bool m_updatingHatchUi = false;
+    bool m_hatchTabShown = false;
+    void refreshHatchUi();
+    void applyHatchOptions();
+    std::vector<quint64> selectedHatches() const;
     QString m_blockEditorTab;
 
     QLabel* m_coordLabel = nullptr;

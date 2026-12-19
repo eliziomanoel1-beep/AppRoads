@@ -191,8 +191,8 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 1. Exportar PDF no Arquivo, Hatch Editor e "Selecionar objetos" na hachura
 2. Visual moderno do ribbon e painéis no lugar certo (Grupos, Utilitários, Área de transferência)
 3. Vista: dividir a tela, vistas prontas e orbitar 3D, elevação e Z
-4. Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão)
-5. Abas de arquivo com página inicial, imagens, XREF
+4. Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão); depois, emendar fusos LTM (rodovia que cruza vários fusos aparece contínua, cada trecho com as coordenadas originais do seu fuso no cursor e na exportação)
+5. Abas de arquivo com página inicial, imagens, XREF; filtros no gerenciador de layers (Todos, Layers usados, um filtro por XREF)
 6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos
 7. Cotas, estilos de texto e de cota, chamadas, tabelas, linha de centro
 8. Consulta (AREA, ID, LIST), Overkill, Audit, atalhos editáveis
