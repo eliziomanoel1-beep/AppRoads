@@ -843,6 +843,7 @@ void DrawingView::paintGL()
     }
     if (paper)
         drawActiveViewport(painter);
+    drawConstraints(painter);
     drawDynGrips(painter);
     if (m_polarTrack && m_mouseInside) {
         // Linha de rastreamento polar pontilhada e a dica com distância e ângulo.
@@ -2035,6 +2036,21 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         update();
         return;
     }
+    // Clique num ícone de restrição: ela fica marcada (Delete apaga).
+    if (event->button() == Qt::LeftButton && !m_tools->isActive() && !m_windowPending && !m_hotGrip) {
+        const int c = constraintAt(event->position());
+        if (c != m_selConstraint) {
+            m_selConstraint = c;
+            update();
+        }
+        if (c >= 0) {
+            const gc::Constraint& k = m_doc->constraints()[size_t(c)];
+            emit message(gc::isDimensional(k.kind) ? tr("%1: %2 = %3 (double-click to change, Delete to remove)")
+                                                         .arg(gc::kindLabel(k.kind), k.name, k.expression)
+                                                   : tr("%1 constraint (Delete to remove)").arg(gc::kindLabel(k.kind)));
+            return;
+        }
+    }
     if (event->button() == Qt::LeftButton && m_hotGrip) {
         // Segundo clique: a alça vai para o ponto (com OSNAP, ORTO...).
         updateCursorPoint();
@@ -2247,6 +2263,10 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
         }
         if (!m_tools->isActive()) {
             m_dragging = m_windowPending = false;
+            if (const int c = constraintAt(event->position()); c >= 0) {
+                emit constraintDoubleClicked(c);
+                return;
+            }
             if (const quint64 id = entityAt(screenToWorld(event->position()))) {
                 m_lastDoubleClick = screenToWorld(event->position());
                 emit entityDoubleClicked(id);
@@ -2896,6 +2916,205 @@ EntityPtr DrawingView::hotGripPreview(const WorldPoint& cursor) const
         return copy;
     }
     return copy->moveGrip(m_hotGrip->index, cursor) ? copy : nullptr;
+}
+
+void DrawingView::setConstraintBars(const std::vector<quint64>& ids, int mode)
+{
+    if (mode == 2 || mode == 3) {
+        m_barsAll = mode == 2;
+        m_barsShown.clear();
+        m_barsHidden.clear();
+    }
+    for (quint64 id : ids) {
+        m_barsShown.erase(id);
+        m_barsHidden.erase(id);
+        if (mode == 0)
+            m_barsShown.insert(id);
+        else if (mode == 1)
+            m_barsHidden.insert(id);
+    }
+    update();
+}
+
+int DrawingView::constraintAt(const QPointF& screen) const
+{
+    for (auto it = m_constraintHits.rbegin(); it != m_constraintHits.rend(); ++it)
+        if (it->first.contains(screen))
+            return it->second;
+    return -1;
+}
+
+void DrawingView::drawConstraints(QPainter& painter) const
+{
+    m_constraintHits.clear();
+    const auto& list = m_doc->constraints();
+    if (list.empty())
+        return;
+    if (m_selConstraint >= int(list.size()))
+        const_cast<DrawingView*>(this)->m_selConstraint = -1;
+    const bool paper = inPaper();
+    auto get = [this, paper](quint64 id) -> EntityPtr {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e || (e->space != 0) != paper || !m_doc->isVisible(*e))
+            return nullptr;
+        return e;
+    };
+    painter.save();
+    // Objetos da restrição marcada: realce tracejado.
+    if (m_selConstraint >= 0) {
+        painter.setPen(QPen(QColor(255, 200, 60), 2.0, Qt::DashLine));
+        for (quint64 id : gc::entityIds(list[size_t(m_selConstraint)]))
+            if (const EntityPtr e = get(id)) {
+                std::vector<Segment> segs;
+                e->segments(segs, m_pixelsPerMeter);
+                for (const Segment& s : segs)
+                    painter.drawLine(worldToScreen(s.a), worldToScreen(s.b));
+            }
+    }
+    // Cotas paramétricas: linhas azuis claras, texto com cadeado.
+    if (m_dynConstraints) {
+        const QColor color(110, 190, 255);
+        QFont f = painter.font();
+        f.setPixelSize(12);
+        painter.setFont(f);
+        const QFontMetricsF fm(f);
+        for (const gc::DimGraphic& g : gc::dimGraphics(list, get, m_pixelsPerMeter, 4)) {
+            const bool sel = g.constraint == m_selConstraint;
+            painter.setPen(QPen(sel ? QColor(255, 200, 60) : color, 1.0));
+            for (const auto& [a, b] : g.lines)
+                painter.drawLine(worldToScreen(a), worldToScreen(b));
+            painter.setBrush(sel ? QColor(255, 200, 60) : color);
+            for (const auto& [tip, ang] : g.arrows) {
+                const QPointF t = worldToScreen(tip);
+                const QPointF d = worldToScreen({tip.x + std::cos(ang), tip.y + std::sin(ang)}) - t;
+                const double l = std::hypot(d.x(), d.y());
+                if (l < 1e-9)
+                    continue;
+                const QPointF u = d / l, n(-u.y(), u.x());
+                painter.drawPolygon(QPolygonF{t, t - u * 9 + n * 3, t - u * 9 - n * 3});
+            }
+            const QPointF c = worldToScreen(g.textPos);
+            const QPointF dir = worldToScreen({g.textPos.x + std::cos(g.textAngle), g.textPos.y + std::sin(g.textAngle)}) - c;
+            double deg = std::atan2(dir.y(), dir.x()) * 180.0 / kPi;
+            if (deg > 90) deg -= 180;
+            if (deg < -90) deg += 180;
+            const double w = fm.horizontalAdvance(g.text) + 18, h = fm.height() + 2;
+            painter.save();
+            painter.translate(c);
+            painter.rotate(deg);
+            const QRectF box(-w / 2, -h - 2, w, h);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(28, 32, 40, 220));
+            painter.drawRect(box);
+            // Cadeado.
+            painter.setPen(QPen(sel ? QColor(255, 200, 60) : color, 1.2));
+            painter.setBrush(Qt::NoBrush);
+            const QPointF lk(box.left() + 8, box.center().y() + 1);
+            painter.drawRect(QRectF(lk.x() - 4, lk.y() - 1, 8, 6));
+            painter.drawArc(QRectF(lk.x() - 3, lk.y() - 6, 6, 8), 0, 180 * 16);
+            painter.setPen(sel ? QColor(255, 200, 60) : QColor(225, 235, 245));
+            painter.drawText(box.adjusted(16, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, g.text);
+            painter.restore();
+            // Área de clique (sem rotação: a caixa que envolve).
+            const double r = std::max(w, h) / 2;
+            m_constraintHits.push_back({QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), g.constraint});
+        }
+    }
+    // Barras de restrição: ícones juntos perto de cada objeto.
+    std::map<quint64, std::vector<gc::Badge>> perEntity;
+    for (const gc::Badge& b : gc::badges(list, get)) {
+        const bool shown = m_barsShown.count(b.entity) || (m_barsAll && !m_barsHidden.count(b.entity));
+        if (shown)
+            perEntity[b.entity].push_back(b);
+    }
+    auto icon = [&](const QRectF& r, gc::Kind kind, bool sel) {
+        painter.setPen(QPen(sel ? QColor(255, 200, 60) : QColor(120, 130, 145), 1.0));
+        painter.setBrush(QColor(50, 56, 66, 235));
+        painter.drawRoundedRect(r, 2, 2);
+        painter.setPen(QPen(sel ? QColor(255, 200, 60) : QColor(235, 240, 248), 1.4));
+        painter.setBrush(Qt::NoBrush);
+        const QPointF c = r.center();
+        switch (kind) {
+        case gc::Kind::Horizontal:
+            painter.drawLine(c + QPointF(-5, 0), c + QPointF(5, 0));
+            break;
+        case gc::Kind::Vertical:
+            painter.drawLine(c + QPointF(0, -5), c + QPointF(0, 5));
+            break;
+        case gc::Kind::Parallel:
+            painter.drawLine(c + QPointF(-5, 4), c + QPointF(-1, -4));
+            painter.drawLine(c + QPointF(1, 4), c + QPointF(5, -4));
+            break;
+        case gc::Kind::Perpendicular:
+            painter.drawLine(c + QPointF(-5, 4), c + QPointF(5, 4));
+            painter.drawLine(c + QPointF(0, 4), c + QPointF(0, -5));
+            break;
+        case gc::Kind::Tangent:
+            painter.drawEllipse(c + QPointF(0, 1.5), 3.5, 3.5);
+            painter.drawLine(c + QPointF(-5, -3), c + QPointF(5, -3));
+            break;
+        case gc::Kind::Concentric:
+            painter.drawEllipse(c, 5.0, 5.0);
+            painter.drawEllipse(c, 2.0, 2.0);
+            break;
+        case gc::Kind::Collinear:
+            painter.drawLine(c + QPointF(-5, 4), c + QPointF(5, -4));
+            painter.setBrush(QColor(235, 240, 248));
+            painter.drawEllipse(c + QPointF(-3, 2.4), 1.3, 1.3);
+            painter.drawEllipse(c + QPointF(3, -2.4), 1.3, 1.3);
+            break;
+        case gc::Kind::Equal:
+            painter.drawLine(c + QPointF(-5, -2), c + QPointF(5, -2));
+            painter.drawLine(c + QPointF(-5, 2), c + QPointF(5, 2));
+            break;
+        case gc::Kind::Symmetric:
+            painter.drawLine(c + QPointF(0, -6), c + QPointF(0, 6));
+            painter.drawLine(c + QPointF(-5, -3), c + QPointF(-2, 0));
+            painter.drawLine(c + QPointF(-2, 0), c + QPointF(-5, 3));
+            painter.drawLine(c + QPointF(5, -3), c + QPointF(2, 0));
+            painter.drawLine(c + QPointF(2, 0), c + QPointF(5, 3));
+            break;
+        case gc::Kind::Fix:
+            painter.drawRect(QRectF(c.x() - 4, c.y() - 1, 8, 6));
+            painter.drawArc(QRectF(c.x() - 3, c.y() - 6, 6, 8), 0, 180 * 16);
+            break;
+        default:
+            painter.setBrush(QColor(235, 240, 248));
+            painter.drawRect(QRectF(c.x() - 2.5, c.y() - 2.5, 5, 5));
+            break;
+        }
+    };
+    for (const auto& [id, list2] : perEntity) {
+        // Coincidentes: só o quadradinho no ponto (como no CAD); as outras numa barra.
+        std::vector<const gc::Badge*> bar;
+        WorldPoint anchor{0, 0};
+        int n = 0;
+        for (const gc::Badge& b : list2) {
+            if (b.kind == gc::Kind::Coincident) {
+                const QPointF p = worldToScreen(b.anchor);
+                const bool sel = b.constraint == m_selConstraint;
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(sel ? QColor(255, 200, 60) : QColor(70, 140, 255));
+                const QRectF r(p.x() - 3, p.y() - 3, 6, 6);
+                painter.drawRect(r);
+                m_constraintHits.push_back({r.adjusted(-3, -3, 3, 3), b.constraint});
+                continue;
+            }
+            bar.push_back(&b);
+            anchor = anchor + b.anchor;
+            ++n;
+        }
+        if (bar.empty())
+            continue;
+        const QPointF base = worldToScreen(bar.front()->anchor) + QPointF(8, 10);
+        for (size_t k = 0; k < bar.size(); ++k) {
+            const QRectF r(base.x() + double(k) * 18.0, base.y(), 16, 16);
+            const bool sel = bar[k]->constraint == m_selConstraint;
+            icon(r, bar[k]->kind, sel);
+            m_constraintHits.push_back({r, bar[k]->constraint});
+        }
+    }
+    painter.restore();
 }
 
 void DrawingView::drawDynGrips(QPainter& painter) const

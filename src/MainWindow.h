@@ -225,6 +225,10 @@ private:
     void refreshTableStyleCombo();
     void editTableCell(quint64 id, int row, int col);
     void exportTable();
+    // Paramétrico: gerenciador de parâmetros e edição do valor de uma cota paramétrica.
+    void openParameters();
+    void editConstraintValue(int index);
+    void deleteConstraint(int index);
     std::vector<QComboBox*> m_tableStyleCombos;
     quint64 m_tableEditId = 0;
     int m_tableRow = 0, m_tableCol = 0;

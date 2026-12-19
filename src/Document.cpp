@@ -115,6 +115,8 @@ void Document::commit(std::vector<EntityChange> changes, std::optional<DocTables
 {
     if (changes.empty() && !newTables)
         return;
+    if (!m_constraintsBusy)
+        enforceConstraints(changes, newTables);
     updateAssociativeHatches(changes);
     std::optional<DocTables> before;
     if (newTables)
@@ -1950,6 +1952,108 @@ void Document::closeBlockEditor()
     emit spaceChanged();
     notifyChanged(true);
     emit selectionChanged();
+}
+
+bool Document::setConstraints(std::vector<gc::Constraint> list, std::vector<gc::UserParam> params,
+                              const QString& description, QString* error, const std::set<quint64>& drivers)
+{
+    if (!gc::evaluate(list, params, error))
+        return false;
+    std::optional<DocTables> tables = m_tables;
+    tables->constraints = std::move(list);
+    tables->userParams = std::move(params);
+    std::vector<EntityChange> changes;
+    m_constraintDrivers = drivers;
+    const bool ok = enforceConstraints(changes, tables);
+    m_constraintDrivers.clear();
+    if (!ok) {
+        if (error)
+            *error = tr("The constraints cannot all be satisfied (over-constrained or conflicting).");
+        return false;
+    }
+    m_constraintsBusy = true;
+    commit(std::move(changes), std::move(tables), description);
+    m_constraintsBusy = false;
+    return true;
+}
+
+bool Document::enforceConstraints(std::vector<EntityChange>& changes, std::optional<DocTables>& newTables)
+{
+    const std::vector<gc::Constraint>& current = newTables ? newTables->constraints : m_tables.constraints;
+    if (current.empty())
+        return true;
+    std::map<quint64, size_t> changed;
+    for (size_t i = 0; i < changes.size(); ++i)
+        changed[changes[i].id] = i;
+    auto get = [&](quint64 id) -> EntityPtr {
+        const auto it = changed.find(id);
+        return it != changed.end() ? changes[it->second].after : entity(id);
+    };
+    auto isNew = [&](const gc::Constraint& c) {
+        return newTables && std::find(m_tables.constraints.begin(), m_tables.constraints.end(), c) == m_tables.constraints.end();
+    };
+    std::vector<gc::Constraint> kept;
+    std::set<quint64> dirty;
+    bool dropped = false;
+    for (const gc::Constraint& c : current) {
+        const std::set<quint64> ids = gc::entityIds(c);
+        const bool touched = std::any_of(ids.begin(), ids.end(), [&](quint64 id) { return changed.count(id) > 0; });
+        const bool fresh = isNew(c);
+        if ((touched || fresh) && !gc::valid(c, get)) {
+            dropped = true; // objeto apagado ou que mudou de forma: a restrição sai
+            continue;
+        }
+        kept.push_back(c);
+        if (fresh)
+            dirty.insert(ids.begin(), ids.end());
+        for (quint64 id : ids)
+            if (changed.count(id))
+                dirty.insert(id);
+    }
+    bool ok = true;
+    if (!dirty.empty()) {
+        // O que acabou de ser mexido fica onde o usuário pôs; o resto se ajusta.
+        std::map<quint64, std::vector<double>> before, after;
+        for (const auto& [id, i] : changed)
+            if (changes[i].before && changes[i].after && gc::supported(*changes[i].before) && gc::supported(*changes[i].after)) {
+                before[id] = gc::variables(*changes[i].before);
+                after[id] = gc::variables(*changes[i].after);
+            }
+        // Primeiro com o que mudou preso; se não dá, só "pesado".
+        double edited = 1e12;
+        auto weight = [&](quint64 id, int k) {
+            const auto b = before.find(id);
+            if (b != before.end()) {
+                const std::vector<double>& a = after[id];
+                if (b->second.size() != a.size())
+                    return edited;
+                if (size_t(k) < a.size() && std::abs(a[k] - b->second[k]) > 1e-12)
+                    return edited;
+            }
+            return m_constraintDrivers.count(id) ? 1e4 : 1.0;
+        };
+        const std::vector<gc::Constraint> comp = gc::component(kept, dirty);
+        gc::SolveResult res = gc::solve(comp, get, weight);
+        if (!res.ok && !before.empty()) {
+            edited = 1e6;
+            res = gc::solve(comp, get, weight);
+        }
+        ok = res.ok;
+        for (const auto& [id, e] : res.changed) {
+            if (const auto it = changed.find(id); it != changed.end()) {
+                if (changes[it->second].after)
+                    changes[it->second].after = e;
+            } else if (const EntityPtr old = entity(id)) {
+                changes.push_back({id, old, e});
+            }
+        }
+    }
+    if (dropped) {
+        if (!newTables)
+            newTables = m_tables;
+        newTables->constraints = kept;
+    }
+    return ok;
 }
 
 void Document::updateAssociativeHatches(std::vector<EntityChange>& changes) const

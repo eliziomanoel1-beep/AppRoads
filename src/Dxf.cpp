@@ -223,6 +223,7 @@ bool tableStyleFromJson(const QString& text, TableStyle& s)
 const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
 const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
 const QString kCoordSysKey = QStringLiteral("APPROADS_COORDSYS");
+const QString kConstraintsKey = QStringLiteral("APPROADS_CONSTRAINTS");
 
 // Estados de layer em JSON (guardados num XRECORD do dicionário principal).
 QString colorText(const Color& c)
@@ -478,6 +479,22 @@ public:
                 ph.hatch->associative = !bound.empty();
                 if (bound.empty())
                     ph.hatch->seeds.clear();
+            }
+            // Restrições (desenho paramétrico): handles viram ids.
+            if (!m_constraintsJson.isEmpty())
+                gc::fromJson(m_constraintsJson, [&](const QString& handle) -> quint64 {
+                    const auto e = m_byHandle.find(handle.toUpper());
+                    const auto id = e != m_byHandle.end() ? ids.find(e->second) : ids.end();
+                    return id == ids.end() ? 0 : id->second;
+                }, out.tables.constraints, out.tables.userParams);
+            {
+                // Só as que ainda fazem sentido com os objetos lidos.
+                std::vector<gc::Constraint> ok;
+                auto get = [&](quint64 id) -> EntityPtr { return id >= 1 && id <= out.entities.size() ? out.entities[id - 1] : nullptr; };
+                for (const gc::Constraint& c : out.tables.constraints)
+                    if (gc::valid(c, get))
+                        ok.push_back(c);
+                out.tables.constraints = ok;
             }
         }
         for (const auto& [key, raw] : m_rawBlocks)
@@ -1488,7 +1505,7 @@ private:
                         continue;
                     if (key.isEmpty()) {
                         key = x.second.trimmed();
-                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey)
+                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey && key != kConstraintsKey)
                             break;
                         continue;
                     }
@@ -1501,6 +1518,8 @@ private:
                     m_layerFilters = layerFiltersFromJson(decoded);
                 else if (key == kCoordSysKey)
                     m_coordSystem = decoded;
+                else if (key == kConstraintsKey)
+                    m_constraintsJson = decoded;
                 continue;
             }
             if (!atZero(QStringLiteral("LAYOUT"))) {
@@ -1657,6 +1676,7 @@ private:
     std::vector<LayerState> m_layerStates;
     std::vector<LayerFilter> m_layerFilters;
     QString m_coordSystem;
+    QString m_constraintsJson;
     mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
     struct PendingHatch
     {
@@ -2256,6 +2276,12 @@ public:
         m_hLayerStates = h();
         m_hLayerFilters = h();
         m_hCoordSys = h();
+        m_hConstraints = h();
+        // Objetos com restrições: handles fixos para o JSON apontar para eles.
+        for (const gc::Constraint& c : m_doc.constraints())
+            for (quint64 id : gc::entityIds(c))
+                if (const EntityPtr e = m_doc.entity(id); e && !m_fixedHandle.count(e.get()))
+                    m_fixedHandle[e.get()] = h();
         // Hachuras associativas: handles fixos da hachura e do contorno (que aponta de volta).
         for (const auto& [id, e] : m_doc.entities()) {
             if (e->type() != EntityType::Hatch)
@@ -3919,6 +3945,10 @@ private:
             p(3, kCoordSysKey);
             p(350, m_hCoordSys);
         }
+        if (!m_doc.constraints().empty() || !m_doc.userParams().empty()) {
+            p(3, kConstraintsKey);
+            p(350, m_hConstraints);
+        }
         if (!m_hImageDef.empty()) {
             p(3, QStringLiteral("ACAD_IMAGE_DICT"));
             p(350, m_hImageDict);
@@ -4164,6 +4194,22 @@ private:
             p(1, kCoordSysKey);
             p(1, QString::fromLatin1(m_doc.coordSystem().toUtf8().toBase64()));
         }
+        if (!m_doc.constraints().empty() || !m_doc.userParams().empty()) {
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hConstraints);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kConstraintsKey);
+            const QString json = gc::toJson(m_doc.constraints(), m_doc.userParams(), [&](quint64 id) {
+                const EntityPtr e = m_doc.entity(id);
+                const auto it = e ? m_fixedHandle.find(e.get()) : m_fixedHandle.end();
+                return it == m_fixedHandle.end() ? QString() : it->second;
+            });
+            const QString b64 = QString::fromLatin1(json.toUtf8().toBase64());
+            for (int i = 0; i < b64.size(); i += 200)
+                p(1, b64.mid(i, 200));
+        }
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -4175,7 +4221,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters, m_hCoordSys;
+    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints;
     std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
     std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras
     std::map<const Entity*, std::vector<const Entity*>> m_hatchSources; // hachura -> contorno

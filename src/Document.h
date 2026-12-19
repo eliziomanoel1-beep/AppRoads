@@ -4,6 +4,7 @@
 #include "Dimension.h"
 #include "MLeader.h"
 #include "Table.h"
+#include "Constraint.h"
 
 #include <QObject>
 #include <memory>
@@ -75,6 +76,8 @@ struct DocTables
     QString currentMLeaderStyle = QStringLiteral("Standard");
     std::vector<TableStyle> tableStyles = {TableStyle()};
     QString currentTableStyle = QStringLiteral("Standard");
+    std::vector<gc::Constraint> constraints; // desenho paramétrico (só o Model e a folha)
+    std::vector<gc::UserParam> userParams;
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -300,6 +303,15 @@ public:
                               const QString& description);
     bool detachXref(const QString& name, const QString& description);
     bool bindXref(const QString& name, bool insert, const QString& description);
+    // ---- desenho paramétrico
+    const std::vector<gc::Constraint>& constraints() const { return m_tables.constraints; }
+    const std::vector<gc::UserParam>& userParams() const { return m_tables.userParams; }
+    // Troca a lista de restrições (e parâmetros), ajustando os objetos. Falso (e nada muda)
+    // se uma expressão não dá número ou se as restrições não podem valer juntas.
+    // drivers: objetos que devem ficar parados (o primeiro escolhido, como no CAD).
+    bool setConstraints(std::vector<gc::Constraint> list, std::vector<gc::UserParam> params,
+                        const QString& description, QString* error = nullptr, const std::set<quint64>& drivers = {});
+
     // Remove blocos e layers sem uso. Retorna quantos foram removidos.
     std::pair<int, int> purge();
 
@@ -317,6 +329,10 @@ public:
     void notifyChanged(bool tablesChanged);
     // Hachuras associativas acompanham os objetos do contorno (na mesma etapa de desfazer).
     void updateAssociativeHatches(std::vector<EntityChange>& changes) const;
+    // Restrições: os objetos ligados aos que mudaram se ajustam (na mesma etapa de desfazer).
+    bool enforceConstraints(std::vector<EntityChange>& changes, std::optional<DocTables>& newTables);
+    std::set<quint64> m_constraintDrivers;
+    bool m_constraintsBusy = false;
     std::set<const Entity*> m_tempHidden;
     std::vector<EntityPtr> m_tempHiddenRefs;
 

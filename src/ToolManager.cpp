@@ -166,6 +166,22 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("TABLECOLRIGHT"), Tool::TableCell}, {QStringLiteral("TABLEROWDELETE"), Tool::TableCell},
         {QStringLiteral("TABLECOLDELETE"), Tool::TableCell}, {QStringLiteral("TABLEMERGE"), Tool::TableCell},
         {QStringLiteral("TABLEUNMERGE"), Tool::TableCell},
+        {QStringLiteral("GEOMCONSTRAINT"), Tool::Constraint}, {QStringLiteral("GCON"), Tool::Constraint},
+        {QStringLiteral("RESTRICAO"), Tool::Constraint}, {QStringLiteral("DIMCONSTRAINT"), Tool::Constraint},
+        {QStringLiteral("DCON"), Tool::Constraint},
+        {QStringLiteral("GCHORIZONTAL"), Tool::Constraint}, {QStringLiteral("GCVERTICAL"), Tool::Constraint},
+        {QStringLiteral("GCPARALLEL"), Tool::Constraint}, {QStringLiteral("GCPERPENDICULAR"), Tool::Constraint},
+        {QStringLiteral("GCCOLLINEAR"), Tool::Constraint}, {QStringLiteral("GCTANGENT"), Tool::Constraint},
+        {QStringLiteral("GCEQUAL"), Tool::Constraint}, {QStringLiteral("GCCONCENTRIC"), Tool::Constraint},
+        {QStringLiteral("GCCOINCIDENT"), Tool::Constraint}, {QStringLiteral("GCSYMMETRIC"), Tool::Constraint},
+        {QStringLiteral("GCFIX"), Tool::Constraint},
+        {QStringLiteral("DCLINEAR"), Tool::Constraint}, {QStringLiteral("DCHORIZONTAL"), Tool::Constraint},
+        {QStringLiteral("DCVERTICAL"), Tool::Constraint}, {QStringLiteral("DCALIGNED"), Tool::Constraint},
+        {QStringLiteral("DCANGULAR"), Tool::Constraint}, {QStringLiteral("DCRADIUS"), Tool::Constraint},
+        {QStringLiteral("DCDIAMETER"), Tool::Constraint},
+        {QStringLiteral("DELCONSTRAINT"), Tool::DelConstraint}, {QStringLiteral("APAGARRESTRICAO"), Tool::DelConstraint},
+        {QStringLiteral("AUTOCONSTRAIN"), Tool::AutoConstrain}, {QStringLiteral("AUTORESTRICAO"), Tool::AutoConstrain},
+        {QStringLiteral("CONSTRAINTBAR"), Tool::ConstraintBar}, {QStringLiteral("CBAR"), Tool::ConstraintBar},
         {QStringLiteral("MLEADERALIGN"), Tool::MLeaderAlign}, {QStringLiteral("MLA"), Tool::MLeaderAlign}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -183,6 +199,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("COMPASS"), QStringLiteral("BUSSOLA"), QStringLiteral("ROSA"), QStringLiteral("VIEWTWIST"), QStringLiteral("GIRARVISTA"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
+        QStringLiteral("PARAMETERS"), QStringLiteral("PAR"), QStringLiteral("PARAMETROS"), QStringLiteral("DCDISPLAY"),
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("TABLE"), QStringLiteral("TB"), QStringLiteral("TABELA"), QStringLiteral("TABLESTYLE"), QStringLiteral("TS"), QStringLiteral("ESTILOTABELA"), QStringLiteral("TABLEEXPORT"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
@@ -200,7 +217,8 @@ bool ToolManager::needsSelection(Tool tool)
            || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
            || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List
            || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::DrawOrder
-           || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign || tool == Tool::SelectThen;
+           || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign || tool == Tool::SelectThen
+           || tool == Tool::DelConstraint || tool == Tool::AutoConstrain || tool == Tool::ConstraintBar;
 }
 
 bool ToolManager::expectsText() const
@@ -214,6 +232,7 @@ bool ToolManager::expectsText() const
     case Tool::Dim: return m_step == 100;
     case Tool::MLeader: return mlExpectsText();
     case Tool::Table: return tbExpectsText();
+    case Tool::Constraint: return gcExpectsText();
     default: return false;
     }
 }
@@ -292,6 +311,8 @@ bool ToolManager::start(const QString& name)
         m_dimCmd = dimCmdFromName(upperName);
     if (tool == Tool::TableCell)
         m_tbOpName = upperName;
+    if (tool == Tool::Constraint)
+        m_gcCmdName = upperName;
     if (tool == Tool::MLeaderEdit)
         m_mlRemove = upperName == QLatin1String("AIMLEADEREDITREMOVE") ? 1 : 0;
     begin(tool);
@@ -395,6 +416,14 @@ void ToolManager::begin(Tool tool)
         mlBegin(QString());
     if (tool == Tool::Table || tool == Tool::TableCell)
         tbBegin(tool == Tool::TableCell ? m_tbOpName : QString());
+    if (tool == Tool::Constraint || tool == Tool::DelConstraint || tool == Tool::AutoConstrain || tool == Tool::ConstraintBar) {
+        gcBegin(m_gcCmdName);
+        if (!isActive())
+            return;
+        prompt();
+        emit previewChanged();
+        return;
+    }
     if (pickfirstBegin())
         return;
     if (tool == Tool::ImageAttach)
@@ -427,7 +456,7 @@ void ToolManager::cancel()
 void ToolManager::prompt()
 {
     QString text;
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -601,7 +630,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -900,7 +929,7 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
-    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -931,6 +960,13 @@ bool ToolManager::input(const QString& raw)
         }
     }
 
+    if (m_selecting && m_tool == Tool::AutoConstrain
+        && (upper == QLatin1String("S") || upper == QLatin1String("SETTINGS") || upper == QStringLiteral("CONFIGURAÇÕES"))) {
+        m_selecting = false;
+        m_step = 1;
+        prompt();
+        return true;
+    }
     if (m_selecting) {
         // Opções de seleção do AutoCAD: ALL (tudo) e L (último objeto criado).
         if (upper == QLatin1String("ALL") || upper == QLatin1String("TODOS") || upper == QLatin1String("TUDO")) {
@@ -1165,6 +1201,8 @@ void ToolManager::enter()
         }
         if (editAfterSelection())
             return;
+        if (gcAfterSelection())
+            return;
         prompt();
         return;
     }
@@ -1175,7 +1213,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1536,8 +1574,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     dimPreview(out);
     mlPreview(out);
     tbPreview(out);
+    gcPreview(out);
     if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign
-        || m_tool == Tool::Table || m_tool == Tool::TableCell)
+        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool())
         return out;
     if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;
@@ -1639,7 +1678,7 @@ std::vector<EntityPtr> ToolManager::preview() const
 
 bool ToolManager::textInput(const QString& text)
 {
-    if (dimTextInput(text) || mlTextInput(text))
+    if (dimTextInput(text) || mlTextInput(text) || gcText(text))
         return true;
     const QString upper = text.toUpper();
     switch (m_tool) {

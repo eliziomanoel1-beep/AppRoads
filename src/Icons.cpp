@@ -318,6 +318,94 @@ void paint(QPainter& p, const QString& name)
                 twoArrows({6, 24}, {58, 24});
             }
         }
+    } else if (name.startsWith(QLatin1String("gc")) || name == QLatin1String("autoconstrain")
+               || name == QLatin1String("delconstraint") || name == QLatin1String("parameters")
+               || name.startsWith(QLatin1String("cbar")) || name == QLatin1String("dcdisplay")) {
+        // Paramétrico: o desenho da restrição, com o detalhe verde.
+        auto lock = [&](QPointF c, const QColor& color) {
+            p.save();
+            p.setPen(QPen(color, 3.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawRect(QRectF(c.x() - 9, c.y() - 2, 18, 14));
+            p.drawArc(QRectF(c.x() - 6, c.y() - 12, 12, 18), 0, 180 * 16);
+            p.restore();
+        };
+        auto accent = [&] { p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)); };
+        if (name == QLatin1String("gccoincident")) {
+            p.drawLine(QPointF(8, 52), QPointF(32, 30));
+            p.drawLine(QPointF(32, 30), QPointF(58, 44));
+            p.fillRect(QRectF(26, 24, 12, 12), kAccent);
+        } else if (name == QLatin1String("gccollinear")) {
+            p.drawLine(QPointF(6, 54), QPointF(26, 38));
+            accent();
+            p.drawLine(QPointF(36, 30), QPointF(58, 12));
+        } else if (name == QLatin1String("gcconcentric")) {
+            p.drawEllipse(QPointF(32, 32), 24, 24);
+            accent();
+            p.drawEllipse(QPointF(32, 32), 11, 11);
+        } else if (name == QLatin1String("gcfix")) {
+            lock({32, 36}, kAccent);
+        } else if (name == QLatin1String("gcparallel")) {
+            p.drawLine(QPointF(8, 50), QPointF(36, 10));
+            accent();
+            p.drawLine(QPointF(28, 54), QPointF(56, 14));
+        } else if (name == QLatin1String("gcperpendicular")) {
+            p.drawLine(QPointF(8, 52), QPointF(56, 52));
+            accent();
+            p.drawLine(QPointF(32, 52), QPointF(32, 8));
+        } else if (name == QLatin1String("gchorizontal")) {
+            p.drawLine(QPointF(8, 20), QPointF(8, 44));
+            p.drawLine(QPointF(56, 20), QPointF(56, 44));
+            accent();
+            p.drawLine(QPointF(8, 32), QPointF(56, 32));
+        } else if (name == QLatin1String("gcvertical")) {
+            p.drawLine(QPointF(20, 8), QPointF(44, 8));
+            p.drawLine(QPointF(20, 56), QPointF(44, 56));
+            accent();
+            p.drawLine(QPointF(32, 8), QPointF(32, 56));
+        } else if (name == QLatin1String("gctangent")) {
+            p.drawEllipse(QPointF(32, 38), 18, 18);
+            accent();
+            p.drawLine(QPointF(4, 20), QPointF(60, 20));
+        } else if (name == QLatin1String("gcsymmetric")) {
+            p.setPen(QPen(kStroke, 3, Qt::DashLine));
+            p.drawLine(QPointF(32, 4), QPointF(32, 60));
+            dot(p, {12, 32});
+            dot(p, {52, 32});
+        } else if (name == QLatin1String("gcequal")) {
+            p.drawLine(QPointF(10, 24), QPointF(54, 24));
+            accent();
+            p.drawLine(QPointF(10, 40), QPointF(54, 40));
+        } else if (name == QLatin1String("autoconstrain")) {
+            p.drawRect(QRectF(6, 10, 40, 30));
+            lock({48, 46}, kAccent);
+        } else if (name == QLatin1String("delconstraint")) {
+            lock({26, 34}, kStroke);
+            p.setPen(QPen(kRed, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(40, 40), QPointF(58, 58));
+            p.drawLine(QPointF(58, 40), QPointF(40, 58));
+        } else if (name == QLatin1String("parameters")) {
+            QFont f = p.font();
+            f.setPixelSize(30);
+            f.setItalic(true);
+            f.setBold(true);
+            p.setFont(f);
+            p.setPen(kAccent);
+            p.drawText(QRectF(0, 0, 64, 64), Qt::AlignCenter, QStringLiteral("fx"));
+        } else if (name == QLatin1String("dcdisplay")) {
+            p.drawLine(QPointF(8, 20), QPointF(8, 52));
+            p.drawLine(QPointF(56, 20), QPointF(56, 52));
+            arrow(p, {32, 30}, {10, 30}, kStroke);
+            arrow(p, {32, 30}, {54, 30}, kStroke);
+            lock({32, 46}, kAccent);
+        } else {
+            // Barras de restrição: três quadradinhos; esconder = riscado.
+            for (int k = 0; k < 3; ++k)
+                p.drawRect(QRectF(6 + k * 18, 22, 15, 15));
+            if (name == QLatin1String("cbarhide")) {
+                p.setPen(QPen(kRed, 4, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(6, 54), QPointF(58, 8));
+            }
+        }
     } else if (name.startsWith(QLatin1String("table"))) {
         // Tabela: grade com a linha de título; as operações marcam a linha ou coluna.
         const double x0 = 6, x1 = 58, y0 = 10, y1 = 56;

@@ -2,6 +2,7 @@
 
 #include "Entity.h"
 
+#include <set>
 #include <QColor>
 #include <QIcon>
 #include <QOpenGLBuffer>
@@ -156,6 +157,7 @@ signals:
     void message(const QString& text);
     void activated(); // clicou nesta janela (tela dividida: vira a ativa)
     void orbitModeChanged(bool on);
+    void constraintDoubleClicked(int index); // cota paramétrica: editar o valor
 
 public:
     // Tela dividida (VPORTS): copia vista e ajustes de outra janela; moldura da ativa.
@@ -168,6 +170,14 @@ public:
     void setOrbitMode(bool on);
     bool orbitMode() const { return m_orbitMode; }
     void setActiveFrame(bool shown) { m_activeFrame = shown; update(); }
+    // Paramétrico: barras de restrição (mode 0 mostra, 1 esconde, 2 todas, 3 nenhuma, 4 normal)
+    // e as cotas paramétricas na tela.
+    void setConstraintBars(const std::vector<quint64>& ids, int mode);
+    bool constraintBarsShown() const { return m_barsAll; }
+    void setDynamicConstraintsShown(bool on) { m_dynConstraints = on; update(); }
+    bool dynamicConstraintsShown() const { return m_dynConstraints; }
+    int selectedConstraint() const { return m_selConstraint; }
+    void clearSelectedConstraint() { m_selConstraint = -1; update(); }
 
 protected:
     void initializeGL() override;
@@ -289,6 +299,13 @@ private:
     double m_pixelsPerMeter = 1.0;
 
     bool m_activeFrame = false;
+    bool m_barsAll = true;
+    std::set<quint64> m_barsShown, m_barsHidden;
+    bool m_dynConstraints = true;
+    int m_selConstraint = -1;
+    mutable std::vector<std::pair<QRectF, int>> m_constraintHits; // ícones e textos (tela)
+    int constraintAt(const QPointF& screen) const;
+    void drawConstraints(QPainter& painter) const;
     bool m_gridVisible = true;
     bool m_gridLabelsVisible = false; // coordenadas E/N nas bordas (opção)
     bool m_snapEnabled = false;

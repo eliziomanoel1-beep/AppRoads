@@ -166,7 +166,11 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Como no CAD, TRIM/EXTEND, FILLET/CHAMFER, LENGTHEN, cotas e STRETCH (janela cruzada) pedem os objetos dentro do comando
 
 **Paramétrico**
-- Restrições geométricas e de cota (paralelo, perpendicular, tangente, fixo...) 🔜 depois dos itens acima (é grande)
+- Restrições geométricas ✅: GEOMCONSTRAINT, GCCOINCIDENT (ponto com ponto ou ponto num objeto), GCCOLLINEAR, GCCONCENTRIC, GCFIX, GCPARALLEL, GCPERPENDICULAR, GCHORIZONTAL, GCVERTICAL, GCTANGENT, GCSYMMETRIC, GCEQUAL; em linhas, trechos retos de polilinha, círculos e arcos
+- Restrições de cota ✅: DIMCONSTRAINT, DCLINEAR, DCHORIZONTAL, DCVERTICAL, DCALIGNED, DCANGULAR, DCRADIUS, DCDIAMETER, com nome e expressão (d1=d2*2), clique duplo muda o valor; PARAMETERS (gerenciador com parâmetros do usuário); DCDISPLAY
+- AUTOCONSTRAIN (com Settings de tolerância), DELCONSTRAINT, CONSTRAINTBAR (Show/Hide/Reset, Mostrar/Esconder todas), clicar no ícone e Delete apaga a restrição ✅
+- Mover, alças, esticar e desfazer respeitam as restrições; salvas no DXF (o AutoCAD abre sem erros e mantém os dados, mas não mostra as restrições) ✅
+- Falta: SMOOTH (G2) e restrições em trechos curvos de polilinha, elipse e spline; restrições dentro de blocos (Editor de blocos paramétrico); converter cota comum em restrição (DCCONVERT)
 
 **Vista**
 - Navegar: Pan, Zoom ✅; Vista anterior/próxima 🔜
@@ -210,7 +214,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos
 7. Cotas, estilos de texto e de cota, chamadas, tabelas, linha de centro
 8. Consulta (AREA, ID, LIST), Overkill, Audit, atalhos editáveis
-9. Paramétrico (restrições)
+9. ✅ Paramétrico (restrições)
 10. Conector MCP
 
 ## Rodovias (depois do 2D)

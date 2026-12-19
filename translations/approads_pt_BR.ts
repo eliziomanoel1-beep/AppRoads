@@ -889,6 +889,13 @@
     </message>
 </context>
 <context>
+    <name>Constraint</name>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
     <name>CoordConvertDialog</name>
     <message>
         <source>Convert Coordinates</source>
@@ -1515,6 +1522,10 @@
         <source>Restore Layer State</source>
         <translation>Restaurar estado de layer</translation>
     </message>
+    <message>
+        <source>The constraints cannot all be satisfied (over-constrained or conflicting).</source>
+        <translation>As restrições não podem valer todas juntas (restrições demais ou em conflito).</translation>
+    </message>
 </context>
 <context>
     <name>DrawingView</name>
@@ -1705,6 +1716,14 @@
     <message>
         <source>Selection</source>
         <translation>Seleção</translation>
+    </message>
+    <message>
+        <source>%1: %2 = %3 (double-click to change, Delete to remove)</source>
+        <translation>%1: %2 = %3 (clique duplo para mudar, Delete para apagar)</translation>
+    </message>
+    <message>
+        <source>%1 constraint (Delete to remove)</source>
+        <translation>Restrição %1 (Delete para apagar)</translation>
     </message>
 </context>
 <context>
@@ -4321,10 +4340,6 @@
         <source>Specify insertion point:</source>
         <translation>Indique o ponto de inserção:</translation>
     </message>
-    <message>
-        <source>Select an object first: SELECTSIMILAR picks every object of the same type and layer.</source>
-        <translation>Selecione um objeto antes: o SELECTSIMILAR pega todos do mesmo tipo e layer.</translation>
-    </message>
     <message numerus="yes">
         <source>%n similar object(s) selected.</source>
         <translation><numerusform>%n objeto semelhante selecionado.</numerusform><numerusform>%n objetos semelhantes selecionados.</numerusform></translation>
@@ -4400,10 +4415,6 @@
     <message>
         <source>Object isolation ended: everything is visible again.</source>
         <translation>Isolamento encerrado: tudo visível de novo.</translation>
-    </message>
-    <message>
-        <source>Select the objects first.</source>
-        <translation>Selecione os objetos antes.</translation>
     </message>
     <message>
         <source>Objects isolated. Right-click &gt; Isolate &gt; End Object Isolation to show everything.</source>
@@ -4740,10 +4751,6 @@
     <message>
         <source>Layers restored.</source>
         <translation>Layers restaurados.</translation>
-    </message>
-    <message>
-        <source>Select objects on the layers first, then run %1 again.</source>
-        <translation>Selecione objetos nos layers primeiro e rode o %1 de novo.</translation>
     </message>
     <message>
         <source>Isolate Layers</source>
@@ -6220,6 +6227,238 @@ Restart now?</translation>
     <message>
         <source>Select a table:</source>
         <translation>Selecione uma tabela:</translation>
+    </message>
+    <message>
+        <source>Parametric</source>
+        <translation>Paramétrico</translation>
+    </message>
+    <message>
+        <source>Geometric</source>
+        <translation>Geométricas</translation>
+    </message>
+    <message>
+        <source>Auto Constrain</source>
+        <translation>Restringir automático</translation>
+    </message>
+    <message>
+        <source>Apply the constraints that the selected objects already follow (AUTOCONSTRAIN)</source>
+        <translation>Aplica as restrições que os objetos selecionados já seguem (AUTOCONSTRAIN)</translation>
+    </message>
+    <message>
+        <source>Coincident</source>
+        <translation>Coincidente</translation>
+    </message>
+    <message>
+        <source>Two points stay together, or a point stays on an object (GCCOINCIDENT)</source>
+        <translation>Dois pontos ficam juntos, ou um ponto fica sobre um objeto (GCCOINCIDENT)</translation>
+    </message>
+    <message>
+        <source>Collinear</source>
+        <translation>Colinear</translation>
+    </message>
+    <message>
+        <source>Two lines on the same straight line (GCCOLLINEAR)</source>
+        <translation>Duas linhas na mesma reta (GCCOLLINEAR)</translation>
+    </message>
+    <message>
+        <source>Concentric</source>
+        <translation>Concêntrico</translation>
+    </message>
+    <message>
+        <source>Circles and arcs with the same center (GCCONCENTRIC)</source>
+        <translation>Círculos e arcos com o mesmo centro (GCCONCENTRIC)</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <translation>Fixo</translation>
+    </message>
+    <message>
+        <source>A point or an object stays where it is (GCFIX)</source>
+        <translation>Um ponto ou objeto fica onde está (GCFIX)</translation>
+    </message>
+    <message>
+        <source>Parallel</source>
+        <translation>Paralelo</translation>
+    </message>
+    <message>
+        <source>Two lines stay parallel (GCPARALLEL)</source>
+        <translation>Duas linhas ficam paralelas (GCPARALLEL)</translation>
+    </message>
+    <message>
+        <source>Perpendicular</source>
+        <translation>Perpendicular</translation>
+    </message>
+    <message>
+        <source>Two lines at 90 degrees (GCPERPENDICULAR)</source>
+        <translation>Duas linhas a 90 graus (GCPERPENDICULAR)</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>A line or two points stay horizontal (GCHORIZONTAL)</source>
+        <translation>Uma linha ou dois pontos ficam na horizontal (GCHORIZONTAL)</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertical</translation>
+    </message>
+    <message>
+        <source>A line or two points stay vertical (GCVERTICAL)</source>
+        <translation>Uma linha ou dois pontos ficam na vertical (GCVERTICAL)</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>A line or curve touches a circle or arc (GCTANGENT)</source>
+        <translation>Uma linha ou curva encosta num círculo ou arco (GCTANGENT)</translation>
+    </message>
+    <message>
+        <source>Symmetric</source>
+        <translation>Simétrico</translation>
+    </message>
+    <message>
+        <source>Two objects or points mirror each other about a line (GCSYMMETRIC)</source>
+        <translation>Dois objetos ou pontos espelhados em relação a uma linha (GCSYMMETRIC)</translation>
+    </message>
+    <message>
+        <source>Equal</source>
+        <translation>Igual</translation>
+    </message>
+    <message>
+        <source>Same length (lines) or same radius (circles and arcs) (GCEQUAL)</source>
+        <translation>Mesmo comprimento (linhas) ou mesmo raio (círculos e arcos) (GCEQUAL)</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Mostrar todas</translation>
+    </message>
+    <message>
+        <source>Show all constraint bars</source>
+        <translation>Mostra todas as barras de restrição</translation>
+    </message>
+    <message>
+        <source>Hide All</source>
+        <translation>Esconder todas</translation>
+    </message>
+    <message>
+        <source>Hide all constraint bars</source>
+        <translation>Esconde todas as barras de restrição</translation>
+    </message>
+    <message>
+        <source>Show/Hide</source>
+        <translation>Mostrar/Esconder</translation>
+    </message>
+    <message>
+        <source>Show or hide the constraint bars of the objects you select (CONSTRAINTBAR)</source>
+        <translation>Mostra ou esconde as barras de restrição dos objetos escolhidos (CONSTRAINTBAR)</translation>
+    </message>
+    <message>
+        <source>Dimensional</source>
+        <translation>De cota</translation>
+    </message>
+    <message>
+        <source>Horizontal or vertical distance that drives the geometry (DCLINEAR)</source>
+        <translation>Distância horizontal ou vertical que comanda a geometria (DCLINEAR)</translation>
+    </message>
+    <message>
+        <source>Distance between two points (DCALIGNED)</source>
+        <translation>Distância entre dois pontos (DCALIGNED)</translation>
+    </message>
+    <message>
+        <source>Angle between two lines or of an arc (DCANGULAR)</source>
+        <translation>Ângulo entre duas linhas ou de um arco (DCANGULAR)</translation>
+    </message>
+    <message>
+        <source>Radius of a circle or arc (DCRADIUS)</source>
+        <translation>Raio de um círculo ou arco (DCRADIUS)</translation>
+    </message>
+    <message>
+        <source>Diameter of a circle or arc (DCDIAMETER)</source>
+        <translation>Diâmetro de um círculo ou arco (DCDIAMETER)</translation>
+    </message>
+    <message>
+        <source>Show Dynamic</source>
+        <translation>Mostrar cotas</translation>
+    </message>
+    <message>
+        <source>Show or hide the dimensional constraints (DCDISPLAY)</source>
+        <translation>Mostra ou esconde as restrições de cota (DCDISPLAY)</translation>
+    </message>
+    <message>
+        <source>Delete Constraints</source>
+        <translation>Apagar restrições</translation>
+    </message>
+    <message>
+        <source>Remove all constraints of the selected objects (DELCONSTRAINT)</source>
+        <translation>Tira todas as restrições dos objetos selecionados (DELCONSTRAINT)</translation>
+    </message>
+    <message>
+        <source>Parameters Manager</source>
+        <translation>Gerenciador de parâmetros</translation>
+    </message>
+    <message>
+        <source>Names, values and expressions of the dimensional constraints (PARAMETERS)</source>
+        <translation>Nomes, valores e expressões das restrições de cota (PARAMETERS)</translation>
+    </message>
+    <message>
+        <source>Dimensional constraints shown.</source>
+        <translation>Restrições de cota visíveis.</translation>
+    </message>
+    <message>
+        <source>Dimensional constraints hidden.</source>
+        <translation>Restrições de cota escondidas.</translation>
+    </message>
+    <message>
+        <source>Delete Constraint</source>
+        <translation>Apagar restrição</translation>
+    </message>
+    <message>
+        <source>%1 constraint removed.</source>
+        <translation>Restrição %1 removida.</translation>
+    </message>
+    <message>
+        <source>Name = expression (e.g. d1=12.5 or d1=d2*2):</source>
+        <translation>Nome = expressão (ex.: d1=12,5 ou d1=d2*2):</translation>
+    </message>
+    <message>
+        <source>Invalid parameter name.</source>
+        <translation>Nome de parâmetro inválido.</translation>
+    </message>
+    <message>
+        <source>Change %1</source>
+        <translation>Mudar %1</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Expression</source>
+        <translation>Expressão</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>User parameter</source>
+        <translation>Parâmetro do usuário</translation>
+    </message>
+    <message>
+        <source>New User Parameter</source>
+        <translation>Novo parâmetro</translation>
+    </message>
+    <message>
+        <source>Invalid or repeated name: %1</source>
+        <translation>Nome inválido ou repetido: %1</translation>
     </message>
 </context>
 <context>
@@ -10154,6 +10393,166 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Value must be positive and nonzero.</source>
         <translation>O valor deve ser positivo e diferente de zero.</translation>
+    </message>
+    <message>
+        <source>Select first point:</source>
+        <translation>Selecione o primeiro ponto:</translation>
+    </message>
+    <message>
+        <source>Select second point:</source>
+        <translation>Selecione o segundo ponto:</translation>
+    </message>
+    <message>
+        <source>Select an object or [2Points] &lt;2Points&gt;:</source>
+        <translation>Selecione um objeto ou [2Pontos] &lt;2Pontos&gt;:</translation>
+    </message>
+    <message>
+        <source>Select first object:</source>
+        <translation>Selecione o primeiro objeto:</translation>
+    </message>
+    <message>
+        <source>Select point:</source>
+        <translation>Selecione o ponto:</translation>
+    </message>
+    <message>
+        <source>Select first point or [Object/Autoconstrain] &lt;Object&gt;:</source>
+        <translation>Selecione o primeiro ponto ou [Objeto/Autoconstrain] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Select first object or [2Points] &lt;2Points&gt;:</source>
+        <translation>Selecione o primeiro objeto ou [2Pontos] &lt;2Pontos&gt;:</translation>
+    </message>
+    <message>
+        <source>Select symmetry line:</source>
+        <translation>Selecione a linha de simetria:</translation>
+    </message>
+    <message>
+        <source>Select point or [Object] &lt;Object&gt;:</source>
+        <translation>Selecione o ponto ou [Objeto] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first constraint point or [Object] &lt;Object&gt;:</source>
+        <translation>Indique o primeiro ponto da restrição ou [Objeto] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second constraint point:</source>
+        <translation>Indique o segundo ponto da restrição:</translation>
+    </message>
+    <message>
+        <source>Specify dimension line location:</source>
+        <translation>Indique a posição da linha de cota:</translation>
+    </message>
+    <message>
+        <source>Select first line or arc:</source>
+        <translation>Selecione a primeira linha ou arco:</translation>
+    </message>
+    <message>
+        <source>Delete Constraints</source>
+        <translation>Apagar restrições</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n constraint(s) removed.</source>
+        <translation><numerusform>%n restrição(ões) removida(s).</numerusform><numerusform>%n restrição(ões) removida(s).</numerusform></translation>
+    </message>
+    <message>
+        <source>Autoconstrain</source>
+        <translation>Restringir automático</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n constraint(s) applied to %1 object(s).</source>
+        <translation><numerusform>%n restrição(ões) aplicada(s) em %1 objeto(s).</numerusform><numerusform>%n restrição(ões) aplicada(s) em %1 objeto(s).</numerusform></translation>
+    </message>
+    <message>
+        <source>Specify distance tolerance &lt;%1&gt;:</source>
+        <translation>Indique a tolerância de distância &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify angle tolerance &lt;%1&gt;:</source>
+        <translation>Indique a tolerância de ângulo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select objects or [Settings]:</source>
+        <translation>Selecione objetos ou [Configurações]:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Show/Hide/Reset] &lt;Show&gt;:</source>
+        <translation>Digite uma opção [Mostrar/Esconder/Reset] &lt;Mostrar&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter constraint type [Linear/Horizontal/Vertical/Aligned/ANgular/Radius/Diameter] &lt;Aligned&gt;:</source>
+        <translation>Digite o tipo de restrição [Linear/Horizontal/Vertical/ALinhada/ANgular/Raio/Diâmetro] &lt;ALinhada&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter constraint type [Horizontal/Vertical/Perpendicular/PArallel/Tangent/Coincident/CONcentric/COLlinear/Symmetric/Equal/Fix] &lt;Coincident&gt;:</source>
+        <translation>Digite o tipo de restrição [Horizontal/Vertical/Perpendicular/PAralelo/Tangente/Coincidente/CONcêntrico/COLinear/Simétrico/Equal/Fixo] &lt;Coincidente&gt;:</translation>
+    </message>
+    <message>
+        <source>Dimension text = &lt;%1&gt;:</source>
+        <translation>Texto da cota = &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Tangent needs a circle or an arc.</source>
+        <translation>Tangente precisa de um círculo ou arco.</translation>
+    </message>
+    <message>
+        <source>Equal works between two lines or between two circles/arcs.</source>
+        <translation>Igual vale entre duas linhas ou entre dois círculos/arcos.</translation>
+    </message>
+    <message>
+        <source>Pick two different points.</source>
+        <translation>Escolha dois pontos diferentes.</translation>
+    </message>
+    <message>
+        <source>Pick two different objects.</source>
+        <translation>Escolha dois objetos diferentes.</translation>
+    </message>
+    <message>
+        <source>The constraint already exists.</source>
+        <translation>Essa restrição já existe.</translation>
+    </message>
+    <message>
+        <source>Constraint would over-constrain the geometry.</source>
+        <translation>A restrição deixaria a geometria com restrições demais.</translation>
+    </message>
+    <message>
+        <source>%1 created: %2 = %3</source>
+        <translation>%1 criada: %2 = %3</translation>
+    </message>
+    <message>
+        <source>%1 constraint applied.</source>
+        <translation>Restrição %1 aplicada.</translation>
+    </message>
+    <message>
+        <source>Select a point of a line, polyline, arc or circle.</source>
+        <translation>Selecione um ponto de linha, polilinha, arco ou círculo.</translation>
+    </message>
+    <message>
+        <source>Select a line or a straight polyline segment.</source>
+        <translation>Selecione uma linha ou um trecho reto de polilinha.</translation>
+    </message>
+    <message>
+        <source>Select a circle or an arc.</source>
+        <translation>Selecione um círculo ou arco.</translation>
+    </message>
+    <message>
+        <source>Select a line, polyline, arc or circle.</source>
+        <translation>Selecione uma linha, polilinha, arco ou círculo.</translation>
+    </message>
+    <message>
+        <source>Requires a positive number.</source>
+        <translation>Precisa de um número positivo.</translation>
+    </message>
+    <message>
+        <source>Invalid option.</source>
+        <translation>Opção inválida.</translation>
+    </message>
+    <message>
+        <source>Invalid parameter name.</source>
+        <translation>Nome de parâmetro inválido.</translation>
+    </message>
+    <message>
+        <source>The name %1 is already used.</source>
+        <translation>O nome %1 já está em uso.</translation>
     </message>
 </context>
 <context>

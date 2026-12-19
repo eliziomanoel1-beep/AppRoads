@@ -404,10 +404,18 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_commandLine, &CommandLine::undoPressed, this, &MainWindow::undo);
     connect(m_commandLine, &CommandLine::redoPressed, this, &MainWindow::redo);
     connect(m_commandLine, &CommandLine::deletePressed, this, [this] {
+        if (!m_tools->isActive() && m_view->selectedConstraint() >= 0) {
+            deleteConstraint(m_view->selectedConstraint());
+            return;
+        }
         if (!m_tools->isActive() && !m_doc->selection().empty())
             runCommand(QStringLiteral("ERASE"));
     });
     connect(m_tools, &ToolManager::message, m_commandLine, &CommandLine::print);
+    connect(m_tools, &ToolManager::constraintBars, this, [this](const std::vector<quint64>& ids, int mode) {
+        for (DrawingView* v : m_views)
+            v->setConstraintBars(ids, mode);
+    });
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::updateSelectionLabel);
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayerCombo);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshLayerCombo);
@@ -2104,6 +2112,41 @@ void MainWindow::createRibbon()
     tables->addSmall(icon("tableexport"), tr("Export"), tr("Export a table to a CSV file (TABLEEXPORT)"), run("TABLEEXPORT"));
     tables->addSmall(icon("tablestyle"), tr("Table Style"), tr("Table Style manager (TABLESTYLE)"), [this] { openTableStyles(); });
     tables->addWidget(makeTableStyleCombo(), 2);
+
+    // Aba Parametric (restrições geométricas e de cota)
+    const QString parametric = tr("Parametric");
+    RibbonPanel* geo = m_ribbon->addPanel(parametric, tr("Geometric"));
+    geo->addLarge(icon("autoconstrain"), tr("Auto Constrain"), tr("Apply the constraints that the selected objects already follow (AUTOCONSTRAIN)"), run("AUTOCONSTRAIN"));
+    geo->addSmall(icon("gccoincident"), QString(), tr("Coincident") + QStringLiteral("\n") + tr("Two points stay together, or a point stays on an object (GCCOINCIDENT)"), run("GCCOINCIDENT"));
+    geo->addSmall(icon("gccollinear"), QString(), tr("Collinear") + QStringLiteral("\n") + tr("Two lines on the same straight line (GCCOLLINEAR)"), run("GCCOLLINEAR"));
+    geo->addSmall(icon("gcconcentric"), QString(), tr("Concentric") + QStringLiteral("\n") + tr("Circles and arcs with the same center (GCCONCENTRIC)"), run("GCCONCENTRIC"));
+    geo->addSmall(icon("gcfix"), QString(), tr("Fix") + QStringLiteral("\n") + tr("A point or an object stays where it is (GCFIX)"), run("GCFIX"));
+    geo->addSmall(icon("gcparallel"), QString(), tr("Parallel") + QStringLiteral("\n") + tr("Two lines stay parallel (GCPARALLEL)"), run("GCPARALLEL"));
+    geo->addSmall(icon("gcperpendicular"), QString(), tr("Perpendicular") + QStringLiteral("\n") + tr("Two lines at 90 degrees (GCPERPENDICULAR)"), run("GCPERPENDICULAR"));
+    geo->addSmall(icon("gchorizontal"), QString(), tr("Horizontal") + QStringLiteral("\n") + tr("A line or two points stay horizontal (GCHORIZONTAL)"), run("GCHORIZONTAL"));
+    geo->addSmall(icon("gcvertical"), QString(), tr("Vertical") + QStringLiteral("\n") + tr("A line or two points stay vertical (GCVERTICAL)"), run("GCVERTICAL"));
+    geo->addSmall(icon("gctangent"), QString(), tr("Tangent") + QStringLiteral("\n") + tr("A line or curve touches a circle or arc (GCTANGENT)"), run("GCTANGENT"));
+    geo->addSmall(icon("gcsymmetric"), QString(), tr("Symmetric") + QStringLiteral("\n") + tr("Two objects or points mirror each other about a line (GCSYMMETRIC)"), run("GCSYMMETRIC"));
+    geo->addSmall(icon("gcequal"), QString(), tr("Equal") + QStringLiteral("\n") + tr("Same length (lines) or same radius (circles and arcs) (GCEQUAL)"), run("GCEQUAL"));
+    geo->addSmall(icon("cbarshow"), tr("Show All"), tr("Show all constraint bars"), [this] {
+        for (DrawingView* v : m_views)
+            v->setConstraintBars({}, 2);
+    });
+    geo->addSmall(icon("cbarhide"), tr("Hide All"), tr("Hide all constraint bars"), [this] {
+        for (DrawingView* v : m_views)
+            v->setConstraintBars({}, 3);
+    });
+    geo->addSmall(icon("cbarshow"), tr("Show/Hide"), tr("Show or hide the constraint bars of the objects you select (CONSTRAINTBAR)"), run("CONSTRAINTBAR"));
+    RibbonPanel* dimc = m_ribbon->addPanel(parametric, tr("Dimensional"));
+    dimc->addLarge(icon("dimlinear"), tr("Linear"), tr("Horizontal or vertical distance that drives the geometry (DCLINEAR)"), run("DCLINEAR"));
+    dimc->addSmall(icon("dimaligned"), tr("Aligned"), tr("Distance between two points (DCALIGNED)"), run("DCALIGNED"));
+    dimc->addSmall(icon("dimangular"), tr("Angular"), tr("Angle between two lines or of an arc (DCANGULAR)"), run("DCANGULAR"));
+    dimc->addSmall(icon("dimradius"), tr("Radius"), tr("Radius of a circle or arc (DCRADIUS)"), run("DCRADIUS"));
+    dimc->addSmall(icon("dimdiameter"), tr("Diameter"), tr("Diameter of a circle or arc (DCDIAMETER)"), run("DCDIAMETER"));
+    dimc->addSmall(icon("dcdisplay"), tr("Show Dynamic"), tr("Show or hide the dimensional constraints (DCDISPLAY)"), run("DCDISPLAY"));
+    RibbonPanel* pmanage = m_ribbon->addPanel(parametric, tr("Manage"));
+    pmanage->addLarge(icon("delconstraint"), tr("Delete Constraints"), tr("Remove all constraints of the selected objects (DELCONSTRAINT)"), run("DELCONSTRAINT"));
+    pmanage->addLarge(icon("parameters"), tr("Parameters Manager"), tr("Names, values and expressions of the dimensional constraints (PARAMETERS)"), run("PARAMETERS"));
 
     // Aba View
     const QString viewTab = tr("View");
@@ -4350,6 +4393,7 @@ void MainWindow::connectView(DrawingView* view)
     connect(view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
     connect(view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
     connect(view, &DrawingView::activated, this, [this, view] { setActiveView(view); });
+    connect(view, &DrawingView::constraintDoubleClicked, this, &MainWindow::editConstraintValue);
 }
 
 void MainWindow::setActiveView(DrawingView* view)

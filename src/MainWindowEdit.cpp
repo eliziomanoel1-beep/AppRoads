@@ -19,6 +19,10 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QHeaderView>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QVBoxLayout>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
@@ -346,6 +350,17 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         }
         setLockFade(v);
         m_commandLine->print(tr("Locked layer fading: %1").arg(v > 0 ? QStringLiteral("%1%").arg(v) : tr("off")));
+        return true;
+    }
+    if (isAny(name, {"PARAMETERS", "PAR", "PARAMETROS"})) {
+        openParameters();
+        return true;
+    }
+    if (isAny(name, {"DCDISPLAY"})) {
+        const bool on = !m_view->dynamicConstraintsShown();
+        for (DrawingView* v : m_views)
+            v->setDynamicConstraintsShown(on);
+        m_commandLine->print(on ? tr("Dimensional constraints shown.") : tr("Dimensional constraints hidden."));
         return true;
     }
     if (isAny(name, {"HATCHEDIT", "EDITARHACHURA"})) {
@@ -1034,4 +1049,155 @@ void MainWindow::xrefManager()
     XrefManager dialog(m_doc, hostDir(), actions, this);
     dialog.exec();
     m_commandLine->focusInput();
+}
+
+// ---------------------------------------------------------------- paramétrico
+
+void MainWindow::deleteConstraint(int index)
+{
+    std::vector<gc::Constraint> list = m_doc->constraints();
+    if (index < 0 || index >= int(list.size()))
+        return;
+    const gc::Kind kind = list[size_t(index)].kind;
+    list.erase(list.begin() + index);
+    for (DrawingView* v : m_views)
+        v->clearSelectedConstraint();
+    m_doc->setConstraints(list, m_doc->userParams(), tr("Delete Constraint"));
+    m_commandLine->print(tr("%1 constraint removed.").arg(gc::kindLabel(kind)));
+}
+
+void MainWindow::editConstraintValue(int index)
+{
+    std::vector<gc::Constraint> list = m_doc->constraints();
+    if (index < 0 || index >= int(list.size()) || !gc::isDimensional(list[size_t(index)].kind))
+        return;
+    gc::Constraint& c = list[size_t(index)];
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, gc::kindLabel(c.kind), tr("Name = expression (e.g. d1=12.5 or d1=d2*2):"),
+                                               QLineEdit::Normal, c.name + QStringLiteral("=") + c.expression, &ok);
+    if (!ok || text.trimmed().isEmpty())
+        return;
+    QString expr = text.trimmed();
+    const int eq = expr.indexOf(QLatin1Char('='));
+    if (eq > 0) {
+        const QString name = expr.left(eq).trimmed();
+        if (!gc::validName(name)) {
+            QMessageBox::warning(this, gc::kindLabel(c.kind), tr("Invalid parameter name."));
+            return;
+        }
+        c.name = name;
+        expr = expr.mid(eq + 1).trimmed();
+    }
+    c.expression = expr;
+    std::set<quint64> drivers;
+    if (!c.points.empty())
+        drivers.insert(c.points[0].id);
+    QString error;
+    if (!m_doc->setConstraints(list, m_doc->userParams(), tr("Change %1").arg(c.name), &error, drivers))
+        QMessageBox::warning(this, gc::kindLabel(c.kind), error);
+}
+
+// PARAMETERS: as cotas paramétricas e os parâmetros do usuário numa tabela (nome,
+// expressão e valor), como o gerenciador de parâmetros do CAD.
+void MainWindow::openParameters()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Parameters Manager"));
+    dialog.resize(560, 380);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* table = new QTableWidget(&dialog);
+    table->setColumnCount(4);
+    table->setHorizontalHeaderLabels({tr("Name"), tr("Expression"), tr("Value"), tr("Type")});
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    table->verticalHeader()->hide();
+    layout->addWidget(table);
+    std::vector<gc::Constraint> list = m_doc->constraints();
+    std::vector<gc::UserParam> params = m_doc->userParams();
+    // Linhas: as cotas (índice na lista) e depois os parâmetros do usuário (-1 - índice).
+    std::vector<int> rowSource;
+    auto fill = [&] {
+        table->setRowCount(0);
+        rowSource.clear();
+        auto addRow = [&](const QString& name, const QString& expr, double value, const QString& type, int src) {
+            const int r = table->rowCount();
+            table->insertRow(r);
+            table->setItem(r, 0, new QTableWidgetItem(name));
+            table->setItem(r, 1, new QTableWidgetItem(expr));
+            auto* v = new QTableWidgetItem(QLocale().toString(value, 'f', 4));
+            v->setFlags(v->flags() & ~Qt::ItemIsEditable);
+            table->setItem(r, 2, v);
+            auto* t = new QTableWidgetItem(type);
+            t->setFlags(t->flags() & ~Qt::ItemIsEditable);
+            table->setItem(r, 3, t);
+            rowSource.push_back(src);
+        };
+        for (size_t i = 0; i < list.size(); ++i)
+            if (gc::isDimensional(list[i].kind))
+                addRow(list[i].name, list[i].expression, list[i].value, gc::kindLabel(list[i].kind), int(i));
+        for (size_t i = 0; i < params.size(); ++i)
+            addRow(params[i].name, params[i].expression, params[i].value, tr("User parameter"), -1 - int(i));
+    };
+    fill();
+    auto* buttons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("New User Parameter"), &dialog);
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addStretch();
+    layout->addLayout(buttons);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(box);
+    auto readBack = [&] {
+        for (int r = 0; r < table->rowCount() && r < int(rowSource.size()); ++r) {
+            const QString name = table->item(r, 0)->text().trimmed();
+            const QString expr = table->item(r, 1)->text().trimmed();
+            if (rowSource[size_t(r)] >= 0) {
+                list[size_t(rowSource[size_t(r)])].name = name;
+                list[size_t(rowSource[size_t(r)])].expression = expr;
+            } else {
+                params[size_t(-1 - rowSource[size_t(r)])].name = name;
+                params[size_t(-1 - rowSource[size_t(r)])].expression = expr;
+            }
+        }
+    };
+    connect(add, &QPushButton::clicked, &dialog, [&] {
+        readBack();
+        params.push_back({gc::nextName(list, params, gc::Kind::Fix), QStringLiteral("1"), 1.0});
+        fill();
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        const int r = table->currentRow();
+        if (r < 0 || r >= int(rowSource.size()))
+            return;
+        readBack();
+        const int src = rowSource[size_t(r)];
+        if (src >= 0)
+            list.erase(list.begin() + src);
+        else
+            params.erase(params.begin() + (-1 - src));
+        fill();
+    });
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(box, &QDialogButtonBox::accepted, &dialog, [&] {
+        readBack();
+        // Nomes válidos e sem repetir.
+        std::set<QString> names;
+        for (const gc::Constraint& c : list)
+            if (gc::isDimensional(c.kind) && (!gc::validName(c.name) || !names.insert(c.name.toUpper()).second)) {
+                QMessageBox::warning(&dialog, dialog.windowTitle(), tr("Invalid or repeated name: %1").arg(c.name));
+                return;
+            }
+        for (const gc::UserParam& p : params)
+            if (!gc::validName(p.name) || !names.insert(p.name.toUpper()).second) {
+                QMessageBox::warning(&dialog, dialog.windowTitle(), tr("Invalid or repeated name: %1").arg(p.name));
+                return;
+            }
+        QString error;
+        if (!m_doc->setConstraints(list, params, tr("Parameters"), &error)) {
+            QMessageBox::warning(&dialog, dialog.windowTitle(), error);
+            return;
+        }
+        dialog.accept();
+    });
+    dialog.exec();
 }

@@ -2861,6 +2861,156 @@ int main(int argc, char* argv[])
         CHECK(ran && !t.isActive());
     }
 
+    // Paramétrico: restrições geométricas e de cota, resolvedor, AUTOCONSTRAIN, DXF.
+    {
+        const double E = 700000.0, N = 7400000.0; // coordenadas grandes, como UTM
+        Document d;
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        auto add = [&](std::shared_ptr<Entity> e) { return d.addEntities({e}, "add").front(); };
+        auto line = [&](quint64 id) { return dynamic_cast<const LineEntity*>(d.entity(id).get()); };
+        const quint64 a = add(std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 10, N + 1}));
+        const quint64 b = add(std::make_shared<LineEntity>(WorldPoint{E + 10, N + 1}, WorldPoint{E + 14, N + 8}));
+        // Coincidente (ponta de a com início de b) e horizontal em a.
+        CHECK(t.start("GCCOINCIDENT"));
+        t.pointPicked({E + 9.9, N + 0.95});
+        t.pointPicked({E + 10.1, N + 1.2});
+        CHECK(d.constraints().size() == 1 && !t.isActive());
+        CHECK(t.start("GCHORIZONTAL"));
+        t.pointPicked({E + 5, N + 0.5});
+        CHECK(d.constraints().size() == 2);
+        CHECK(line(a) && std::abs(line(a)->start.y - line(a)->end.y) < 1e-7);
+        CHECK(distance(line(a)->end, line(b)->start) < 1e-7);
+        // Perpendicular: b fica vertical (a é horizontal).
+        CHECK(t.start("GCPERPENDICULAR"));
+        t.pointPicked({E + 5, line(a)->start.y});
+        t.pointPicked(midpoint(line(b)->start, line(b)->end));
+        CHECK(d.constraints().size() == 3);
+        CHECK(std::abs(line(b)->start.x - line(b)->end.x) < 1e-6);
+        CHECK(distance(line(a)->end, line(b)->start) < 1e-6);
+        // Vertical em b de novo é demais (já é perpendicular a uma horizontal)? O CAD aceita
+        // restrição redundante só se não conflita; GCHORIZONTAL em b conflita e é recusada.
+        CHECK(t.start("GCHORIZONTAL"));
+        t.pointPicked(midpoint(line(b)->start, line(b)->end));
+        CHECK(d.constraints().size() == 3);
+        // Cota alinhada em a: comprimento 20 pela linha de comando.
+        CHECK(t.start("DCALIGNED"));
+        t.pointPicked(line(a)->start + WorldPoint{0.05, 0});
+        t.pointPicked(line(a)->end - WorldPoint{0.05, 0});
+        t.pointPicked(midpoint(line(a)->start, line(a)->end) + WorldPoint{0, 3});
+        CHECK(t.isActive());
+        t.input("d1=20");
+        CHECK(d.constraints().size() == 4 && d.constraints().back().name == "d1");
+        CHECK(near(distance(line(a)->start, line(a)->end), 20.0, 1e-6));
+        CHECK(distance(line(a)->end, line(b)->start) < 1e-6); // b acompanhou
+        // Mover a (como MOVE): b vai junto pela coincidente.
+        {
+            auto moved = d.entity(a)->clone();
+            moved->move(3, 2);
+            d.replaceEntities({{a, moved}}, "Move");
+            CHECK(distance(line(a)->end, line(b)->start) < 1e-6);
+            CHECK(std::abs(line(b)->start.x - line(b)->end.x) < 1e-6);
+            CHECK(near(distance(line(a)->start, line(a)->end), 20.0, 1e-6));
+        }
+        // Parâmetro do usuário e expressão: d1 = largura*2.
+        {
+            std::vector<gc::Constraint> list = d.constraints();
+            list.back().expression = "largura*2";
+            CHECK(d.setConstraints(list, {{"largura", "7.5", 0}}, "Parameters"));
+            CHECK(near(distance(line(a)->start, line(a)->end), 15.0, 1e-6));
+            list.back().expression = "naoexiste*2";
+            QString err;
+            CHECK(!d.setConstraints(list, d.userParams(), "Parameters", &err) && !err.isEmpty());
+        }
+        // Raio de um círculo tangente à linha a.
+        const quint64 c = add(std::make_shared<CircleEntity>(WorldPoint{line(a)->start.x + 5, line(a)->start.y + 4}, 3.0));
+        CHECK(t.start("GCTANGENT"));
+        t.pointPicked(midpoint(line(a)->start, line(a)->end));
+        t.pointPicked(WorldPoint{line(a)->start.x + 8, line(a)->start.y + 4});
+        auto circ = [&] { return dynamic_cast<const CircleEntity*>(d.entity(c).get()); };
+        CHECK(near(std::abs(circ()->center.y - line(a)->start.y), circ()->radius, 1e-6));
+        const double radiusBefore = circ()->radius;
+        CHECK(t.start("DCRADIUS"));
+        t.pointPicked(circ()->center + WorldPoint{circ()->radius, 0});
+        t.pointPicked(circ()->center + WorldPoint{5, 5});
+        t.input("2");
+        CHECK(near(circ()->radius, 2.0, 1e-6));
+        CHECK(near(std::abs(circ()->center.y - line(a)->start.y), 2.0, 1e-6)); // continua tangente
+        // Desfazer volta o raio e a restrição.
+        const size_t before = d.constraints().size();
+        d.undoStack()->undo();
+        CHECK(d.constraints().size() == before - 1 && near(circ()->radius, radiusBefore, 1e-6));
+        d.undoStack()->redo();
+        CHECK(near(circ()->radius, 2.0, 1e-6));
+        // DXF: as restrições voltam ligadas aos mesmos objetos.
+        {
+            DxfDrawing rd;
+            QString err;
+            if (const QString dump = qEnvironmentVariable("APPROADS_TEST_DUMP"); !dump.isEmpty()) {
+                QFile f(dump + "/parametrico_teste.dxf");
+                if (f.open(QIODevice::WriteOnly))
+                    f.write(writeDxfData(d));
+            }
+            CHECK(readDxfData(writeDxfData(d), rd, &err));
+            CHECK(rd.tables.constraints.size() == d.constraints().size());
+            CHECK(rd.tables.userParams.size() == 1 && rd.tables.userParams[0].name == "largura");
+            Document d2;
+            d2.load(rd.tables, rd.entities, rd.ltscale);
+            bool same = d2.constraints().size() == d.constraints().size();
+            for (size_t k = 0; same && k < d.constraints().size(); ++k)
+                same = d2.constraints()[k].kind == d.constraints()[k].kind && d2.constraints()[k].value == d.constraints()[k].value;
+            CHECK(same);
+            // No desenho lido, mexer continua respeitando: move a linha a.
+            quint64 a2 = 0;
+            for (const auto& [id, e] : d2.entities())
+                if (auto* l = dynamic_cast<const LineEntity*>(e.get()); l && std::abs(l->start.y - l->end.y) < 1e-6)
+                    a2 = id;
+            CHECK(a2 != 0);
+            if (a2) {
+                auto moved = d2.entity(a2)->clone();
+                moved->move(-1, 0);
+                d2.replaceEntities({{a2, moved}}, "Move");
+                const auto get = [&](quint64 id) { return d2.entity(id); };
+                const gc::SolveResult r = gc::solve(d2.constraints(), get, {});
+                CHECK(r.ok && r.changed.empty()); // já está tudo certo
+            }
+        }
+        // Apagar o objeto tira as restrições dele.
+        d.removeEntities({c}, "Erase");
+        for (const gc::Constraint& k : d.constraints())
+            CHECK(!gc::entityIds(k).count(c));
+        // DELCONSTRAINT com a linha b selecionada.
+        d.select({b});
+        CHECK(t.start("DELCONSTRAINT"));
+        for (const gc::Constraint& k : d.constraints())
+            CHECK(!gc::entityIds(k).count(b));
+    }
+    // AUTOCONSTRAIN num retângulo de 4 linhas: 4 coincidentes, 2 horizontais, 2 verticais.
+    {
+        Document d;
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        const WorldPoint p[] = {{0, 0}, {10, 0}, {10, 5}, {0, 5}};
+        std::vector<quint64> ids;
+        for (int k = 0; k < 4; ++k)
+            ids.push_back(d.addEntities({std::make_shared<LineEntity>(p[k], p[(k + 1) % 4])}, "add").front());
+        d.select(ids);
+        CHECK(t.start("AUTOCONSTRAIN"));
+        int co = 0, h = 0, v = 0, other = 0;
+        for (const gc::Constraint& k : d.constraints())
+            (k.kind == gc::Kind::Coincident ? co : k.kind == gc::Kind::Horizontal ? h : k.kind == gc::Kind::Vertical ? v : other)++;
+        CHECK(co == 4 && h == 2 && v == 2 && other == 0);
+        // Esticar um canto pela alça: o retângulo continua retângulo.
+        auto moved = d.entity(ids[1])->clone();
+        CHECK(moved->moveGrip(2, {12, 7}));
+        d.replaceEntities({{ids[1], moved}}, "Grip");
+        auto L = [&](int k) { return static_cast<const LineEntity*>(d.entity(ids[size_t(k)]).get()); };
+        CHECK(near(L(0)->end.x, 12, 1e-6) && near(L(0)->end.y, 0, 1e-6)); // a de baixo continua horizontal
+        CHECK(near(L(1)->end.x, 12, 1e-6) && near(L(1)->end.y, 7, 1e-6));
+        CHECK(near(L(2)->start.y, 7, 1e-6) && near(L(2)->end.y, 7, 1e-6));
+        CHECK(near(L(3)->start.x, L(3)->end.x, 1e-6));
+    }
+
     // Geodésia: UTM/LTM, datums, conversão do desenho
     {
         using namespace geo;

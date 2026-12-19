@@ -104,6 +104,8 @@ signals:
     // LIST: mostrar as informações dos objetos selecionados.
     void listRequested();
     void attributeEditRequested(quint64 id); // ATTEDIT / EATTEDIT: abre o editor de atributos
+    // CONSTRAINTBAR: mode 0 mostra, 1 esconde, 4 volta ao normal as barras destes objetos.
+    void constraintBars(const std::vector<quint64>& ids, int mode);
 
 private:
     enum class Tool {
@@ -116,7 +118,8 @@ private:
         Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
         MLeader, MLeaderEdit, MLeaderAlign,
         Table, TableCell,
-        SelectThen // "Selecione objetos" de um comando da janela; no Enter chama a função
+        SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
+        Constraint, DelConstraint, AutoConstrain, ConstraintBar // paramétrico (ToolManagerConstraint.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -440,6 +443,36 @@ private:
     bool m_mlPreText = false;    // opção "pre enter Text": o texto vem antes da seta
     quint64 m_mlTarget = 0;      // MLEADEREDIT/ALIGN: multileader escolhido
     int m_mlReturn = 0;
+
+    // Paramétrico (ToolManagerConstraint.cpp).
+    bool gcTool() const;
+    void gcPlan();
+    void gcBegin(const QString& upperName);
+    bool gcAfterSelection();
+    bool gcPickStep() const;
+    bool gcValueStep() const;
+    bool gcExpectsText() const;
+    bool gcPrompt(QString& text) const;
+    bool gcPoint(const WorldPoint& p);
+    bool gcInput(const QString& text, const QString& upper);
+    bool gcText(const QString& text);
+    bool gcEnter();
+    void gcPreview(std::vector<EntityPtr>& out) const;
+    void gcCommit();
+    void gcFill(quint64 id, std::optional<gc::CurveRef> curve, std::optional<gc::PointRef> point, const WorldPoint& at);
+    std::optional<gc::PointRef> gcPickPoint(const WorldPoint& p, quint64* entityId) const;
+    std::optional<gc::CurveRef> gcPickCurve(const WorldPoint& p, int slot) const;
+    gc::Kind m_gcKind = gc::Kind::Coincident;
+    gc::Constraint m_gcNew;
+    std::vector<std::pair<int, QString>> m_gcSlots;
+    int m_gcMode = 0;          // 1 = opção 2Points / Object
+    bool m_gcPickKind = false; // GEOMCONSTRAINT: falta o tipo
+    bool m_gcDimMenu = false;  // DIMCONSTRAINT
+    bool m_gcLinear = false;   // DCLINEAR: horizontal ou vertical pela posição
+    QString m_gcCmdName;
+    std::vector<quint64> m_gcBarIds;
+    double m_acTolerance = 0.05; // AUTOCONSTRAIN: tolerâncias (como o CAD)
+    double m_acAngle = 1.0;
 
     // Tabelas (ToolManagerTable.cpp): -TABLE, TABLEDIT e operações de célula.
     void tbBegin(const QString& upperName);
