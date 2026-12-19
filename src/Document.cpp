@@ -73,8 +73,12 @@ Box Document::bounds(double pixelsPerMeter) const
 {
     Box box;
     for (const auto& [id, e] : m_entities)
-        if (isVisible(*e))
-            box.add(e->bounds(pixelsPerMeter));
+        if (isVisible(*e)) {
+            if (e->type() == EntityType::XLine) // linhas infinitas: só o ponto base conta no "zoom tudo"
+                box.add(static_cast<const XLineEntity&>(*e).base);
+            else
+                box.add(e->bounds(pixelsPerMeter));
+        }
     return box;
 }
 

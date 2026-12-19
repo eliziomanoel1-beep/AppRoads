@@ -1581,3 +1581,57 @@ double EllipseEntity::length() const
         l += distance(s.a, s.b);
     return l;
 }
+
+// ---------------------------------------------------------------- XLINE / RAY
+
+void XLineEntity::normalize()
+{
+    const double l = std::hypot(dir.x, dir.y);
+    dir = l > 0 ? WorldPoint{dir.x / l, dir.y / l} : WorldPoint{1, 0};
+}
+
+void XLineEntity::segments(std::vector<Segment>& out, double) const
+{
+    out.push_back({ray ? base : base - dir * kReach, base + dir * kReach});
+}
+
+void XLineEntity::snapPoints(std::vector<SnapPoint>& out) const
+{
+    out.push_back({ray ? SnapType::Endpoint : SnapType::Midpoint, base});
+}
+
+void XLineEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(base);
+    out.push_back(base + dir * 10.0);
+    if (!ray)
+        out.push_back(base - dir * 10.0);
+}
+
+bool XLineEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (index == 0) {
+        base = to;
+        return true;
+    }
+    const WorldPoint d = index == 1 ? to - base : base - to;
+    if (std::hypot(d.x, d.y) <= 0)
+        return false;
+    dir = d;
+    normalize();
+    return true;
+}
+
+void XLineEntity::rotate(const WorldPoint& c, double angle)
+{
+    base = rotatePoint(base, c, angle);
+    dir = rotatePoint(dir, {0, 0}, angle);
+}
+
+void XLineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    base = reflectPoint(base, a, b);
+    dir = reflectPoint(dir, {0, 0}, b - a);
+}
+
+void XLineEntity::scale(const WorldPoint& c, double f) { base = scalePoint(base, c, f); }

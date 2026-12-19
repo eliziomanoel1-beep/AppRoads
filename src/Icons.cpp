@@ -71,6 +71,12 @@ void paint(QPainter& p, const QString& name)
         dot(p, {10, 36});
         dot(p, {32, 14});
         dot(p, {54, 36});
+    } else if (name == QLatin1String("xline")) {
+        p.drawLine(QPointF(2, 50), QPointF(62, 14));
+        dot(p, {32, 32});
+    } else if (name == QLatin1String("ray")) {
+        p.drawLine(QPointF(14, 46), QPointF(62, 14));
+        dot(p, {14, 46});
     } else if (name == QLatin1String("ellipse")) {
         p.drawEllipse(QPointF(32, 32), 26, 15);
         dot(p, {32, 32});

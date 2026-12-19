@@ -80,7 +80,7 @@ private:
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
-        List, Ellipse
+        List, Ellipse, XLine, Ray
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -151,6 +151,16 @@ private:
     bool ellipsePoint(const WorldPoint& p);
     bool ellipseInput(const QString& upper, double value, bool number);
     void ellipsePreview(std::vector<EntityPtr>& out) const;
+    // XLINE / RAY (ToolManagerDraw.cpp). Modo: 0 = ponto, 1 = Hor, 2 = Ver, 3 = Ang, 4 = Bissetriz, 5 = Deslocar.
+    int m_xlMode = 0;
+    double m_xlAngle = 0.0;
+    double m_xlOffset = 1.0;
+    quint64 m_xlSource = 0;
+    bool xlinePrompt(QString& text) const;
+    bool xlinePoint(const WorldPoint& p);
+    bool xlineInput(const QString& upper, double value, bool number);
+    void xlinePreview(std::vector<EntityPtr>& out) const;
+    void addConstruction(const WorldPoint& base, const WorldPoint& dir);
 
     // TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY, STRETCH (ToolManagerModify.cpp)
     void modifyBegin();

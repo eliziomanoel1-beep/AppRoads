@@ -1334,6 +1334,50 @@ int main(int argc, char* argv[])
         CHECK((near(a0.y, -5.0) && near(a1.x, 10.0)) || (near(a1.y, -5.0) && near(a0.x, 10.0)));
     }
 
+    // XLINE e RAY.
+    {
+        Document xd;
+        ToolManager xt(&xd);
+        xt.start("XL");
+        xt.input("H");
+        xt.pointPicked({5, 7});
+        xt.enter();
+        auto x = lastOf<XLineEntity>(xd);
+        CHECK(x && !x->ray && near(x->dir.x, 1.0) && near(x->base.y, 7.0));
+        xt.start("XL");
+        xt.input("B");
+        xt.pointPicked({0, 0});
+        xt.pointPicked({10, 0});
+        xt.pointPicked({0, 10});
+        xt.enter();
+        x = lastOf<XLineEntity>(xd);
+        CHECK(x && near(x->dir.x, std::sqrt(0.5)) && near(x->dir.y, std::sqrt(0.5)));
+        xt.start("XL");
+        xt.input("O");
+        xt.input("3");
+        xt.pointPicked({20, 7}); // a horizontal y=7
+        xt.pointPicked({20, 0}); // lado de baixo
+        xt.enter();
+        x = lastOf<XLineEntity>(xd);
+        CHECK(x && near(x->base.y, 4.0) && near(std::abs(x->dir.x), 1.0));
+        xt.start("RAY");
+        xt.pointPicked({1, 1});
+        xt.pointPicked({1, 5});
+        xt.enter();
+        x = lastOf<XLineEntity>(xd);
+        CHECK(x && x->ray && near(x->dir.y, 1.0));
+        // Zoom tudo ignora o infinito; DXF ida e volta.
+        CHECK(xd.bounds(1.0).maxX - xd.bounds(1.0).minX < 100.0);
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(xd), back, &err));
+        int rays = 0, xls = 0;
+        for (const auto& e : back.entities)
+            if (auto* q = dynamic_cast<const XLineEntity*>(e.get()))
+                (q->ray ? rays : xls)++;
+        CHECK(rays == 1 && xls == 3);
+    }
+
     // Variantes de círculo e arco (como no CAD).
     {
         Document cd;

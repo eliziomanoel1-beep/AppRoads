@@ -25,6 +25,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("RECTANG"), L({"REC", "RECTANGLE", "RETANGULO"}), QCoreApplication::translate("CommandCatalog", "Draws a rectangle by two corners"), QStringLiteral("rect")},
         {QStringLiteral("POLYGON"), L({"POL", "POLIGONO"}), QCoreApplication::translate("CommandCatalog", "Draws a regular polygon"), QStringLiteral("polygon")},
         {QStringLiteral("ELLIPSE"), L({"EL", "ELIPSE"}), QCoreApplication::translate("CommandCatalog", "Draws an ellipse or elliptical arc: axis, center, arc"), QStringLiteral("ellipse")},
+        {QStringLiteral("XLINE"), L({"XL"}), QCoreApplication::translate("CommandCatalog", "Infinite construction line: Hor, Ver, Ang, Bisect, Offset"), QStringLiteral("xline")},
+        {QStringLiteral("RAY"), {}, QCoreApplication::translate("CommandCatalog", "Line from a point to infinity"), QStringLiteral("ray")},
         {QStringLiteral("POINT"), L({"PO", "PONTO"}), QCoreApplication::translate("CommandCatalog", "Places points"), QStringLiteral("point")},
         {QStringLiteral("TEXT"), L({"T", "DTEXT", "MTEXT", "MT", "TEXTO"}), QCoreApplication::translate("CommandCatalog", "Writes a text"), QStringLiteral("text")},
         {QStringLiteral("HATCH"), L({"H", "BH", "HACHURA"}), QCoreApplication::translate("CommandCatalog", "Fills a closed area with a pattern"), QStringLiteral("hatch")},

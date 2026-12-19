@@ -17,7 +17,7 @@ using EntityPtr = std::shared_ptr<const Entity>;
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
-    Ellipse
+    Ellipse, XLine
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.
@@ -152,6 +152,34 @@ public:
     WorldPoint start;
     WorldPoint end;
     double endZ = 0.0; // Z do fim (o do início é elevation)
+};
+
+// Linha de construção infinita (XLINE) ou semi-infinita (RAY): ponto base e direção.
+class XLineEntity : public Entity
+{
+public:
+    XLineEntity(const WorldPoint& b, const WorldPoint& d, bool isRay) : base(b), dir(d), ray(isRay) { normalize(); }
+    EntityType type() const override { return EntityType::XLine; }
+    QString typeName() const override
+    {
+        return ray ? QCoreApplication::translate("Entity", "Ray") : QCoreApplication::translate("Entity", "Construction Line");
+    }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<XLineEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
+    void move(double dx, double dy) override { base = base + WorldPoint{dx, dy}; }
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+    void normalize();
+
+    // Comprimento desenhado para cada lado (as linhas "infinitas" na tela).
+    static constexpr double kReach = 200000.0;
+    WorldPoint base;
+    WorldPoint dir{1, 0};
+    bool ray = false;
 };
 
 class PolylineEntity : public Entity

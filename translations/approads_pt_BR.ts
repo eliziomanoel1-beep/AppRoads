@@ -502,6 +502,14 @@
         <source>Draws an ellipse or elliptical arc: axis, center, arc</source>
         <translation>Desenha uma elipse ou arco elíptico: eixo, centro, arco</translation>
     </message>
+    <message>
+        <source>Infinite construction line: Hor, Ver, Ang, Bisect, Offset</source>
+        <translation>Linha de construção infinita: Hor, Ver, Ang, Bissetriz, Deslocar</translation>
+    </message>
+    <message>
+        <source>Line from a point to infinity</source>
+        <translation>Linha de um ponto até o infinito</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -857,6 +865,14 @@
     <message>
         <source>Ellipse</source>
         <translation>Elipse</translation>
+    </message>
+    <message>
+        <source>Ray</source>
+        <translation>Semirreta</translation>
+    </message>
+    <message>
+        <source>Construction Line</source>
+        <translation>Linha de construção</translation>
     </message>
 </context>
 <context>
@@ -3853,6 +3869,26 @@ Restart now?</translation>
         <source>Elliptical Arc</source>
         <translation>Arco elíptico</translation>
     </message>
+    <message>
+        <source>Construction Line (XL)</source>
+        <translation>Linha de construção (XL)</translation>
+    </message>
+    <message>
+        <source>Ray</source>
+        <translation>Semirreta</translation>
+    </message>
+    <message>
+        <source>Construction Line</source>
+        <translation>Linha de construção</translation>
+    </message>
+    <message>
+        <source>Construction Line (XL): infinite line; options Hor, Ver, Ang, Bisect, Offset</source>
+        <translation>Linha de construção (XL): linha infinita; opções Hor, Ver, Ang, Bissetriz, Deslocar</translation>
+    </message>
+    <message>
+        <source>Ray: line from a point to infinity</source>
+        <translation>Semirreta: linha de um ponto até o infinito</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5986,6 +6022,54 @@ Restart now?</translation>
     <message>
         <source>Ellipse</source>
         <translation>Elipse</translation>
+    </message>
+    <message>
+        <source>Ray</source>
+        <translation>Semirreta</translation>
+    </message>
+    <message>
+        <source>Construction Line</source>
+        <translation>Linha de construção</translation>
+    </message>
+    <message>
+        <source>Specify through point (Enter = finish):</source>
+        <translation>Indique o ponto por onde passa (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Specify a point or [Hor/Ver/Ang/Bisect/Offset]:</source>
+        <translation>Indique um ponto ou [Hor (H)/Ver (V)/Ang (A)/Bissetriz (B)/Deslocar (O)]:</translation>
+    </message>
+    <message>
+        <source>Enter angle of xline (degrees):</source>
+        <translation>Digite o ângulo da linha (graus):</translation>
+    </message>
+    <message>
+        <source>Specify angle vertex point:</source>
+        <translation>Indique o vértice do ângulo:</translation>
+    </message>
+    <message>
+        <source>Specify angle start point:</source>
+        <translation>Indique o ponto inicial do ângulo:</translation>
+    </message>
+    <message>
+        <source>Specify angle end point (Enter = finish):</source>
+        <translation>Indique o ponto final do ângulo (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Specify offset distance &lt;%1&gt;:</source>
+        <translation>Indique a distância &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select a line object (Enter = finish):</source>
+        <translation>Selecione uma linha (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Specify side to offset:</source>
+        <translation>Indique o lado:</translation>
+    </message>
+    <message>
+        <source>Pick a line or construction line.</source>
+        <translation>Escolha uma linha ou linha de construção.</translation>
     </message>
 </context>
 <context>

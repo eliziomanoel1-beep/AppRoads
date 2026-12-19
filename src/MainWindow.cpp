@@ -443,6 +443,8 @@ void MainWindow::createMenus()
         {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
         {tr("Circle (C)"), QStringLiteral("CIRCLE")},
         {tr("Ellipse (EL)"), QStringLiteral("ELLIPSE")},
+        {tr("Construction Line (XL)"), QStringLiteral("XLINE")},
+        {tr("Ray"), QStringLiteral("RAY")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
         {tr("Hatch (H)"), QStringLiteral("HATCH")},
     };
@@ -1291,6 +1293,8 @@ void MainWindow::createRibbon()
         el->setMenu(menu);
         el->setPopupMode(QToolButton::MenuButtonPopup);
     }
+    draw->addSmall(icon("xline"), tr("Construction Line"), tr("Construction Line (XL): infinite line; options Hor, Ver, Ang, Bisect, Offset"), run("XLINE"));
+    draw->addSmall(icon("ray"), tr("Ray"), tr("Ray: line from a point to infinity"), run("RAY"));
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
     draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
 

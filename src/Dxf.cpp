@@ -708,6 +708,10 @@ private:
             line->elevation = r.num(30);
             line->endZ = r.num(31);
             add(out, line, r, false);
+        } else if (t == QLatin1String("XLINE") || t == QLatin1String("RAY")) {
+            auto x = std::make_shared<XLineEntity>(r.point(10), r.point(11, {1, 0}), t == QLatin1String("RAY"));
+            x->elevation = r.num(30);
+            add(out, x, r, false);
         } else if (t == QLatin1String("POINT")) {
             auto point = std::make_shared<PointEntity>(r.point(10));
             point->elevation = r.num(30);
@@ -1702,6 +1706,14 @@ private:
                 if (x.bulge(k) != 0.0)
                     p(42, x.bulge(k));
             }
+            break;
+        }
+        case EntityType::XLine: {
+            const auto& x = static_cast<const XLineEntity&>(e);
+            common(x.ray ? QStringLiteral("RAY") : QStringLiteral("XLINE"), e, owner);
+            p(100, x.ray ? QStringLiteral("AcDbRay") : QStringLiteral("AcDbXline"));
+            pt(10, x.base, x.elevation);
+            pt(11, x.dir, 0.0);
             break;
         }
         case EntityType::Ellipse: {

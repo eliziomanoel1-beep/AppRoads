@@ -116,6 +116,8 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("BACTIONROTATE"), Tool::BAction}, {QStringLiteral("BACTIONFLIP"), Tool::BAction}, {QStringLiteral("BACTIONARRAY"), Tool::BAction},
         {QStringLiteral("BVHIDE"), Tool::BVisHide}, {QStringLiteral("BVSHOW"), Tool::BVisShow},
         {QStringLiteral("BASE"), Tool::BBase}, {QStringLiteral("BPOINTBASE"), Tool::BBase},
+        {QStringLiteral("XLINE"), Tool::XLine}, {QStringLiteral("XL"), Tool::XLine},
+        {QStringLiteral("RAY"), Tool::Ray}, {QStringLiteral("SEMIRRETA"), Tool::Ray},
         {QStringLiteral("ELLIPSE"), Tool::Ellipse}, {QStringLiteral("EL"), Tool::Ellipse}, {QStringLiteral("ELIPSE"), Tool::Ellipse},
         {QStringLiteral("LIST"), Tool::List}, {QStringLiteral("LI"), Tool::List}, {QStringLiteral("LS"), Tool::List}, {QStringLiteral("LISTAR"), Tool::List},
         {QStringLiteral("MATCHPROP"), Tool::MatchProp}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
@@ -1332,7 +1334,7 @@ std::vector<EntityPtr> ToolManager::preview() const
     if (m_tool == Tool::Hatch && !m_hatchLoops.empty())
         out.push_back(std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle));
     modifyPreview(out);
-    if ((m_tool >= Tool::Trim && m_tool != Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
+    if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;
     if (m_tool == Tool::Insert && m_insertBlock) {
         if (m_step == 1)

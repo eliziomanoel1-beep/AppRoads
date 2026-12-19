@@ -314,12 +314,16 @@ bool isOption(const QString& upper, std::initializer_list<const char*> names)
 
 bool ToolManager::drawWantsObjectPick() const
 {
+    if (m_tool == Tool::XLine && m_xlMode == 5 && m_step == 1)
+        return true;
     return m_tool == Tool::Circle && (m_circleMode == CircleMode::TTR || m_circleMode == CircleMode::TTT)
            && m_step < (m_circleMode == CircleMode::TTR ? 2 : 3);
 }
 
 bool ToolManager::drawIsValueStep() const
 {
+    if (m_tool == Tool::XLine && ((m_xlMode == 3 && m_step == 0) || (m_xlMode == 5 && m_step == 0)))
+        return true;
     return m_tool == Tool::Circle && m_circleMode == CircleMode::TTR && m_step == 2;
 }
 
@@ -334,6 +338,8 @@ void ToolManager::drawBegin()
     m_ellipseMode = 0;
     m_ellipseRotation = false;
     m_ellipseIncluded = false;
+    m_xlMode = 0;
+    m_xlSource = 0;
 }
 
 // Menu Arco: aplica a opção planejada no passo certo.
@@ -368,6 +374,8 @@ bool ToolManager::drawPrompt(QString& text) const
 {
     if (m_tool == Tool::Ellipse)
         return ellipsePrompt(text);
+    if (m_tool == Tool::XLine || m_tool == Tool::Ray)
+        return xlinePrompt(text);
     const QString r = formatNumber(m_lastCircleRadius, 4);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
@@ -457,6 +465,8 @@ bool ToolManager::drawPointPicked(const WorldPoint& p)
 {
     if (m_tool == Tool::Ellipse)
         return ellipsePoint(p);
+    if (m_tool == Tool::XLine || m_tool == Tool::Ray)
+        return xlinePoint(p);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
         case CircleMode::CenterRadius:
@@ -625,6 +635,8 @@ bool ToolManager::drawInput(const QString& text, const QString& upper)
     const bool number = parseNumber(text, value);
     if (m_tool == Tool::Ellipse)
         return ellipseInput(upper, value, number);
+    if (m_tool == Tool::XLine || m_tool == Tool::Ray)
+        return xlineInput(upper, value, number);
     if (m_tool == Tool::Circle) {
         if (m_step == 0 && m_circleMode == CircleMode::CenterRadius) {
             CircleMode mode = m_circleMode;
@@ -793,6 +805,8 @@ bool ToolManager::drawInput(const QString& text, const QString& upper)
 
 bool ToolManager::drawEnter()
 {
+    if (m_tool == Tool::XLine && m_xlMode == 5 && m_step == 0)
+        return xlineInput(QString(), m_xlOffset, true); // distância sugerida
     if (m_tool == Tool::Circle && m_circleMode == CircleMode::TTR && m_step == 2 && m_lastCircleRadius > 0)
         return drawInput(QString::number(m_lastCircleRadius, 'g', 15), QString());
     if (m_tool == Tool::Circle && m_step == 1
@@ -840,6 +854,10 @@ bool ToolManager::drawPreview(std::vector<EntityPtr>& out) const
 {
     if (m_tool == Tool::Ellipse) {
         ellipsePreview(out);
+        return true;
+    }
+    if (m_tool == Tool::XLine || m_tool == Tool::Ray) {
+        xlinePreview(out);
         return true;
     }
     if (m_tool != Tool::Circle && m_tool != Tool::Arc)
@@ -1149,5 +1167,205 @@ void ToolManager::ellipsePreview(std::vector<EntityPtr>& out) const
             e->endParam = t1;
         }
         out.push_back(e);
+    }
+}
+
+// ---------------------------------------------------------------- XLINE / RAY
+// Como no CAD: cada clique cria uma linha; Enter termina.
+
+void ToolManager::addConstruction(const WorldPoint& base, const WorldPoint& dir)
+{
+    if (std::hypot(dir.x, dir.y) <= 0)
+        return;
+    m_doc->addNewEntities({std::make_shared<XLineEntity>(base, dir, m_tool == Tool::Ray)},
+                          m_tool == Tool::Ray ? tr("Ray") : tr("Construction Line"));
+}
+
+bool ToolManager::xlinePrompt(QString& text) const
+{
+    if (m_tool == Tool::Ray) {
+        text = m_step == 0 ? tr("Specify start point:") : tr("Specify through point (Enter = finish):");
+        return true;
+    }
+    switch (m_xlMode) {
+    case 0:
+        text = m_step == 0 ? tr("Specify a point or [Hor/Ver/Ang/Bisect/Offset]:")
+                           : tr("Specify through point (Enter = finish):");
+        break;
+    case 1:
+    case 2:
+        text = tr("Specify through point (Enter = finish):");
+        break;
+    case 3:
+        text = m_step == 0 ? tr("Enter angle of xline (degrees):") : tr("Specify through point (Enter = finish):");
+        break;
+    case 4:
+        text = m_step == 0 ? tr("Specify angle vertex point:")
+               : m_step == 1 ? tr("Specify angle start point:")
+                             : tr("Specify angle end point (Enter = finish):");
+        break;
+    default:
+        text = m_step == 0 ? tr("Specify offset distance <%1>:").arg(formatNumber(m_xlOffset, 4))
+               : m_step == 1 ? tr("Select a line object (Enter = finish):")
+                             : tr("Specify side to offset:");
+        break;
+    }
+    return true;
+}
+
+bool ToolManager::xlinePoint(const WorldPoint& p)
+{
+    if (m_tool == Tool::Ray) {
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+            prompt();
+        } else {
+            addConstruction(m_points[0], p - m_points[0]);
+        }
+        return true;
+    }
+    switch (m_xlMode) {
+    case 0:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+            prompt();
+        } else {
+            addConstruction(m_points[0], p - m_points[0]);
+        }
+        return true;
+    case 1:
+        addConstruction(p, {1, 0});
+        return true;
+    case 2:
+        addConstruction(p, {0, 1});
+        return true;
+    case 3:
+        if (m_step == 1)
+            addConstruction(p, {std::cos(m_xlAngle), std::sin(m_xlAngle)});
+        return true;
+    case 4:
+        if (m_step < 2) {
+            m_points.push_back(p);
+            m_step = int(m_points.size());
+            prompt();
+        } else {
+            // Bissetriz do ângulo vértice-início-fim.
+            const WorldPoint v = m_points[0];
+            WorldPoint a = m_points[1] - v, b = p - v;
+            const double la = std::hypot(a.x, a.y), lb = std::hypot(b.x, b.y);
+            if (la <= 0 || lb <= 0)
+                return true;
+            a = a * (1.0 / la);
+            b = b * (1.0 / lb);
+            WorldPoint d = a + b;
+            if (std::hypot(d.x, d.y) < 1e-12)
+                d = {-a.y, a.x};
+            addConstruction(v, d);
+        }
+        return true;
+    default:
+        if (m_step == 1) {
+            const quint64 id = pickAt(p);
+            const EntityPtr e = m_doc->entity(id);
+            if (!e || (e->type() != EntityType::Line && e->type() != EntityType::XLine)) {
+                emit message(tr("Pick a line or construction line."));
+                return true;
+            }
+            m_xlSource = id;
+            m_step = 2;
+            prompt();
+        } else if (m_step == 2) {
+            const EntityPtr e = m_doc->entity(m_xlSource);
+            WorldPoint b, d;
+            if (auto* l = dynamic_cast<const LineEntity*>(e.get())) {
+                b = l->start;
+                d = l->end - l->start;
+            } else if (auto* x = dynamic_cast<const XLineEntity*>(e.get())) {
+                b = x->base;
+                d = x->dir;
+            } else {
+                return true;
+            }
+            const double len = std::hypot(d.x, d.y);
+            if (len <= 0)
+                return true;
+            WorldPoint n{-d.y / len, d.x / len};
+            if (dot(p - b, n) < 0)
+                n = n * -1.0;
+            addConstruction(b + n * m_xlOffset, d);
+            m_step = 1;
+            prompt();
+        }
+        return true;
+    }
+}
+
+bool ToolManager::xlineInput(const QString& upper, double value, bool number)
+{
+    if (m_tool == Tool::XLine && m_step == 0 && m_xlMode == 0) {
+        int mode = 0;
+        if (isOption(upper, {"H", "HOR", "HORIZONTAL"}))
+            mode = 1;
+        else if (isOption(upper, {"V", "VER", "VERTICAL"}))
+            mode = 2;
+        else if (isOption(upper, {"A", "ANG", "ANGLE", "ANGULO"}))
+            mode = 3;
+        else if (isOption(upper, {"B", "BISECT", "BISSETRIZ"}))
+            mode = 4;
+        else if (isOption(upper, {"O", "OFFSET", "DESLOCAR"}))
+            mode = 5;
+        if (mode) {
+            m_xlMode = mode;
+            m_points.clear();
+            prompt();
+            return true;
+        }
+    }
+    if (m_tool == Tool::XLine && m_xlMode == 3 && m_step == 0 && number) {
+        m_xlAngle = toRadians(value);
+        m_step = 1;
+        prompt();
+        return true;
+    }
+    if (m_tool == Tool::XLine && m_xlMode == 5 && m_step == 0 && number) {
+        if (value <= 0) {
+            emit message(tr("The distance must be greater than zero."));
+            return true;
+        }
+        m_xlOffset = value;
+        m_step = 1;
+        prompt();
+        return true;
+    }
+    return false;
+}
+
+void ToolManager::xlinePreview(std::vector<EntityPtr>& out) const
+{
+    const WorldPoint& c = m_cursor;
+    const bool ray = m_tool == Tool::Ray;
+    auto add = [&](const WorldPoint& b, const WorldPoint& d) {
+        if (std::hypot(d.x, d.y) > 0)
+            out.push_back(std::make_shared<XLineEntity>(b, d, ray));
+    };
+    if (ray || m_xlMode == 0) {
+        if (!m_points.empty())
+            add(m_points[0], c - m_points[0]);
+        return;
+    }
+    if (m_xlMode == 1)
+        add(c, {1, 0});
+    else if (m_xlMode == 2)
+        add(c, {0, 1});
+    else if (m_xlMode == 3 && m_step == 1)
+        add(c, {std::cos(m_xlAngle), std::sin(m_xlAngle)});
+    else if (m_xlMode == 4 && m_points.size() == 2) {
+        const WorldPoint v = m_points[0];
+        WorldPoint a = m_points[1] - v, b = c - v;
+        const double la = std::hypot(a.x, a.y), lb = std::hypot(b.x, b.y);
+        if (la > 0 && lb > 0)
+            add(v, a * (1.0 / la) + b * (1.0 / lb));
     }
 }
