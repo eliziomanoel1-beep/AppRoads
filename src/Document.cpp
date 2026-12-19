@@ -1049,6 +1049,64 @@ void Document::setXref(const BlockDefinition& def, const std::vector<Layer>& lay
     commit(std::move(changes), tables, description);
 }
 
+Document::ImportCount Document::importContent(const std::vector<BlockDefPtr>& blocks, const std::vector<Layer>& layers,
+                                              const std::vector<TextStyle>& styles,
+                                              const std::vector<Layer>& sourceLayers, const QString& description)
+{
+    ImportCount count;
+    DocTables tables = m_tables;
+    auto hasLayer = [&](const QString& n) {
+        return std::any_of(tables.layers.begin(), tables.layers.end(), [&](const Layer& l) { return sameName(l.name, n); });
+    };
+    auto addLayer = [&](const Layer& l) {
+        if (l.name.isEmpty() || hasLayer(l.name))
+            return;
+        tables.layers.push_back(l);
+        ++count.layers;
+    };
+    auto needLayer = [&](const QString& n) {
+        if (n.isEmpty() || hasLayer(n))
+            return;
+        Layer l;
+        l.name = n;
+        for (const Layer& s : sourceLayers)
+            if (sameName(s.name, n))
+                l = s;
+        addLayer(l);
+    };
+    for (const Layer& l : layers)
+        addLayer(l);
+    std::set<QString> visiting;
+    std::function<void(const BlockDefPtr&)> addBlock = [&](const BlockDefPtr& def) {
+        if (!def || def->isXref())
+            return;
+        const QString key = def->name.toUpper();
+        if (tables.blocks.count(key) || visiting.count(key))
+            return; // já existe: fica a definição deste desenho
+        visiting.insert(key);
+        for (const EntityPtr& e : def->entities) {
+            needLayer(e->props.layer);
+            if (e->type() == EntityType::BlockReference)
+                addBlock(static_cast<const BlockReference&>(*e).block);
+        }
+        tables.blocks[key] = def;
+        ++count.blocks;
+    };
+    for (const BlockDefPtr& b : blocks)
+        addBlock(b);
+    for (const TextStyle& s : styles)
+        if (std::none_of(tables.textStyles.begin(), tables.textStyles.end(), [&](const TextStyle& t) { return sameName(t.name, s.name); })) {
+            tables.textStyles.push_back(s);
+            ++count.styles;
+        }
+    if (count.blocks + count.layers + count.styles == 0)
+        return count;
+    std::vector<EntityChange> changes;
+    rewriteAll(tables, nullptr, changes);
+    commit(std::move(changes), tables, description);
+    return count;
+}
+
 bool Document::detachXref(const QString& name, const QString& description)
 {
     const QString key = name.toUpper();

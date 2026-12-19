@@ -780,6 +780,14 @@
         <source>External references on the command line: ?, Bind, Insert, Detach, Reload, Attach</source>
         <translation>Referências externas na linha de comando: ?, Unir (B), Inserir (I), Desanexar (D), Recarregar (R), Anexar (A)</translation>
     </message>
+    <message>
+        <source>DesignCenter: bring blocks, layers and text styles from other drawings (Ctrl+2)</source>
+        <translation>DesignCenter: traz blocos, layers e estilos de texto de outros desenhos (Ctrl+2)</translation>
+    </message>
+    <message>
+        <source>Closes the DesignCenter</source>
+        <translation>Fecha o DesignCenter</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -794,6 +802,97 @@
     <message>
         <source>Drag to move the command line. Drag the edges to resize. Double-click to reset.</source>
         <translation>Arraste para mover a linha de comando. Arraste as bordas para mudar o tamanho. Duplo clique volta ao padrão.</translation>
+    </message>
+</context>
+<context>
+    <name>DesignCenter</name>
+    <message>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <source>Open Drawings</source>
+        <translation>Desenhos abertos</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+    <message>
+        <source>Choose a drawing above</source>
+        <translation>Escolha um desenho acima</translation>
+    </message>
+    <message>
+        <source>Add to Drawing</source>
+        <translation>Adicionar ao desenho</translation>
+    </message>
+    <message>
+        <source>Bring the selected blocks, layers and text styles to the current drawing</source>
+        <translation>Traz os blocos, layers e estilos de texto selecionados para o desenho atual</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inserir</translation>
+    </message>
+    <message>
+        <source>Bring the block and insert it (INSERT)</source>
+        <translation>Traz o bloco e insere (INSERT)</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Attach as Xref</source>
+        <translation>Anexar como Xref</translation>
+    </message>
+    <message>
+        <source>Could not read %1: %2</source>
+        <translation>Não foi possível ler %1: %2</translation>
+    </message>
+    <message>
+        <source>Blocks</source>
+        <translation>Blocos</translation>
+    </message>
+    <message>
+        <source>Double click to insert</source>
+        <translation>Clique duas vezes para inserir</translation>
+    </message>
+    <message>
+        <source>Layers</source>
+        <translation>Layers</translation>
+    </message>
+    <message>
+        <source>Text Styles</source>
+        <translation>Estilos de texto</translation>
+    </message>
+    <message>
+        <source>Xrefs</source>
+        <translation>Xrefs</translation>
+    </message>
+    <message>
+        <source>DesignCenter</source>
+        <translation>DesignCenter</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n block(s)</source>
+        <translation><numerusform>%n bloco</numerusform><numerusform>%n blocos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n layer(s)</source>
+        <translation><numerusform>%n layer</numerusform><numerusform>%n layers</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text style(s)</source>
+        <translation><numerusform>%n estilo de texto</numerusform><numerusform>%n estilos de texto</numerusform></translation>
+    </message>
+    <message>
+        <source>Nothing added: the names already exist in this drawing.</source>
+        <translation>Nada adicionado: esses nomes já existem neste desenho.</translation>
+    </message>
+    <message>
+        <source>Added from %1: %2</source>
+        <translation>Adicionado de %1: %2</translation>
     </message>
 </context>
 <context>
@@ -4923,6 +5022,14 @@ Restart now?</translation>
     <message>
         <source>Reload Xref "%1": %2</source>
         <translation>Recarregar Xref "%1": %2</translation>
+    </message>
+    <message>
+        <source>DesignCenter</source>
+        <translation>DesignCenter</translation>
+    </message>
+    <message>
+        <source>Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)</source>
+        <translation>Trazer blocos, layers e estilos de texto de outros desenhos (ADCENTER, Ctrl+2)</translation>
     </message>
 </context>
 <context>

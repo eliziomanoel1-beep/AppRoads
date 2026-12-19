@@ -145,9 +145,12 @@ private:
     QDockWidget* m_propertiesDock = nullptr;
     QDockWidget* m_quickCalcDock = nullptr;
     class QuickCalc* m_quickCalc = nullptr;
+    QDockWidget* m_designCenterDock = nullptr;
+    class DesignCenter* m_designCenter = nullptr;
     bool m_calPending = false; // CAL esperando a expressão
     bool runCal(const QString& expression); // calcula e, se um comando espera, entrega o resultado
     void showQuickCalc();
+    void showDesignCenter(); // ADCENTER / Ctrl+2
     // Editor de blocos (BEDIT)
     void blockEditor(const QString& name = QString()); // sem nome: pergunta (ou usa o bloco selecionado)
     bool blockSave(const QString& saveAsName = QString());

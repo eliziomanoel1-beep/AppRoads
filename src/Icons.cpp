@@ -81,6 +81,23 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("designcenter")) {
+        // Pasta aberta com um bloco saindo dela.
+        QPainterPath folder;
+        folder.moveTo(8, 22);
+        folder.lineTo(8, 52);
+        folder.lineTo(50, 52);
+        folder.lineTo(50, 24);
+        folder.lineTo(30, 24);
+        folder.lineTo(26, 18);
+        folder.lineTo(8, 18);
+        folder.closeSubpath();
+        p.drawPath(folder);
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        p.setPen(accent);
+        p.drawRect(QRectF(36, 8, 18, 18));
+        p.drawLine(QPointF(36, 8), QPointF(54, 26));
     } else if (name == QLatin1String("xattach") || name == QLatin1String("xref")) {
         // Folha com um clipe: desenho de outro arquivo.
         p.drawRect(QRectF(12, 10, 34, 44));

@@ -75,6 +75,8 @@ const std::vector<CommandInfo>& commandCatalog()
         // Blocos
         {QStringLiteral("BLOCK"), L({"B", "BLOCO"}), QCoreApplication::translate("CommandCatalog", "Creates a block from the selected objects"), QStringLiteral("blockcreate")},
         {QStringLiteral("INSERT"), L({"I", "INSERIR"}), QCoreApplication::translate("CommandCatalog", "Inserts a block"), QStringLiteral("insert")},
+        {QStringLiteral("ADCENTER"), L({"ADC", "DC", "DCENTER", "CENTRODEPROJETO"}), QCoreApplication::translate("CommandCatalog", "DesignCenter: bring blocks, layers and text styles from other drawings (Ctrl+2)"), QStringLiteral("designcenter")},
+        {QStringLiteral("ADCCLOSE"), L({}), QCoreApplication::translate("CommandCatalog", "Closes the DesignCenter"), QStringLiteral("designcenter")},
         {QStringLiteral("XATTACH"), L({"XA", "ANEXARXREF"}), QCoreApplication::translate("CommandCatalog", "Attaches a DXF drawing as an external reference"), QStringLiteral("xattach")},
         {QStringLiteral("XREF"), L({"XR", "ER", "IMAGE", "IM", "REFEXTERNA"}), QCoreApplication::translate("CommandCatalog", "External references manager: drawings and images (reload, detach, bind, path)"), QStringLiteral("xref")},
         {QStringLiteral("-XREF"), L({"-XR"}), QCoreApplication::translate("CommandCatalog", "External references on the command line: ?, Bind, Insert, Detach, Reload, Attach"), QStringLiteral("xref")},

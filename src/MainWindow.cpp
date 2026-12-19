@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "DesignCenter.h"
 #include "StartPage.h"
 #include <QStackedWidget>
 #include <QGraphicsOpacityEffect>
@@ -169,6 +170,39 @@ MainWindow::MainWindow(QWidget* parent)
     m_quickCalcDock->setAllowedAreas(Qt::AllDockWidgetAreas);
     addDockWidget(Qt::RightDockWidgetArea, m_quickCalcDock);
     tabifyDockWidget(m_propertiesDock, m_quickCalcDock);
+
+    // DesignCenter (ADCENTER / Ctrl+2): blocos, layers e estilos de outros desenhos.
+    DesignCenter::Callbacks dc;
+    dc.target = [this] { return m_doc; };
+    dc.openDrawings = [this] {
+        std::vector<DesignCenter::OpenDrawing> list;
+        for (int i = 0; i < int(m_docTabs.size()); ++i) {
+            const DocTab& t = m_docTabs[size_t(i)];
+            const Document* d = i == m_currentDoc ? m_doc : t.store.get();
+            if (!d)
+                continue;
+            const QString name = t.path.isEmpty() ? t.untitled : QFileInfo(t.path).fileName();
+            list.push_back({name, t.path, d});
+        }
+        return list;
+    };
+    dc.insertBlock = [this](const QString& block) {
+        runFromMenu(QStringLiteral("INSERT"));
+        runCommand(block);
+        m_view->setFocus();
+    };
+    dc.open = [this](const QString& f) { openDrawing(f); };
+    dc.attachXref = [this](const QString& f) { attachXref(f); };
+    dc.message = [this](const QString& text) { m_commandLine->print(text); };
+    m_designCenter = new DesignCenter(dc, this);
+    m_designCenterDock = new QDockWidget(tr("DesignCenter"), this);
+    m_designCenterDock->setObjectName(QStringLiteral("DesignCenterDock"));
+    m_designCenterDock->setWidget(m_designCenter);
+    m_designCenterDock->setMinimumWidth(260);
+    m_designCenterDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    addDockWidget(Qt::RightDockWidgetArea, m_designCenterDock);
+    tabifyDockWidget(m_propertiesDock, m_designCenterDock);
+    m_designCenterDock->hide();
     m_propertiesDock->raise();
     m_quickCalcDock->hide();
     m_quickCalc->setPointPicker([this](const QStringList& prompts, QuickCalc::PointsCallback done) {
@@ -363,6 +397,16 @@ void MainWindow::createActions()
     propertiesToggle->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
     propertiesToggle->setShortcutContext(Qt::ApplicationShortcut);
     addAction(propertiesToggle);
+    auto* designCenterShortcut = new QAction(this);
+    designCenterShortcut->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_2));
+    designCenterShortcut->setShortcutContext(Qt::ApplicationShortcut);
+    connect(designCenterShortcut, &QAction::triggered, this, [this] {
+        if (m_designCenterDock->isVisible() && !m_designCenterDock->visibleRegion().isEmpty())
+            m_designCenterDock->hide();
+        else
+            showDesignCenter();
+    });
+    addAction(designCenterShortcut);
     auto* quickCalcShortcut = new QAction(this);
     quickCalcShortcut->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_8));
     quickCalcShortcut->setShortcutContext(Qt::ApplicationShortcut);
@@ -1238,6 +1282,15 @@ void MainWindow::runCommand(const QString& text)
         blockClose();
     } else if (isOneOf(name, {"BVSTATE"})) {
         blockVisibilityStates();
+    } else if (isOneOf(name, {"ADCENTER", "ADC", "DC", "DCENTER", "CENTRODEPROJETO"})) {
+        showDesignCenter();
+        QString file = args.trimmed();
+        if (file.size() >= 2 && file.startsWith(QLatin1Char('"')) && file.endsWith(QLatin1Char('"')))
+            file = file.mid(1, file.size() - 2);
+        if (!file.isEmpty())
+            m_designCenter->showFile(file); // ADCENTER arquivo: já mostra o conteúdo dele
+    } else if (isOneOf(name, {"ADCCLOSE"})) {
+        m_designCenterDock->hide();
     } else if (isOneOf(name, {"QUICKCALC", "QC", "CALCULADORA"})) {
         showQuickCalc();
     } else if (isOneOf(name, {"CAL"})) {
@@ -1674,6 +1727,8 @@ void MainWindow::createRibbon()
                                   "Ctrl+V pastes a copied image."),
                                run("IMAGEATTACH"));
     m_referencePanel->addLarge(icon("xattach"), tr("Attach DXF"), tr("Attach a drawing as an external reference (XATTACH)"), run("XATTACH"));
+    m_referencePanel->addLarge(icon("designcenter"), tr("DesignCenter"),
+                               tr("Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     m_referencePanel->addLarge(icon("xref"), tr("External References"),
                                tr("Manage the attached drawings and images: reload, detach, bind, change path (XREF)"), run("XREF"));
 
@@ -1768,6 +1823,8 @@ void MainWindow::createRibbon()
                        [this] { showQuickCalc(); });
     palettes->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
                        [this] { openLayerManager(); });
+    palettes->addLarge(icon("designcenter"), tr("DesignCenter"),
+                       tr("Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     palettes->addAction(m_commandLineAction);
     RibbonPanel* display = m_ribbon->addPanel(viewTab, tr("Display"));
     display->addAction(m_gridAction);
@@ -3422,6 +3479,13 @@ bool MainWindow::runCal(const QString& expression)
     if (m_tools->isActive())
         runCommand(Calc::formatInput(*v));
     return true;
+}
+
+void MainWindow::showDesignCenter()
+{
+    m_designCenter->refresh();
+    m_designCenterDock->show();
+    m_designCenterDock->raise();
 }
 
 void MainWindow::showQuickCalc()

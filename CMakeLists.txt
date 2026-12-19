@@ -66,6 +66,7 @@ qt_add_executable(AppRoads WIN32
     src/LayerDialog.h
     src/LayerDialog.cpp
     src/XrefDialogs.cpp
+    src/DesignCenter.cpp
     src/LayerStatesDialog.h
     src/LayerStatesDialog.cpp
     src/BlockDialogs.h

@@ -245,6 +245,15 @@ public:
     // desanexar (some com as inserções e os layers dela) e unir ao desenho (BIND:
     // vira bloco comum; insert = layers sem prefixo, senão "NOME$0$layer").
     void setXref(const BlockDefinition& def, const std::vector<Layer>& layers, const QString& description);
+    // DesignCenter: traz blocos (com os blocos de dentro e os layers que usam),
+    // layers e estilos de texto de outro desenho. O que já existe com o mesmo nome fica.
+    struct ImportCount
+    {
+        int blocks = 0, layers = 0, styles = 0;
+    };
+    ImportCount importContent(const std::vector<BlockDefPtr>& blocks, const std::vector<Layer>& layers,
+                              const std::vector<TextStyle>& styles, const std::vector<Layer>& sourceLayers,
+                              const QString& description);
     bool detachXref(const QString& name, const QString& description);
     bool bindXref(const QString& name, bool insert, const QString& description);
     // Remove blocos e layers sem uso. Retorna quantos foram removidos.

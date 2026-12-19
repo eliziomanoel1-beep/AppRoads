@@ -2242,6 +2242,42 @@ int main(int argc, char* argv[])
         CHECK(back.tables.layerFilters.size() == 2 && back.tables.layerFilters[0] == f && back.tables.layerFilters[1] == g);
     }
 
+    // DesignCenter: trazer blocos (com blocos de dentro e layers), layers e estilos
+    {
+        Document src;
+        std::vector<Layer> sl = src.layers();
+        Layer cerca; cerca.name = QStringLiteral("CERCA"); cerca.color = Color::fromIndex(30);
+        Layer poste; poste.name = QStringLiteral("POSTE"); poste.color = Color::fromIndex(5);
+        sl.push_back(cerca); sl.push_back(poste);
+        src.setLayers(sl, QStringLiteral("0"), {}, QStringLiteral("t"));
+        BlockDefinition inner;
+        inner.name = QStringLiteral("PONTO");
+        auto c = std::make_shared<CircleEntity>(WorldPoint{0, 0}, 0.5);
+        c->props.layer = QStringLiteral("POSTE");
+        inner.entities.push_back(c);
+        src.defineBlock(inner, {}, false, QStringLiteral("t"));
+        BlockDefinition outer;
+        outer.name = QStringLiteral("CERCA_TIPO");
+        auto l = std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0});
+        l->props.layer = QStringLiteral("CERCA");
+        outer.entities.push_back(l);
+        outer.entities.push_back(std::make_shared<BlockReference>(src.block(QStringLiteral("PONTO")), WorldPoint{5, 0}));
+        src.defineBlock(outer, {}, false, QStringLiteral("t"));
+        TextStyle st; st.name = QStringLiteral("COTAS"); st.font = QStringLiteral("Arial");
+
+        Document dst;
+        const auto n = dst.importContent({src.block(QStringLiteral("CERCA_TIPO"))}, {}, {st}, src.layers(), QStringLiteral("t"));
+        CHECK(n.blocks == 2 && n.layers == 2 && n.styles == 1);
+        CHECK(dst.block(QStringLiteral("CERCA_TIPO")) && dst.block(QStringLiteral("PONTO")));
+        CHECK(dst.layer(QStringLiteral("POSTE")) && dst.layer(QStringLiteral("POSTE"))->color.index == 5);
+        CHECK(dst.textStyle(QStringLiteral("COTAS")) != nullptr);
+        // De novo: nada muda (nomes já existem).
+        const auto again = dst.importContent({src.block(QStringLiteral("CERCA_TIPO"))}, {cerca}, {st}, src.layers(), QStringLiteral("t"));
+        CHECK(again.blocks == 0 && again.layers == 0 && again.styles == 0);
+        dst.undoStack()->undo();
+        CHECK(!dst.block(QStringLiteral("CERCA_TIPO")) && !dst.layer(QStringLiteral("POSTE")));
+    }
+
     // Referências externas (XREF): anexar, gravar, reabrir, desanexar, unir (BIND)
     {
         const QString dir = QDir::temp().filePath(QStringLiteral("approads_xref_test"));
