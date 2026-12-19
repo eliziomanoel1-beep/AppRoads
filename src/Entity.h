@@ -36,6 +36,7 @@ struct SnapPoint
 {
     SnapType type;
     WorldPoint point;
+    double z = 0.0; // altura do objeto nesse ponto (vista 3D: a marca fica na cota certa)
 };
 
 // Um texto pronto para desenhar: origem na linha de base e os vetores (em

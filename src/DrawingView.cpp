@@ -365,11 +365,20 @@ void DrawingView::updateCursorPoint()
                 snapSources.push_back(e);
         for (const EntityPtr& e : m_tools->snapGeometry())
             snapSources.push_back(e);
+        // Vista 3D inclinada: o cursor não está no plano Z=0 do objeto; os pontos são
+        // comparados na tela, cada um na altura (elevação) do seu objeto.
+        const bool tilted = std::abs(m_tsin) > 1e-9;
         for (const EntityPtr& e : snapSources) {
             ++index;
-            if (!e->bounds(m_pixelsPerMeter).intersects(box))
+            const bool near = e->bounds(m_pixelsPerMeter).intersects(box);
+            if (!near && !tilted)
                 continue;
+            const size_t firstPt = pts.size();
             e->snapPoints(pts);
+            for (size_t k = firstPt; k < pts.size(); ++k)
+                pts[k].z = e->zAt(pts[k].point);
+            if (!near)
+                continue;
             std::vector<Segment> segs;
             if (e->type() == EntityType::Hatch)
                 e->hitSegments(segs, m_pixelsPerMeter);
@@ -498,6 +507,10 @@ void DrawingView::updateCursorPoint()
         double best = std::numeric_limits<double>::infinity();
         for (const Candidate& c : candidates) {
             double d = distance(c.snap.point, raw);
+            if (tilted && c.snap.z != 0.0) {
+                const QPointF sp = worldToScreenZ(c.snap.point, c.snap.z);
+                d = std::hypot(sp.x() - m_mouse.x(), sp.y() - m_mouse.y()) / m_pixelsPerMeter;
+            }
             if (d > aperture)
                 continue;
             switch (c.snap.type) {
@@ -854,6 +867,23 @@ void DrawingView::paintGL()
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (!paper && m_gridVisible && std::abs(m_tcos) > 0.35) {
+        // A grade vem primeiro: fica embaixo de tudo (imagens, hachuras, linhas).
+        // De lado, a grade vira uma linha: não desenha.
+        std::vector<Vertex> grid;
+        buildGrid(grid);
+        if (!grid.empty()) {
+            m_program->bind();
+            m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
+                                                           float(2.0 * m_pixelsPerMeter / height())));
+            QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
+            m_vbo.bind();
+            m_vbo.allocate(grid.data(), int(grid.size() * sizeof(Vertex)));
+            glDrawArrays(GL_LINES, 0, GLsizei(grid.size()));
+            m_vbo.release();
+            m_program->release();
+        }
+    }
     if (!paper)
         drawImages(); // embaixo das linhas
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -865,19 +895,34 @@ void DrawingView::paintGL()
     m_thick = &triangles;
     const DrawContext top;
     if (paper) {
-        buildPaper(vertices, triangles);
+        std::vector<Vertex> sheetTris;
+        buildPaper(vertices, triangles, &sheetTris);
+        // Papel primeiro, depois as imagens (da folha e das viewports), depois as linhas por cima.
+        if (!sheetTris.empty()) {
+            m_program->bind();
+            m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
+                                                           float(2.0 * m_pixelsPerMeter / height())));
+            QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
+            m_vbo.bind();
+            m_vbo.allocate(sheetTris.data(), int(sheetTris.size() * sizeof(Vertex)));
+            glDrawArrays(GL_TRIANGLES, 0, GLsizei(sheetTris.size()));
+            m_vbo.release();
+            m_program->release();
+        }
+        drawPaperImages();
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     } else {
-        if (m_gridVisible && std::abs(m_tcos) > 0.35) // de lado, a grade vira uma linha: não desenha
-            buildGrid(vertices);
         const int space = m_doc->editSpace();
         const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
         static const QColor dimmed(95, 100, 110);
         for (const auto& [id, e] : m_doc->entities())
             if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get())) {
                 m_extraFade = m_doc->isRefEditFaded(id) ? 50 : 0; // XFADECTL do REFEDIT
-                addEntity(vertices, *e, top,
-                          id == m_cycleHighlight ? &kCycleColor
-                          : m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
+                if (id != m_cycleHighlight && m_doc->isSelected(id))
+                    addSelected(vertices, *e, top);
+                else
+                    addEntity(vertices, *e, top,
+                              id == m_cycleHighlight ? &kCycleColor : stateHidden.count(id) ? &dimmed : nullptr);
             }
         m_extraFade = 0;
         if (m_doc->inBlockEditor()) {
@@ -1225,11 +1270,12 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
         pa = {a.x + t0 * dx, a.y + t0 * dy};
         pb = {a.x + t1 * dx, a.y + t1 * dy};
     }
-    if (m_thick && m_lineWidthPx > 1.5) {
-        // Linha grossa (LWT): retângulo de dois triângulos.
+    const double widthPx = m_glowPx > 0.0 ? m_glowPx : m_lineWidthPx;
+    if (m_thick && widthPx > 1.5) {
+        // Linha grossa (LWT, ou o sombreado da seleção): retângulo de dois triângulos.
         const double len = distance(pa, pb);
         if (len > 0.0) {
-            const double hw = m_lineWidthPx / 2.0 / m_pixelsPerMeter;
+            const double hw = widthPx / 2.0 / m_pixelsPerMeter;
             const WorldPoint n{-(pb.y - pa.y) / len * hw, (pb.x - pa.x) / len * hw};
             const WorldPoint q[4] = {pa + n, pb + n, pb - n, pa - n};
             auto v = [&](const WorldPoint& w) {
@@ -1311,6 +1357,21 @@ int DrawingView::xrefFade() { return s_xrefFade; }
 void DrawingView::setXrefFade(int percent) { s_xrefFade = std::clamp(percent, -90, 90); }
 
 void DrawingView::setLockFade(int percent) { s_lockFade = std::clamp(percent, -90, 90); }
+
+void DrawingView::addSelected(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx) const
+{
+    // Primeiro o sombreado largo e translúcido (vai para os triângulos, desenhados por baixo
+    // das linhas), depois o objeto na cor dele.
+    if (m_thick) {
+        static const QColor glow(0x2b, 0xc4, 0x6a, 110);
+        m_glowPx = 7.0;
+        addEntity(out, e, ctx, &glow);
+        m_glowPx = 0.0;
+    }
+    m_selectedDraw = true;
+    addEntity(out, e, ctx, m_thick ? nullptr : &kSelectedColor);
+    m_selectedDraw = false;
+}
 
 void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
                             const QColor* overrideColor) const
@@ -1517,7 +1578,9 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         if (m_clipPoly)
             for (const WorldPoint& q : *m_clipPoly)
                 clipPoly << worldToScreen(q);
-        m_texts.push_back({p, drawColor, clip, clipPoly});
+        if (m_glowPx > 0.0)
+            continue; // texto: o realce é a cor da seleção na passada normal
+        m_texts.push_back({p, m_selectedDraw ? kSelectedColor : drawColor, clip, clipPoly});
     }
 }
 
@@ -1568,15 +1631,55 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
 
 void DrawingView::drawImages()
 {
-    if (!m_imageProgram || !m_imageProgram->isLinked())
-        return;
     const int space = m_doc->editSpace();
-    std::vector<const ImageEntity*> list;
+    std::vector<PlacedImage> list;
     for (const auto& [id, e] : m_doc->entities())
         if (e->type() == EntityType::Image && e->space == space && id != m_hiddenEntity && m_doc->isVisible(*e)
             && !m_doc->isTempHidden(e.get()))
-            list.push_back(static_cast<const ImageEntity*>(e.get()));
-    if (list.empty())
+            list.push_back({static_cast<const ImageEntity*>(e.get()), Affine(), std::nullopt});
+    drawImageList(list);
+}
+
+void DrawingView::drawPaperImages()
+{
+    std::vector<PlacedImage> list;
+    const int sheet = m_doc->currentSpace();
+    auto visible = [&](quint64 id, const Entity& e) {
+        return id != m_hiddenEntity && m_doc->isVisible(e) && !m_doc->isTempHidden(&e);
+    };
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (e->space != sheet)
+            continue;
+        if (e->type() == EntityType::Image && visible(id, *e)) {
+            list.push_back({static_cast<const ImageEntity*>(e.get()), m_paperToView, std::nullopt});
+        } else if (e->type() == EntityType::Viewport) {
+            const Layer* layer = m_doc->layer(e->props.layer);
+            if (layer && !layer->visible())
+                continue;
+            const auto& vp = static_cast<const ViewportEntity&>(*e);
+            // A viewport recorta: as imagens do Model só aparecem dentro do retângulo dela.
+            const Box pb = vp.paperBox();
+            QRectF clip;
+            if (vp.clip.size() >= 3) {
+                Box b;
+                for (const WorldPoint& q : vp.clip)
+                    b.add(q);
+                clip = QRectF(worldToScreen(m_paperToView.apply({b.minX, b.maxY})), worldToScreen(m_paperToView.apply({b.maxX, b.minY})));
+            } else {
+                clip = QRectF(worldToScreen(m_paperToView.apply({pb.minX, pb.maxY})), worldToScreen(m_paperToView.apply({pb.maxX, pb.minY})));
+            }
+            const Affine t = m_paperToView * vp.modelToPaper();
+            for (const auto& [mid, me] : m_doc->entities())
+                if (me->space == 0 && me->type() == EntityType::Image && visible(mid, *me))
+                    list.push_back({static_cast<const ImageEntity*>(me.get()), t, clip.normalized()});
+        }
+    }
+    drawImageList(list);
+}
+
+void DrawingView::drawImageList(const std::vector<PlacedImage>& placed)
+{
+    if (!m_imageProgram || !m_imageProgram->isLinked() || placed.empty())
         return;
     m_imageProgram->bind();
     m_imageProgram->setUniformValue("uScale", QVector2D(float(2.0 * m_pixelsPerMeter / width()),
@@ -1585,7 +1688,9 @@ void DrawingView::drawImages()
     QOpenGLVertexArrayObject::Binder binder(&m_imageVao);
     m_imageVbo.bind();
     std::set<qint64> used;
-    for (const ImageEntity* img : list) {
+    const qreal dpr = devicePixelRatioF();
+    for (const PlacedImage& pi : placed) {
+        const ImageEntity* img = pi.image;
         const QImage* image = img->image();
         if (!image)
             continue;
@@ -1600,8 +1705,10 @@ void DrawingView::drawImages()
         }
         float x[4], y[4];
         const WorldPoint c[4] = {img->origin, img->origin + img->u, img->origin + img->u + img->v, img->origin + img->v};
-        for (int i = 0; i < 4; ++i)
-            project(c[i].x, c[i].y, img->elevation, x[i], y[i]);
+        for (int i = 0; i < 4; ++i) {
+            const WorldPoint q = pi.transform.isIdentity() ? c[i] : pi.transform.apply(c[i]);
+            project(q.x, q.y, pi.transform.isIdentity() ? img->elevation : 0.0, x[i], y[i]);
+        }
         // UV: (0,0) = pixel de cima à esquerda.
         const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
         float data[6 * 4];
@@ -1626,10 +1733,18 @@ void DrawingView::drawImages()
         m_imageProgram->setUniformValue("uBrightness", float((std::clamp(img->brightness, 0, 100) - 50) / 100.0));
         const int contrast = std::clamp(img->contrast, 0, 100);
         m_imageProgram->setUniformValue("uContrast", float(contrast <= 50 ? contrast / 50.0 : 1.0 + (contrast - 50) / 25.0));
+        if (pi.clip) {
+            const QRectF r = *pi.clip;
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(int(std::floor(r.left() * dpr)), int(std::floor((height() - r.bottom()) * dpr)),
+                      std::max(0, int(std::ceil(r.width() * dpr))), std::max(0, int(std::ceil(r.height() * dpr))));
+        }
         tex->bind(0);
         m_imageVbo.allocate(data, int(sizeof(data)));
         glDrawArrays(GL_TRIANGLES, 0, 6);
         tex->release(0);
+        if (pi.clip)
+            glDisable(GL_SCISSOR_TEST);
     }
     m_imageVbo.release();
     m_imageProgram->release();
@@ -2193,7 +2308,7 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
 {
     if (!m_activeSnap || !m_mouseInside)
         return;
-    const QPointF p = worldToScreen(m_activeSnap->point);
+    const QPointF p = worldToScreenZ(m_activeSnap->point, m_activeSnap->z);
     const double s = 6.0;
     if (m_activeSnapFrom) {
         // Linha de rastreamento pontilhada (extensão, paralelo).
@@ -2341,7 +2456,7 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
         if (!same) {
             if (m_gripMenu && m_gripMenu->isVisible()) {
                 const QRectF zone = QRectF(m_gripMenu->geometry()).adjusted(-30, -30, 30, 30)
-                                        .united(QRectF(worldToScreen(m_gripMenuFor->world) - QPointF(12, 12), QSizeF(24, 24)));
+                                        .united(QRectF(worldToScreenZ(m_gripMenuFor->world, m_gripMenuFor->z) - QPointF(12, 12), QSizeF(24, 24)));
                 if (!zone.contains(m_mouse))
                     hideGripMenu();
             }
@@ -2547,13 +2662,15 @@ quint64 DrawingView::viewportAt(const WorldPoint& paperPoint) const
     return found;
 }
 
-void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const
+void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles, std::vector<Vertex>* sheetOut) const
 {
     const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace());
     if (!def)
         return;
     const Affine& toView = m_paperToView;
-    auto quad = [&](const Box& b, const QColor& c) {
+    // A folha (sombra e papel) vai separada quando pedido: as imagens são desenhadas entre ela e as linhas.
+    std::vector<Vertex>& sheetTris = sheetOut ? *sheetOut : triangles;
+    auto quad = [&](const Box& b, const QColor& c, std::vector<Vertex>& triangles) {
         const WorldPoint p[4] = {toView.apply({b.minX, b.minY}), toView.apply({b.maxX, b.minY}),
                                  toView.apply({b.maxX, b.maxY}), toView.apply({b.minX, b.maxY})};
         const float r = c.redF(), g = c.greenF(), bl = c.blueF(), a = c.alphaF();
@@ -2567,8 +2684,8 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
     const double shadow = 4.0 / std::max(m_pixelsPerMeter * std::max(toView.maxScale(), 1e-12), 1e-12);
     const Box sheet = Box::fromCorners({0.0, 0.0}, {def->paperWidth, def->paperHeight});
     quad(Box::fromCorners({shadow, -shadow}, {def->paperWidth + shadow, def->paperHeight - shadow}),
-         QColor(20, 22, 26, 160));
-    quad(sheet, QColor(255, 255, 255));
+         QColor(20, 22, 26, 160), sheetTris);
+    quad(sheet, QColor(255, 255, 255), sheetTris);
 
     // Área de impressão (tracejada).
     const double m = def->margin;
@@ -2616,7 +2733,10 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
                 if (me->space != 0 || mid == m_hiddenEntity)
                     continue;
                 const bool selected = active == id && m_doc->isSelected(mid);
-                addEntity(lines, *me, modelCtx, selected ? &kSelectedColor : nullptr);
+                if (selected)
+                    addSelected(lines, *me, modelCtx);
+                else
+                    addEntity(lines, *me, modelCtx, nullptr);
             }
             m_clip = nullptr;
             m_clipPoly = nullptr;
@@ -2624,7 +2744,10 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
             addEntity(lines, vp, paperCtx, m_doc->isSelected(id) ? &kSelectedColor : active == id ? &border : nullptr);
             continue;
         }
-        addEntity(lines, *e, paperCtx, !active && m_doc->isSelected(id) ? &kSelectedColor : nullptr);
+        if (!active && m_doc->isSelected(id))
+            addSelected(lines, *e, paperCtx);
+        else
+            addEntity(lines, *e, paperCtx, nullptr);
     }
     (void)sheet;
 }
@@ -2963,6 +3086,7 @@ std::vector<DrawingView::DynGrip> DrawingView::dynGrips() const
         g.param = p.name;
         g.kind = p.kind;
         g.world = t.apply(dynGripPoint(p, ref->value(p)));
+        g.z = ref->zAt(g.world);
         out.push_back(g);
     }
     return out;
@@ -2983,6 +3107,7 @@ std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
         const auto* pl = e->type() == EntityType::Polyline ? static_cast<const PolylineEntity*>(e.get()) : nullptr;
         for (size_t i = 0; i < pts.size(); ++i) {
             ObjGrip g{id, int(i), pts[i]};
+            g.z = e->zAt(pts[i]);
             if (pl) {
                 const int n = int(pl->points.size());
                 if (int(i) < n) {
@@ -3013,7 +3138,7 @@ std::optional<DrawingView::ObjGrip> DrawingView::gripUnderMouse() const
     std::optional<ObjGrip> best;
     double bestD = 8.0;
     for (const ObjGrip& g : objectGrips()) {
-        const QPointF s = worldToScreen(g.world);
+        const QPointF s = worldToScreenZ(g.world, g.z);
         const double d = std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y());
         if (d <= bestD) {
             bestD = d;
@@ -3103,7 +3228,7 @@ void DrawingView::showGripMenu()
             add(tr("Convert to Arc"), [this, grip] { startHotGrip(grip, 2); });
     }
     frame->adjustSize();
-    const QPointF s = worldToScreen(grip.world);
+    const QPointF s = worldToScreenZ(grip.world, grip.z);
     QPoint at(int(s.x()) + 12, int(s.y()) + 12);
     at.setX(std::min(at.x(), width() - frame->width() - 4));
     at.setY(std::min(at.y(), height() - frame->height() - 4));
@@ -3342,7 +3467,7 @@ void DrawingView::drawDynGrips(QPainter& painter) const
         painter.save();
         painter.setPen(QPen(QColor(10, 40, 90), 1.0));
         for (const ObjGrip& g : grips) {
-            const QPointF c = worldToScreen(g.world);
+            const QPointF c = worldToScreenZ(g.world, g.z);
             const bool hot = m_hotGrip && m_hotGrip->id == g.id && m_hotGrip->index == g.index;
             const bool hover = std::hypot(c.x() - m_mouse.x(), c.y() - m_mouse.y()) <= 8.0;
             painter.setBrush(hot ? QColor(230, 60, 50) : hover ? QColor(240, 120, 110) : QColor(60, 130, 240));
@@ -3359,7 +3484,7 @@ void DrawingView::drawDynGrips(QPainter& painter) const
         }
         if (m_hotGrip) {
             painter.setPen(QPen(QColor(230, 60, 50), 1.0, Qt::DashLine));
-            painter.drawLine(worldToScreen(m_hotGrip->world), worldToScreen(m_cursorPoint));
+            painter.drawLine(worldToScreenZ(m_hotGrip->world, m_hotGrip->z), worldToScreen(m_cursorPoint));
         }
         painter.restore();
     }
@@ -3372,7 +3497,7 @@ void DrawingView::drawDynGrips(QPainter& painter) const
     painter.setPen(QPen(edge, 1.0));
     painter.setBrush(fill);
     for (const DynGrip& g : grips) {
-        const QPointF c = worldToScreen(g.world);
+        const QPointF c = worldToScreenZ(g.world, g.z);
         const double r = 6.0;
         QPolygonF shape;
         switch (g.kind) {
@@ -3398,7 +3523,7 @@ void DrawingView::drawDynGrips(QPainter& painter) const
     }
     if (m_gripDrag) {
         painter.setPen(QPen(fill, 1.0, Qt::DashLine));
-        painter.drawLine(worldToScreen(m_gripDrag->world), worldToScreen(m_cursorPoint));
+        painter.drawLine(worldToScreenZ(m_gripDrag->world, m_gripDrag->z), worldToScreen(m_cursorPoint));
     }
     painter.restore();
 }
@@ -3411,7 +3536,7 @@ bool DrawingView::dynGripPress(QMouseEvent* event)
         return true;
     }
     for (const DynGrip& g : dynGrips()) {
-        const QPointF s = worldToScreen(g.world);
+        const QPointF s = worldToScreenZ(g.world, g.z);
         if (std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y()) > 9.0)
             continue;
         const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(g.ref));

@@ -46,6 +46,194 @@ void paint(QPainter& p, const QString& name)
     p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
 
+    // Variantes de Círculo, Arco e Elipse (menus da faixa): o desenho mostra como cada opção
+    // constrói o objeto, como no AutoCAD. Pontos verdes = pontos que você indica,
+    // amarelo = o centro quando ele é o primeiro ponto, verde tracejado/linha = a medida pedida.
+    if (name.startsWith(QLatin1String("cv_"))) {
+        const QPen thin(kStroke, 2, Qt::DashLine, Qt::RoundCap);
+        const QPen measure(kAccent, 3, Qt::SolidLine, Qt::RoundCap);
+        auto pt = [](double cx, double cy, double r, double deg) {
+            return QPointF(cx + r * std::cos(deg * kIconPi / 180), cy - r * std::sin(deg * kIconPi / 180));
+        };
+        const QString v = name.mid(3);
+        if (v.startsWith(QLatin1String("c_"))) {
+            const QPointF c(32, 32);
+            const double r = 20;
+            if (v == QLatin1String("c_ttt")) {
+                const QPointF ci(32, 36);
+                const double ri = 13;
+                QPolygonF tri;
+                for (double a : {90.0, 210.0, 330.0})
+                    tri << pt(ci.x(), ci.y(), 2 * ri, a);
+                p.save();
+                p.setPen(QPen(kStroke, 2));
+                p.drawPolygon(tri);
+                p.restore();
+                p.drawEllipse(ci, ri, ri);
+                for (double a : {270.0, 30.0, 150.0})
+                    dot(p, pt(ci.x(), ci.y(), ri, a));
+                return;
+            }
+            if (v == QLatin1String("c_ttr")) {
+                const QPointF ci(30, 30);
+                p.save();
+                p.setPen(QPen(kStroke, 2));
+                p.drawLine(QPointF(4, 50), QPointF(60, 50));
+                p.drawLine(QPointF(10, 60), QPointF(10, 4));
+                p.restore();
+                p.drawEllipse(ci, r, r);
+                p.save();
+                p.setPen(measure);
+                p.drawLine(ci, pt(ci.x(), ci.y(), r, 45));
+                p.restore();
+                dot(p, {30, 50});
+                dot(p, {10, 30});
+                return;
+            }
+            p.drawEllipse(c, r, r);
+            if (v == QLatin1String("c_cr")) {
+                p.save();
+                p.setPen(measure);
+                p.drawLine(c, pt(c.x(), c.y(), r, 30));
+                p.restore();
+                dot(p, c, kAccent2);
+                dot(p, pt(c.x(), c.y(), r, 30));
+            } else if (v == QLatin1String("c_cd")) {
+                p.save();
+                p.setPen(measure);
+                p.drawLine(pt(c.x(), c.y(), r, 210), pt(c.x(), c.y(), r, 30));
+                p.restore();
+                dot(p, c, kAccent2);
+                dot(p, pt(c.x(), c.y(), r, 30));
+            } else if (v == QLatin1String("c_2p")) {
+                p.save();
+                p.setPen(thin);
+                p.drawLine(pt(c.x(), c.y(), r, 180), pt(c.x(), c.y(), r, 0));
+                p.restore();
+                dot(p, pt(c.x(), c.y(), r, 180));
+                dot(p, pt(c.x(), c.y(), r, 0));
+            } else { // c_3p
+                for (double a : {200.0, 340.0, 90.0})
+                    dot(p, pt(c.x(), c.y(), r, a));
+            }
+            return;
+        }
+        if (v.startsWith(QLatin1String("a_"))) {
+            const QPointF c(30, 40);
+            const double r = 22;
+            const double a0 = 0, a1 = 140;
+            const QPointF s = pt(c.x(), c.y(), r, a0), e = pt(c.x(), c.y(), r, a1);
+            const QRectF box(c.x() - r, c.y() - r, 2 * r, 2 * r);
+            if (v == QLatin1String("a_cont")) {
+                p.save();
+                p.setPen(QPen(kStroke, 2));
+                p.drawLine(QPointF(s.x(), 62), s);
+                p.restore();
+            }
+            p.drawArc(box, int(a0 * 16), int((a1 - a0) * 16));
+            const bool centerFirst = v.startsWith(QLatin1String("a_cs"));
+            auto centerDot = [&] { dot(p, c, centerFirst ? kAccent2 : kAccent); };
+            auto dashed = [&](QPointF a, QPointF b) {
+                p.save();
+                p.setPen(thin);
+                p.drawLine(a, b);
+                p.restore();
+            };
+            auto angleMark = [&] {
+                p.save();
+                p.setPen(measure);
+                p.drawArc(QRectF(c.x() - 9, c.y() - 9, 18, 18), int(a0 * 16), int((a1 - a0) * 16));
+                p.restore();
+                dashed(c, s);
+                dashed(c, e);
+            };
+            if (v == QLatin1String("a_3p")) {
+                dot(p, s);
+                dot(p, pt(c.x(), c.y(), r, 70));
+                dot(p, e);
+            } else if (v == QLatin1String("a_sce") || v == QLatin1String("a_cse")) {
+                dashed(c, s);
+                dashed(c, e);
+                dot(p, s);
+                centerDot();
+                dot(p, e);
+            } else if (v == QLatin1String("a_sca") || v == QLatin1String("a_csa")) {
+                angleMark();
+                dot(p, s);
+                centerDot();
+            } else if (v == QLatin1String("a_scl") || v == QLatin1String("a_csl")) {
+                p.save();
+                p.setPen(measure);
+                p.drawLine(s, e);
+                p.restore();
+                dot(p, s);
+                centerDot();
+            } else if (v == QLatin1String("a_sea")) {
+                angleMark();
+                dot(p, s);
+                dot(p, e);
+            } else if (v == QLatin1String("a_sed")) {
+                arrow(p, s, s + QPointF(0, -20), kAccent);
+                dot(p, s);
+                dot(p, e);
+            } else if (v == QLatin1String("a_ser")) {
+                p.save();
+                p.setPen(measure);
+                p.drawLine(c, e);
+                p.restore();
+                dot(p, s);
+                dot(p, e);
+            } else if (v == QLatin1String("a_cont")) {
+                dot(p, s);
+                dot(p, e);
+            }
+            return;
+        }
+        if (v.startsWith(QLatin1String("e_"))) {
+            const QPointF c(32, 32);
+            const QRectF box(8, 18, 48, 28);
+            if (v == QLatin1String("e_arc")) {
+                p.drawArc(box, 0, 220 * 16);
+                p.save();
+                p.setPen(QPen(kStroke, 2, Qt::DotLine));
+                p.drawArc(box, 220 * 16, 140 * 16);
+                p.restore();
+                dot(p, {56, 32});
+                dot(p, {8, 32});
+                return;
+            }
+            p.drawEllipse(box);
+            p.save();
+            p.setPen(thin);
+            p.drawLine(QPointF(8, 32), QPointF(56, 32));
+            p.drawLine(QPointF(32, 18), QPointF(32, 46));
+            p.restore();
+            if (v == QLatin1String("e_center")) {
+                dot(p, c, kAccent2);
+                dot(p, {56, 32});
+                dot(p, {32, 18});
+            } else { // e_axis
+                dot(p, {8, 32});
+                dot(p, {56, 32});
+                dot(p, {32, 18});
+            }
+            return;
+        }
+    }
+
+    if (name == QLatin1String("align")) {
+        // Peça inclinada (origem) indo encostar na linha de destino.
+        p.save();
+        p.setPen(QPen(kStroke, 2, Qt::DashLine));
+        p.drawPolygon(QPolygonF({QPointF(10, 30), QPointF(26, 14), QPointF(38, 26), QPointF(22, 42)}));
+        p.restore();
+        p.drawLine(QPointF(6, 56), QPointF(58, 56));
+        p.drawRect(QRectF(34, 36, 20, 20));
+        arrow(p, QPointF(22, 42), QPointF(32, 54), kAccent);
+        dot(p, {34, 56});
+        dot(p, {54, 56});
+        return;
+    }
     if (name == QLatin1String("point")) {
         p.drawLine(QPointF(20, 20), QPointF(44, 44));
         p.drawLine(QPointF(20, 44), QPointF(44, 20));

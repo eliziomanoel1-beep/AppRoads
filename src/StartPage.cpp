@@ -443,6 +443,12 @@ StartPage::StartPage(QWidget* parent)
     m_views->addWidget(m_grid);
     body->addWidget(m_views, 1);
     root->addLayout(body, 1);
+    {
+        // Frase do autor, discreta no canto de baixo.
+        auto* faith = new QLabel(QStringLiteral("Deus é fiel"), this);
+        faith->setStyleSheet(QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 2px 10px 4px 0;"));
+        root->addWidget(faith, 0, Qt::AlignRight);
+    }
 
     m_gridMode = QSettings().value(QStringLiteral("startGrid"), false).toBool();
     retranslate();

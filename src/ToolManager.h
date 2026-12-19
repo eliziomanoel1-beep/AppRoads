@@ -133,7 +133,8 @@ private:
         SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
         Constraint, DelConstraint, AutoConstrain, ConstraintBar, // paramétrico (ToolManagerConstraint.cpp)
         MeasureGeom, // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
-        XClip // XCLIP (ToolManagerXClip.cpp)
+        XClip, // XCLIP (ToolManagerXClip.cpp)
+        Align // ALIGN (ToolManagerAlign.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -563,6 +564,15 @@ private:
     bool msEnter();
     void msPreview(std::vector<EntityPtr>& out) const;
     // XCLIP (ToolManagerXClip.cpp)
+    bool alTool() const;
+    bool alValueStep() const;
+    bool alAfterSelection();
+    bool alPrompt(QString& text) const;
+    bool alPoint(const WorldPoint& p);
+    bool alInput(const QString& text, const QString& upper);
+    bool alEnter();
+    void alPreview(std::vector<EntityPtr>& out) const;
+    void alApply(bool scaleObjects);
     bool xcTool() const;
     bool xcPickStep() const;
     bool xcValueStep() const;

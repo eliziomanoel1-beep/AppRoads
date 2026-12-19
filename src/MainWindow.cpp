@@ -57,6 +57,8 @@
 #include <QGridLayout>
 #include <QInputDialog>
 #include <QMenu>
+#include <QProxyStyle>
+#include <QStyleFactory>
 #include <QTabBar>
 #include <QPainter>
 #include <QFile>
@@ -525,6 +527,28 @@ MainWindow::MainWindow(QWidget* parent)
     m_commandLine->focusInput();
 }
 
+namespace {
+// Menus com ícones grandes (Círculo, Arco, Elipse): o desenho de cada opção fica legível, como no AutoCAD.
+class BigMenuIconStyle : public QProxyStyle
+{
+public:
+    // Base própria (Fusion): usar o estilo do aplicativo (com folha de estilo) como base dá recursão.
+    BigMenuIconStyle() : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion"))) {}
+    int pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const override
+    {
+        if (metric == PM_SmallIconSize)
+            return 32;
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+};
+void bigMenuIcons(QMenu* menu)
+{
+    auto* style = new BigMenuIconStyle;
+    style->setParent(menu);
+    menu->setStyle(style);
+}
+} // namespace
+
 void MainWindow::createActions()
 {
     auto makeToggle = [this](const QString& text, const QKeySequence& key, bool on,
@@ -745,6 +769,7 @@ void MainWindow::createMenus()
         {tr("Rectangular array (AR)"), QStringLiteral("ARRAYRECT")},
         {tr("Polar array"), QStringLiteral("ARRAYPOLAR")},
         {tr("Stretch (S)"), QStringLiteral("STRETCH")},
+        {tr("Align (AL)"), QStringLiteral("ALIGN")},
     };
     for (const auto& [label, command] : modifyItems) {
         if (command.isEmpty())
@@ -1076,6 +1101,13 @@ void MainWindow::createStatusBar()
         });
     });
     statusBar()->addPermanentWidget(custom);
+    {
+        // Frase do autor, discreta no canto de baixo (a mesma em qualquer idioma).
+        auto* faith = new QLabel(QStringLiteral("Deus é fiel"), this);
+        faith->setObjectName(QStringLiteral("faithLabel"));
+        faith->setStyleSheet(QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 0 6px 0 4px;"));
+        statusBar()->addPermanentWidget(faith);
+    }
     setCompactStatus(QSettings().value(QStringLiteral("statusBar/compact"), false).toBool());
     applyStatusItems();
     refreshLayoutTabs();
@@ -1832,34 +1864,36 @@ void MainWindow::createRibbon()
     };
     QToolButton* circleButton = draw->addLarge(icon("circle"), tr("Circle"), tr("Circle (C)"), run("CIRCLE"));
     auto* circleMenu = new QMenu(circleButton);
-    circleMenu->addAction(icon("circle"), tr("Center, Radius"), this, runSeq({QStringLiteral("CIRCLE")}));
-    circleMenu->addAction(icon("circle"), tr("Center, Diameter"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("CD")}));
+    circleMenu->addAction(icon("cv_c_cr"), tr("Center, Radius"), this, runSeq({QStringLiteral("CIRCLE")}));
+    circleMenu->addAction(icon("cv_c_cd"), tr("Center, Diameter"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("CD")}));
     circleMenu->addSeparator();
-    circleMenu->addAction(icon("circle"), tr("2-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("2P")}));
-    circleMenu->addAction(icon("circle"), tr("3-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("3P")}));
+    circleMenu->addAction(icon("cv_c_2p"), tr("2-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("2P")}));
+    circleMenu->addAction(icon("cv_c_3p"), tr("3-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("3P")}));
     circleMenu->addSeparator();
-    circleMenu->addAction(icon("circle"), tr("Tan, Tan, Radius"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTR")}));
-    circleMenu->addAction(icon("circle"), tr("Tan, Tan, Tan"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTT")}));
+    circleMenu->addAction(icon("cv_c_ttr"), tr("Tan, Tan, Radius"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTR")}));
+    circleMenu->addAction(icon("cv_c_ttt"), tr("Tan, Tan, Tan"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTT")}));
+    bigMenuIcons(circleMenu);
     circleButton->setMenu(circleMenu);
     circleButton->setPopupMode(QToolButton::MenuButtonPopup);
     QToolButton* arcButton = draw->addLarge(icon("arc"), tr("Arc"), tr("Arc, 3 points (A)"), run("ARC"));
     auto* arcMenu = new QMenu(arcButton);
     const QString A = QStringLiteral("ARC");
-    arcMenu->addAction(icon("arc"), tr("3-Point"), this, runSeq({A}));
+    arcMenu->addAction(icon("cv_a_3p"), tr("3-Point"), this, runSeq({A}));
     arcMenu->addSeparator();
-    arcMenu->addAction(icon("arc"), tr("Start, Center, End"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("C")); });
-    arcMenu->addAction(icon("arc"), tr("Start, Center, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CA")); });
-    arcMenu->addAction(icon("arc"), tr("Start, Center, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CL")); });
+    arcMenu->addAction(icon("cv_a_sce"), tr("Start, Center, End"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("C")); });
+    arcMenu->addAction(icon("cv_a_sca"), tr("Start, Center, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CA")); });
+    arcMenu->addAction(icon("cv_a_scl"), tr("Start, Center, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CL")); });
     arcMenu->addSeparator();
-    arcMenu->addAction(icon("arc"), tr("Start, End, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("EA")); });
-    arcMenu->addAction(icon("arc"), tr("Start, End, Direction"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ED")); });
-    arcMenu->addAction(icon("arc"), tr("Start, End, Radius"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ER")); });
+    arcMenu->addAction(icon("cv_a_sea"), tr("Start, End, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("EA")); });
+    arcMenu->addAction(icon("cv_a_sed"), tr("Start, End, Direction"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ED")); });
+    arcMenu->addAction(icon("cv_a_ser"), tr("Start, End, Radius"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ER")); });
     arcMenu->addSeparator();
-    arcMenu->addAction(icon("arc"), tr("Center, Start, End"), this, runSeq({A, QStringLiteral("C")}));
-    arcMenu->addAction(icon("arc"), tr("Center, Start, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSA")); });
-    arcMenu->addAction(icon("arc"), tr("Center, Start, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSL")); });
+    arcMenu->addAction(icon("cv_a_cse"), tr("Center, Start, End"), this, runSeq({A, QStringLiteral("C")}));
+    arcMenu->addAction(icon("cv_a_csa"), tr("Center, Start, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSA")); });
+    arcMenu->addAction(icon("cv_a_csl"), tr("Center, Start, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSL")); });
     arcMenu->addSeparator();
-    arcMenu->addAction(icon("arc"), tr("Continue"), this, runSeq({A, QStringLiteral("CONTINUE")}));
+    arcMenu->addAction(icon("cv_a_cont"), tr("Continue"), this, runSeq({A, QStringLiteral("CONTINUE")}));
+    bigMenuIcons(arcMenu);
     arcButton->setMenu(arcMenu);
     arcButton->setPopupMode(QToolButton::MenuButtonPopup);
     draw->addSmall(icon("rect"), tr("Rectangle"), tr("Rectangle (REC)"), run("RECTANG"));
@@ -1868,9 +1902,10 @@ void MainWindow::createRibbon()
         // Elipse: Centro / Eixo, Fim / Arco elíptico.
         QToolButton* el = draw->addSmall(icon("ellipse"), tr("Ellipse"), tr("Ellipse (EL)"), run("ELLIPSE"));
         auto* menu = new QMenu(el);
-        menu->addAction(icon("ellipse"), tr("Center"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("C")); });
-        menu->addAction(icon("ellipse"), tr("Axis, End"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); });
-        menu->addAction(icon("ellipsearc"), tr("Elliptical Arc"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("A")); });
+        menu->addAction(icon("cv_e_center"), tr("Center"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("C")); });
+        menu->addAction(icon("cv_e_axis"), tr("Axis, End"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); });
+        menu->addAction(icon("cv_e_arc"), tr("Elliptical Arc"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("A")); });
+        bigMenuIcons(menu);
         el->setMenu(menu);
         el->setPopupMode(QToolButton::MenuButtonPopup);
     }
@@ -1936,6 +1971,7 @@ void MainWindow::createRibbon()
         };
         item("draworder", tr("Draw Order"), "DRAWORDER");
         item("text", tr("Bring Text to Front"), "TEXTTOFRONT");
+        item("align", tr("Align"), "ALIGN");
         item("lengthen", tr("Lengthen"), "LENGTHEN");
         item("pedit", tr("Edit Polyline"), "PEDIT");
         menu->addSeparator();

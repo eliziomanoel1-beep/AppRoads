@@ -1302,6 +1302,10 @@
         <source>Renames blocks, layers, dimension, text, table and multileader styles (-RENAME on the command line)</source>
         <translation>Renomeia blocos, layers e estilos de cota, texto, tabela e multileader (-RENAME na linha de comando)</translation>
     </message>
+    <message>
+        <source>Aligns objects with other objects using source and destination point pairs, with optional scaling</source>
+        <translation>Alinha objetos com outros usando pares de pontos de origem e destino, com escala opcional</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -8042,6 +8046,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Enter new %1 name:</source>
         <translation>Digite o nome novo do %1:</translation>
     </message>
+    <message>
+        <source>Align (AL)</source>
+        <translation>Alinhar (AL)</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -13159,6 +13167,38 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Viewport clipped.</source>
         <translation>Viewport recortada.</translation>
+    </message>
+    <message>
+        <source>Specify first source point:</source>
+        <translation>Indique o primeiro ponto de origem:</translation>
+    </message>
+    <message>
+        <source>Specify first destination point:</source>
+        <translation>Indique o primeiro ponto de destino:</translation>
+    </message>
+    <message>
+        <source>Specify second source point or &lt;continue&gt;:</source>
+        <translation>Indique o segundo ponto de origem ou &lt;continuar&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second destination point:</source>
+        <translation>Indique o segundo ponto de destino:</translation>
+    </message>
+    <message>
+        <source>Specify third source point or &lt;continue&gt;:</source>
+        <translation>Indique o terceiro ponto de origem ou &lt;continuar&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify third destination point:</source>
+        <translation>Indique o terceiro ponto de destino:</translation>
+    </message>
+    <message>
+        <source>Scale objects based on alignment points? [Yes/No] &lt;N&gt;:</source>
+        <translation>Escalar os objetos pelos pontos de alinhamento? [Sim/Não] &lt;N&gt;:</translation>
+    </message>
+    <message>
+        <source>Align</source>
+        <translation>Alinhar</translation>
     </message>
 </context>
 <context>

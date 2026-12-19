@@ -44,6 +44,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerConstraint.cpp
     src/ToolManagerMeasureGeom.cpp
     src/ToolManagerXClip.cpp
+    src/ToolManagerAlign.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp
@@ -124,6 +125,10 @@ qt_add_resources(AppRoads "brand"
         resources/brand/icone-256.png
         resources/brand/splash-720x420.png
         resources/brand/splash-1440x840.png
+        resources/brand/arrow-up.png
+        resources/brand/arrow-down.png
+        resources/brand/arrow-up-off.png
+        resources/brand/arrow-down-off.png
         resources/brand/fonts/Inter-opsz-wght.ttf
         resources/brand/fonts/SpaceGrotesk-wght.ttf
         resources/brand/fonts/JetBrainsMono-wght.ttf
@@ -174,6 +179,7 @@ qt_add_executable(tools_test
     src/FindText.cpp
     src/ToolManagerMeasureGeom.cpp
     src/ToolManagerXClip.cpp
+    src/ToolManagerAlign.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp

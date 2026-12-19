@@ -3,6 +3,8 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QMimeData>
+#include <QUrl>
+#include <QFileInfo>
 
 namespace {
 const char* clipboardMime() { return "application/x-approads-dxf"; }
@@ -219,7 +221,17 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
                 for (const QString& f : mime->formats())
                     if (f.contains(QLatin1String("AutoCAD.r"), Qt::CaseInsensitive))
                         fromCad = true;
-            if (mime && (fromCad || mime->hasFormat(QString::fromLatin1(clipboardMime())))) {
+            // Imagem copiada (print, navegador, Paint) ou arquivo de imagem copiado no Explorer:
+            // cola direto no desenho, como no AutoCAD.
+            bool image = mime && mime->hasImage();
+            if (mime && mime->hasUrls())
+                for (const QUrl& url : mime->urls()) {
+                    const QString suffix = QFileInfo(url.toLocalFile()).suffix().toLower();
+                    image |= url.isLocalFile()
+                             && QStringList{QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("bmp"),
+                                            QStringLiteral("tif"), QStringLiteral("tiff"), QStringLiteral("gif")}.contains(suffix);
+                }
+            if (mime && (fromCad || image || mime->hasFormat(QString::fromLatin1(clipboardMime())))) {
                 emit shortcutCommand(QStringLiteral("PASTECLIP"));
                 return true;
             }

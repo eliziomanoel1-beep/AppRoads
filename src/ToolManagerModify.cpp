@@ -29,6 +29,81 @@ bool isOption(const QString& upper, std::initializer_list<const char*> words)
     return false;
 }
 
+// Partes de "target" que somem quando ele vira "pieces" (TRIM e BREAK mostram isso em cinza).
+template <class List>
+std::vector<EntityPtr> removedParts(const Entity& target, const List& pieces, double viewScale)
+{
+    std::vector<EntityPtr> result;
+    const double m_viewScale = viewScale;
+    const auto& r = pieces;
+    // O que sai = segmentos do objeto que não estão em nenhum pedaço que fica.
+    std::vector<Segment> all, kept;
+    target.segments(all, m_viewScale);
+    for (const auto& piece : r)
+        piece->segments(kept, m_viewScale);
+    const double tol = 0.5 / std::max(m_viewScale, 1e-12);
+    std::vector<WorldPoint> run;
+    auto flush = [&] {
+        if (run.size() >= 2) {
+            auto pl = std::make_shared<PolylineEntity>(run, false);
+            pl->props.color = Color::fromRgb(QColor(90, 90, 90));
+            result.push_back(pl);
+        }
+        run.clear();
+    };
+    // Cada segmento perde só o trecho que não está coberto pelos pedaços que ficam
+    // (uma linha cortada no meio mostra só o meio apagado, como no AutoCAD).
+    for (const Segment& sg : all) {
+        const WorldPoint d = sg.b - sg.a;
+        const double len2 = d.x * d.x + d.y * d.y;
+        if (len2 <= 0.0)
+            continue;
+        const double len = std::sqrt(len2);
+        auto offLine = [&](const WorldPoint& q) {
+            return std::abs((q.x - sg.a.x) * d.y - (q.y - sg.a.y) * d.x) / len;
+        };
+        std::vector<std::pair<double, double>> covered;
+        for (const Segment& k : kept) {
+            if (offLine(k.a) > tol || offLine(k.b) > tol)
+                continue;
+            double t0 = ((k.a.x - sg.a.x) * d.x + (k.a.y - sg.a.y) * d.y) / len2;
+            double t1 = ((k.b.x - sg.a.x) * d.x + (k.b.y - sg.a.y) * d.y) / len2;
+            if (t0 > t1)
+                std::swap(t0, t1);
+            t0 = std::max(t0, 0.0);
+            t1 = std::min(t1, 1.0);
+            if (t1 > t0)
+                covered.push_back({t0, t1});
+        }
+        std::sort(covered.begin(), covered.end());
+        const double eps = tol / len;
+        double t = 0.0;
+        auto removed = [&](double from, double to) {
+            if (to - from <= eps)
+                return;
+            const WorldPoint p0 = sg.a + d * from, p1 = sg.a + d * to;
+            if (!run.empty() && distance(run.back(), p0) > tol)
+                flush();
+            if (run.empty())
+                run.push_back(p0);
+            run.push_back(p1);
+        };
+        for (const auto& [c0, c1] : covered) {
+            if (c0 > t + eps) {
+                removed(t, c0);
+                flush();
+            }
+            t = std::max(t, c1);
+        }
+        if (t < 1.0 - eps)
+            removed(t, 1.0);
+        else
+            flush();
+    }
+    flush();
+    return result;
+}
+
 } // namespace
 
 bool ToolManager::wantsObjectPick() const
@@ -59,7 +134,7 @@ bool ToolManager::isValueStep() const
         return false;
     if (drawIsValueStep())
         return true;
-    if (editValueStep() || dimValueStep() || mlValueStep() || tbValueStep() || gcValueStep() || msValueStep() || xcValueStep())
+    if (editValueStep() || dimValueStep() || mlValueStep() || tbValueStep() || gcValueStep() || msValueStep() || xcValueStep() || alValueStep())
         return true;
     switch (m_tool) {
     case Tool::BParameter: return !m_paramKindSet;
@@ -1364,6 +1439,16 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
         }
         return;
     }
+    if (m_tool == Tool::Break && (m_step == 1 || m_step == 3)) {
+        // Como no AutoCAD: o trecho entre o primeiro ponto e o mouse aparece apagado (vai sair).
+        if (const EntityPtr e = m_doc->entity(m_editId)) {
+            const modify::TrimResult r = modify::breakAt(*e, m_breakFirst, m_cursor);
+            if (r.ok)
+                for (const EntityPtr& part : removedParts(*e, r.pieces, m_viewScale))
+                    out.push_back(part);
+        }
+        return;
+    }
     if (m_tool == Tool::Offset && m_step == 2) {
         if (const EntityPtr e = m_doc->entity(m_offsetSource)) {
             const double d = m_offsetDistance < 0.0 ? modify::offsetDistance(*e, m_cursor) : m_offsetDistance;
@@ -1477,40 +1562,8 @@ void ToolManager::trimHoverPreview(std::vector<EntityPtr>& out) const
                 m_trimCache.push_back(r);
         } else {
             const modify::TrimResult r = modify::trim(*target, m_cursor, trimEdgesFor(id, near, false));
-            if (r.ok) {
-                // O que sai = segmentos do objeto que não estão em nenhum pedaço que fica.
-                std::vector<Segment> all, kept;
-                target->segments(all, m_viewScale);
-                for (const auto& piece : r.pieces)
-                    piece->segments(kept, m_viewScale);
-                const double tol = 0.5 / std::max(m_viewScale, 1e-12);
-                std::vector<WorldPoint> run;
-                auto flush = [&] {
-                    if (run.size() >= 2) {
-                        auto pl = std::make_shared<PolylineEntity>(run, false);
-                        pl->props.color = Color::fromRgb(QColor(90, 90, 90));
-                        m_trimCache.push_back(pl);
-                    }
-                    run.clear();
-                };
-                for (const Segment& sg : all) {
-                    const WorldPoint mid = (sg.a + sg.b) * 0.5;
-                    bool keep = false;
-                    for (const Segment& k : kept)
-                        if (distanceToSegment(mid, k.a, k.b) < tol) {
-                            keep = true;
-                            break;
-                        }
-                    if (keep) {
-                        flush();
-                        continue;
-                    }
-                    if (run.empty())
-                        run.push_back(sg.a);
-                    run.push_back(sg.b);
-                }
-                flush();
-            }
+            if (r.ok)
+                m_trimCache = removedParts(*target, r.pieces, m_viewScale);
         }
     }
     out.insert(out.end(), m_trimCache.begin(), m_trimCache.end());

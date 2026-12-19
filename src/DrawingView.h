@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Entity.h"
 
@@ -11,6 +11,7 @@
 #include <QOpenGLVertexArrayObject>
 #include <QOpenGLWidget>
 #include <QPointF>
+#include <QRectF>
 
 #include <functional>
 #include <map>
@@ -252,6 +253,16 @@ private:
 
     void drawTexts(QPainter& painter) const;
     void drawImages(); // imagens (IMAGEATTACH), embaixo das linhas
+    // Imagens com uma transformação (folha: papel -> tela; viewport: Model -> papel -> tela)
+    // e, se dado, só dentro do retângulo (pixels da tela) da viewport.
+    struct PlacedImage
+    {
+        const ImageEntity* image;
+        Affine transform;
+        std::optional<QRectF> clip;
+    };
+    void drawImageList(const std::vector<PlacedImage>& list);
+    void drawPaperImages(); // layout: imagens da folha e as do Model vistas pelas viewports
     void drawText(QPainter& painter, const TextPlacement& text, const QColor& color) const;
     void drawGridLabels(QPainter& painter) const;
     void drawCompass(QPainter& painter) const;
@@ -259,7 +270,7 @@ private:
     void drawSnapMarker(QPainter& painter) const;
     void drawVertexMarker(QPainter& painter) const;
     void drawSelectionWindow(QPainter& painter) const;
-    void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const;
+    void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles, std::vector<Vertex>* sheet = nullptr) const;
     void drawActiveViewport(QPainter& painter) const;
 
     // Alças (grips) dos blocos dinâmicos: arrastar muda distância, ângulo, posição;
@@ -270,6 +281,7 @@ private:
         QString param;
         BlockParameter::Kind kind = BlockParameter::Kind::Linear;
         WorldPoint world;
+        double z = 0.0; // elevação do bloco (vista 3D)
     };
     std::vector<DynGrip> dynGrips() const;
     void drawDynGrips(QPainter& painter) const;
@@ -349,6 +361,11 @@ private:
     void drawDynamicInput(QPainter& painter) const;
     bool m_showLineweights = false;
     mutable double m_lineWidthPx = 0.0;            // espessura da linha sendo desenhada
+    // Seleção como no AutoCAD: o objeto fica na cor dele e ganha um sombreado (faixa larga
+    // translúcida) por baixo. m_glowPx > 0 = desenhando o sombreado; m_selectedDraw = passada normal do selecionado.
+    mutable double m_glowPx = 0.0;
+    mutable bool m_selectedDraw = false;
+    void addSelected(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx) const;
     mutable std::vector<Vertex>* m_thick = nullptr; // triângulos das linhas grossas
     bool m_osnapEnabled = true;
 
@@ -379,6 +396,7 @@ private:
         quint64 id = 0;
         int index = 0;
         WorldPoint world;
+        double z = 0.0; // altura do objeto neste ponto (vista 3D: a alça fica na cota certa)
         // Polilinha: vértice (-1 = não é polilinha) ou meio de trecho (segment >= 0).
         int vertex = -1;
         int segment = -1;

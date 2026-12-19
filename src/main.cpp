@@ -1,5 +1,6 @@
 #include "DrawingView.h"
 #include "Document.h"
+#include "Icons.h"
 #include "MainWindow.h"
 
 #include <QApplication>
@@ -65,6 +66,7 @@ void applyDarkTheme(QApplication& app)
         QMenuBar::item:selected { background: #1a2438; }
         QMenu { background: #1a2438; border: 1px solid #26324a; border-radius: 8px; padding: 5px; }
         QMenu::item { padding: 6px 26px 6px 12px; border-radius: 5px; }
+        QMenu::item:checked { background: #173a2b; color: white; border-left: 3px solid #2bc46a; }
         QMenu::item:selected { background: #00843d; color: white; }
         QMenu::separator { height: 1px; background: #26324a; margin: 4px 8px; }
         QMenu::icon { padding-left: 6px; }
@@ -93,6 +95,17 @@ void applyDarkTheme(QApplication& app)
         QComboBox:hover, QDoubleSpinBox:hover, QSpinBox:hover, QLineEdit:hover { border-color: #33415e; }
         QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus, QLineEdit:focus { border-color: #2bc46a; }
         QComboBox::drop-down { border: none; width: 18px; }
+        QAbstractSpinBox { padding-right: 18px; }
+        QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { subcontrol-origin: border; width: 16px; background: #1a2438;
+                                                                     border-left: 1px solid #26324a; }
+        QAbstractSpinBox::up-button { subcontrol-position: top right; border-top-right-radius: 5px; border-bottom: 1px solid #26324a; }
+        QAbstractSpinBox::down-button { subcontrol-position: bottom right; border-bottom-right-radius: 5px; }
+        QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: #22304a; }
+        QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: #00843d; }
+        QAbstractSpinBox::up-arrow { image: url(:/brand/arrow-up.png); width: 9px; height: 6px; }
+        QAbstractSpinBox::down-arrow { image: url(:/brand/arrow-down.png); width: 9px; height: 6px; }
+        QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off { image: url(:/brand/arrow-up-off.png); }
+        QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image: url(:/brand/arrow-down-off.png); }
         QComboBox QAbstractItemView { background: #1a2438; border: 1px solid #26324a; selection-background-color: #00843d; outline: 0; }
         QPushButton { background: #1a2438; border: 1px solid #26324a; border-radius: 6px; padding: 5px 14px; }
         QPushButton:hover { background: #22304a; }
@@ -176,6 +189,18 @@ int main(int argc, char* argv[])
     //   --lang pt_BR              idioma só desta vez
     parser.addPositionalArgument(QStringLiteral("arquivo"), QStringLiteral("Desenho DXF para abrir."));
     parser.process(app);
+    // Teste: APPROADS_ICON_SHEET=arquivo.png|nome1,nome2,... desenha esses ícones numa folha e sai.
+    if (const QString sheet = qEnvironmentVariable("APPROADS_ICON_SHEET"); !sheet.isEmpty()) {
+        const QStringList names = sheet.section(QLatin1Char('|'), 1).split(QLatin1Char(','), Qt::SkipEmptyParts);
+        QPixmap out(int(names.size()) * 72, 72);
+        out.fill(QColor(0x1a, 0x24, 0x38));
+        QPainter p(&out);
+        for (int i = 0; i < names.size(); ++i)
+            p.drawPixmap(i * 72 + 4, 4, Icons::get(names[i]).pixmap(64, 64));
+        p.end();
+        out.save(sheet.section(QLatin1Char('|'), 0, 0));
+        return 0;
+    }
 
     // Idioma: inglês é o padrão (como o AutoCAD); português é opcional
     // (menu Tools > Language). A escolha fica salva nas configurações.

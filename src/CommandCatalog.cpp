@@ -51,6 +51,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("FILLET"), L({"F", "CONCORDAR"}), QCoreApplication::translate("CommandCatalog", "Rounds the corner between two objects"), QStringLiteral("fillet")},
         {QStringLiteral("CHAMFER"), L({"CHA", "CHANFRO"}), QCoreApplication::translate("CommandCatalog", "Cuts the corner between two objects"), QStringLiteral("chamfer")},
         {QStringLiteral("ARRAY"), L({"AR", "ARRAYRECT", "ARRAYPOLAR", "MATRIZ"}), QCoreApplication::translate("CommandCatalog", "Copies objects in rows and columns or around a center"), QStringLiteral("array")},
+        {QStringLiteral("ALIGN"), L({"AL", "ALINHAR"}), QCoreApplication::translate("CommandCatalog", "Aligns objects with other objects using source and destination point pairs, with optional scaling"), QStringLiteral("rotate")},
         {QStringLiteral("STRETCH"), L({"S", "ESTICAR"}), QCoreApplication::translate("CommandCatalog", "Stretches objects crossed by a window"), QStringLiteral("stretch")},
         {QStringLiteral("MATCHPROP"), L({"MA", "PAINTER"}), QCoreApplication::translate("CommandCatalog", "Copies the properties of one object to others"), QStringLiteral("matchprop")},
         {QStringLiteral("DRAWORDER"), L({"DR", "ORDEM"}), QCoreApplication::translate("CommandCatalog", "Changes the draw order: above or under other objects, front or back"), QStringLiteral("draworder")},
