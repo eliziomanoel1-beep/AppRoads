@@ -192,6 +192,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - **Desenho:** Círculo (Centro-Raio, Centro-Diâmetro, 2P, 3P, TTR, TTT), Arco (3P e as variantes Início/Centro/Fim, Continuar), Elipse (Centro, Eixo-Fim, Arco elíptico), Retângulo/Polígono, Hachura/Gradiente/Contorno; expandido: Spline, Linha de construção (XLINE), Raio (RAY), Vários pontos, Dividir/Medir, Região, Wipeout, Revcloud, Hélice, Rosca (DONUT), Contorno (BOUNDARY)
 - **Modificar:** Ordem de desenho, Texto para frente, Alongar, Editar polilinha, Editar spline, Editar hachura, Editar matriz, Explodir, Quebrar no ponto, Quebrar, Unir, Inverter, Mudar para ByLayer, Apagar duplicados (OVERKILL), Copiar aninhado
 - **Layers:** Estados de layer (salvar/restaurar), Tornar atual, Igualar layer, Anterior, Isolar/Desisolar, Congelar/Desligar, Travar/Destravar, Mesclar, Apagar, Mudar para o atual, Copiar objetos para novo layer, Percorrer (Walk), Congelar na viewport, esmaecer layer travado (%)
+- **Bloco:** Definir atributos, Gerenciar atributos (BATTMAN), Sincronizar (ATTSYNC), Editar atributo (um / vários), Editor de blocos, Gravar bloco (WBLOCK)
 - **Anotação:** listas de estilo atual de Texto, Cota, Multileader e Tabela, com o gerenciador de cada um
 
 ## Lotes na ordem
