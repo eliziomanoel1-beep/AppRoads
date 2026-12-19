@@ -4019,6 +4019,14 @@ Reiniciar agora?
 The new language will be used after InfoModel 3D restarts.
 Restart now?</translation>
     </message>
+    <message>
+        <source>New from a template</source>
+        <translation>Novo a partir de um modelo</translation>
+    </message>
+    <message>
+        <source>New drawing from the template %1.</source>
+        <translation>Desenho novo a partir do modelo %1.</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5187,10 +5195,6 @@ Restart now?</translation>
         <translation>Abrir um desenho (OPEN, Ctrl+O)</translation>
     </message>
     <message>
-        <source>Recent drawings</source>
-        <translation>Desenhos recentes</translation>
-    </message>
-    <message>
         <source>Show as thumbnails</source>
         <translation>Mostrar em miniaturas</translation>
     </message>
@@ -5207,10 +5211,6 @@ Restart now?</translation>
         <translation>(arquivo não encontrado)</translation>
     </message>
     <message>
-        <source>Last opened: %1</source>
-        <translation>Aberto por último: %1</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
@@ -5221,6 +5221,66 @@ Restart now?</translation>
     <message>
         <source>Remove from list</source>
         <translation>Tirar da lista</translation>
+    </message>
+    <message>
+        <source>New from a template (DXF)...</source>
+        <translation>Novo a partir de um modelo (DXF)...</translation>
+    </message>
+    <message>
+        <source>Roads, streets and infrastructure</source>
+        <translation>Rodovias, ruas e infraestrutura</translation>
+    </message>
+    <message>
+        <source>More ways to open</source>
+        <translation>Outras formas de abrir</translation>
+    </message>
+    <message>
+        <source>New drawing or from a template</source>
+        <translation>Desenho novo ou a partir de um modelo</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation>Recentes</translation>
+    </message>
+    <message>
+        <source>Commands and help</source>
+        <translation>Comandos e ajuda</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>File Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Last Opened Time</source>
+        <translation>Aberto por último</translation>
+    </message>
+    <message>
+        <source>Pinned</source>
+        <translation>Fixado</translation>
+    </message>
+    <message>
+        <source>Pinned: click to unpin</source>
+        <translation>Fixado: clique para soltar</translation>
+    </message>
+    <message>
+        <source>Click to pin to the top of the list</source>
+        <translation>Clique para fixar no topo da lista</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Mais opções</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Soltar</translation>
+    </message>
+    <message>
+        <source>Pin to the top</source>
+        <translation>Fixar no topo</translation>
     </message>
 </context>
 <context>

@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "StartPage.h"
 #include <QStackedWidget>
+#include <QGraphicsOpacityEffect>
 #include "PlotDialog.h"
 #include "Calc.h"
 #include "QuickCalc.h"
@@ -3753,6 +3754,30 @@ void MainWindow::createFileTabs(QWidget* canvas)
 
     connect(m_startPage, &StartPage::newRequested, this, [this] { newDrawing(); });
     connect(m_startPage, &StartPage::openRequested, this, [this] { openDrawing(); });
+    connect(m_startPage, &StartPage::helpRequested, this, [this] {
+        showDrawing();
+        runCommand(QStringLiteral("HELP"));
+    });
+    connect(m_startPage, &StartPage::newFromTemplateRequested, this, [this] {
+        // Modelo: um DXF qualquer vira um desenho novo, ainda sem nome.
+        const QString path = QFileDialog::getOpenFileName(this, tr("New from a template"), lastFolder(),
+                                                          tr("DXF drawing (*.dxf)"));
+        if (path.isEmpty())
+            return;
+        DxfDrawing drawing;
+        QString error;
+        if (!readDxfFile(path, drawing, &error)) {
+            QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
+                                 tr("Could not open %1:\n%2").arg(QFileInfo(path).fileName(), error));
+            return;
+        }
+        addDocTab();
+        m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
+        m_doc->undoStack()->setClean();
+        m_view->zoomExtents();
+        updateTitle();
+        m_commandLine->print(tr("New drawing from the template %1.").arg(QFileInfo(path).fileName()));
+    });
     connect(m_startPage, &StartPage::openRecentRequested, this, [this](const QString& path) {
         if (!QFileInfo::exists(path)) {
             QMessageBox::warning(this, QStringLiteral("InfoModel 3D"), tr("File not found:\n%1").arg(QDir::toNativeSeparators(path)));
@@ -3835,6 +3860,14 @@ void MainWindow::showStart()
         m_propsBeforeStart = m_propertiesDock->isVisible();
         m_propertiesDock->hide();
     }
+    // Faixa de ferramentas apagada (indisponível) e barra de status escondida, como no CAD.
+    m_ribbon->setEnabled(false);
+    if (!m_ribbon->graphicsEffect()) {
+        auto* fade = new QGraphicsOpacityEffect(m_ribbon);
+        fade->setOpacity(0.4);
+        m_ribbon->setGraphicsEffect(fade);
+    }
+    statusBar()->hide();
     m_centerStack->setCurrentWidget(m_startPage);
     updateTitle();
 }
@@ -3843,6 +3876,9 @@ void MainWindow::showDrawing()
 {
     if (m_centerStack->currentWidget() != m_canvas) {
         m_centerStack->setCurrentWidget(m_canvas);
+        m_ribbon->setEnabled(true);
+        m_ribbon->setGraphicsEffect(nullptr);
+        statusBar()->show();
         if (m_propsBeforeStart)
             m_propertiesDock->show();
         updateTitle();
