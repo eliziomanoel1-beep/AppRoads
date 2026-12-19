@@ -1123,6 +1123,48 @@ int main(int argc, char* argv[])
         CHECK(!dst.hasTempHidden());
     }
 
+    // Alças (grips): vértice de polilinha, meio de trecho, raio do círculo, canto da viewport.
+    {
+        PolylineEntity pl({{0, 0}, {10, 0}, {10, 10}}, false);
+        std::vector<WorldPoint> g;
+        pl.grips(g);
+        CHECK(g.size() == 5);
+        CHECK(pl.moveGrip(1, {12, 0}) && near(pl.points[1].x, 12));
+        CHECK(pl.moveGrip(4, {11, 7}) && near(pl.points[1].y, 2) && near(pl.points[2].y, 12)); // meio do 2º trecho
+        CircleEntity c({0, 0}, 5);
+        CHECK(c.moveGrip(1, {8, 0}) && near(c.radius, 8));
+        ViewportEntity vp({100, 100}, 40, 20, {500, 500}, 0.5);
+        const WorldPoint modelAt = vp.paperToModel().apply({90, 95});
+        CHECK(vp.moveGrip(2, {140, 130})); // canto de cima à direita
+        CHECK(near(vp.width, 60) && near(vp.height, 40));
+        CHECK(near(vp.paperToModel().apply({90, 95}).x, modelAt.x) && near(vp.paperToModel().apply({90, 95}).y, modelAt.y));
+        // Viewport poligonal: contém / não contém; DXF guarda o contorno.
+        ViewportEntity poly({0, 0}, 1, 1, {0, 0}, 1);
+        poly.clip = {{0, 0}, {100, 0}, {0, 100}};
+        poly.setBox(Box::fromCorners({0, 0}, {100, 100}));
+        CHECK(poly.containsPaper({10, 10}) && !poly.containsPaper({80, 80}));
+        Document pd;
+        const int lay = pd.layouts().front().id;
+        auto pv = std::static_pointer_cast<ViewportEntity>(poly.clone());
+        pd.setCurrentSpace(lay);
+        pd.addEntities({pv}, QStringLiteral("vp"));
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(pd), back, &err));
+        bool found = false;
+        for (const EntityPtr& e : back.entities)
+            if (const auto* v = dynamic_cast<const ViewportEntity*>(e.get()))
+                found = v->clip.size() == 3 && near(v->clip[1].x, 100);
+        if (!found) {
+            int n = 0;
+            for (const EntityPtr& e : back.entities)
+                if (const auto* v = dynamic_cast<const ViewportEntity*>(e.get()))
+                    std::printf("vp clip=%d\n", int(v->clip.size())), ++n;
+            std::printf("viewports=%d has CLIP=%d\n", n, int(writeDxfData(pd).contains("CLIP;")));
+        }
+        CHECK(found);
+    }
+
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.
     {
         Document bd;

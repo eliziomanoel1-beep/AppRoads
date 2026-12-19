@@ -128,6 +128,8 @@ private:
     bool blockEnter();
     void blockPreview(std::vector<EntityPtr>& out) const;
     void createParameter();
+    // MVIEW: viewport com esse contorno na folha (polygonal = guarda o contorno).
+    void createViewport(const std::vector<WorldPoint>& outline, bool polygonal = true);
     void createAction();
     void applyVisibility(bool hide);
     QString uniqueEditorName(const QString& prefix) const;

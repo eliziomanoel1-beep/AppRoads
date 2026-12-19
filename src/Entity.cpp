@@ -1043,28 +1043,46 @@ Box ViewportEntity::paperBox() const
 
 void ViewportEntity::segments(std::vector<Segment>& out, double) const
 {
-    const Box b = paperBox();
-    const WorldPoint p[4] = {{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}};
-    for (int i = 0; i < 4; ++i)
-        out.push_back({p[i], p[(i + 1) % 4]});
+    const std::vector<WorldPoint> p = outline();
+    for (size_t i = 0; i < p.size(); ++i)
+        out.push_back({p[i], p[(i + 1) % p.size()]});
 }
 
 void ViewportEntity::snapPoints(std::vector<SnapPoint>& out) const
 {
-    const Box b = paperBox();
-    const WorldPoint p[4] = {{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}};
-    for (int i = 0; i < 4; ++i) {
+    const std::vector<WorldPoint> p = outline();
+    const size_t n = p.size();
+    for (size_t i = 0; i < n; ++i) {
         out.push_back({SnapType::Endpoint, p[i]});
-        out.push_back({SnapType::Midpoint, midpoint(p[i], p[(i + 1) % 4])});
+        out.push_back({SnapType::Midpoint, midpoint(p[i], p[(i + 1) % n])});
     }
     out.push_back({SnapType::Center, center});
 }
 
-void ViewportEntity::move(double dx, double dy) { center = center + WorldPoint{dx, dy}; }
-void ViewportEntity::rotate(const WorldPoint& c, double a) { center = rotatePoint(center, c, a); }
-void ViewportEntity::mirror(const WorldPoint& a, const WorldPoint& b) { center = reflectPoint(center, a, b); }
+void ViewportEntity::move(double dx, double dy)
+{
+    center = center + WorldPoint{dx, dy};
+    for (WorldPoint& p : clip)
+        p = p + WorldPoint{dx, dy};
+}
+void ViewportEntity::rotate(const WorldPoint& c, double a)
+{
+    const WorldPoint before = center;
+    center = rotatePoint(center, c, a);
+    for (WorldPoint& p : clip)
+        p = p + (center - before); // o contorno acompanha (a vista não gira)
+}
+void ViewportEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    const WorldPoint before = center;
+    center = reflectPoint(center, a, b);
+    for (WorldPoint& p : clip)
+        p = p + (center - before);
+}
 void ViewportEntity::scale(const WorldPoint& c, double f)
 {
+    for (WorldPoint& p : clip)
+        p = scalePoint(p, c, f);
     center = scalePoint(center, c, f);
     width *= std::abs(f);
     height *= std::abs(f);
@@ -1089,4 +1107,193 @@ Affine ViewportEntity::paperToModel() const
     t.tx = viewCenter.x - k * center.x;
     t.ty = viewCenter.y - k * center.y;
     return t;
+}
+
+// ---------------------------------------------------------------- alças (grips)
+
+void PointEntity::grips(std::vector<WorldPoint>& out) const { out.push_back(position); }
+bool PointEntity::moveGrip(int, const WorldPoint& to)
+{
+    position = to;
+    return true;
+}
+
+void LineEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(start);
+    out.push_back((start + end) * 0.5);
+    out.push_back(end);
+}
+bool LineEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (index == 0)
+        start = to;
+    else if (index == 2)
+        end = to;
+    else {
+        const WorldPoint d = to - (start + end) * 0.5; // meio: move a linha toda
+        move(d.x, d.y);
+    }
+    return distance(start, end) > 0.0;
+}
+
+void PolylineEntity::grips(std::vector<WorldPoint>& out) const
+{
+    for (const WorldPoint& p : points)
+        out.push_back(p);
+    // Meio de cada trecho: estica o trecho (os dois vértices juntos).
+    const size_t n = points.size();
+    for (size_t i = 0; i + 1 < n; ++i)
+        out.push_back((points[i] + points[i + 1]) * 0.5);
+    if (closed && n > 2)
+        out.push_back((points[n - 1] + points[0]) * 0.5);
+}
+bool PolylineEntity::moveGrip(int index, const WorldPoint& to)
+{
+    const int n = int(points.size());
+    if (index < 0)
+        return false;
+    if (index < n) {
+        points[size_t(index)] = to;
+        return true;
+    }
+    const int seg = index - n;
+    const int a = seg, b = (seg + 1) % n;
+    if (seg >= n || (!closed && seg >= n - 1))
+        return false;
+    const WorldPoint d = to - (points[size_t(a)] + points[size_t(b)]) * 0.5;
+    points[size_t(a)] = points[size_t(a)] + d;
+    points[size_t(b)] = points[size_t(b)] + d;
+    return true;
+}
+
+void CircleEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(center);
+    out.push_back(center + WorldPoint{radius, 0});
+    out.push_back(center + WorldPoint{0, radius});
+    out.push_back(center + WorldPoint{-radius, 0});
+    out.push_back(center + WorldPoint{0, -radius});
+}
+bool CircleEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (index == 0) {
+        center = to;
+        return true;
+    }
+    const double r = distance(center, to);
+    if (r <= 0.0)
+        return false;
+    radius = r; // quadrante: muda o raio
+    return true;
+}
+
+void ArcEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(pointAt(startAngle));
+    out.push_back(pointAt(startAngle + sweep / 2.0));
+    out.push_back(pointAt(startAngle + sweep));
+    out.push_back(center);
+}
+bool ArcEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (index == 3) {
+        center = to;
+        return true;
+    }
+    WorldPoint p[3] = {pointAt(startAngle), pointAt(startAngle + sweep / 2.0), pointAt(startAngle + sweep)};
+    p[std::clamp(index, 0, 2)] = to;
+    const auto arc = fromThreePoints(p[0], p[1], p[2]);
+    if (!arc)
+        return false;
+    center = arc->center;
+    radius = arc->radius;
+    startAngle = arc->startAngle;
+    sweep = arc->sweep;
+    return true;
+}
+
+void TextEntity::grips(std::vector<WorldPoint>& out) const { out.push_back(position); }
+bool TextEntity::moveGrip(int, const WorldPoint& to)
+{
+    position = to;
+    return true;
+}
+
+void AttributeDefinition::grips(std::vector<WorldPoint>& out) const { out.push_back(position); }
+bool AttributeDefinition::moveGrip(int, const WorldPoint& to)
+{
+    position = to;
+    return true;
+}
+
+void BlockReference::grips(std::vector<WorldPoint>& out) const { out.push_back(position); }
+bool BlockReference::moveGrip(int, const WorldPoint& to)
+{
+    position = to;
+    return true;
+}
+
+std::vector<WorldPoint> ViewportEntity::outline() const
+{
+    if (clip.size() >= 3)
+        return clip;
+    const Box b = paperBox();
+    return {{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}};
+}
+
+bool ViewportEntity::containsPaper(const WorldPoint& p) const
+{
+    if (clip.size() < 3)
+        return paperBox().contains(p);
+    bool inside = false;
+    for (size_t i = 0, j = clip.size() - 1; i < clip.size(); j = i++) {
+        const WorldPoint& a = clip[i];
+        const WorldPoint& b = clip[j];
+        if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
+            inside = !inside;
+    }
+    return inside;
+}
+
+void ViewportEntity::setBox(const Box& box)
+{
+    // O Model fica parado na folha: o centro da vista acompanha o centro novo.
+    const WorldPoint newCenter{(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
+    viewCenter = paperToModel().apply(newCenter);
+    center = newCenter;
+    width = box.maxX - box.minX;
+    height = box.maxY - box.minY;
+}
+
+void ViewportEntity::grips(std::vector<WorldPoint>& out) const
+{
+    for (const WorldPoint& p : outline())
+        out.push_back(p);
+}
+
+bool ViewportEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (clip.size() >= 3) {
+        if (index < 0 || index >= int(clip.size()))
+            return false;
+        clip[size_t(index)] = to;
+        Box b;
+        for (const WorldPoint& p : clip)
+            b.add(p);
+        if (b.maxX - b.minX <= 0.0 || b.maxY - b.minY <= 0.0)
+            return false;
+        setBox(b);
+        return true;
+    }
+    // Retângulo: o canto oposto fica parado.
+    const std::vector<WorldPoint> corners = outline();
+    if (index < 0 || index > 3)
+        return false;
+    const WorldPoint opposite = corners[size_t((index + 2) % 4)];
+    const Box b = Box::fromCorners(opposite, to);
+    if (b.maxX - b.minX < 1.0 || b.maxY - b.minY < 1.0)
+        return false;
+    setBox(b);
+    return true;
 }

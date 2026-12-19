@@ -255,8 +255,8 @@ void DrawingView::updateCursorPoint()
     m_activeSnap.reset();
     WorldPoint p = raw;
     // Escolher objeto (TRIM, OFFSET...): sem OSNAP, SNAP nem ORTO.
-    const bool picking = m_tools->wantsPoint() && !m_tools->wantsObjectPick();
-    const std::optional<WorldPoint> ref = m_tools->referencePoint();
+    const bool picking = (m_tools->wantsPoint() && !m_tools->wantsObjectPick()) || m_hotGrip || m_gripDrag;
+    const std::optional<WorldPoint> ref = m_hotGrip ? std::optional<WorldPoint>(m_hotGrip->world) : m_tools->referencePoint();
 
     m_activeSnapFrom.reset();
     const bool snapOn = (m_osnapEnabled || m_snapOverride) && !m_snapOverrideNone;
@@ -439,7 +439,8 @@ void DrawingView::updateCursorPoint()
             p.x = std::round(p.x / m_snapSpacing) * m_snapSpacing;
             p.y = std::round(p.y / m_snapSpacing) * m_snapSpacing;
         }
-        const std::optional<WorldPoint> orthoRef = m_tools->orthoReference();
+        const std::optional<WorldPoint> orthoRef =
+            m_hotGrip ? std::optional<WorldPoint>(m_hotGrip->world) : m_tools->orthoReference();
         if (m_orthoEnabled && orthoRef) {
             if (std::abs(p.x - orthoRef->x) >= std::abs(p.y - orthoRef->y))
                 p.y = orthoRef->y;
@@ -459,6 +460,13 @@ void DrawingView::updateCursorPoint()
 
 bool DrawingView::cancelSelectionWindow()
 {
+    if (m_hotGrip || m_gripDrag) { // Esc solta a alça
+        m_hotGrip.reset();
+        m_gripDrag.reset();
+        m_hiddenEntity = 0;
+        update();
+        return true;
+    }
     if (!m_dragging && !m_windowPending)
         return false;
     m_dragging = m_windowPending = false;
@@ -623,6 +631,9 @@ void DrawingView::paintGL()
     if (m_gripDrag)
         if (const EntityPtr g = dynGripDragged(m_cursorPoint))
             addEntity(vertices, *g, top, &kPreviewColor);
+    if (m_hotGrip)
+        if (const EntityPtr g = hotGripPreview(m_cursorPoint))
+            addEntity(vertices, *g, top, &kPreviewColor);
     for (const EntityPtr& e : m_tools->preview())
         addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
@@ -685,6 +696,46 @@ void DrawingView::paintGL()
 void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
                           const QColor& color) const
 {
+    if (m_clipPoly && m_clipPoly->size() >= 3) {
+        // Viewport poligonal: pedaços da linha que ficam dentro do contorno.
+        const auto& poly = *m_clipPoly;
+        std::vector<double> ts{0.0, 1.0};
+        const WorldPoint d = b - a;
+        for (size_t i = 0; i < poly.size(); ++i) {
+            const WorldPoint& p = poly[i];
+            const WorldPoint e = poly[(i + 1) % poly.size()] - p;
+            const double den = d.x * e.y - d.y * e.x;
+            if (std::abs(den) < 1e-18)
+                continue;
+            const double t = ((p.x - a.x) * e.y - (p.y - a.y) * e.x) / den;
+            const double u = ((p.x - a.x) * d.y - (p.y - a.y) * d.x) / den;
+            if (t > 0.0 && t < 1.0 && u >= 0.0 && u <= 1.0)
+                ts.push_back(t);
+        }
+        std::sort(ts.begin(), ts.end());
+        auto inside = [&](const WorldPoint& q) {
+            bool in = false;
+            for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+                if ((poly[i].y > q.y) != (poly[j].y > q.y)
+                    && q.x < (poly[j].x - poly[i].x) * (q.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+                    in = !in;
+            return in;
+        };
+        const auto* keepPoly = m_clipPoly;
+        const Box* keepBox = m_clip;
+        m_clipPoly = nullptr;
+        m_clip = nullptr;
+        for (size_t k = 0; k + 1 < ts.size(); ++k) {
+            if (ts[k + 1] - ts[k] < 1e-12)
+                continue;
+            const WorldPoint p0 = a + d * ts[k], p1 = a + d * ts[k + 1];
+            if (inside((p0 + p1) * 0.5))
+                addLine(out, p0, p1, color);
+        }
+        m_clipPoly = keepPoly;
+        m_clip = keepBox;
+        return;
+    }
     const float r = color.redF(), g = color.greenF(), bl = color.blueF(), al = color.alphaF();
     WorldPoint pa = a, pb = b;
     if (m_clip) {
@@ -896,7 +947,11 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         if (m_clip)
             clip = QRectF(worldToScreen({m_clip->minX, m_clip->maxY}), worldToScreen({m_clip->maxX, m_clip->minY}))
                        .normalized();
-        m_texts.push_back({p, drawColor, clip});
+        QPolygonF clipPoly;
+        if (m_clipPoly)
+            for (const WorldPoint& q : *m_clipPoly)
+                clipPoly << worldToScreen(q);
+        m_texts.push_back({p, drawColor, clip, clipPoly});
     }
 }
 
@@ -1042,7 +1097,15 @@ void DrawingView::drawText(QPainter& painter, const TextPlacement& t, const QCol
 void DrawingView::drawTexts(QPainter& painter) const
 {
     for (const TextDraw& t : m_texts) {
-        if (!t.clip.isNull()) {
+        if (!t.clipPoly.isEmpty()) {
+            painter.save();
+            QPainterPath path;
+            path.addPolygon(t.clipPoly);
+            path.closeSubpath();
+            painter.setClipPath(path);
+            drawText(painter, t.placement, t.color);
+            painter.restore();
+        } else if (!t.clip.isNull()) {
             painter.save();
             painter.setClipRect(t.clip);
             drawText(painter, t.placement, t.color);
@@ -1450,6 +1513,33 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         update();
         return;
     }
+    if (event->button() == Qt::LeftButton && m_hotGrip) {
+        // Segundo clique: a alça vai para o ponto (com OSNAP, ORTO...).
+        updateCursorPoint();
+        const ObjGrip g = *m_hotGrip;
+        const EntityPtr result = hotGripPreview(m_cursorPoint);
+        m_hotGrip.reset();
+        m_hiddenEntity = 0;
+        if (result)
+            m_doc->replaceEntities({{g.id, result}}, tr("Grip edit"));
+        else
+            emit message(tr("That position is not valid for this grip."));
+        update();
+        return;
+    }
+    if (event->button() == Qt::LeftButton && !m_windowPending && !m_tools->isActive()) {
+        for (const ObjGrip& g : objectGrips()) {
+            const QPointF s = worldToScreen(g.world);
+            if (std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y()) <= 7.0) {
+                m_hotGrip = g;
+                m_hiddenEntity = g.id;
+                emit message(tr("** STRETCH ** Specify stretch point (Esc to cancel):"));
+                updateCursorPoint();
+                update();
+                return;
+            }
+        }
+    }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
         m_lastMouse = m_mouse;
@@ -1579,7 +1669,7 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
             if (const quint64 active = m_doc->activeViewport()) {
                 // Duplo clique fora da viewport ativa: volta para a folha (PSPACE).
                 const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(active));
-                if (!vp || !vp->paperBox().contains(viewToPaper(p))) {
+                if (!vp || !vp->containsPaper(viewToPaper(p))) {
                     m_doc->setActiveViewport(0);
                     return;
                 }
@@ -1656,7 +1746,7 @@ quint64 DrawingView::viewportAt(const WorldPoint& paperPoint) const
         const Layer* l = m_doc->layer(e->props.layer);
         if (l && !l->visible())
             continue;
-        if (static_cast<const ViewportEntity&>(*e).paperBox().contains(paperPoint))
+        if (static_cast<const ViewportEntity&>(*e).containsPaper(paperPoint))
             found = id; // a de cima (criada por último) ganha
     }
     return found;
@@ -1721,6 +1811,12 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
             modelCtx.transform = toView * vp.modelToPaper();
             modelCtx.paper = true;
             m_clip = &clip;
+            std::vector<WorldPoint> poly;
+            if (vp.clip.size() >= 3) {
+                for (const WorldPoint& q : vp.clip)
+                    poly.push_back(toView.apply(q));
+                m_clipPoly = &poly;
+            }
             for (const auto& [mid, me] : m_doc->entities()) {
                 if (me->space != 0 || mid == m_hiddenEntity)
                     continue;
@@ -1728,6 +1824,7 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
                 addEntity(lines, *me, modelCtx, selected ? &kSelectedColor : nullptr);
             }
             m_clip = nullptr;
+            m_clipPoly = nullptr;
             const QColor border(90, 170, 255);
             addEntity(lines, vp, paperCtx, m_doc->isSelected(id) ? &kSelectedColor : active == id ? &border : nullptr);
             continue;
@@ -2046,8 +2143,55 @@ std::vector<DrawingView::DynGrip> DrawingView::dynGrips() const
     return out;
 }
 
+std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
+{
+    std::vector<ObjGrip> out;
+    if (m_tools->isActive() || m_doc->selection().empty() || m_doc->selection().size() > 100)
+        return out;
+    // Bloco dinâmico sozinho: só as alças dele (e a do ponto de inserção).
+    for (quint64 id : m_doc->selection()) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e || e->space != m_doc->editSpace())
+            continue;
+        std::vector<WorldPoint> pts;
+        e->grips(pts);
+        for (size_t i = 0; i < pts.size(); ++i)
+            out.push_back({id, int(i), pts[i]});
+    }
+    return out;
+}
+
+EntityPtr DrawingView::hotGripPreview(const WorldPoint& cursor) const
+{
+    if (!m_hotGrip)
+        return nullptr;
+    const EntityPtr e = m_doc->entity(m_hotGrip->id);
+    if (!e)
+        return nullptr;
+    auto copy = e->clone();
+    return copy->moveGrip(m_hotGrip->index, cursor) ? copy : nullptr;
+}
+
 void DrawingView::drawDynGrips(QPainter& painter) const
 {
+    // Alças comuns: quadradinhos azuis; a "quente" em vermelho.
+    {
+        const auto grips = objectGrips();
+        painter.save();
+        painter.setPen(QPen(QColor(10, 40, 90), 1.0));
+        for (const ObjGrip& g : grips) {
+            const QPointF c = worldToScreen(g.world);
+            const bool hot = m_hotGrip && m_hotGrip->id == g.id && m_hotGrip->index == g.index;
+            const bool hover = std::hypot(c.x() - m_mouse.x(), c.y() - m_mouse.y()) <= 7.0;
+            painter.setBrush(hot ? QColor(230, 60, 50) : hover ? QColor(240, 120, 110) : QColor(60, 130, 240));
+            painter.drawRect(QRectF(c.x() - 4.5, c.y() - 4.5, 9, 9));
+        }
+        if (m_hotGrip) {
+            painter.setPen(QPen(QColor(230, 60, 50), 1.0, Qt::DashLine));
+            painter.drawLine(worldToScreen(m_hotGrip->world), worldToScreen(m_cursorPoint));
+        }
+        painter.restore();
+    }
     const auto grips = dynGrips();
     if (grips.empty())
         return;

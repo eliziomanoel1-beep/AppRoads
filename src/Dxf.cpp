@@ -690,6 +690,16 @@ private:
                                                        WorldPoint{target.x + r.num(12), target.y + r.num(22)},
                                                        viewH > 0.0 ? hgt / viewH : 1.0);
             vp->locked = (r.integer(90) & 16384) != 0;
+            const QString clip = xdataText(r, kDynApp);
+            if (clip.startsWith(QLatin1String("CLIP;"))) {
+                for (const QString& part : clip.mid(5).split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                    const QStringList xy = part.split(QLatin1Char(','));
+                    if (xy.size() == 2)
+                        vp->clip.push_back({xy[0].toDouble(), xy[1].toDouble()});
+                }
+                if (vp->clip.size() < 3)
+                    vp->clip.clear();
+            }
             add(out, vp, r, false);
             return;
         }
@@ -1578,6 +1588,12 @@ private:
         pt(112, {0, 1});
         pi(79, 0);
         p(146, 0.0);
+        if (v.clip.size() >= 3) { // viewport poligonal (o AutoCAD mostra o retângulo em volta)
+            QStringList pts;
+            for (const WorldPoint& q : v.clip)
+                pts << num(q.x) + QLatin1Char(',') + num(q.y);
+            xdata(QStringLiteral("CLIP;") + pts.join(QLatin1Char(';')));
+        }
     }
 
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())

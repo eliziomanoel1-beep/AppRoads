@@ -152,6 +152,7 @@ private:
         TextPlacement placement;
         QColor color;
         QRectF clip; // vazio = sem recorte (texto dentro de viewport)
+        QPolygonF clipPoly; // viewport poligonal (tela)
     };
     struct ViewState
     {
@@ -246,6 +247,16 @@ private:
     std::function<bool()> m_clickInterceptor;
     quint64 m_hiddenEntity = 0;
     std::optional<DynGrip> m_gripDrag;
+    // Alças comuns dos objetos selecionados (vértices, pontas, cantos da viewport...).
+    struct ObjGrip
+    {
+        quint64 id = 0;
+        int index = 0;
+        WorldPoint world;
+    };
+    std::vector<ObjGrip> objectGrips() const;
+    std::optional<ObjGrip> m_hotGrip; // alça "quente": segue o cursor até o próximo clique
+    EntityPtr hotGripPreview(const WorldPoint& cursor) const;
     double m_viewAngle = 0.0;
     double m_cos = 1.0, m_sin = 0.0;
     bool m_compassDrag = false;
@@ -277,6 +288,7 @@ private:
     ViewState m_paperView;
     Affine m_paperToView;
     mutable const Box* m_clip = nullptr; // recorte das linhas (conteúdo de viewport)
+    mutable const std::vector<WorldPoint>* m_clipPoly = nullptr; // viewport poligonal (coordenadas da vista)
     mutable bool m_paperColors = false;  // branco vira preto (papel branco)
     bool m_syncing = false;
     mutable QRectF m_lockRect; // cadeado da viewport ativa (clique troca travar/destravar)

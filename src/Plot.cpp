@@ -149,7 +149,19 @@ private:
         const WorldPoint p0 = paper.transform.apply({b.minX, b.minY});
         const WorldPoint p1 = paper.transform.apply({b.maxX, b.maxY});
         m_p.save();
-        m_p.setClipRect(QRectF(QPointF(p0.x, p0.y), QPointF(p1.x, p1.y)).normalized(), Qt::IntersectClip);
+        if (vp.clip.size() >= 3) { // viewport poligonal
+            QPolygonF poly;
+            for (const WorldPoint& q : vp.clip) {
+                const WorldPoint t = paper.transform.apply(q);
+                poly << QPointF(t.x, t.y);
+            }
+            QPainterPath path;
+            path.addPolygon(poly);
+            path.closeSubpath();
+            m_p.setClipPath(path, Qt::IntersectClip);
+        } else {
+            m_p.setClipRect(QRectF(QPointF(p0.x, p0.y), QPointF(p1.x, p1.y)).normalized(), Qt::IntersectClip);
+        }
         Ctx model;
         model.transform = paper.transform * vp.modelToPaper();
         for (const auto& [id, e] : m_doc.entities())

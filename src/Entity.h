@@ -93,6 +93,12 @@ public:
     // Textos do objeto (desenhados com QPainter pela área de desenho).
     virtual void texts(std::vector<TextPlacement>&) const {}
 
+    // Alças (grips) do objeto selecionado: clicar numa e levar até outro ponto
+    // edita o objeto (vértice, ponta, raio, canto...), como no AutoCAD.
+    virtual void grips(std::vector<WorldPoint>&) const {}
+    // Leva a alça index até o ponto. false se não deu (o objeto fica como estava).
+    virtual bool moveGrip(int, const WorldPoint&) { return false; }
+
     // Layer, cor, tipo de linha, escala do tipo de linha e espessura.
     EntityProps props;
     // Espaço: 0 = Model; outro número = id do layout (folha) onde o objeto está.
@@ -109,6 +115,8 @@ public:
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -126,6 +134,8 @@ public:
     std::shared_ptr<Entity> clone() const override { return std::make_shared<LineEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -144,6 +154,8 @@ public:
     std::shared_ptr<Entity> clone() const override { return std::make_shared<PolylineEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -166,6 +178,8 @@ public:
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -190,6 +204,8 @@ public:
     std::shared_ptr<Entity> clone() const override { return std::make_shared<ArcEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -219,6 +235,8 @@ public:
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -262,6 +280,8 @@ public:
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -319,6 +339,8 @@ public:
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -477,6 +499,8 @@ public:
     std::shared_ptr<Entity> clone() const override { return std::make_shared<ViewportEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
     void move(double dx, double dy) override;
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
@@ -495,6 +519,14 @@ public:
     WorldPoint viewCenter; // no Model (m)
     double viewScale = 1.0;
     bool locked = false;
+    // Viewport poligonal (MVIEW Polygonal/Object): contorno na folha (mm).
+    // Vazio = retângulo (center, width, height). Com contorno, o retângulo é a caixa dele.
+    std::vector<WorldPoint> clip;
+    // Contorno usado para recortar (o polígono, ou os 4 cantos).
+    std::vector<WorldPoint> outline() const;
+    bool containsPaper(const WorldPoint& p) const;
+    // Muda a caixa sem mexer no desenho do Model sobre a folha.
+    void setBox(const Box& box);
 };
 
 // Cópia do objeto com a transformação aplicada. Com escala não uniforme,

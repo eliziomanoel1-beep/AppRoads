@@ -161,7 +161,11 @@ bool ToolManager::modifyPrompt(QString& text) const
         }
         return true;
     case Tool::Viewport:
-        text = m_step == 0 ? tr("Specify first corner of viewport:") : tr("Specify opposite corner:");
+        text = m_step == 0    ? tr("Specify first corner of viewport or [Polygonal/Object]:")
+               : m_step == 20 ? (m_points.empty() ? tr("Specify start point of the polygonal viewport:")
+                                                  : tr("Specify next point or [Close] (Enter = close):"))
+               : m_step == 30 ? tr("Select a closed polyline or circle to become the viewport:")
+                              : tr("Specify opposite corner:");
         return true;
     case Tool::PickPoints:
         text = m_step < m_pickPrompts.size() ? m_pickPrompts[m_step] : tr("Specify point:");
@@ -295,33 +299,33 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             prompt();
             return true;
         }
-        const Box b = Box::fromCorners(m_points.front(), p);
-        const double w = b.maxX - b.minX, h = b.maxY - b.minY;
-        if (w <= 0.0 || h <= 0.0) {
-            emit message(tr("The viewport needs a width and a height."));
+        if (m_step == 20) { // poligonal: junta os pontos
+            m_points.push_back(p);
+            prompt();
             return true;
         }
-        // Mostra todo o Model, numa escala redonda.
-        Box model;
-        for (const auto& [id, e] : m_doc->entities())
-            if (e->space == 0) {
-                const Layer* l = m_doc->layer(e->props.layer);
-                if (!l || l->visible())
-                    model.add(e->bounds(1.0));
+        if (m_step == 30) { // a partir de um objeto fechado
+            const quint64 id = pickAt(p);
+            const EntityPtr e = id ? m_doc->entity(id) : nullptr;
+            std::vector<WorldPoint> loop;
+            if (e && e->type() == EntityType::Polyline) {
+                const auto& pl = static_cast<const PolylineEntity&>(*e);
+                if (pl.closed || (pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9))
+                    loop = pl.points;
+            } else if (e && e->type() == EntityType::Circle) {
+                const auto& c = static_cast<const CircleEntity&>(*e);
+                for (int i = 0; i < 72; ++i)
+                    loop.push_back(c.center + WorldPoint{c.radius * std::cos(i * kPi / 36.0), c.radius * std::sin(i * kPi / 36.0)});
             }
-        WorldPoint view{0.0, 0.0};
-        double scale = 1.0;
-        if (model.valid()) {
-            view = {(model.minX + model.maxX) / 2.0, (model.minY + model.maxY) / 2.0};
-            scale = Document::standardScaleBelow(std::min(w / std::max(model.maxX - model.minX, 1e-6),
-                                                          h / std::max(model.maxY - model.minY, 1e-6)) * 0.95);
+            if (loop.size() < 3) {
+                emit message(tr("That is not a closed polyline or circle."));
+                return true;
+            }
+            createViewport(loop);
+            return true;
         }
-        auto vp = std::make_shared<ViewportEntity>(WorldPoint{(b.minX + b.maxX) / 2.0, (b.minY + b.maxY) / 2.0}, w, h,
-                                                   view, scale);
-        m_doc->addNewEntities({vp}, tr("Viewport"));
-        emit message(tr("Viewport created at 1:%1. Double-click inside it to adjust the view.")
-                         .arg(QLocale().toString(vp->scaleDenominator(), 'g', 8)));
-        finish();
+        const Box b = Box::fromCorners(m_points.front(), p);
+        createViewport({{b.minX, b.minY}, {b.maxX, b.minY}, {b.maxX, b.maxY}, {b.minX, b.maxY}}, false);
         return true;
     }
 
@@ -419,6 +423,23 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         return true;
     double value = 0.0;
     const bool isNumber = number(text, value);
+    if (m_tool == Tool::Viewport && m_step == 0) {
+        if (isOption(upper, {"P", "POLYGONAL", "POLIGONAL"})) {
+            m_points.clear();
+            m_step = 20;
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"O", "OBJECT", "OBJETO"})) {
+            m_step = 30;
+            prompt();
+            return true;
+        }
+    }
+    if (m_tool == Tool::Viewport && m_step == 20 && isOption(upper, {"C", "CLOSE", "FECHAR"})) {
+        modifyEnter();
+        return true;
+    }
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
@@ -570,6 +591,14 @@ bool ToolManager::modifyEnter()
 {
     if (blockEnter())
         return true;
+    if (m_tool == Tool::Viewport && m_step == 20) {
+        if (m_points.size() < 3) {
+            emit message(tr("The polygonal viewport needs at least 3 points."));
+            return true;
+        }
+        createViewport(m_points);
+        return true;
+    }
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
@@ -706,6 +735,10 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
             if (auto copy = modify::offset(*e, d, m_cursor))
                 out.push_back(copy);
         }
+    } else if (m_tool == Tool::Viewport && m_step == 20 && !m_points.empty()) {
+        std::vector<WorldPoint> pts = m_points;
+        pts.push_back(m_cursor);
+        out.push_back(std::make_shared<PolylineEntity>(pts, pts.size() >= 3));
     } else if (m_tool == Tool::PickPoints && !m_points.empty()) {
         out.push_back(std::make_shared<LineEntity>(m_points.back(), m_cursor));
     } else if (m_tool == Tool::Offset && m_step == 10 && !m_points.empty()) {
@@ -724,4 +757,39 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
                     out.push_back(s);
         out.push_back(std::make_shared<LineEntity>(base, m_cursor));
     }
+}
+
+void ToolManager::createViewport(const std::vector<WorldPoint>& outline, bool polygonal)
+{
+    Box b;
+    for (const WorldPoint& q : outline)
+        b.add(q);
+    const double w = b.maxX - b.minX, h = b.maxY - b.minY;
+    if (!b.valid() || w <= 0.0 || h <= 0.0) {
+        emit message(tr("The viewport needs a width and a height."));
+        return;
+    }
+    // Mostra todo o Model, numa escala redonda.
+    Box model;
+    for (const auto& [id, e] : m_doc->entities())
+        if (e->space == 0) {
+            const Layer* l = m_doc->layer(e->props.layer);
+            if (!l || l->visible())
+                model.add(e->bounds(1.0));
+        }
+    WorldPoint view{0.0, 0.0};
+    double scale = 1.0;
+    if (model.valid()) {
+        view = {(model.minX + model.maxX) / 2.0, (model.minY + model.maxY) / 2.0};
+        scale = Document::standardScaleBelow(std::min(w / std::max(model.maxX - model.minX, 1e-6),
+                                                      h / std::max(model.maxY - model.minY, 1e-6)) * 0.95);
+    }
+    auto vp = std::make_shared<ViewportEntity>(WorldPoint{(b.minX + b.maxX) / 2.0, (b.minY + b.maxY) / 2.0}, w, h,
+                                               view, scale);
+    if (polygonal)
+        vp->clip = outline;
+    m_doc->addNewEntities({vp}, tr("Viewport"));
+    emit message(tr("Viewport created at 1:%1. Double-click inside it to adjust the view.")
+                     .arg(QLocale().toString(vp->scaleDenominator(), 'g', 8)));
+    finish();
 }

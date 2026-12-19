@@ -296,6 +296,18 @@
         <source>Stretch the grip and click (or type the value in Properties &gt; Custom).</source>
         <translation>Arraste a alça e clique (ou digite o valor em Propriedades &gt; Personalizado).</translation>
     </message>
+    <message>
+        <source>Grip edit</source>
+        <translation>Editar pela alça</translation>
+    </message>
+    <message>
+        <source>That position is not valid for this grip.</source>
+        <translation>Essa posição não serve para esta alça.</translation>
+    </message>
+    <message>
+        <source>** STRETCH ** Specify stretch point (Esc to cancel):</source>
+        <translation>** ESTICAR ** Indique o novo ponto (Esc cancela):</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -4197,10 +4209,6 @@ Restart now?</translation>
         <translation>Dê primeiro dois cliques fora da viewport para voltar à folha.</translation>
     </message>
     <message>
-        <source>Specify first corner of viewport:</source>
-        <translation>Primeiro canto da viewport:</translation>
-    </message>
-    <message>
         <source>The viewport needs a width and a height.</source>
         <translation>A viewport precisa ter largura e altura.</translation>
     </message>
@@ -4347,6 +4355,30 @@ Restart now?</translation>
     <message numerus="yes">
         <source>%n object(s) shown in state %1.</source>
         <translation><numerusform>%n objeto mostrado no estado %1.</numerusform><numerusform>%n objetos mostrados no estado %1.</numerusform></translation>
+    </message>
+    <message>
+        <source>Specify first corner of viewport or [Polygonal/Object]:</source>
+        <translation>Indique o primeiro canto da viewport ou [Poligonal/Objeto]:</translation>
+    </message>
+    <message>
+        <source>Specify start point of the polygonal viewport:</source>
+        <translation>Indique o primeiro ponto da viewport poligonal:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Close] (Enter = close):</source>
+        <translation>Indique o próximo ponto ou [Fechar] (Enter = fechar):</translation>
+    </message>
+    <message>
+        <source>Select a closed polyline or circle to become the viewport:</source>
+        <translation>Selecione uma polilinha fechada ou um círculo para virar a viewport:</translation>
+    </message>
+    <message>
+        <source>That is not a closed polyline or circle.</source>
+        <translation>Isso não é uma polilinha fechada nem um círculo.</translation>
+    </message>
+    <message>
+        <source>The polygonal viewport needs at least 3 points.</source>
+        <translation>A viewport poligonal precisa de pelo menos 3 pontos.</translation>
     </message>
 </context>
 <context>
