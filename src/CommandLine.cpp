@@ -212,7 +212,12 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
         }
         if (mods == Qt::ControlModifier && key->key() == Qt::Key_V) {
             const QMimeData* mime = QGuiApplication::clipboard()->mimeData();
-            if (mime && mime->hasFormat(QString::fromLatin1(clipboardMime()))) {
+            bool fromCad = false; // objetos copiados no AutoCAD/Civil 3D
+            if (mime)
+                for (const QString& f : mime->formats())
+                    if (f.contains(QLatin1String("AutoCAD.r"), Qt::CaseInsensitive))
+                        fromCad = true;
+            if (mime && (fromCad || mime->hasFormat(QString::fromLatin1(clipboardMime())))) {
                 emit shortcutCommand(QStringLiteral("PASTECLIP"));
                 return true;
             }

@@ -3765,6 +3765,70 @@ Restart now?</translation>
         <source>Text Window - LIST</source>
         <translation>Janela de texto - LIST</translation>
     </message>
+    <message>
+        <source>Custom...</source>
+        <translation>Personalizada...</translation>
+    </message>
+    <message>
+        <source>Edit Scale List...</source>
+        <translation>Editar lista de escalas...</translation>
+    </message>
+    <message>
+        <source>Custom scale</source>
+        <translation>Escala personalizada</translation>
+    </message>
+    <message>
+        <source>Type the scale (examples: 1:750, 1:2500 or just 750):</source>
+        <translation>Digite a escala (exemplos: 1:750, 1:2500 ou só 750):</translation>
+    </message>
+    <message>
+        <source>Edit Scale List</source>
+        <translation>Editar lista de escalas</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Adicionar...</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation>Mover para baixo</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <source>Scale (1:N):</source>
+        <translation>Escala (1:N):</translation>
+    </message>
+    <message numerus="yes">
+        <source>Scale list updated (%n scale(s)).</source>
+        <translation><numerusform>Lista de escalas atualizada (%n escala(s)).</numerusform><numerusform>Lista de escalas atualizada (%n escala(s)).</numerusform></translation>
+    </message>
+    <message>
+        <source>Could not read the objects copied in AutoCAD (temporary file not found).</source>
+        <translation>Não deu para ler os objetos copiados no AutoCAD (arquivo temporário não encontrado).</translation>
+    </message>
+    <message>
+        <source>To paste from AutoCAD, AutoCAD must be installed on this computer (its DWG converter is used).</source>
+        <translation>Para colar do AutoCAD, o AutoCAD precisa estar instalado neste computador (é usado o conversor de DWG dele).</translation>
+    </message>
+    <message>
+        <source>Could not read the objects copied in AutoCAD.</source>
+        <translation>Não deu para ler os objetos copiados no AutoCAD.</translation>
+    </message>
+    <message>
+        <source>The AutoCAD DWG converter did not produce the DXF.</source>
+        <translation>O conversor de DWG do AutoCAD não gerou o DXF.</translation>
+    </message>
+    <message>
+        <source>Reading the objects copied in AutoCAD...</source>
+        <translation>Lendo os objetos copiados no AutoCAD...</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

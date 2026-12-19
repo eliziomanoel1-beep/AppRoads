@@ -92,6 +92,12 @@ private:
     QString suggestedPdfPath(const QString& suffix) const;
     void refreshViewportScale();
     void applyViewportScale(const QString& text);
+    // Lista de escalas (anotação e viewport), com "Personalizada..." e "Editar lista...".
+    QStringList scaleList() const;
+    void fillScaleCombos();
+    void onScaleComboActivated(QComboBox* combo, int index);
+    void editScaleList();
+    bool askCustomScale(QString& out);
     bool runLayoutCommand(const QString& name, const QString& args);
     // Área de transferência, seleção e menu do botão direito (MainWindowEdit.cpp)
     bool runEditCommand(const QString& name, const QString& args);

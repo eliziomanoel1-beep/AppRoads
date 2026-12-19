@@ -19,6 +19,19 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMimeData>
+#include <QCoreApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTextStream>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 #include <map>
 #include <set>
@@ -31,6 +44,133 @@ bool isAny(const QString& name, std::initializer_list<const char*> names)
         if (name == QLatin1String(n))
             return true;
     return false;
+}
+
+// ---- Colar o que foi copiado no AutoCAD / Civil 3D ----
+// O AutoCAD guarda os objetos copiados num DWG temporário (A$C....DWG) e põe o
+// caminho dele na área de transferência, num formato próprio ("AutoCAD.r24"...).
+// O AppRoads lê esse caminho, converte o DWG em DXF com o conversor que vem com
+// o próprio AutoCAD (accoreconsole.exe, sem abrir janela) e cola como DXF.
+
+QString autoCadClipboardFormat(const QMimeData* mime)
+{
+    if (!mime)
+        return {};
+    for (const QString& f : mime->formats())
+        if (f.contains(QLatin1String("AutoCAD.r"), Qt::CaseInsensitive))
+            return f;
+    return {};
+}
+
+QString dwgPathIn(const QByteArray& raw)
+{
+    static const QRegularExpression re(QStringLiteral("[A-Za-z]:\\\\[^\\x00-\\x1f<>\"|?*]*?\\.dwg"),
+                                       QRegularExpression::CaseInsensitiveOption);
+    // O caminho pode estar em UTF-16 ou em ANSI.
+    const QString wide = QString::fromUtf16(reinterpret_cast<const char16_t*>(raw.constData()), raw.size() / 2);
+    for (const QString& text : {wide, QString::fromLocal8Bit(raw)}) {
+        const QRegularExpressionMatch m = re.match(text);
+        if (m.hasMatch() && QFileInfo::exists(m.captured(0)))
+            return m.captured(0);
+    }
+    return {};
+}
+
+QString findDwgConverter()
+{
+    // accoreconsole.exe vem com o AutoCAD (e o Civil 3D): usa a versão mais nova instalada.
+    QStringList found;
+    const QDir root(QStringLiteral("C:/Program Files/Autodesk"));
+    for (const QString& d : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QString exe = root.filePath(d + QStringLiteral("/accoreconsole.exe"));
+        if (QFileInfo::exists(exe))
+            found << exe;
+    }
+    return found.isEmpty() ? QString() : found.last();
+}
+
+std::optional<clipboard::Data> dwgClipboardData(const QString& dwg, QString* error);
+
+std::optional<clipboard::Data> autoCadClipboard(QString* error)
+{
+    const QMimeData* mime = QApplication::clipboard()->mimeData();
+    const QString format = autoCadClipboardFormat(mime);
+    if (format.isEmpty())
+        return std::nullopt;
+    const QString dwg = dwgPathIn(mime->data(format));
+    if (dwg.isEmpty()) {
+        *error = QCoreApplication::translate("MainWindow", "Could not read the objects copied in AutoCAD (temporary file not found).");
+        return std::nullopt;
+    }
+    return dwgClipboardData(dwg, error);
+}
+
+std::optional<clipboard::Data> dwgClipboardData(const QString& dwg, QString* error)
+{
+    const QString converter = findDwgConverter();
+    if (converter.isEmpty()) {
+        *error = QCoreApplication::translate("MainWindow", "To paste from AutoCAD, AutoCAD must be installed on this computer (its DWG converter is used).");
+        return std::nullopt;
+    }
+    static QTemporaryDir work;
+    const QString in = work.filePath(QStringLiteral("acadclip.dwg"));
+    const QString out = work.filePath(QStringLiteral("acadclip.dxf"));
+    QFile::remove(in);
+    QFile::remove(out);
+    if (!QFile::copy(dwg, in)) {
+        *error = QCoreApplication::translate("MainWindow", "Could not read the objects copied in AutoCAD.");
+        return std::nullopt;
+    }
+    QFile scr(work.filePath(QStringLiteral("dxfout.scr")));
+    if (scr.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QTextStream t(&scr);
+        t << "FILEDIA 0\n_.DXFOUT\n\"" << QDir::toNativeSeparators(out) << "\"\n16\n_.QUIT\n_Y\n";
+    }
+    scr.close();
+    QProcess p;
+#ifdef Q_OS_WIN
+    p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* a) { a->flags |= CREATE_NO_WINDOW; });
+#endif
+    p.start(converter, {QStringLiteral("/i"), QDir::toNativeSeparators(in), QStringLiteral("/s"),
+                        QDir::toNativeSeparators(scr.fileName()), QStringLiteral("/l"), QStringLiteral("en-US")});
+    p.closeWriteChannel(); // sem isso o conversor fica esperando comandos no fim
+    // Espera sem travar a tela (leva alguns segundos). Se o DXF já saiu e o
+    // conversor não fecha sozinho, fecha ele depois de um tempinho.
+    QElapsedTimer timer, since;
+    timer.start();
+    qint64 lastSize = -1;
+    while (!p.waitForFinished(100)) {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (p.state() == QProcess::NotRunning || timer.elapsed() > 90000)
+            break;
+        const QFileInfo fi(out);
+        if (fi.exists() && fi.size() > 0) {
+            if (fi.size() != lastSize) {
+                lastSize = fi.size();
+                since.start();
+            } else if (since.elapsed() > 2500) {
+                break;
+            }
+        }
+    }
+    if (p.state() != QProcess::NotRunning)
+        p.kill();
+    QFile f(out);
+    if (!f.open(QIODevice::ReadOnly)) {
+        *error = QCoreApplication::translate("MainWindow", "The AutoCAD DWG converter did not produce the DXF.");
+        return std::nullopt;
+    }
+    clipboard::Data d;
+    d.dxf = f.readAll();
+    // Ponto base: $INSBASE do arquivo (o AutoCAD grava ali o ponto base da cópia).
+    const QList<QByteArray> lines = d.dxf.split('\n');
+    for (int i = 0; i + 4 < lines.size(); ++i) {
+        if (lines[i].trimmed() == "$INSBASE") {
+            d.base = {lines[i + 2].trimmed().toDouble(), lines[i + 4].trimmed().toDouble()};
+            break;
+        }
+    }
+    return d;
 }
 
 std::optional<clipboard::Data> clipboardData()
@@ -138,7 +278,22 @@ void MainWindow::pasteFromClipboard(int mode)
 {
     if (m_tools->isActive())
         m_tools->cancel();
-    const auto data = clipboardData();
+    auto data = clipboardData();
+    if (const QString testDwg = qEnvironmentVariable("APPROADS_TEST_ACAD_DWG"); !testDwg.isEmpty()) {
+        QString error; // testes: finge que o AutoCAD copiou este DWG
+        data = dwgClipboardData(testDwg, &error);
+        if (!data)
+            m_commandLine->print(error);
+    }
+    if (!data && !autoCadClipboardFormat(QApplication::clipboard()->mimeData()).isEmpty()) {
+        m_commandLine->print(tr("Reading the objects copied in AutoCAD..."));
+        QString error;
+        data = autoCadClipboard(&error);
+        if (!data) {
+            m_commandLine->print(error);
+            return;
+        }
+    }
     if (!data) {
         const QMimeData* mime = QApplication::clipboard()->mimeData();
         if (mime && mime->hasText() && mode == 0) {

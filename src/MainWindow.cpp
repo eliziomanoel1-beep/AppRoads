@@ -20,6 +20,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QAbstractItemView>
 #include <QGuiApplication>
 #include <QClipboard>
 #include <QStyle>
@@ -633,12 +634,12 @@ void MainWindow::createStatusBar()
     m_vpScaleCombo->setEditable(true);
     m_vpScaleCombo->setFocusPolicy(Qt::ClickFocus);
     m_vpScaleCombo->setToolTip(tr("Viewport scale (double-click inside a viewport or select one)"));
-    for (const char* sc : {"1:100", "1:200", "1:250", "1:500", "1:750", "1:1000", "1:1250", "1:1500", "1:2000",
-                           "1:2500", "1:3000", "1:4000", "1:5000", "1:7500", "1:10000", "1:20000", "1:25000",
-                           "1:50000"})
-        m_vpScaleCombo->addItem(QString::fromLatin1(sc));
     m_vpScaleCombo->setMinimumWidth(150);
-    connect(m_vpScaleCombo, &QComboBox::textActivated, this, &MainWindow::applyViewportScale);
+    m_vpScaleCombo->setMaxVisibleItems(30);
+    m_vpScaleCombo->setInsertPolicy(QComboBox::NoInsert);
+    connect(m_vpScaleCombo, &QComboBox::activated, this, [this](int i) { onScaleComboActivated(m_vpScaleCombo, i); });
+    // Escala digitada na caixa (Enter).
+    connect(m_vpScaleCombo->lineEdit(), &QLineEdit::returnPressed, this, [this] { applyViewportScale(m_vpScaleCombo->currentText()); });
     m_vpScaleCombo->setVisible(false);
     // Cadeado: trava a vista da viewport (como o "Viewport lock" do AutoCAD).
     m_vpLockButton = new QToolButton(this);
@@ -715,13 +716,13 @@ void MainWindow::createStatusBar()
     m_annoScaleCombo = new QComboBox(this);
     m_annoScaleCombo->setFocusPolicy(Qt::ClickFocus);
     m_annoScaleCombo->setToolTip(tr("Annotation scale of the Model"));
-    for (const char* sc : {"1:1", "1:100", "1:200", "1:250", "1:500", "1:1000", "1:2000", "1:2500", "1:5000", "1:10000"})
-        m_annoScaleCombo->addItem(QString::fromLatin1(sc));
-    m_annoScaleCombo->setCurrentText(QSettings().value(QStringLiteral("annoScale"), QStringLiteral("1:1000")).toString());
-    connect(m_annoScaleCombo, &QComboBox::textActivated, this, [this](const QString& t) {
-        QSettings().setValue(QStringLiteral("annoScale"), t);
-        m_commandLine->print(tr("Annotation scale: %1").arg(t));
-    });
+    m_annoScaleCombo->setMaxVisibleItems(30);
+    // A caixa fica estreita; a lista aberta é larga o bastante para "Editar lista de escalas...".
+    m_annoScaleCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_annoScaleCombo->setMinimumContentsLength(8);
+    m_annoScaleCombo->view()->setMinimumWidth(220);
+    fillScaleCombos();
+    connect(m_annoScaleCombo, &QComboBox::activated, this, [this](int i) { onScaleComboActivated(m_annoScaleCombo, i); });
     statusBar()->addPermanentWidget(m_annoScaleCombo);
     // Unidades: casas decimais das coordenadas.
     m_unitsButton = new QToolButton(this);
@@ -2547,9 +2548,9 @@ void MainWindow::refreshViewportScale()
     if (!m_vpScaleCombo)
         return;
     const bool paper = m_doc->currentSpace() != 0;
-    // Aparecem sempre que marcados no ☰; no Model ficam apagados (não há viewport).
-    m_vpScaleCombo->setVisible(statusItemShown(QStringLiteral("vpscale")));
-    m_vpLockButton->setVisible(statusItemShown(QStringLiteral("vplock")));
+    // Só aparecem nos layouts (no Model não há viewport), quando marcados no ☰.
+    m_vpScaleCombo->setVisible(paper && statusItemShown(QStringLiteral("vpscale")));
+    m_vpLockButton->setVisible(paper && statusItemShown(QStringLiteral("vplock")));
     if (!paper) {
         m_vpScaleCombo->setEnabled(false);
         m_vpLockButton->setEnabled(false);
@@ -2569,6 +2570,198 @@ void MainWindow::refreshViewportScale()
     const QSignalBlocker block(m_vpScaleCombo);
     m_vpScaleCombo->setEditText(vp ? QStringLiteral("1:%1").arg(QLocale::c().toString(vp->scaleDenominator(), 'g', 8))
                                    : tr("(no viewport)"));
+}
+
+// ---------------------------------------------------------------- lista de escalas
+
+namespace {
+const QStringList& defaultScales()
+{
+    static const QStringList list = {
+        QStringLiteral("1:1"), QStringLiteral("1:10"), QStringLiteral("1:20"), QStringLiteral("1:25"), QStringLiteral("1:50"),
+        QStringLiteral("1:100"), QStringLiteral("1:200"), QStringLiteral("1:250"), QStringLiteral("1:500"),
+        QStringLiteral("1:750"), QStringLiteral("1:1000"), QStringLiteral("1:1250"), QStringLiteral("1:1500"),
+        QStringLiteral("1:2000"), QStringLiteral("1:2500"), QStringLiteral("1:3000"), QStringLiteral("1:4000"),
+        QStringLiteral("1:5000"), QStringLiteral("1:7500"), QStringLiteral("1:10000"), QStringLiteral("1:20000"),
+        QStringLiteral("1:25000"), QStringLiteral("1:50000")};
+    return list;
+}
+
+// "750", "1:750", "1/750", "1 : 750" -> "1:750" (vazio se não for uma escala).
+QString normalizeScale(QString t)
+{
+    t = t.trimmed();
+    t.replace(QLatin1Char(','), QLatin1Char('.'));
+    t.remove(QLatin1Char(' '));
+    double a = 1.0, b = 0.0;
+    bool ok1 = true, ok2 = false;
+    const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("^([0-9.]+)[:/=]([0-9.]+)$")).match(t);
+    if (m.hasMatch()) {
+        a = m.captured(1).toDouble(&ok1);
+        b = m.captured(2).toDouble(&ok2);
+    } else {
+        b = t.toDouble(&ok2);
+    }
+    if (!ok1 || !ok2 || a <= 0.0 || b <= 0.0)
+        return {};
+    const double n = b / a;
+    return QStringLiteral("1:") + QLocale::c().toString(n, 'g', 10);
+}
+
+double scaleDenominator(const QString& s) { return s.section(QLatin1Char(':'), 1).toDouble(); }
+} // namespace
+
+QStringList MainWindow::scaleList() const
+{
+    const QStringList saved = QSettings().value(QStringLiteral("scaleList")).toStringList();
+    return saved.isEmpty() ? defaultScales() : saved;
+}
+
+void MainWindow::fillScaleCombos()
+{
+    for (QComboBox* combo : {m_annoScaleCombo, m_vpScaleCombo}) {
+        if (!combo)
+            continue;
+        const QString current = combo == m_annoScaleCombo
+                                    ? QSettings().value(QStringLiteral("annoScale"), QStringLiteral("1:1000")).toString()
+                                    : combo->currentText();
+        const QSignalBlocker block(combo);
+        combo->clear();
+        for (const QString& s : scaleList())
+            combo->addItem(s);
+        combo->insertSeparator(combo->count());
+        combo->addItem(tr("Custom..."), QStringLiteral("custom"));
+        combo->addItem(tr("Edit Scale List..."), QStringLiteral("edit"));
+        if (combo->isEditable())
+            combo->setEditText(current);
+        else {
+            if (combo->findText(current) < 0)
+                combo->insertItem(0, current); // escala atual que saiu da lista
+            combo->setCurrentText(current);
+        }
+    }
+}
+
+bool MainWindow::askCustomScale(QString& out)
+{
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, tr("Custom scale"),
+                                               tr("Type the scale (examples: 1:750, 1:2500 or just 750):"),
+                                               QLineEdit::Normal, QStringLiteral("1:"), &ok);
+    if (!ok)
+        return false;
+    out = normalizeScale(text);
+    if (out.isEmpty()) {
+        m_commandLine->print(tr("Type the scale as 1:N (example 1:1000)."));
+        return false;
+    }
+    // Entra na lista, em ordem.
+    QStringList list = scaleList();
+    if (!list.contains(out)) {
+        list << out;
+        std::sort(list.begin(), list.end(), [](const QString& a, const QString& b) { return scaleDenominator(a) < scaleDenominator(b); });
+        QSettings().setValue(QStringLiteral("scaleList"), list);
+    }
+    return true;
+}
+
+void MainWindow::onScaleComboActivated(QComboBox* combo, int index)
+{
+    const QString kind = combo->itemData(index).toString();
+    QString scale = combo->itemText(index);
+    if (kind == QLatin1String("edit")) {
+        fillScaleCombos(); // volta a mostrar a escala atual
+        editScaleList();
+        return;
+    }
+    if (kind == QLatin1String("custom")) {
+        fillScaleCombos();
+        if (!askCustomScale(scale))
+            return;
+    }
+    if (combo == m_annoScaleCombo) {
+        QSettings().setValue(QStringLiteral("annoScale"), scale);
+        fillScaleCombos();
+        m_commandLine->print(tr("Annotation scale: %1").arg(scale));
+    } else {
+        fillScaleCombos();
+        applyViewportScale(scale);
+    }
+}
+
+void MainWindow::editScaleList()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Edit Scale List"));
+    auto* layout = new QHBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->addItems(scaleList());
+    list->setMinimumSize(220, 320);
+    layout->addWidget(list, 1);
+    auto* buttons = new QVBoxLayout;
+    auto button = [&](const QString& text) {
+        auto* b = new QPushButton(text, &dialog);
+        buttons->addWidget(b);
+        return b;
+    };
+    QPushButton* add = button(tr("Add..."));
+    QPushButton* edit = button(tr("Edit..."));
+    QPushButton* remove = button(tr("Delete"));
+    QPushButton* up = button(tr("Move Up"));
+    QPushButton* down = button(tr("Move Down"));
+    QPushButton* reset = button(tr("Reset"));
+    buttons->addStretch(1);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Vertical, &dialog);
+    buttons->addWidget(box);
+    layout->addLayout(buttons);
+    connect(box, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    auto ask = [&](const QString& start) -> QString {
+        bool ok = false;
+        const QString t = QInputDialog::getText(&dialog, tr("Scale"), tr("Scale (1:N):"), QLineEdit::Normal, start, &ok);
+        return ok ? normalizeScale(t) : QString();
+    };
+    connect(add, &QPushButton::clicked, &dialog, [&] {
+        const QString s = ask(QStringLiteral("1:"));
+        if (s.isEmpty() || !list->findItems(s, Qt::MatchExactly).isEmpty())
+            return;
+        int row = 0;
+        while (row < list->count() && scaleDenominator(list->item(row)->text()) < scaleDenominator(s))
+            ++row;
+        list->insertItem(row, s);
+        list->setCurrentRow(row);
+    });
+    connect(edit, &QPushButton::clicked, &dialog, [&] {
+        if (QListWidgetItem* it = list->currentItem())
+            if (const QString s = ask(it->text()); !s.isEmpty())
+                it->setText(s);
+    });
+    connect(list, &QListWidget::itemDoubleClicked, edit, &QPushButton::click);
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        if (list->count() > 1)
+            delete list->takeItem(list->currentRow());
+    });
+    auto move = [&](int delta) {
+        const int row = list->currentRow(), to = row + delta;
+        if (row < 0 || to < 0 || to >= list->count())
+            return;
+        list->insertItem(to, list->takeItem(row));
+        list->setCurrentRow(to);
+    };
+    connect(up, &QPushButton::clicked, &dialog, [&] { move(-1); });
+    connect(down, &QPushButton::clicked, &dialog, [&] { move(1); });
+    connect(reset, &QPushButton::clicked, &dialog, [&] {
+        list->clear();
+        list->addItems(defaultScales());
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QStringList out;
+    for (int i = 0; i < list->count(); ++i)
+        out << list->item(i)->text();
+    QSettings().setValue(QStringLiteral("scaleList"), out);
+    fillScaleCombos();
+    m_commandLine->print(tr("Scale list updated (%n scale(s)).", nullptr, int(out.size())));
 }
 
 void MainWindow::applyViewportScale(const QString& text)
