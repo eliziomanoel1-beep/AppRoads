@@ -777,6 +777,103 @@ int main(int argc, char* argv[])
         const auto* c3 = dynamic_cast<const CircleEntity*>(std::prev(d.entities().end())->second.get());
         CHECK(c3 && near(c3->radius, 7.0) && d.entity(c2));
 
+        // OFFSET com o objeto já selecionado (PICKFIRST): distância e já pede o lado.
+        {
+            const quint64 pl = add(std::make_shared<LineEntity>(WorldPoint{E + 700, N}, WorldPoint{E + 720, N}));
+            d.clearSelection();
+            d.select({pl});
+            const size_t n0 = d.entities().size();
+            t.start("O");
+            t.input("2");
+            t.pointPicked({E + 710, N + 1});
+            CHECK(d.entities().size() == n0 + 1 && near(lineOf(std::prev(d.entities().end())->first)->start.y, N + 2));
+            t.cancel();
+            // Enter aceita a última distância (2); Múltiplo; Desfazer; Apagar o original; Layer atual.
+            t.start("O");
+            t.enter();
+            t.pointPicked({E + 710, N});
+            t.input("M");
+            t.pointPicked({E + 710, N - 1});
+            t.pointPicked({E + 710, N - 5});
+            CHECK(d.entities().size() == n0 + 3);
+            t.input("U");
+            CHECK(d.entities().size() == n0 + 2);
+            t.input("E");
+            CHECK(!t.isActive());
+            t.start("O");
+            t.input("E");
+            t.input("Y");
+            t.input("L");
+            t.input("C");
+            t.enter();
+            const quint64 src = add(std::make_shared<LineEntity>(WorldPoint{E + 800, N}, WorldPoint{E + 820, N}));
+            t.pointPicked({E + 810, N});
+            t.pointPicked({E + 810, N + 3});
+            CHECK(!d.entity(src));
+            t.cancel();
+            t.start("O");
+            t.input("E");
+            t.input("N");
+            t.input("L");
+            t.input("S");
+            t.cancel();
+        }
+
+        // MOVE/COPY/ROTATE/SCALE com as opções do CAD.
+        {
+            const quint64 m1 = add(std::make_shared<LineEntity>(WorldPoint{E + 900, N}, WorldPoint{E + 910, N}));
+            auto sel = [&] { d.clearSelection(); d.select({m1}); };
+            sel();
+            t.start("M");
+            t.input("D");
+            t.input("5,0"); // deslocamento
+            CHECK(near(lineOf(m1)->start.x, E + 905));
+            sel();
+            t.start("M");
+            t.enter();
+            t.enter(); // <Deslocamento> mantém o último (5,0)
+            CHECK(near(lineOf(m1)->start.x, E + 910));
+            sel();
+            const size_t n1 = d.entities().size();
+            t.start("CO");
+            t.pointPicked({0, 0});
+            t.input("A");
+            t.input("4");
+            t.pointPicked({0, 10}); // 3 cópias a cada 10
+            CHECK(d.entities().size() == n1 + 3);
+            t.pointPicked({0, -10});
+            t.input("U");
+            CHECK(d.entities().size() == n1 + 3);
+            t.enter();
+            CHECK(!t.isActive());
+            sel();
+            t.start("RO");
+            t.pointPicked({E + 910, N});
+            t.input("C");
+            t.input("90");
+            CHECK(d.entities().size() == n1 + 4 && near(lineOf(m1)->end.y, N));
+            sel();
+            t.start("RO");
+            t.pointPicked({E + 910, N});
+            t.input("R");
+            t.input("0");
+            t.input("45");
+            CHECK(near(lineOf(m1)->end.x, E + 910 + 10 * std::cos(kPi / 4)));
+            sel();
+            t.start("RO");
+            t.pointPicked({E + 910, N});
+            t.enter(); // último ângulo (45) de novo: agora a 90
+            CHECK(near(lineOf(m1)->end.x, E + 910, 1e-6) && near(lineOf(m1)->end.y, N + 10));
+            sel();
+            t.start("SC");
+            t.pointPicked({E + 910, N});
+            t.input("R");
+            t.input("10");
+            t.input("20");
+            CHECK(near(lineOf(m1)->end.y, N + 20));
+            d.clearSelection();
+        }
+
         // FILLET raio 2 em duas linhas que se cruzam em canto (L).
         const quint64 fa = add(std::make_shared<LineEntity>(WorldPoint{E + 1000, N}, WorldPoint{E + 1012, N}));
         const quint64 fb = add(std::make_shared<LineEntity>(WorldPoint{E + 1010, N - 2}, WorldPoint{E + 1010, N + 10}));

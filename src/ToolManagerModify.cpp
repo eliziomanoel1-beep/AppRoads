@@ -87,6 +87,19 @@ void ToolManager::modifyBegin()
 {
     m_firstId = 0;
     m_offsetSource = 0;
+    m_offsetPre = 0;
+    m_offsetMultiple = false;
+    m_offsetCreated.clear();
+    if (m_tool == Tool::Offset) {
+        // Seleção feita antes do comando: um objeto que dá para fazer paralela.
+        if (m_doc->selection().size() == 1) {
+            const quint64 id = *m_doc->selection().begin();
+            if (const EntityPtr e = m_doc->entity(id); e && modify::offsetDistance(*e, WorldPoint{0.0, 0.0}) >= 0.0)
+                m_offsetPre = id;
+        }
+        emit message(tr("Current settings: Erase source=%1  Layer=%2  OFFSETGAPTYPE=0")
+                         .arg(m_offsetErase ? tr("Yes") : tr("No"), m_offsetLayerCurrent ? tr("Current") : tr("Source")));
+    }
     if (blockBegin())
         return;
     if (m_tool == Tool::Viewport && m_doc->editSpace() == 0) {
@@ -111,6 +124,21 @@ void ToolManager::modifyBegin()
     }
 }
 
+void ToolManager::offsetDistanceSet()
+{
+    // Com o objeto já selecionado antes do comando, vai direto para o lado.
+    if (m_offsetPre && m_doc->entity(m_offsetPre)) {
+        m_offsetSource = m_offsetPre;
+        m_offsetPre = 0;
+        m_doc->clearSelection();
+        m_step = 2;
+    } else {
+        m_offsetPre = 0;
+        m_step = 1;
+    }
+    prompt();
+}
+
 bool ToolManager::modifyPrompt(QString& text) const
 {
     if (blockPrompt(text))
@@ -124,14 +152,23 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     case Tool::Offset:
         if (m_step == 0)
-            text = tr("Specify offset distance or [Through] <%1>:")
+            text = tr("Specify offset distance or [Through/Erase/Layer] <%1>:")
                        .arg(m_offsetDistance < 0.0 ? tr("Through") : fmt(m_offsetDistance));
         else if (m_step == 10)
             text = tr("Specify second point:");
+        else if (m_step == 20)
+            text = tr("Erase source object after offsetting? [Yes/No] <%1>:").arg(m_offsetErase ? tr("Yes") : tr("No"));
+        else if (m_step == 21)
+            text = tr("Enter layer option for offset objects [Current/Source] <%1>:")
+                       .arg(m_offsetLayerCurrent ? tr("Current") : tr("Source"));
         else if (m_step == 1)
-            text = tr("Select object to offset (Enter = finish):");
+            text = tr("Select object to offset or [Exit/Undo] <Exit>:");
+        else if (m_offsetMultiple)
+            text = m_offsetDistance < 0.0 ? tr("Specify through point or [Exit/Undo] <next object>:")
+                                          : tr("Specify point on side to offset or [Exit/Undo] <next object>:");
         else
-            text = m_offsetDistance < 0.0 ? tr("Specify through point:") : tr("Specify point on side to offset:");
+            text = m_offsetDistance < 0.0 ? tr("Specify through point or [Exit/Multiple/Undo] <Exit>:")
+                                          : tr("Specify point on side to offset or [Exit/Multiple/Undo] <Exit>:");
         return true;
     case Tool::Fillet:
         if (m_step == 0)
@@ -214,8 +251,10 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             m_points.clear();
             if (d > 0.0) {
                 m_offsetDistance = d;
-                m_step = 1;
+                offsetDistanceSet();
             }
+        } else if (m_step == 20 || m_step == 21) {
+            // esperando Sim/Não ou Atual/Original: clique não vale
         } else if (m_step == 1) {
             const quint64 id = pickAt(p);
             const EntityPtr e = id ? m_doc->entity(id) : nullptr;
@@ -229,15 +268,26 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             }
         } else {
             const EntityPtr e = m_doc->entity(m_offsetSource);
+            bool keep = false;
             if (e) {
                 const double d = m_offsetDistance < 0.0 ? modify::offsetDistance(*e, p) : m_offsetDistance;
-                if (auto copy = modify::offset(*e, d, p))
-                    m_doc->addEntities({copy}, tr("Offset"));
-                else
+                if (auto copy = modify::offset(*e, d, p)) {
+                    if (m_offsetLayerCurrent)
+                        copy->props.layer = m_doc->currentProps().layer;
+                    for (quint64 nid : m_doc->addEntities({copy}, tr("Offset")))
+                        m_offsetCreated.push_back(nid);
+                    if (m_offsetErase && !m_offsetMultiple)
+                        m_doc->removeEntities({m_offsetSource}, tr("Offset"));
+                    keep = m_offsetMultiple;
+                } else {
                     emit message(tr("Cannot offset to that side (distance too large or point on the object)."));
+                    keep = true;
+                }
             }
-            m_offsetSource = 0;
-            m_step = 1;
+            if (!keep) {
+                m_offsetSource = 0;
+                m_step = 1;
+            }
         }
         prompt();
         return true;
@@ -449,17 +499,62 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         if (m_step == 0) {
             if (isOption(upper, {"T", "THROUGH", "A", "ATRAVES", "ATRAVÉS"})) {
                 m_offsetDistance = -1.0;
-                m_step = 1;
+                offsetDistanceSet();
+                return true;
+            }
+            if (isOption(upper, {"E", "ERASE", "APAGAR"})) {
+                m_step = 20;
+                prompt();
+                return true;
+            }
+            if (isOption(upper, {"L", "LAYER"})) {
+                m_step = 21;
                 prompt();
                 return true;
             }
             if (isNumber) {
                 if (value > 0.0) {
                     m_offsetDistance = value;
-                    m_step = 1;
+                    offsetDistanceSet();
                 } else {
                     emit message(tr("The distance must be greater than zero."));
+                    prompt();
                 }
+                return true;
+            }
+        } else if (m_step == 20) {
+            const bool yes = isOption(upper, {"Y", "YES", "S", "SIM"});
+            if (!yes && !isOption(upper, {"N", "NO", "NAO", "NÃO"}))
+                return false;
+            m_offsetErase = yes;
+            m_step = 0;
+            prompt();
+            return true;
+        } else if (m_step == 21) {
+            const bool cur = isOption(upper, {"C", "CURRENT", "ATUAL"});
+            if (!cur && !isOption(upper, {"S", "SOURCE", "O", "ORIGINAL", "ORIGEM"}))
+                return false;
+            m_offsetLayerCurrent = cur;
+            m_step = 0;
+            prompt();
+            return true;
+        } else if (m_step == 1 || m_step == 2) {
+            if (isOption(upper, {"E", "EXIT", "SAIR"})) {
+                finish();
+                return true;
+            }
+            if (isOption(upper, {"U", "UNDO", "DESFAZER"})) {
+                if (m_offsetCreated.empty()) {
+                    emit message(tr("Nothing to undo."));
+                } else {
+                    m_doc->removeEntities({m_offsetCreated.back()}, tr("Offset"));
+                    m_offsetCreated.pop_back();
+                }
+                prompt();
+                return true;
+            }
+            if (m_step == 2 && isOption(upper, {"M", "MULTIPLE", "MULTIPLO", "MÚLTIPLO"})) {
+                m_offsetMultiple = true;
                 prompt();
                 return true;
             }
@@ -606,11 +701,22 @@ bool ToolManager::modifyEnter()
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
-            m_step = 1; // mantém a distância atual
+            offsetDistanceSet(); // mantém a distância atual (o valor entre < >)
+            return true;
+        }
+        if (m_step == 20 || m_step == 21) {
+            m_step = 0; // mantém a opção atual
             prompt();
             return true;
         }
         if (m_step == 2) {
+            if (!m_offsetMultiple) {
+                finish(); // <Sair>
+                return true;
+            }
+            if (m_offsetErase && m_offsetSource)
+                m_doc->removeEntities({m_offsetSource}, tr("Offset"));
+            m_offsetMultiple = false;
             m_offsetSource = 0;
             m_step = 1;
             prompt();

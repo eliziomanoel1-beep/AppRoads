@@ -262,6 +262,39 @@ private:
     // OFFSET (distância < 0 = "Através"), FILLET, CHAMFER, ARRAY, STRETCH
     double m_offsetDistance = -1.0;
     quint64 m_offsetSource = 0;
+    quint64 m_offsetPre = 0;        // objeto já selecionado antes do comando (PICKFIRST)
+    bool m_offsetErase = false;     // Apagar o original
+    bool m_offsetLayerCurrent = false; // Layer: atual (senão, o do original)
+    bool m_offsetMultiple = false;
+    std::vector<quint64> m_offsetCreated; // para a opção Desfazer
+    void offsetDistanceSet();
+
+    // MOVE/COPY/ROTATE/SCALE com as opções do CAD (ToolManagerXform.cpp).
+    bool xformTool() const;
+    void xformBegin();
+    bool xformPrompt(QString& text);
+    bool xformInput(const QString& text, const QString& upper);
+    bool xformEnter();
+    bool xformPoint(const WorldPoint& p);
+    bool xformPreview(std::vector<EntityPtr>& out) const;
+    void xformMoveBy(const WorldPoint& d);
+    void xformCopyBy(const WorldPoint& d, int items, bool fit);
+    void xformRotate(double radians);
+    void xformScale(double factor);
+    bool m_xfSettingsShown = false;
+    bool m_xfCopy = false;           // ROTATE/SCALE: opção Cópia
+    double m_lastRotateDeg = 0.0;
+    double m_lastScale = 1.0;
+    double m_rotRefDeg = 0.0;
+    double m_scaleRefLen = 1.0;
+    bool m_rotRefSet = false;
+    bool m_scaleRefSet = false;
+    WorldPoint m_refA, m_refB;
+    WorldPoint m_lastDisp{0.0, 0.0};
+    bool m_copySingle = false;
+    int m_copyArrayN = 3;
+    bool m_copyArrayFit = false;
+    std::vector<std::vector<quint64>> m_copyBatches;
     double m_filletRadius = 0.0;
     double m_chamferD1 = 0.0;
     double m_chamferD2 = 0.0;

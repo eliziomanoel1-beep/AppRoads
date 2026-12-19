@@ -5685,24 +5685,8 @@ Restart now?</translation>
         <translation>Clique perto da ponta do objeto que vai estender (Enter = terminar):</translation>
     </message>
     <message>
-        <source>Specify offset distance or [Through] &lt;%1&gt;:</source>
-        <translation>Distância da paralela ou [Através] &lt;%1&gt;:</translation>
-    </message>
-    <message>
         <source>Through</source>
         <translation>Através</translation>
-    </message>
-    <message>
-        <source>Select object to offset (Enter = finish):</source>
-        <translation>Selecione o objeto para a paralela (Enter = terminar):</translation>
-    </message>
-    <message>
-        <source>Specify through point:</source>
-        <translation>Clique no ponto por onde a paralela passa:</translation>
-    </message>
-    <message>
-        <source>Specify point on side to offset:</source>
-        <translation>Clique do lado em que vai a paralela:</translation>
     </message>
     <message>
         <source>Select first object or [Radius] &lt;radius = %1&gt;:</source>
@@ -6443,6 +6427,162 @@ Restart now?</translation>
     <message>
         <source>Wipeout frames are off.</source>
         <translation>Molduras das máscaras desligadas.</translation>
+    </message>
+    <message>
+        <source>Current settings: Erase source=%1  Layer=%2  OFFSETGAPTYPE=0</source>
+        <translation>Configurações atuais: Apagar original=%1  Layer=%2  OFFSETGAPTYPE=0</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Atual</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Specify offset distance or [Through/Erase/Layer] &lt;%1&gt;:</source>
+        <translation>Indique a distância da paralela ou [Através (T)/Apagar (E)/Layer (L)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Erase source object after offsetting? [Yes/No] &lt;%1&gt;:</source>
+        <translation>Apagar o objeto original depois da paralela? [Sim (S)/Não (N)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter layer option for offset objects [Current/Source] &lt;%1&gt;:</source>
+        <translation>Layer das paralelas [Atual (C)/Original (S)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select object to offset or [Exit/Undo] &lt;Exit&gt;:</source>
+        <translation>Selecione o objeto para a paralela ou [Sair (E)/Desfazer (U)] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify through point or [Exit/Undo] &lt;next object&gt;:</source>
+        <translation>Indique o ponto por onde passa ou [Sair (E)/Desfazer (U)] &lt;próximo objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify point on side to offset or [Exit/Undo] &lt;next object&gt;:</source>
+        <translation>Indique um ponto do lado da paralela ou [Sair (E)/Desfazer (U)] &lt;próximo objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify through point or [Exit/Multiple/Undo] &lt;Exit&gt;:</source>
+        <translation>Indique o ponto por onde passa ou [Sair (E)/Múltiplo (M)/Desfazer (U)] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify point on side to offset or [Exit/Multiple/Undo] &lt;Exit&gt;:</source>
+        <translation>Indique um ponto do lado da paralela ou [Sair (E)/Múltiplo (M)/Desfazer (U)] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Nothing to undo.</source>
+        <translation>Nada para desfazer.</translation>
+    </message>
+    <message>
+        <source>Current settings: Copy mode = %1</source>
+        <translation>Configurações atuais: Modo de cópia = %1</translation>
+    </message>
+    <message>
+        <source>Single</source>
+        <translation>Uma</translation>
+    </message>
+    <message>
+        <source>Multiple</source>
+        <translation>Múltiplo</translation>
+    </message>
+    <message>
+        <source>Current positive angle in UCS: ANGDIR=counterclockwise ANGBASE=0</source>
+        <translation>Ângulo positivo atual: ANGDIR=anti-horário ANGBASE=0</translation>
+    </message>
+    <message>
+        <source>Specify base point or [Displacement] &lt;Displacement&gt;:</source>
+        <translation>Indique o ponto base ou [Deslocamento (D)] &lt;Deslocamento&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify base point or [Displacement/mOde] &lt;Displacement&gt;:</source>
+        <translation>Indique o ponto base ou [Deslocamento (D)/Modo (O)] &lt;Deslocamento&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point or &lt;use first point as displacement&gt;:</source>
+        <translation>Indique o segundo ponto ou &lt;usar o primeiro ponto como deslocamento&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point or [Array/Exit/Undo] &lt;Exit&gt;:</source>
+        <translation>Indique o segundo ponto ou [Matriz (A)/Sair (E)/Desfazer (U)] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point or [Array] &lt;use first point as displacement&gt;:</source>
+        <translation>Indique o segundo ponto ou [Matriz (A)] &lt;usar o primeiro ponto como deslocamento&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify rotation angle or [Copy/Reference] &lt;%1&gt;:</source>
+        <translation>Indique o ângulo de rotação ou [Cópia (C)/Referência (R)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify scale factor or [Copy/Reference] &lt;%1&gt;:</source>
+        <translation>Indique o fator de escala ou [Cópia (C)/Referência (R)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the reference angle &lt;%1&gt;:</source>
+        <translation>Indique o ângulo de referência &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify reference length &lt;%1&gt;:</source>
+        <translation>Indique o comprimento de referência &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the new angle or [Points] &lt;%1&gt;:</source>
+        <translation>Indique o novo ângulo ou [Pontos (P)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify new length or [Points] &lt;%1&gt;:</source>
+        <translation>Indique o novo comprimento ou [Pontos (P)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify displacement &lt;%1, %2&gt;:</source>
+        <translation>Indique o deslocamento &lt;%1; %2&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter a copy mode option [Single/Multiple] &lt;%1&gt;:</source>
+        <translation>Modo de cópia [Única (S)/Múltipla (M)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter number of items to array &lt;%1&gt;:</source>
+        <translation>Número de itens da matriz &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point or [Fit]:</source>
+        <translation>Indique o segundo ponto ou [Ajustar (F)]:</translation>
+    </message>
+    <message>
+        <source>Rotating a copy of the selected objects.</source>
+        <translation>Girando uma cópia dos objetos selecionados.</translation>
+    </message>
+    <message>
+        <source>Scaling a copy of the selected objects.</source>
+        <translation>Mudando a escala de uma cópia dos objetos selecionados.</translation>
+    </message>
+    <message>
+        <source>The length must be greater than zero.</source>
+        <translation>O comprimento precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>Use 2 or more items.</source>
+        <translation>Use 2 ou mais itens.</translation>
+    </message>
+    <message>
+        <source>Fit: the items are spread between the two points.</source>
+        <translation>Ajustar: os itens ficam distribuídos entre os dois pontos.</translation>
+    </message>
+    <message>
+        <source>The second point sets the spacing between items.</source>
+        <translation>O segundo ponto define o espaçamento entre os itens.</translation>
     </message>
 </context>
 <context>

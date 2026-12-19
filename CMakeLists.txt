@@ -33,6 +33,7 @@ qt_add_executable(AppRoads WIN32
     src/Modify.cpp
     src/ToolManagerModify.cpp
     src/ToolManagerDraw.cpp
+    src/ToolManagerXform.cpp
     src/StartPage.cpp
     src/ToolManagerDraw2.cpp
     src/CommandCatalog.cpp
@@ -96,6 +97,7 @@ qt_add_executable(tools_test
     src/ToolManager.cpp
     src/ToolManagerModify.cpp
     src/ToolManagerDraw.cpp
+    src/ToolManagerXform.cpp
     src/ToolManagerDraw2.cpp
     src/CommandCatalog.cpp
     src/ToolManagerBlock.cpp

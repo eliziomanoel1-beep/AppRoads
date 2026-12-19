@@ -254,6 +254,7 @@ void ToolManager::begin(Tool tool)
     m_step = 0;
     m_points.clear();
     m_doc->beginUndoGroup();
+    xformBegin();
 
     if (needsSelection(tool) && m_doc->selection().empty()) {
         m_selecting = true;
@@ -322,7 +323,7 @@ void ToolManager::cancel()
 void ToolManager::prompt()
 {
     QString text;
-    if (drawPrompt(text)) {
+    if (xformPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -496,7 +497,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
-    if (modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -795,7 +796,7 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
-    if (!m_selecting && (modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -1060,7 +1061,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (modifyEnter() || drawEnter())
+    if (xformEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1350,6 +1351,8 @@ std::vector<EntityPtr> ToolManager::preview() const
         else if (m_step == 2 || m_step == 3 || m_step >= 5)
             out.push_back(insertPreview(m_points.front(), m_insertRotation));
     }
+    if (wantsPoint() && xformPreview(out))
+        return out;
     if (!wantsPoint() || m_points.empty())
         return out;
 
