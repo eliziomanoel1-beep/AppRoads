@@ -74,16 +74,48 @@ struct Builder
         if (distance(a, b) > 1e-12)
             add(std::make_shared<LineEntity>(a, b), c, lw);
     }
-    void dimLine(const WorldPoint& a, const WorldPoint& b) { line(a, b, d.style.dimLineColor); }
+    void dimLine(const WorldPoint& a, const WorldPoint& b) { line(a, b, d.style.dimLineColor, d.style.dimLineWeight); }
+    void extLine(const WorldPoint& a, const WorldPoint& b) { line(a, b, d.style.extLineColor, d.style.extLineWeight); }
     void solid(const std::vector<WorldPoint>& loop)
     {
         add(std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0),
             d.style.dimLineColor);
     }
     // Seta com a ponta em tip; u aponta da ponta para o corpo da seta.
-    void arrow(const WorldPoint& tip, const WorldPoint& u)
+    void arrow(const WorldPoint& tip, const WorldPoint& u, int which = 1)
     {
-        annotationArrow(out, d.style.arrow, tip, u, asz, d.style.dimLineColor);
+        const QString& kind = which == 2 && d.style.separateArrows ? d.style.arrow2 : d.style.arrow;
+        annotationArrow(out, kind, tip, u, asz, d.style.dimLineColor);
+    }
+    bool ticks() const
+    {
+        const QString a = d.style.arrow.toUpper();
+        return a == QLatin1String("_OBLIQUE") || a == QLatin1String("_ARCHTICK");
+    }
+    // Tolerância empilhada (desvio ou limites): largura extra ao lado do texto.
+    bool stacked() const { return (d.style.tolDisplay == 2 || d.style.tolDisplay == 3) && !d.isAngular(); }
+    QStringList stackLines() const
+    {
+        const DimStyle& st = d.style;
+        if (st.tolDisplay == 2)
+            return {QStringLiteral("+") + st.formatTolerance(st.tolUpper), (st.tolLower == 0.0 ? QStringLiteral("") : QStringLiteral("-"))
+                                                                                + st.formatTolerance(st.tolLower)};
+        return {};
+    }
+    double fullWidth(const QString& s) const
+    {
+        double w = textWidth(s);
+        if (stacked() && d.style.tolDisplay == 2) {
+            const double th = h * std::max(d.style.tolScale, 0.1);
+            double sw = 0.0;
+            for (const QString& l : stackLines()) {
+                TextEntity t({0, 0}, th, 0.0, l);
+                t.fontFamily = d.fontFamily;
+                sw = std::max(sw, t.width());
+            }
+            w += gap * 0.5 + sw;
+        }
+        return w;
     }
     double textWidth(const QString& s) const
     {
@@ -96,12 +128,61 @@ struct Builder
     {
         if (s.isEmpty())
             return;
+        const DimStyle& st = d.style;
+        if (st.textDirection == 1)
+            a += kPi; // direita para a esquerda
+        const double total = fullWidth(s);
         const double w = textWidth(s);
+        const int nLines = int(s.count(QLatin1Char('\n'))) + 1;
+        const double blockH = h + (nLines - 1) * h * 5.0 / 3.0;
         const WorldPoint dx = dirOf(a), up = perp(dx);
-        auto t = std::make_shared<TextEntity>(c - dx * (w / 2.0) - up * (h / 2.0), h, a, s);
+        const WorldPoint left = c - dx * (total / 2.0);
+        // Fundo do texto (Fill color).
+        if (st.fillMode == 2) {
+            const double m = gap * 0.5;
+            const WorldPoint b0 = left - dx * m - up * (h / 2.0 + m), b1 = left + dx * (total + m) - up * (h / 2.0 + m);
+            const WorldPoint up2 = up * (blockH + 2 * m);
+            add(std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{{b0, b1, b1 + up2, b0 + up2}},
+                                              QStringLiteral("SOLID"), 1.0, 0.0),
+                st.fillColor);
+        }
+        auto t = std::make_shared<TextEntity>(left - up * (h / 2.0) + up * (blockH - h), h, a, s);
         t->fontFamily = d.fontFamily;
-        t->style = d.style.textStyle;
-        add(t, d.style.textColor);
+        t->style = st.textStyle;
+        add(t, st.textColor);
+        // Tolerância básica: caixa em volta do texto.
+        if (st.tolDisplay == 4) {
+            const double m = gap;
+            const WorldPoint b0 = left - dx * m - up * (h / 2.0 + m), b1 = left + dx * (w + m) - up * (h / 2.0 + m);
+            const WorldPoint up2 = up * (blockH + 2 * m);
+            line(b0, b1, st.dimLineColor);
+            line(b1, b1 + up2, st.dimLineColor);
+            line(b1 + up2, b0 + up2, st.dimLineColor);
+            line(b0 + up2, b0, st.dimLineColor);
+        }
+        if (!stacked())
+            return;
+        // Desvio: +sup em cima, -inf embaixo, menores, à direita. Limites: o de baixo sob o de cima.
+        const double th = h * std::max(st.tolScale, 0.1);
+        if (st.tolDisplay == 2) {
+            const QStringList ls = stackLines();
+            const WorldPoint x0 = left + dx * (w + gap * 0.5);
+            const double vshift = st.tolVertical == 2 ? h / 2.0 - th : st.tolVertical == 0 ? -h / 2.0 : -th / 2.0;
+            for (int i = 0; i < 2; ++i) {
+                const double baseY = (i == 0 ? th * 0.15 : -th * 1.15) + vshift + (st.tolVertical == 1 ? th / 2.0 : 0.0);
+                auto tt = std::make_shared<TextEntity>(x0 + up * baseY, th, a, ls.value(i));
+                tt->fontFamily = d.fontFamily;
+                tt->style = st.textStyle;
+                add(tt, st.textColor);
+            }
+        } else if (st.tolDisplay == 3) {
+            // O texto principal já é o limite de cima; o de baixo vai embaixo dele.
+            const QString lower = st.prefix + st.formatTolerance(d.measurement() - st.tolLower) + st.suffix;
+            auto tt = std::make_shared<TextEntity>(left - up * (h / 2.0 + h * 1.4), h, a, lower);
+            tt->fontFamily = d.fontFamily;
+            tt->style = st.textStyle;
+            add(tt, st.textColor);
+        }
     }
 };
 
@@ -191,28 +272,154 @@ DimStyle DimStyle::merged(const DimStyle& dim, const DimStyle& before, const Dim
     DIM_MERGE(suffix)
     DIM_MERGE(angularFormat)
     DIM_MERGE(angularDecimals)
+    DIM_MERGE(arrow2)
+    DIM_MERGE(separateArrows)
+    DIM_MERGE(dimLineWeight)
+    DIM_MERGE(extLineWeight)
+    DIM_MERGE(suppressDim1)
+    DIM_MERGE(suppressDim2)
+    DIM_MERGE(dimLineExt)
+    DIM_MERGE(extFixed)
+    DIM_MERGE(extFixedLength)
+    DIM_MERGE(fillMode)
+    DIM_MERGE(fillColor)
+    DIM_MERGE(textJust)
+    DIM_MERGE(textDirection)
+    DIM_MERGE(dimLineForced)
+    DIM_MERGE(dimLineInside)
+    DIM_MERGE(fit)
+    DIM_MERGE(textInside)
+    DIM_MERGE(textMovement)
+    DIM_MERGE(unitFormat)
+    DIM_MERGE(fractionFormat)
+    DIM_MERGE(zeroFeetInches)
+    DIM_MERGE(angSuppressLeading)
+    DIM_MERGE(angSuppressTrailing)
+    DIM_MERGE(altEnabled)
+    DIM_MERGE(altFormat)
+    DIM_MERGE(altDecimals)
+    DIM_MERGE(altRound)
+    DIM_MERGE(altScale)
+    DIM_MERGE(altSuppressLeading)
+    DIM_MERGE(altSuppressTrailing)
+    DIM_MERGE(altPrefix)
+    DIM_MERGE(altSuffix)
+    DIM_MERGE(altBelow)
+    DIM_MERGE(tolDisplay)
+    DIM_MERGE(tolUpper)
+    DIM_MERGE(tolLower)
+    DIM_MERGE(tolScale)
+    DIM_MERGE(tolVertical)
+    DIM_MERGE(tolDecimals)
+    DIM_MERGE(tolSuppressLeading)
+    DIM_MERGE(tolSuppressTrailing)
+    DIM_MERGE(tolAlign)
+    DIM_MERGE(altTolDecimals)
+    DIM_MERGE(altTolSuppressLeading)
+    DIM_MERGE(altTolSuppressTrailing)
 #undef DIM_MERGE
     out.name = after.name;
     return out;
 }
 
+QString DimStyle::formatNumberOnly(double value, int format, int decs, double round, bool supLead, bool supTrail) const
+{
+    if (round > 0.0)
+        value = std::round(value / round) * round;
+    const bool negative = value < 0;
+    const double v = std::abs(value);
+    decs = std::clamp(decs, 0, 8);
+    auto trim = [&](QString s) {
+        if (supTrail && s.contains(QLatin1Char('.'))) {
+            while (s.endsWith(QLatin1Char('0')))
+                s.chop(1);
+            if (s.endsWith(QLatin1Char('.')))
+                s.chop(1);
+        }
+        if (supLead && s.startsWith(QLatin1String("0.")))
+            s.remove(0, 1);
+        return s;
+    };
+    // Fração com denominador 2^decs (como o AutoCAD: precisão 0 = inteiro, 1 = 1/2, 2 = 1/4...).
+    auto fraction = [&](double x, const QString& unitMark) {
+        const int den = 1 << decs;
+        long long whole = (long long)std::floor(x);
+        int num = int(std::lround((x - double(whole)) * den));
+        if (num == den) {
+            ++whole;
+            num = 0;
+        }
+        int d = den;
+        while (num && num % 2 == 0 && d % 2 == 0) {
+            num /= 2;
+            d /= 2;
+        }
+        QString out;
+        if (whole || !num)
+            out = QString::number(whole);
+        if (num)
+            out += (out.isEmpty() ? QString() : (fractionFormat == 2 ? QStringLiteral(" ") : QStringLiteral(" ")))
+                   + QStringLiteral("%1/%2").arg(num).arg(d);
+        return out + unitMark;
+    };
+    QString s;
+    switch (format) {
+    case 1: { // científica
+        s = QString::number(v, 'E', decs);
+        s.replace(QLatin1String("E+0"), QLatin1String("E+")).replace(QLatin1String("E-0"), QLatin1String("E-"));
+        break;
+    }
+    case 3:   // engenharia: pés e polegadas decimais
+    case 4: { // arquitetura: pés e polegadas com fração
+        const long long feet = (long long)std::floor(v / 12.0 + 1e-12);
+        const double inches = v - double(feet) * 12.0;
+        const QString in = format == 3 ? trim(QString::number(inches, 'f', decs)) + QLatin1Char('"') : fraction(inches, QStringLiteral("\""));
+        const bool showFeet = feet != 0 || zeroFeetInches == 1 || zeroFeetInches == 2;
+        const bool showInches = std::abs(inches) > 1e-12 || zeroFeetInches == 1 || zeroFeetInches == 3 || feet == 0;
+        if (showFeet)
+            s = QString::number(feet) + QLatin1Char('\'');
+        if (showFeet && showInches)
+            s += QLatin1Char('-');
+        if (showInches)
+            s += in;
+        break;
+    }
+    case 5: // fração
+        s = fraction(v, QString());
+        break;
+    default:
+        s = trim(QString::number(v, 'f', decs));
+        break;
+    }
+    if (format != 1 && format != 5)
+        s.replace(QLatin1Char('.'), decimalSeparator);
+    else if (format == 1)
+        s.replace(QLatin1Char('.'), decimalSeparator);
+    bool zero = true;
+    for (const QChar c : s)
+        if (c.isDigit() && c != QLatin1Char('0'))
+            zero = false;
+    if (negative && !zero)
+        s.prepend(QLatin1Char('-'));
+    return s;
+}
+
 QString DimStyle::formatLinear(double value) const
 {
-    if (roundOff > 0.0)
-        value = std::round(value / roundOff) * roundOff;
-    QString s = QString::number(std::abs(value), 'f', std::clamp(decimals, 0, 8));
-    if (suppressTrailingZeros && s.contains(QLatin1Char('.'))) {
-        while (s.endsWith(QLatin1Char('0')))
-            s.chop(1);
-        if (s.endsWith(QLatin1Char('.')))
-            s.chop(1);
-    }
-    if (suppressLeadingZeros && s.startsWith(QLatin1String("0.")))
-        s.remove(0, 1);
-    s.replace(QLatin1Char('.'), decimalSeparator);
-    if (value < 0 && s.toDouble() != 0.0)
-        s.prepend(QLatin1Char('-'));
-    return prefix + s + suffix;
+    return prefix + formatNumberOnly(value, unitFormat, decimals, roundOff, suppressLeadingZeros, suppressTrailingZeros) + suffix;
+}
+
+QString DimStyle::formatAlternate(double value) const
+{
+    return altPrefix + formatNumberOnly(value * altScale, altFormat, altDecimals, altRound, altSuppressLeading, altSuppressTrailing)
+           + altSuffix;
+}
+
+QString DimStyle::formatTolerance(double value, bool alternate) const
+{
+    if (alternate)
+        return formatNumberOnly(value * altScale, altFormat, altTolDecimals, 0.0, altTolSuppressLeading, altTolSuppressTrailing);
+    return formatNumberOnly(value, unitFormat, tolDecimals, 0.0, tolSuppressLeading, tolSuppressTrailing);
 }
 
 QString DimStyle::formatAngle(double radians) const
@@ -235,7 +442,27 @@ QString DimStyle::formatAngle(double radians) const
         }
         return out;
     }
+    if (angularFormat == 2 || angularFormat == 3) { // grados ou radianos
+        const double v = angularFormat == 2 ? deg * 400.0 / 360.0 : std::abs(radians);
+        QString s = QString::number(v, 'f', std::clamp(angularDecimals, 0, 8));
+        s.replace(QLatin1Char('.'), decimalSeparator);
+        return s + (angularFormat == 2 ? QStringLiteral("g") : QStringLiteral("r"));
+    }
+    if (angularFormat == 4) { // rumo (topografia): N 45°30' L, com o ângulo a partir do Norte ou Sul
+        double a = std::fmod(deg, 360.0);
+        const double az = std::fmod(450.0 - a, 360.0); // ângulo medido -> azimute
+        const bool north = az <= 90.0 || az >= 270.0;
+        const bool east = az <= 180.0;
+        double b = north ? (az <= 90.0 ? az : 360.0 - az) : std::abs(180.0 - az);
+        const double total = std::round(b * 3600.0);
+        const int d = int(total / 3600.0), m = int((total - d * 3600.0) / 60.0);
+        const int sec = int(total - d * 3600.0 - m * 60.0);
+        return QStringLiteral("%1 %2°%3'%4\" %5").arg(north ? QStringLiteral("N") : QStringLiteral("S")).arg(d).arg(m).arg(sec)
+            .arg(east ? QStringLiteral("E") : QStringLiteral("W"));
+    }
     QString s = QString::number(deg, 'f', std::clamp(angularDecimals, 0, 8));
+    if (angSuppressLeading && s.startsWith(QLatin1String("0.")))
+        s.remove(0, 1);
     if (s.contains(QLatin1Char('.'))) {
         while (s.endsWith(QLatin1Char('0')))
             s.chop(1);
@@ -362,6 +589,16 @@ double DimensionEntity::measurement() const
 QString DimensionEntity::displayText() const
 {
     QString measured = isAngular() ? style.formatAngle(measurement()) : style.formatLinear(measurement());
+    // Tolerância simétrica: na mesma linha (1.12±0.05).
+    if (style.tolDisplay == 1 && !isAngular())
+        measured += QChar(0x00B1) + style.formatTolerance(style.tolUpper);
+    // Limites: o texto é feito pelo desenho (dois valores empilhados), aqui fica o de cima.
+    if (style.tolDisplay == 3 && !isAngular())
+        measured = style.prefix + style.formatTolerance(measurement() + style.tolUpper) + style.suffix;
+    // Unidades alternativas entre colchetes, como no AutoCAD.
+    if (style.altEnabled && !isAngular())
+        measured += (style.altBelow ? QStringLiteral("\n[") : QStringLiteral(" [")) + style.formatAlternate(measurement())
+                    + QStringLiteral("]");
     // Como no CAD: um prefixo no estilo entra no lugar do R / Ø.
     if (style.prefix.isEmpty()) {
         if (kind == Kind::Radius)
@@ -424,8 +661,10 @@ void DimensionEntity::build() const
 {
     Builder b(*this);
     const QString str = displayText();
-    const double w = str.isEmpty() ? 0.0 : b.textWidth(str);
+    const double w = str.isEmpty() ? 0.0 : b.fullWidth(str);
     const bool above = style.textVertical != 0;
+    // Abaixo da linha de cota (DIMTAD 4): o texto vai para o outro lado.
+    const double sideSign = style.textVertical == 4 ? -1.0 : 1.0;
     WorldPoint center;
 
     switch (kind) {
@@ -441,27 +680,65 @@ void DimensionEntity::build() const
             if (suppress || len < 1e-12)
                 return;
             const WorldPoint u = v * (1.0 / len);
-            b.line(origin + u * b.exo, foot + u * b.exe, style.extLineColor);
+            // Comprimento fixo (DIMFXLON): a chamada começa a DIMFXL da linha de cota.
+            const WorldPoint from = style.extFixed ? foot - u * std::min(len - b.exo, style.extFixedLength * b.S) : origin + u * b.exo;
+            b.extLine(from, foot + u * b.exe);
         };
         ext(p1, a, style.suppressExt1);
         ext(p2, e, style.suppressExt2);
         const double len = distance(a, e);
         const WorldPoint along = len > 1e-12 ? unit(e - a) : dir;
         const double angle = style.textHorizontal ? 0.0 : readable(std::atan2(along.y, along.x));
-        const WorldPoint up = perp(dirOf(angle));
+        const WorldPoint up = perp(dirOf(angle)) * sideSign;
         // Quanto o texto ocupa ao longo da linha.
         const double textAlong = style.textHorizontal ? std::abs(along.x) * w + std::abs(along.y) * b.h : w;
         const bool horizontalCentered = style.textHorizontal || !above;
         bool arrowsIn = true, textIn = true;
         if (len < textAlong + 2 * b.gap + 2 * b.asz) {
-            if (len >= textAlong + 2 * b.gap)
+            // Ajuste (DIMATFIT): o que sai primeiro quando não cabe.
+            if (style.fit == 2 && len >= 2 * b.asz)
+                textIn = false;
+            else if (style.fit == 1 && len >= textAlong + 2 * b.gap)
+                arrowsIn = false;
+            else if (len >= textAlong + 2 * b.gap)
                 arrowsIn = false;
             else if (len >= 2 * b.asz)
                 textIn = false;
             else
                 arrowsIn = textIn = false;
         }
-        const WorldPoint mid = midpoint(a, e);
+        if (style.textInside) // DIMTIX: texto sempre entre as chamadas
+            textIn = true;
+        if (style.dimLineInside && !arrowsIn) // DIMSOXD: sem setas do lado de fora
+            arrowsIn = true;
+        WorldPoint mid = midpoint(a, e);
+        // Posição horizontal do texto (DIMJUST).
+        if (style.textJust == 1 || style.textJust == 2) {
+            const double off = 2 * b.asz + b.gap + textAlong / 2.0;
+            if (len > 2 * off)
+                mid = style.textJust == 1 ? a + along * off : e - along * off;
+        }
+        // Linha de cota passando das chamadas (DIMDLE, com traço oblíquo).
+        const double dle = b.ticks() ? style.dimLineExt * b.S : 0.0;
+        if (dle > 0) {
+            b.dimLine(a, a - along * dle);
+            b.dimLine(e, e + along * dle);
+        }
+        // Suprimir metade da linha de cota (DIMSD1/DIMSD2): corta as partes do lado suprimido.
+        const size_t dimFirst = b.out.size();
+        if ((style.textJust == 3 || style.textJust == 4) && !textMoved) {
+            // Texto sobre a linha de chamada, girado junto com ela.
+            const WorldPoint foot = style.textJust == 3 ? a : e;
+            const WorldPoint origin = style.textJust == 3 ? p1 : p2;
+            const WorldPoint eu = distance(foot, origin) > 1e-12 ? unit(foot - origin) : perp(along);
+            center = foot + eu * (b.exe + b.gap + w / 2.0);
+            b.dimLine(a, e);
+            const double ang = readable(std::atan2(eu.y, eu.x));
+            b.text(center, hasTextAngle ? textAngle : ang, str);
+            b.arrow(a, along);
+            b.arrow(e, along * -1.0, 2);
+            break;
+        }
         if (textMoved) {
             center = textPos;
             b.dimLine(a, e);
@@ -478,17 +755,65 @@ void DimensionEntity::build() const
             // Texto do lado de fora, depois da segunda linha de chamada.
             const double reach = (arrowsIn ? 0.0 : 2 * b.asz) + b.gap;
             center = e + along * (reach + textAlong / 2.0) + (horizontalCentered ? WorldPoint{0, 0} : up * (b.gap + b.h / 2.0));
-            b.dimLine(a, e + along * (reach + (horizontalCentered ? 0.0 : textAlong)));
+            if (style.dimLineForced || arrowsIn)
+                b.dimLine(a, e);
+            b.dimLine(e, e + along * (reach + (horizontalCentered ? 0.0 : textAlong)));
+        }
+        if (style.suppressDim1 || style.suppressDim2) {
+            // Tira os pedaços da linha de cota que ficam na metade suprimida.
+            std::vector<EntityPtr> kept(b.out.begin(), b.out.begin() + long(dimFirst));
+            const WorldPoint m = midpoint(a, e);
+            for (size_t i = dimFirst; i < b.out.size(); ++i) {
+                const EntityPtr& part = b.out[i];
+                if (part->type() == EntityType::Line) {
+                    auto l = std::static_pointer_cast<LineEntity>(part->clone());
+                    const double t1 = dot(l->start - m, along), t2 = dot(l->end - m, along);
+                    auto clipSide = [&](bool firstHalf) {
+                        // firstHalf: o lado de "a" (t < 0)
+                        if (firstHalf) {
+                            if (t1 < 0 && t2 < 0)
+                                return false;
+                            if (t1 < 0)
+                                l->start = m;
+                            if (t2 < 0)
+                                l->end = m;
+                        } else {
+                            if (t1 > 0 && t2 > 0)
+                                return false;
+                            if (t1 > 0)
+                                l->start = m;
+                            if (t2 > 0)
+                                l->end = m;
+                        }
+                        return true;
+                    };
+                    bool keep = true;
+                    if (style.suppressDim1)
+                        keep = clipSide(true);
+                    if (keep && style.suppressDim2)
+                        keep = clipSide(false);
+                    if (keep && distance(l->start, l->end) > 1e-12)
+                        kept.push_back(l);
+                } else {
+                    kept.push_back(part);
+                }
+            }
+            b.out = std::move(kept);
         }
         if (arrowsIn) {
-            b.arrow(a, along);
-            b.arrow(e, along * -1.0);
+            if (!style.suppressDim1)
+                b.arrow(a, along);
+            if (!style.suppressDim2)
+                b.arrow(e, along * -1.0, 2);
         } else {
-            b.dimLine(a, a - along * (2 * b.asz));
-            if (textIn || textMoved)
+            if (!style.suppressDim1)
+                b.dimLine(a, a - along * (2 * b.asz));
+            if ((textIn || textMoved) && !style.suppressDim2)
                 b.dimLine(e, e + along * (2 * b.asz));
-            b.arrow(a, along * -1.0);
-            b.arrow(e, along);
+            if (!style.suppressDim1)
+                b.arrow(a, along * -1.0);
+            if (!style.suppressDim2)
+                b.arrow(e, along, 2);
         }
         b.text(center, hasTextAngle ? textAngle : angle, str);
         break;
@@ -505,7 +830,7 @@ void DimensionEntity::build() const
             const WorldPoint u = dirOf(ang);
             if (suppress || r <= reach)
                 return;
-            b.line(v + u * (std::max(reach, 0.0) + b.exo), v + u * (r + b.exe), style.extLineColor);
+            b.extLine(v + u * (std::max(reach, 0.0) + b.exo), v + u * (r + b.exe));
         };
         auto reachOf = [&](const WorldPoint& q1, const WorldPoint& q2, double ang) {
             const WorldPoint u = dirOf(ang);
@@ -523,12 +848,12 @@ void DimensionEntity::build() const
                 style.suppressExt2);
         }
         auto arc = std::make_shared<ArcEntity>(v, r, start, sweep);
-        b.add(arc, style.dimLineColor);
+        b.add(arc, style.dimLineColor, style.dimLineWeight);
         const WorldPoint t1 = v + dirOf(start) * r, t2 = v + dirOf(start + sweep) * r;
         const WorldPoint u1 = perp(dirOf(start)), u2 = perp(dirOf(start + sweep)) * -1.0;
         const bool arrowsIn = r * sweep >= 2 * b.asz + 1e-12;
         b.arrow(t1, arrowsIn ? u1 : u1 * -1.0);
-        b.arrow(t2, arrowsIn ? u2 : u2 * -1.0);
+        b.arrow(t2, arrowsIn ? u2 : u2 * -1.0, 2);
         const double mid = start + sweep / 2.0;
         const double angle = style.textHorizontal ? 0.0 : readable(mid - kPi / 2.0);
         center = textMoved ? textPos : v + dirOf(mid) * (r + (above ? b.gap + b.h / 2.0 : 0.0));
@@ -554,7 +879,7 @@ void DimensionEntity::build() const
             b.dimLine(kind == Kind::Diameter ? q0 : q, foot + u * (horizontalCentered ? 0.0 : textAlong + b.gap));
             b.arrow(q, u);
             if (kind == Kind::Diameter)
-                b.arrow(q0, u);
+                b.arrow(q0, u, 2);
             // Marca de centro (o texto está fora).
             const double cen = style.centerMark * b.S;
             if (cen > 0 && kind == Kind::Radius) {
@@ -567,7 +892,7 @@ void DimensionEntity::build() const
             b.dimLine(kind == Kind::Diameter ? q0 : p1, q);
             b.arrow(q, u * -1.0);
             if (kind == Kind::Diameter)
-                b.arrow(q0, u);
+                b.arrow(q0, u, 2);
         }
         b.text(center, hasTextAngle ? textAngle : angle, str);
         break;
@@ -586,12 +911,12 @@ void DimensionEntity::build() const
             const double jog = std::min(std::abs(along) / 3.0, 2 * b.asz);
             const WorldPoint j2 = p1 + axis * (along - sgn * jog) + side * offset;
             const WorldPoint j1 = p1 + axis * (along - sgn * 2 * jog);
-            b.line(s, j1, style.extLineColor);
-            b.line(j1, j2, style.extLineColor);
+            b.extLine(s, j1);
+            b.extLine(j1, j2);
             end = p1 + axis * along + side * offset;
-            b.line(j2, end, style.extLineColor);
+            b.extLine(j2, end);
         } else {
-            b.line(s, end, style.extLineColor);
+            b.extLine(s, end);
         }
         const WorldPoint dir = axis * sgn;
         const double angle = style.textHorizontal ? 0.0 : readable(std::atan2(dir.y, dir.x));

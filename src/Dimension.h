@@ -40,8 +40,59 @@ struct DimStyle
     bool suppressTrailingZeros = true;     // DIMZIN 8
     QString prefix;                        // DIMPOST (antes de <>)
     QString suffix;                        // DIMPOST (depois de <>)
-    int angularFormat = 0;                 // DIMAUNIT: 0 = graus decimais, 1 = graus/minutos/segundos
+    int angularFormat = 0;                 // DIMAUNIT: 0 graus decimais, 1 graus/min/seg, 2 grados, 3 radianos, 4 rumo (topografia)
     int angularDecimals = 0;               // DIMADEC
+    // Linhas e setas (o resto, como no painel Propriedades do AutoCAD)
+    QString arrow2;                        // DIMBLK2 (com DIMSAH): vazio = igual à primeira
+    bool separateArrows = false;           // DIMSAH
+    int dimLineWeight = -2;                // DIMLWD (-2 PorBloco, -1 PorLayer, centésimos de mm)
+    int extLineWeight = -2;                // DIMLWE
+    bool suppressDim1 = false;             // DIMSD1
+    bool suppressDim2 = false;             // DIMSD2
+    double dimLineExt = 0.0;               // DIMDLE (com traço/oblíqua)
+    bool extFixed = false;                 // DIMFXLON
+    double extFixedLength = 1.0;           // DIMFXL
+    // Texto
+    int fillMode = 0;                      // DIMTFILL: 0 nenhum, 1 fundo, 2 cor
+    Color fillColor = Color::byBlock();    // DIMTFILLCLR
+    int textJust = 0;                      // DIMJUST: 0 centro, 1 na 1ª chamada, 2 na 2ª, 3 sobre a 1ª, 4 sobre a 2ª
+    int textDirection = 0;                 // DIMTXTDIRECTION: 0 esquerda->direita, 1 direita->esquerda
+    // Ajuste
+    bool dimLineForced = true;             // DIMTOFL
+    bool dimLineInside = false;            // DIMSOXD
+    int fit = 3;                           // DIMATFIT: 0 texto e setas, 1 setas, 2 texto, 3 o melhor
+    bool textInside = false;               // DIMTIX
+    int textMovement = 0;                  // DIMTMOVE: 0 linha acompanha, 1 com chamada, 2 sem chamada
+    // Unidades principais
+    int unitFormat = 2;                    // DIMLUNIT: 1 científica, 2 decimal, 3 engenharia, 4 arquitetura, 5 fração, 6 Windows
+    int fractionFormat = 0;                // DIMFRAC: 0 horizontal, 1 diagonal, 2 sem empilhar
+    int zeroFeetInches = 0;                // DIMZIN 0..3 (pés/polegadas)
+    bool angSuppressLeading = false;       // DIMAZIN 1
+    bool angSuppressTrailing = false;      // DIMAZIN 2
+    // Unidades alternativas
+    bool altEnabled = false;               // DIMALT
+    int altFormat = 2;                     // DIMALTU
+    int altDecimals = 2;                   // DIMALTD
+    double altRound = 0.0;                 // DIMALTRND
+    double altScale = 25.4;                // DIMALTF
+    bool altSuppressLeading = false;       // DIMALTZ 4
+    bool altSuppressTrailing = false;      // DIMALTZ 8
+    QString altPrefix;                     // DIMAPOST (antes de [])
+    QString altSuffix;                     // DIMAPOST (depois de [])
+    bool altBelow = false;                 // posição: depois do valor (padrão) ou embaixo
+    // Tolerâncias
+    int tolDisplay = 0;                    // 0 nenhuma, 1 simétrica, 2 desvio, 3 limites, 4 básica
+    double tolUpper = 0.0;                 // DIMTP
+    double tolLower = 0.0;                 // DIMTM
+    double tolScale = 1.0;                 // DIMTFAC (altura do texto da tolerância)
+    int tolVertical = 1;                   // DIMTOLJ: 0 embaixo, 1 meio, 2 em cima
+    int tolDecimals = 2;                   // DIMTDEC
+    bool tolSuppressLeading = false;       // DIMTZIN 4
+    bool tolSuppressTrailing = false;      // DIMTZIN 8
+    int tolAlign = 0;                      // DIMTALN: 0 símbolos, 1 separadores decimais
+    int altTolDecimals = 2;                // DIMALTTD
+    bool altTolSuppressLeading = false;    // DIMALTTZ 4
+    bool altTolSuppressTrailing = false;   // DIMALTTZ 8
 
     bool operator==(const DimStyle&) const = default;
 
@@ -49,6 +100,11 @@ struct DimStyle
     // o do estilo passa a ser o novo; o que só a cota tinha diferente fica.
     static DimStyle merged(const DimStyle& dim, const DimStyle& before, const DimStyle& after);
     QString formatLinear(double value) const;
+    // Só o número (formato, arredondamento, zeros), sem prefixo nem sufixo.
+    QString formatNumberOnly(double value, int format, int decimals, double round, bool supLead, bool supTrail) const;
+    // A medida nas unidades alternativas (o que vai entre [ ]).
+    QString formatAlternate(double value) const;
+    QString formatTolerance(double value, bool alternate = false) const;
     QString formatAngle(double radians) const;
     // Estilos do desenho novo (como o modelo métrico do CAD): Standard e ISO-25.
     static std::vector<DimStyle> defaults();

@@ -7515,10 +7515,6 @@ Restart now?</translation>
         <translation>Precisão</translation>
     </message>
     <message>
-        <source>Arrow</source>
-        <translation>Seta</translation>
-    </message>
-    <message>
         <source>Multileader style</source>
         <translation>Estilo de multileader</translation>
     </message>
@@ -7669,6 +7665,546 @@ Restart now?</translation>
     <message>
         <source>Page Setup Manager...</source>
         <translation>Gerenciador de configuração de página...</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Desligar</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Ligado</translation>
+    </message>
+    <message>
+        <source>Scientific</source>
+        <translation>Científica</translation>
+    </message>
+    <message>
+        <source>Decimal</source>
+        <translation>Decimal</translation>
+    </message>
+    <message>
+        <source>Engineering</source>
+        <translation>Engenharia</translation>
+    </message>
+    <message>
+        <source>Architectural</source>
+        <translation>Arquitetura</translation>
+    </message>
+    <message>
+        <source>Fractional</source>
+        <translation>Fracionária</translation>
+    </message>
+    <message>
+        <source>Windows Desktop</source>
+        <translation>Área de trabalho do Windows</translation>
+    </message>
+    <message>
+        <source>Annotative</source>
+        <translation>Anotativo</translation>
+    </message>
+    <message>
+        <source>Lines &amp; Arrows</source>
+        <translation>Linhas e setas</translation>
+    </message>
+    <message>
+        <source>Arrow 1</source>
+        <translation>Seta 1</translation>
+    </message>
+    <message>
+        <source>Arrow 2</source>
+        <translation>Seta 2</translation>
+    </message>
+    <message>
+        <source>Arrow size</source>
+        <translation>Tamanho da seta</translation>
+    </message>
+    <message>
+        <source>Center mark</source>
+        <translation>Marca de centro</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation>Marca</translation>
+    </message>
+    <message>
+        <source>Center mark size</source>
+        <translation>Tamanho da marca de centro</translation>
+    </message>
+    <message>
+        <source>Dim line lineweight</source>
+        <translation>Espessura da linha de cota</translation>
+    </message>
+    <message>
+        <source>Ext line lineweight</source>
+        <translation>Espessura da linha de chamada</translation>
+    </message>
+    <message>
+        <source>Dim line 1</source>
+        <translation>Linha de cota 1</translation>
+    </message>
+    <message>
+        <source>Dim line 2</source>
+        <translation>Linha de cota 2</translation>
+    </message>
+    <message>
+        <source>Dim line color</source>
+        <translation>Cor da linha de cota</translation>
+    </message>
+    <message>
+        <source>Dim line linetype</source>
+        <translation>Tipo da linha de cota</translation>
+    </message>
+    <message>
+        <source>ByBlock</source>
+        <translation>PorBloco</translation>
+    </message>
+    <message>
+        <source>Dim line ext</source>
+        <translation>Extensão da linha de cota</translation>
+    </message>
+    <message>
+        <source>Ext line 1 linetype</source>
+        <translation>Tipo da linha de chamada 1</translation>
+    </message>
+    <message>
+        <source>Ext line 2 linetype</source>
+        <translation>Tipo da linha de chamada 2</translation>
+    </message>
+    <message>
+        <source>Ext line 1</source>
+        <translation>Linha de chamada 1</translation>
+    </message>
+    <message>
+        <source>Ext line 2</source>
+        <translation>Linha de chamada 2</translation>
+    </message>
+    <message>
+        <source>Ext line fixed</source>
+        <translation>Chamada de comprimento fixo</translation>
+    </message>
+    <message>
+        <source>Ext line fixed length</source>
+        <translation>Comprimento fixo da chamada</translation>
+    </message>
+    <message>
+        <source>Ext line color</source>
+        <translation>Cor da linha de chamada</translation>
+    </message>
+    <message>
+        <source>Ext line ext</source>
+        <translation>Extensão da chamada</translation>
+    </message>
+    <message>
+        <source>Ext line offset</source>
+        <translation>Afastamento da chamada</translation>
+    </message>
+    <message>
+        <source>Fill color</source>
+        <translation>Cor de fundo</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Fundo</translation>
+    </message>
+    <message>
+        <source>ByLayer</source>
+        <translation>PorLayer</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Vermelho</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Amarelo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Cyan</source>
+        <translation>Ciano</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Azul</translation>
+    </message>
+    <message>
+        <source>Magenta</source>
+        <translation>Magenta</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Branco</translation>
+    </message>
+    <message>
+        <source>Fractional type</source>
+        <translation>Tipo de fração</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Diagonal</source>
+        <translation>Diagonal</translation>
+    </message>
+    <message>
+        <source>Not stacked</source>
+        <translation>Não empilhada</translation>
+    </message>
+    <message>
+        <source>Text color</source>
+        <translation>Cor do texto</translation>
+    </message>
+    <message>
+        <source>Text offset</source>
+        <translation>Afastamento do texto</translation>
+    </message>
+    <message>
+        <source>Text outside align</source>
+        <translation>Texto fora alinhado</translation>
+    </message>
+    <message>
+        <source>Text pos hor</source>
+        <translation>Posição horizontal do texto</translation>
+    </message>
+    <message>
+        <source>Centered</source>
+        <translation>Centralizado</translation>
+    </message>
+    <message>
+        <source>At Ext Line 1</source>
+        <translation>Na chamada 1</translation>
+    </message>
+    <message>
+        <source>At Ext Line 2</source>
+        <translation>Na chamada 2</translation>
+    </message>
+    <message>
+        <source>Over Ext Line 1</source>
+        <translation>Sobre a chamada 1</translation>
+    </message>
+    <message>
+        <source>Over Ext Line 2</source>
+        <translation>Sobre a chamada 2</translation>
+    </message>
+    <message>
+        <source>Text pos vert</source>
+        <translation>Posição vertical do texto</translation>
+    </message>
+    <message>
+        <source>Above</source>
+        <translation>Acima</translation>
+    </message>
+    <message>
+        <source>Outside</source>
+        <translation>Fora</translation>
+    </message>
+    <message>
+        <source>JIS</source>
+        <translation>JIS</translation>
+    </message>
+    <message>
+        <source>Below</source>
+        <translation>Abaixo</translation>
+    </message>
+    <message>
+        <source>Text style</source>
+        <translation>Estilo de texto</translation>
+    </message>
+    <message>
+        <source>Text inside align</source>
+        <translation>Texto dentro alinhado</translation>
+    </message>
+    <message>
+        <source>Text position X</source>
+        <translation>Posição X do texto</translation>
+    </message>
+    <message>
+        <source>Text position Y</source>
+        <translation>Posição Y do texto</translation>
+    </message>
+    <message>
+        <source>Text rotation</source>
+        <translation>Rotação do texto</translation>
+    </message>
+    <message>
+        <source>Text view direction</source>
+        <translation>Direção do texto</translation>
+    </message>
+    <message>
+        <source>Left-to-Right</source>
+        <translation>Esquerda para a direita</translation>
+    </message>
+    <message>
+        <source>Right-to-Left</source>
+        <translation>Direita para a esquerda</translation>
+    </message>
+    <message>
+        <source>Dim line forced</source>
+        <translation>Forçar linha de cota</translation>
+    </message>
+    <message>
+        <source>Dim line inside</source>
+        <translation>Linha de cota dentro</translation>
+    </message>
+    <message>
+        <source>Both text and arrows</source>
+        <translation>Texto e setas</translation>
+    </message>
+    <message>
+        <source>Arrows first</source>
+        <translation>Setas primeiro</translation>
+    </message>
+    <message>
+        <source>Text first</source>
+        <translation>Texto primeiro</translation>
+    </message>
+    <message>
+        <source>Best fit</source>
+        <translation>Melhor ajuste</translation>
+    </message>
+    <message>
+        <source>Text inside</source>
+        <translation>Texto dentro</translation>
+    </message>
+    <message>
+        <source>Text movement</source>
+        <translation>Movimento do texto</translation>
+    </message>
+    <message>
+        <source>Keep dim line with text</source>
+        <translation>Linha de cota acompanha o texto</translation>
+    </message>
+    <message>
+        <source>Move text, add leader</source>
+        <translation>Mover texto com chamada</translation>
+    </message>
+    <message>
+        <source>Move text, no leader</source>
+        <translation>Mover texto sem chamada</translation>
+    </message>
+    <message>
+        <source>Primary Units</source>
+        <translation>Unidades</translation>
+    </message>
+    <message>
+        <source>Angle format</source>
+        <translation>Formato do ângulo</translation>
+    </message>
+    <message>
+        <source>Decimal Degrees</source>
+        <translation>Graus decimais</translation>
+    </message>
+    <message>
+        <source>Degrees Minutes Seconds</source>
+        <translation>Graus, minutos e segundos</translation>
+    </message>
+    <message>
+        <source>Gradians</source>
+        <translation>Grados</translation>
+    </message>
+    <message>
+        <source>Radians</source>
+        <translation>Radianos</translation>
+    </message>
+    <message>
+        <source>Surveyor's Units</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Suppress leading zeros</source>
+        <translation>Suprimir zeros à esquerda</translation>
+    </message>
+    <message>
+        <source>Suppress trailing zeros</source>
+        <translation>Suprimir zeros à direita</translation>
+    </message>
+    <message>
+        <source>Decimal separator</source>
+        <translation>Separador decimal</translation>
+    </message>
+    <message>
+        <source>Dim prefix</source>
+        <translation>Prefixo</translation>
+    </message>
+    <message>
+        <source>Dim suffix</source>
+        <translation>Sufixo</translation>
+    </message>
+    <message>
+        <source>Dim sub-units suffix</source>
+        <translation>Sufixo das subunidades</translation>
+    </message>
+    <message>
+        <source>Dim roundoff</source>
+        <translation>Arredondamento</translation>
+    </message>
+    <message>
+        <source>Dim scale linear</source>
+        <translation>Fator de escala linear</translation>
+    </message>
+    <message>
+        <source>Dim sub-units scale</source>
+        <translation>Escala das subunidades</translation>
+    </message>
+    <message>
+        <source>Dim units</source>
+        <translation>Unidades</translation>
+    </message>
+    <message>
+        <source>Suppress zero feet</source>
+        <translation>Suprimir zero pés</translation>
+    </message>
+    <message>
+        <source>Suppress zero inches</source>
+        <translation>Suprimir zero polegadas</translation>
+    </message>
+    <message>
+        <source>Alternate Units</source>
+        <translation>Unidades alternativas</translation>
+    </message>
+    <message>
+        <source>Alt enabled</source>
+        <translation>Alternativas ligadas</translation>
+    </message>
+    <message>
+        <source>Alt format</source>
+        <translation>Formato alternativo</translation>
+    </message>
+    <message>
+        <source>Alt precision</source>
+        <translation>Precisão alternativa</translation>
+    </message>
+    <message>
+        <source>Alt round</source>
+        <translation>Arredondamento alternativo</translation>
+    </message>
+    <message>
+        <source>Alt scale factor</source>
+        <translation>Fator de escala alternativo</translation>
+    </message>
+    <message>
+        <source>Alt sub-units scale</source>
+        <translation>Escala das subunidades alternativas</translation>
+    </message>
+    <message>
+        <source>Alt suppress leading zeros</source>
+        <translation>Alt. suprimir zeros à esquerda</translation>
+    </message>
+    <message>
+        <source>Alt suppress trailing zeros</source>
+        <translation>Alt. suprimir zeros à direita</translation>
+    </message>
+    <message>
+        <source>Alt prefix</source>
+        <translation>Prefixo alternativo</translation>
+    </message>
+    <message>
+        <source>Alt suffix</source>
+        <translation>Sufixo alternativo</translation>
+    </message>
+    <message>
+        <source>Alt placement</source>
+        <translation>Posição das alternativas</translation>
+    </message>
+    <message>
+        <source>After primary value</source>
+        <translation>Depois do valor principal</translation>
+    </message>
+    <message>
+        <source>Below primary value</source>
+        <translation>Abaixo do valor principal</translation>
+    </message>
+    <message>
+        <source>Tolerances</source>
+        <translation>Tolerâncias</translation>
+    </message>
+    <message>
+        <source>Tolerance alignment</source>
+        <translation>Alinhamento da tolerância</translation>
+    </message>
+    <message>
+        <source>Operational Symbols</source>
+        <translation>Símbolos operacionais</translation>
+    </message>
+    <message>
+        <source>Decimal Separators</source>
+        <translation>Separadores decimais</translation>
+    </message>
+    <message>
+        <source>Tolerance display</source>
+        <translation>Exibição da tolerância</translation>
+    </message>
+    <message>
+        <source>Symmetrical</source>
+        <translation>Simétrica</translation>
+    </message>
+    <message>
+        <source>Deviation</source>
+        <translation>Desvio</translation>
+    </message>
+    <message>
+        <source>Limits</source>
+        <translation>Limites</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Básica</translation>
+    </message>
+    <message>
+        <source>Tolerance limit lower</source>
+        <translation>Limite inferior</translation>
+    </message>
+    <message>
+        <source>Tolerance limit upper</source>
+        <translation>Limite superior</translation>
+    </message>
+    <message>
+        <source>Tolerance pos vert</source>
+        <translation>Posição vertical da tolerância</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Inferior</translation>
+    </message>
+    <message>
+        <source>Middle</source>
+        <translation>Meio</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Superior</translation>
+    </message>
+    <message>
+        <source>Tolerance precision</source>
+        <translation>Precisão da tolerância</translation>
+    </message>
+    <message>
+        <source>Tolerance suppress leading zeros</source>
+        <translation>Tolerância: suprimir zeros à esquerda</translation>
+    </message>
+    <message>
+        <source>Tolerance suppress trailing zeros</source>
+        <translation>Tolerância: suprimir zeros à direita</translation>
+    </message>
+    <message>
+        <source>Tolerance text height</source>
+        <translation>Altura do texto da tolerância</translation>
+    </message>
+    <message>
+        <source>Alt tolerance precision</source>
+        <translation>Precisão da tolerância alternativa</translation>
+    </message>
+    <message>
+        <source>Alt tolerance suppress leading zeros</source>
+        <translation>Tol. alt.: suprimir zeros à esquerda</translation>
+    </message>
+    <message>
+        <source>Alt tolerance suppress trailing zeros</source>
+        <translation>Tol. alt.: suprimir zeros à direita</translation>
     </message>
 </context>
 <context>

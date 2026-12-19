@@ -54,6 +54,10 @@ private:
     void addCombo(QTreeWidgetItem* category, const QString& label, const QStringList& items, int current,
                   const std::function<void(int)>& onPicked, const std::vector<QIcon>& icons = {});
 
+    // Lista de cores (PorLayer, PorBloco, as 7 com nome e "Escolher cor...").
+    void addColorCombo(QTreeWidgetItem* category, const QString& label, const Color& current, const std::function<void(const Color&)>& onPicked);
+    void addWeightCombo(QTreeWidgetItem* category, const QString& label, int current, const std::function<void(int)>& onPicked);
+    void addDimension(const class DimensionEntity& dm, int decimals);
     void addGeneral(const std::vector<EntityPtr>& selected);
     void addGeometry(const Entity& e);
     void modifySelection(const QString& description, const std::function<void(Entity&)>& fn);

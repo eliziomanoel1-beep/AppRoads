@@ -690,6 +690,10 @@ private:
                     m_dimStyleTextHandle[st.name.toUpper()] = r.str(340).trimmed().toUpper();
                 if (r.has(342))
                     m_dimStyleArrowHandle[st.name.toUpper()] = r.str(342).trimmed().toUpper();
+                if (r.has(343))
+                    m_dimStyleArrowHandle[st.name.toUpper()] = r.str(343).trimmed().toUpper();
+                if (r.has(344))
+                    m_dimStyleArrow2Handle[st.name.toUpper()] = r.str(344).trimmed().toUpper();
                 m_dimStyles.push_back(st);
                 continue;
             }
@@ -2020,11 +2024,22 @@ private:
     std::map<QString, QString> m_styleHandles;        // handle do STYLE -> nome
     std::map<QString, QString> m_dimStyleTextHandle;  // estilo de cota -> handle do STYLE
     std::map<QString, QString> m_dimStyleArrowHandle; // estilo de cota -> handle do bloco da seta
+    std::map<QString, QString> m_dimStyleArrow2Handle; // segunda seta (DIMBLK2)
     bool m_dimStylesResolved = false;
 
     // Variáveis de cota (tabela DIMSTYLE ou XDATA DSTYLE da cota) no estilo.
     void applyDimVars(DimStyle& st, const std::vector<Group>& groups, bool xdata) const
     {
+        int tolOn = -1, limOn = -1;
+        // DIMTOL/DIMLIM: decide o tipo de tolerância depois de ler DIMTP e DIMTM.
+        auto settleTolerance = [&] {
+            if (limOn == 1)
+                st.tolDisplay = 3;
+            else if (tolOn == 1)
+                st.tolDisplay = std::abs(st.tolUpper - st.tolLower) < 1e-12 ? 1 : 2;
+            else if ((tolOn == 0 || limOn == 0) && st.tolDisplay != 4)
+                st.tolDisplay = 0;
+        };
         auto setVar = [&](int code, const QString& value) {
             const double v = toNum(value);
             const int i = int(std::lround(v));
@@ -2046,18 +2061,61 @@ private:
             case 140: if (v > 0) st.textHeight = v; break;
             case 141: st.centerMark = std::abs(v); break;
             case 144: if (v != 0) st.linearFactor = std::abs(v); break;
-            case 147: st.textGap = std::abs(v); break;
+            case 147: st.textGap = std::abs(v); if (v < 0) st.tolDisplay = 4; break;
             case 73: st.textHorizontal = i != 0; break;
             case 75: st.suppressExt1 = i != 0; break;
             case 76: st.suppressExt2 = i != 0; break;
-            case 77: st.textVertical = i != 0 ? 1 : 0; break;
-            case 78: st.suppressLeadingZeros = (i & 4) != 0; st.suppressTrailingZeros = (i & 8) != 0; break;
+            case 77: st.textVertical = std::clamp(i, 0, 4); break;
+            case 78: st.suppressLeadingZeros = (i & 4) != 0; st.suppressTrailingZeros = (i & 8) != 0; st.zeroFeetInches = i & 3; break;
+            case 79: st.angSuppressLeading = (i & 1) != 0; st.angSuppressTrailing = (i & 2) != 0; break;
+            case 4: {
+                const QString post = decodeDxfText(value);
+                const int at = int(post.indexOf(QLatin1String("[]")));
+                st.altPrefix = at >= 0 ? post.left(at) : QString();
+                st.altSuffix = at >= 0 ? post.mid(at + 2) : post;
+                break;
+            }
+            case 46: st.dimLineExt = v; break;
+            case 47: st.tolUpper = v; break;
+            case 48: st.tolLower = v; break;
+            case 49: st.extFixedLength = v; break;
+            case 69: st.fillMode = std::clamp(i, 0, 2); break;
+            case 70: st.fillColor = color(i); break;
+            case 71: tolOn = i != 0 ? 1 : 0; break;
+            case 72: limOn = i != 0 ? 1 : 0; break;
+            case 143: if (v > 0) st.altScale = v; break;
+            case 146: if (v > 0) st.tolScale = v; break;
+            case 148: st.altRound = v; break;
+            case 170: st.altEnabled = i != 0; break;
+            case 171: st.altDecimals = std::clamp(i, 0, 8); break;
+            case 172: st.dimLineForced = i != 0; break;
+            case 173: st.separateArrows = i != 0; break;
+            case 174: st.textInside = i != 0; break;
+            case 175: st.dimLineInside = i != 0; break;
+            case 272: st.tolDecimals = std::clamp(i, 0, 8); break;
+            case 273: st.altFormat = std::clamp(i, 1, 6); break;
+            case 274: st.altTolDecimals = std::clamp(i, 0, 8); break;
+            case 276: st.fractionFormat = std::clamp(i, 0, 2); break;
+            case 277: st.unitFormat = std::clamp(i, 1, 6); break;
+            case 279: st.textMovement = std::clamp(i, 0, 2); break;
+            case 280: st.textJust = std::clamp(i, 0, 4); break;
+            case 281: st.suppressDim1 = i != 0; break;
+            case 282: st.suppressDim2 = i != 0; break;
+            case 283: st.tolVertical = std::clamp(i, 0, 2); break;
+            case 284: st.tolSuppressLeading = (i & 4) != 0; st.tolSuppressTrailing = (i & 8) != 0; break;
+            case 285: st.altSuppressLeading = (i & 4) != 0; st.altSuppressTrailing = (i & 8) != 0; break;
+            case 286: st.altTolSuppressLeading = (i & 4) != 0; st.altTolSuppressTrailing = (i & 8) != 0; break;
+            case 289: st.fit = std::clamp(i, 0, 3); break;
+            case 290: st.extFixed = i != 0; break;
+            case 294: st.textDirection = i != 0 ? 1 : 0; break;
+            case 371: st.dimLineWeight = i; break;
+            case 372: st.extLineWeight = i; break;
             case 176: st.dimLineColor = color(i); break;
             case 177: st.extLineColor = color(i); break;
             case 178: st.textColor = color(i); break;
             case 179: st.angularDecimals = std::clamp(i, 0, 8); break;
             case 271: st.decimals = std::clamp(i, 0, 8); break;
-            case 275: st.angularFormat = i == 1 ? 1 : 0; break;
+            case 275: st.angularFormat = std::clamp(i, 0, 4); break;
             case 278: if (i > 0) st.decimalSeparator = QChar(i); break;
             default: break;
             }
@@ -2065,6 +2123,7 @@ private:
         if (!xdata) {
             for (const Group& x : groups)
                 setVar(x.first, x.second);
+            settleTolerance();
             return;
         }
         // XDATA: 1001 ACAD, 1000 DSTYLE, 1002 {, (1070 código, valor)..., 1002 }
@@ -2089,10 +2148,16 @@ private:
                 continue;
             }
             if (pending >= 0) {
-                if (pending == 342 || pending == 5) {
+                if (pending == 342 || pending == 5 || pending == 343 || pending == 344) {
                     const auto it = m_blockRecords.find(x.second.trimmed().toUpper());
-                    if (x.first == 1005 && it != m_blockRecords.end())
-                        st.arrow = arrowFromBlock(it->second);
+                    if (x.first == 1005 && it != m_blockRecords.end()) {
+                        if (pending == 344)
+                            st.arrow2 = arrowFromBlock(it->second);
+                        else if (pending == 343)
+                            st.arrow = arrowFromBlock(it->second);
+                        else
+                            st.arrow = arrowFromBlock(it->second);
+                    }
                 } else if (pending == 340) {
                     const auto it = m_styleHandles.find(x.second.trimmed().toUpper());
                     if (it != m_styleHandles.end())
@@ -2103,6 +2168,8 @@ private:
                 pending = -1;
             }
         }
+        if (tolOn >= 0 || limOn >= 0)
+            settleTolerance();
     }
     static QString arrowFromBlock(const QString& blockName)
     {
@@ -2125,6 +2192,9 @@ private:
             if (const auto a = m_dimStyleArrowHandle.find(key); a != m_dimStyleArrowHandle.end())
                 if (const auto b = m_blockRecords.find(a->second); b != m_blockRecords.end())
                     st.arrow = arrowFromBlock(b->second);
+            if (const auto a = m_dimStyleArrow2Handle.find(key); a != m_dimStyleArrow2Handle.end())
+                if (const auto b = m_blockRecords.find(a->second); b != m_blockRecords.end())
+                    st.arrow2 = arrowFromBlock(b->second);
         }
     }
     std::shared_ptr<DimensionEntity> dimensionFrom(const Raw& r)
@@ -2358,6 +2428,8 @@ public:
             m_anonOf[e.get()] = m_anon.size() - 1;
             if (!dim.style.arrow.isEmpty())
                 arrows.insert(dim.style.arrow.toUpper());
+            if (dim.style.separateArrows && !dim.style.arrow2.isEmpty())
+                arrows.insert(dim.style.arrow2.toUpper());
         };
         for (const auto& [id, e] : m_doc.entities())
             noteDim(e);
@@ -2413,6 +2485,8 @@ public:
             m_hDimStyle[st.name.toUpper()] = h();
             if (!st.arrow.isEmpty())
                 arrows.insert(st.arrow.toUpper());
+            if (st.separateArrows && !st.arrow2.isEmpty())
+                arrows.insert(st.arrow2.toUpper());
         }
         // Blocos das setas (_ARCHTICK, _OPEN...), tamanho 1, ponta na origem apontando para +X.
         for (const QString& name : arrows) {
@@ -2791,22 +2865,22 @@ private:
             p(2, encodeDxfText(st.name));
             pi(70, 0);
             for (const DimVar& v : dimVars(st)) {
-                if (v.code == 3)
-                    p(3, encodeDxfText(v.text));
+                if (v.code == 3 || v.code == 4)
+                    p(v.code, encodeDxfText(v.text));
                 else if (v.isInt)
                     pi(v.code, int(v.value));
                 else
                     p(v.code, v.value);
             }
-            pi(172, 1);  // DIMTOFL
-            pi(277, 2);  // DIMLUNIT decimal
-            pi(272, st.decimals);
-            pi(289, 3);  // DIMATFIT
             p(340, textStyleHandle(st.textStyle));
             if (const QString arrow = arrowHandle(st.arrow); !arrow.isEmpty())
                 p(342, arrow);
-            pi(371, -2);
-            pi(372, -2);
+            if (st.separateArrows) {
+                if (const QString a1 = arrowHandle(st.arrow); !a1.isEmpty())
+                    p(343, a1);
+                if (const QString a2 = arrowHandle(st.arrow2); !a2.isEmpty())
+                    p(344, a2);
+            }
         }
         p(0, QStringLiteral("ENDTAB"));
 
@@ -2998,11 +3072,34 @@ private:
             {147, s.textGap, false, {}}, {73, s.textHorizontal ? 1.0 : 0.0, true, {}}, {74, s.textHorizontal ? 1.0 : 0.0, true, {}},
             {75, s.suppressExt1 ? 1.0 : 0.0, true, {}}, {76, s.suppressExt2 ? 1.0 : 0.0, true, {}},
             {77, double(s.textVertical), true, {}},
-            {78, double((s.suppressLeadingZeros ? 4 : 0) | (s.suppressTrailingZeros ? 8 : 0)), true, {}},
             {176, double(aciOf(s.dimLineColor)), true, {}}, {177, double(aciOf(s.extLineColor)), true, {}},
             {178, double(aciOf(s.textColor)), true, {}}, {179, double(s.angularDecimals), true, {}},
             {271, double(s.decimals), true, {}}, {275, double(s.angularFormat), true, {}},
-            {278, double(s.decimalSeparator.unicode()), true, {}}};
+            {278, double(s.decimalSeparator.unicode()), true, {}},
+            {78, double((s.suppressLeadingZeros ? 4 : 0) | (s.suppressTrailingZeros ? 8 : 0) | (s.zeroFeetInches & 3)), true, {}},
+            {79, double((s.angSuppressLeading ? 1 : 0) | (s.angSuppressTrailing ? 2 : 0)), true, {}},
+            {46, s.dimLineExt, false, {}}, {47, s.tolUpper, false, {}}, {48, s.tolLower, false, {}},
+            {49, s.extFixedLength, false, {}}, {69, double(s.fillMode), true, {}}, {70, double(aciOf(s.fillColor)), true, {}},
+            {71, (s.tolDisplay == 1 || s.tolDisplay == 2) ? 1.0 : 0.0, true, {}}, {72, s.tolDisplay == 3 ? 1.0 : 0.0, true, {}},
+            {143, s.altScale, false, {}}, {146, s.tolScale, false, {}}, {148, s.altRound, false, {}},
+            {170, s.altEnabled ? 1.0 : 0.0, true, {}}, {171, double(s.altDecimals), true, {}},
+            {172, s.dimLineForced ? 1.0 : 0.0, true, {}}, {173, s.separateArrows ? 1.0 : 0.0, true, {}},
+            {174, s.textInside ? 1.0 : 0.0, true, {}}, {175, s.dimLineInside ? 1.0 : 0.0, true, {}},
+            {272, double(s.tolDecimals), true, {}}, {273, double(s.altFormat), true, {}}, {274, double(s.altTolDecimals), true, {}},
+            {276, double(s.fractionFormat), true, {}}, {277, double(s.unitFormat), true, {}}, {279, double(s.textMovement), true, {}},
+            {280, double(s.textJust), true, {}}, {281, s.suppressDim1 ? 1.0 : 0.0, true, {}}, {282, s.suppressDim2 ? 1.0 : 0.0, true, {}},
+            {283, double(s.tolVertical), true, {}},
+            {284, double((s.tolSuppressLeading ? 4 : 0) | (s.tolSuppressTrailing ? 8 : 0)), true, {}},
+            {285, double((s.altSuppressLeading ? 4 : 0) | (s.altSuppressTrailing ? 8 : 0)), true, {}},
+            {286, double((s.altTolSuppressLeading ? 4 : 0) | (s.altTolSuppressTrailing ? 8 : 0)), true, {}},
+            {289, double(s.fit), true, {}}, {290, s.extFixed ? 1.0 : 0.0, true, {}}, {294, double(s.textDirection), true, {}},
+            {371, double(s.dimLineWeight), true, {}}, {372, double(s.extLineWeight), true, {}}};
+        if (s.tolDisplay == 4)
+            for (DimVar& d : v)
+                if (d.code == 147)
+                    d.value = -std::abs(d.value);
+        if (!s.altPrefix.isEmpty() || !s.altSuffix.isEmpty())
+            v.insert(v.begin(), {4, 0.0, false, s.altPrefix + QStringLiteral("[]") + s.altSuffix});
         if (!s.prefix.isEmpty() || !s.suffix.isEmpty())
             v.insert(v.begin(), {3, 0.0, false, s.prefix + QStringLiteral("<>") + s.suffix});
         return v;
@@ -3617,14 +3714,16 @@ private:
                         diff.push_back({&v, true});
                 }
                 const bool arrowDiff = x.style.arrow.compare(table->arrow, Qt::CaseInsensitive) != 0;
+                const bool arrow2Diff = x.style.separateArrows
+                                        && (x.style.arrow2.compare(table->arrow2, Qt::CaseInsensitive) != 0 || !table->separateArrows);
                 const bool textDiff = x.style.textStyle.compare(table->textStyle, Qt::CaseInsensitive) != 0;
-                if (!diff.empty() || arrowDiff || textDiff) {
+                if (!diff.empty() || arrowDiff || arrow2Diff || textDiff) {
                     p(1001, QStringLiteral("ACAD"));
                     p(1000, QStringLiteral("DSTYLE"));
                     p(1002, QStringLiteral("{"));
                     for (const auto& [v, unused] : diff) {
                         pi(1070, v->code);
-                        if (v->code == 3)
+                        if (v->code == 3 || v->code == 4)
                             p(1000, encodeDxfText(v->text));
                         else if (v->isInt)
                             pi(1070, int(v->value));
@@ -3635,6 +3734,13 @@ private:
                         const QString hnd = arrowHandle(x.style.arrow);
                         pi(1070, 342);
                         p(1005, hnd.isEmpty() ? QStringLiteral("0") : hnd);
+                    }
+                    if (arrow2Diff) {
+                        const QString h1 = arrowHandle(x.style.arrow), h2 = arrowHandle(x.style.arrow2);
+                        pi(1070, 343);
+                        p(1005, h1.isEmpty() ? QStringLiteral("0") : h1);
+                        pi(1070, 344);
+                        p(1005, h2.isEmpty() ? QStringLiteral("0") : h2);
                     }
                     if (textDiff) {
                         pi(1070, 340);

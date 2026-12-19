@@ -3012,6 +3012,70 @@ int main(int argc, char* argv[])
         CHECK(near(L(3)->start.x, L(3)->end.x, 1e-6));
     }
 
+    // Cotas: propriedades do AutoCAD (2ª seta, tolerâncias, alternativas, unidades) no desenho e no DXF.
+    {
+        QUndoStack st;
+        Document d(&st);
+        auto dim = std::make_shared<DimensionEntity>(DimensionEntity::Kind::Linear);
+        dim->p1 = {0, 0};
+        dim->p2 = {1.12, 0};
+        dim->linePoint = {0.5, 1};
+        dim->style = DimStyle::defaults().front(); // Standard: 4 casas, ponto
+        CHECK(dim->displayText() == "1.1200");
+        dim->style.altEnabled = true;
+        CHECK(dim->displayText() == "1.1200 [28.45]");
+        dim->style.altEnabled = false;
+        dim->style.tolDisplay = 1;
+        dim->style.tolUpper = dim->style.tolLower = 0.05;
+        dim->style.tolDecimals = 2;
+        CHECK(dim->displayText() == QString("1.1200") + QChar(0x00B1) + "0.05");
+        dim->style.unitFormat = 5; // fração
+        dim->style.decimals = 3;   // 1/8
+        dim->style.tolDisplay = 0;
+        CHECK(dim->displayText() == "1 1/8");
+        dim->style.unitFormat = 4; // arquitetura (polegadas)
+        dim->p2 = {14.5, 0};
+        dim->style.decimals = 1;
+        CHECK(dim->displayText() == "1'-2 1/2\"");
+        dim->style.unitFormat = 2;
+        dim->p2 = {1.12, 0};
+        // Desvio: textos empilhados a mais; segunda seta diferente; fundo do texto.
+        dim->style.tolDisplay = 2;
+        dim->style.tolUpper = 0.02;
+        dim->style.tolLower = 0.01;
+        dim->style.separateArrows = true;
+        dim->style.arrow2 = "_OBLIQUE";
+        dim->style.fillMode = 2;
+        dim->style.fillColor = Color::fromIndex(2);
+        int texts = 0, hatches = 0;
+        for (const EntityPtr& e : *dim->parts()) {
+            texts += e->type() == EntityType::Text;
+            hatches += e->type() == EntityType::Hatch;
+        }
+        CHECK(texts == 3 && hatches == 2); // texto + 2 da tolerância; seta cheia + fundo
+        dim->style.suppressDim2 = true;
+        dim->style.extFixed = true;
+        dim->style.dimLineWeight = 35;
+        d.addEntities({dim}, "a");
+        const QByteArray data = writeDxfData(d);
+        if (const QString dump = qEnvironmentVariable("APPROADS_TEST_DUMP"); !dump.isEmpty()) {
+            QFile f(dump + "/cota_props_teste.dxf");
+            if (f.open(QIODevice::WriteOnly))
+                f.write(data);
+        }
+        DxfDrawing rd;
+        QString err;
+        CHECK(readDxfData(data, rd, &err));
+        const DimensionEntity* back = nullptr;
+        for (const EntityPtr& e : rd.entities)
+            if (e->type() == EntityType::Dimension)
+                back = static_cast<const DimensionEntity*>(e.get());
+        CHECK(back && back->style.tolDisplay == 2 && near(back->style.tolUpper, 0.02) && near(back->style.tolLower, 0.01)
+              && back->style.separateArrows && back->style.arrow2 == "_OBLIQUE" && back->style.fillMode == 2
+              && back->style.fillColor == Color::fromIndex(2) && back->style.suppressDim2 && back->style.extFixed
+              && back->style.dimLineWeight == 35 && back->style.tolDecimals == 2);
+    }
+
     // FIND: procurar e trocar em textos, atributos e tabelas.
     {
         QUndoStack st;

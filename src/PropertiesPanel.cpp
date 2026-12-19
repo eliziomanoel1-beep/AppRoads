@@ -690,59 +690,9 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
         break;
     }
-    case EntityType::Dimension: {
-        const auto& dm = static_cast<const DimensionEntity&>(e);
-        QTreeWidgetItem* misc = addCategory(tr("Misc"));
-        QStringList names;
-        int current = 0;
-        for (const DimStyle& st : m_doc->dimStyles()) {
-            if (st.name.compare(dm.style.name, Qt::CaseInsensitive) == 0)
-                current = int(names.size());
-            names << st.name;
-        }
-        addCombo(misc, tr("Dim style"), names, current, [this, names](int i) {
-            const DimStyle* st = m_doc->dimStyle(names.value(i));
-            if (!st)
-                return;
-            const DimStyle copy = *st;
-            modifySelection(tr("Properties"), [this, copy](Entity& x) {
-                if (x.type() == EntityType::Dimension)
-                    m_doc->applyDimStyle(static_cast<DimensionEntity&>(x), copy);
-            });
-        });
-        QTreeWidgetItem* txt = addCategory(tr("Text"));
-        addReadOnly(txt, tr("Measurement"), dm.isAngular() ? dm.style.formatAngle(dm.measurement())
-                                                             : QLocale().toString(dm.measurement(), 'f', std::max(d, dm.style.decimals)));
-        addEdit(txt, tr("Text override"), dm.text, [this](const QString& s) {
-            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<DimensionEntity&>(x).text = s; });
-            return true;
-        });
-        addNumber(txt, tr("Text height"), dm.style.textHeight, d, [this](double h) {
-            if (h <= 0.0)
-                return false;
-            modifySelection(tr("Properties"), [h](Entity& x) { static_cast<DimensionEntity&>(x).style.textHeight = h; });
-            return true;
-        });
-        addNumber(txt, tr("Dim scale overall"), dm.style.overallScale, 4, [this](double v) {
-            if (v <= 0.0)
-                return false;
-            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<DimensionEntity&>(x).style.overallScale = v; });
-            return true;
-        });
-        if (!dm.isAngular())
-            addNumber(txt, tr("Precision"), dm.style.decimals, 0, [this](double v) {
-                if (v < 0 || v > 8)
-                    return false;
-                modifySelection(tr("Properties"), [v](Entity& x) { static_cast<DimensionEntity&>(x).style.decimals = int(std::lround(v)); });
-                return true;
-            });
-        addCombo(txt, tr("Arrow"), DimStyle::arrowLabels(), std::max(0, int(DimStyle::arrowNames().indexOf(dm.style.arrow.toUpper()))),
-                 [this](int i) {
-                     const QString name = DimStyle::arrowNames().value(i);
-                     modifySelection(tr("Properties"), [name](Entity& x) { static_cast<DimensionEntity&>(x).style.arrow = name; });
-                 });
+    case EntityType::Dimension:
+        addDimension(static_cast<const DimensionEntity&>(e), d);
         break;
-    }
     case EntityType::MLeader: {
         const auto& ml = static_cast<const MLeaderEntity&>(e);
         QTreeWidgetItem* misc = addCategory(tr("Misc"));
@@ -1182,5 +1132,346 @@ void PropertiesPanel::addGeometry(const Entity& e)
         }
         break;
     }
+    }
+}
+
+void PropertiesPanel::addColorCombo(QTreeWidgetItem* category, const QString& label, const Color& current,
+                                    const std::function<void(const Color&)>& onPicked)
+{
+    std::vector<Color> colors = {Color::byLayer(), Color::byBlock()};
+    for (int i : kNamedColors)
+        colors.push_back(Color::fromIndex(i));
+    bool listed = false;
+    for (const Color& c : colors)
+        listed |= c == current;
+    if (!listed)
+        colors.push_back(current);
+    QStringList names;
+    std::vector<QIcon> icons;
+    int cur = 0;
+    for (const Color& c : colors) {
+        if (c == current)
+            cur = int(names.size());
+        names << c.displayName();
+        const bool real = c.kind == Color::Kind::Index || c.kind == Color::Kind::True;
+        icons.push_back(real ? colorSwatch(c.toQColor()) : QIcon());
+    }
+    names << tr("Select Color...");
+    addCombo(category, label, names, cur,
+             [this, colors, current, onPicked](int index) {
+                 Color chosen = current;
+                 if (index < int(colors.size()))
+                     chosen = colors[size_t(index)];
+                 else if (!ColorDialog::choose(chosen, true, this))
+                     return;
+                 onPicked(chosen);
+             },
+             icons);
+}
+
+void PropertiesPanel::addWeightCombo(QTreeWidgetItem* category, const QString& label, int current,
+                                     const std::function<void(int)>& onPicked)
+{
+    std::vector<int> values = {kLineweightByLayer, kLineweightByBlock, kLineweightDefault};
+    values.insert(values.end(), standardLineweights().begin(), standardLineweights().end());
+    QStringList names;
+    int cur = 0;
+    for (int v : values) {
+        if (v == current)
+            cur = int(names.size());
+        names << lineweightName(v);
+    }
+    addCombo(category, label, names, cur, [values, onPicked](int index) { onPicked(values[size_t(index)]); });
+}
+
+// Cota: os mesmos grupos do AutoCAD (Misc, Lines & Arrows, Text, Fit, Primary Units,
+// Alternate Units, Tolerances). Cada mudança vale só para as cotas selecionadas.
+void PropertiesPanel::addDimension(const DimensionEntity& dm, int d)
+{
+    const DimStyle& st = dm.style;
+    auto setStyle = [this](std::function<void(DimStyle&)> f) {
+        modifySelection(tr("Properties"), [f](Entity& x) {
+            if (x.type() == EntityType::Dimension)
+                f(static_cast<DimensionEntity&>(x).style);
+        });
+    };
+    auto onOff = [this, setStyle](QTreeWidgetItem* cat, const QString& label, bool value, bool DimStyle::*field) {
+        addCombo(cat, label, {tr("Off"), tr("On")}, value ? 1 : 0, [setStyle, field](int i) { setStyle([=](DimStyle& s) { s.*field = i == 1; }); });
+    };
+    auto yesNo = [this, setStyle](QTreeWidgetItem* cat, const QString& label, bool value, bool DimStyle::*field) {
+        addCombo(cat, label, {tr("No"), tr("Yes")}, value ? 1 : 0, [setStyle, field](int i) { setStyle([=](DimStyle& s) { s.*field = i == 1; }); });
+    };
+    auto number = [this, setStyle](QTreeWidgetItem* cat, const QString& label, double value, int decs, double DimStyle::*field,
+                                   double minValue = 0.0) {
+        addNumber(cat, label, value, decs, [setStyle, field, minValue](double v) {
+            if (v < minValue)
+                return false;
+            setStyle([=](DimStyle& s) { s.*field = v; });
+            return true;
+        });
+    };
+    auto choice = [this, setStyle](QTreeWidgetItem* cat, const QString& label, const QStringList& items, int value, int DimStyle::*field,
+                                   int base = 0) {
+        addCombo(cat, label, items, std::clamp(value - base, 0, int(items.size()) - 1),
+                 [setStyle, field, base](int i) { setStyle([=](DimStyle& s) { s.*field = i + base; }); });
+    };
+    auto precision = [](int fmt) {
+        QStringList out;
+        for (int i = 0; i <= 8; ++i) {
+            if (fmt == 4 || fmt == 5)
+                out << (i == 0 ? QStringLiteral("0") : QStringLiteral("1/%1").arg(1 << i));
+            else
+                out << (i == 0 ? QStringLiteral("0") : QStringLiteral("0.") + QString(i, QLatin1Char('0')));
+        }
+        return out;
+    };
+    const QStringList unitNames = {tr("Scientific"), tr("Decimal"), tr("Engineering"), tr("Architectural"), tr("Fractional"),
+                                   tr("Windows Desktop")};
+    const bool angular = dm.isAngular();
+
+    // Misc
+    QTreeWidgetItem* misc = addCategory(tr("Misc"));
+    {
+        QStringList names;
+        int current = 0;
+        for (const DimStyle& s : m_doc->dimStyles()) {
+            if (s.name.compare(st.name, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << s.name;
+        }
+        addCombo(misc, tr("Dim style"), names, current, [this, names](int i) {
+            const DimStyle* s = m_doc->dimStyle(names.value(i));
+            if (!s)
+                return;
+            const DimStyle copy = *s;
+            modifySelection(tr("Properties"), [this, copy](Entity& x) {
+                if (x.type() == EntityType::Dimension)
+                    m_doc->applyDimStyle(static_cast<DimensionEntity&>(x), copy);
+            });
+        });
+        addReadOnly(misc, tr("Annotative"), tr("No"));
+    }
+
+    // Lines & Arrows
+    QTreeWidgetItem* la = addCategory(tr("Lines & Arrows"));
+    {
+        const QStringList arrows = DimStyle::arrowLabels();
+        const QStringList names = DimStyle::arrowNames();
+        const int a1 = std::max(0, int(names.indexOf(st.arrow.toUpper())));
+        const int a2 = st.separateArrows ? std::max(0, int(names.indexOf(st.arrow2.toUpper()))) : a1;
+        addCombo(la, tr("Arrow 1"), arrows, a1, [setStyle, names](int i) {
+            const QString n = names.value(i);
+            setStyle([n](DimStyle& s) {
+                if (!s.separateArrows) {
+                    s.arrow2 = s.arrow;
+                }
+                s.arrow = n;
+                s.separateArrows = s.arrow.compare(s.arrow2, Qt::CaseInsensitive) != 0;
+            });
+        });
+        addCombo(la, tr("Arrow 2"), arrows, a2, [setStyle, names](int i) {
+            const QString n = names.value(i);
+            setStyle([n](DimStyle& s) {
+                s.arrow2 = n;
+                s.separateArrows = s.arrow.compare(n, Qt::CaseInsensitive) != 0;
+            });
+        });
+        number(la, tr("Arrow size"), st.arrowSize, d, &DimStyle::arrowSize);
+        if (dm.kind == DimensionEntity::Kind::Radius || dm.kind == DimensionEntity::Kind::Diameter) {
+            addCombo(la, tr("Center mark"), {tr("None"), tr("Mark")}, st.centerMark > 0 ? 1 : 0, [setStyle](int i) {
+                setStyle([i](DimStyle& s) { s.centerMark = i == 1 ? (s.centerMark > 0 ? s.centerMark : s.arrowSize) : 0.0; });
+            });
+            number(la, tr("Center mark size"), st.centerMark, d, &DimStyle::centerMark);
+        }
+        addWeightCombo(la, tr("Dim line lineweight"), st.dimLineWeight, [setStyle](int v) { setStyle([v](DimStyle& s) { s.dimLineWeight = v; }); });
+        addWeightCombo(la, tr("Ext line lineweight"), st.extLineWeight, [setStyle](int v) { setStyle([v](DimStyle& s) { s.extLineWeight = v; }); });
+        addCombo(la, tr("Dim line 1"), {tr("Off"), tr("On")}, st.suppressDim1 ? 0 : 1, [setStyle](int i) { setStyle([i](DimStyle& s) { s.suppressDim1 = i == 0; }); });
+        addCombo(la, tr("Dim line 2"), {tr("Off"), tr("On")}, st.suppressDim2 ? 0 : 1, [setStyle](int i) { setStyle([i](DimStyle& s) { s.suppressDim2 = i == 0; }); });
+        addColorCombo(la, tr("Dim line color"), st.dimLineColor, [setStyle](const Color& c) { setStyle([c](DimStyle& s) { s.dimLineColor = c; }); });
+        addReadOnly(la, tr("Dim line linetype"), tr("ByBlock"));
+        number(la, tr("Dim line ext"), st.dimLineExt, d, &DimStyle::dimLineExt);
+        addReadOnly(la, tr("Ext line 1 linetype"), tr("ByBlock"));
+        addReadOnly(la, tr("Ext line 2 linetype"), tr("ByBlock"));
+        addCombo(la, tr("Ext line 1"), {tr("Off"), tr("On")}, st.suppressExt1 ? 0 : 1, [setStyle](int i) { setStyle([i](DimStyle& s) { s.suppressExt1 = i == 0; }); });
+        addCombo(la, tr("Ext line 2"), {tr("Off"), tr("On")}, st.suppressExt2 ? 0 : 1, [setStyle](int i) { setStyle([i](DimStyle& s) { s.suppressExt2 = i == 0; }); });
+        onOff(la, tr("Ext line fixed"), st.extFixed, &DimStyle::extFixed);
+        number(la, tr("Ext line fixed length"), st.extFixedLength, d, &DimStyle::extFixedLength);
+        addColorCombo(la, tr("Ext line color"), st.extLineColor, [setStyle](const Color& c) { setStyle([c](DimStyle& s) { s.extLineColor = c; }); });
+        number(la, tr("Ext line ext"), st.extBeyond, d, &DimStyle::extBeyond);
+        number(la, tr("Ext line offset"), st.extOffset, d, &DimStyle::extOffset);
+    }
+
+    // Text
+    QTreeWidgetItem* txt = addCategory(tr("Text"));
+    {
+        addCombo(txt, tr("Fill color"), {tr("None"), tr("Background"), tr("ByBlock"), tr("ByLayer"), tr("Red"), tr("Yellow"),
+                                         tr("Green"), tr("Cyan"), tr("Blue"), tr("Magenta"), tr("White")},
+                 st.fillMode == 0 ? 0 : st.fillMode == 1 ? 1 : st.fillColor.isByBlock() ? 2 : st.fillColor.isByLayer() ? 3
+                     : (st.fillColor.kind == Color::Kind::Index && st.fillColor.index >= 1 && st.fillColor.index <= 7) ? 3 + st.fillColor.index : 0,
+                 [setStyle](int i) {
+                     setStyle([i](DimStyle& s) {
+                         s.fillMode = i == 0 ? 0 : i == 1 ? 1 : 2;
+                         if (i == 2)
+                             s.fillColor = Color::byBlock();
+                         else if (i == 3)
+                             s.fillColor = Color::byLayer();
+                         else if (i >= 4)
+                             s.fillColor = Color::fromIndex(i - 3);
+                     });
+                 });
+        if (!angular)
+            choice(txt, tr("Fractional type"), {tr("Horizontal"), tr("Diagonal"), tr("Not stacked")}, st.fractionFormat, &DimStyle::fractionFormat);
+        addColorCombo(txt, tr("Text color"), st.textColor, [setStyle](const Color& c) { setStyle([c](DimStyle& s) { s.textColor = c; }); });
+        number(txt, tr("Text height"), st.textHeight, d, &DimStyle::textHeight, 1e-9);
+        number(txt, tr("Text offset"), st.textGap, d, &DimStyle::textGap);
+        addCombo(txt, tr("Text outside align"), {tr("Off"), tr("On")}, st.textHorizontal ? 1 : 0,
+                 [setStyle](int i) { setStyle([i](DimStyle& s) { s.textHorizontal = i == 1; }); });
+        choice(txt, tr("Text pos hor"), {tr("Centered"), tr("At Ext Line 1"), tr("At Ext Line 2"), tr("Over Ext Line 1"), tr("Over Ext Line 2")},
+               st.textJust, &DimStyle::textJust);
+        choice(txt, tr("Text pos vert"), {tr("Centered"), tr("Above"), tr("Outside"), tr("JIS"), tr("Below")}, st.textVertical, &DimStyle::textVertical);
+        {
+            QStringList names;
+            int current = 0;
+            for (const TextStyle& ts : m_doc->textStyles()) {
+                if (ts.name.compare(st.textStyle, Qt::CaseInsensitive) == 0)
+                    current = int(names.size());
+                names << ts.name;
+            }
+            addCombo(txt, tr("Text style"), names, current, [setStyle, names](int i) {
+                const QString n = names.value(i);
+                setStyle([n](DimStyle& s) { s.textStyle = n; });
+            });
+        }
+        addCombo(txt, tr("Text inside align"), {tr("Off"), tr("On")}, st.textHorizontal ? 1 : 0,
+                 [setStyle](int i) { setStyle([i](DimStyle& s) { s.textHorizontal = i == 1; }); });
+        const WorldPoint tc = dm.textCenter();
+        addNumber(txt, tr("Text position X"), tc.x, d, [this](double v) {
+            modifySelection(tr("Properties"), [v](Entity& x) {
+                auto& dd = static_cast<DimensionEntity&>(x);
+                dd.setTextCenter({v, dd.textCenter().y});
+            });
+            return true;
+        });
+        addNumber(txt, tr("Text position Y"), tc.y, d, [this](double v) {
+            modifySelection(tr("Properties"), [v](Entity& x) {
+                auto& dd = static_cast<DimensionEntity&>(x);
+                dd.setTextCenter({dd.textCenter().x, v});
+            });
+            return true;
+        });
+        addNumber(txt, tr("Text rotation"), dm.hasTextAngle ? dm.textAngle * 180.0 / kPi : 0.0, 4, [this](double v) {
+            modifySelection(tr("Properties"), [v](Entity& x) {
+                auto& dd = static_cast<DimensionEntity&>(x);
+                dd.hasTextAngle = std::abs(v) > 1e-12;
+                dd.textAngle = v * kPi / 180.0;
+            });
+            return true;
+        });
+        choice(txt, tr("Text view direction"), {tr("Left-to-Right"), tr("Right-to-Left")}, st.textDirection, &DimStyle::textDirection);
+        addReadOnly(txt, tr("Measurement"), angular ? st.formatAngle(dm.measurement())
+                                                   : QLocale().toString(dm.measurement(), 'f', std::max(d, st.decimals)));
+        addEdit(txt, tr("Text override"), dm.text, [this](const QString& s) {
+            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<DimensionEntity&>(x).text = s; });
+            return true;
+        });
+    }
+
+    // Fit
+    QTreeWidgetItem* fit = addCategory(tr("Fit"));
+    {
+        onOff(fit, tr("Dim line forced"), st.dimLineForced, &DimStyle::dimLineForced);
+        onOff(fit, tr("Dim line inside"), st.dimLineInside, &DimStyle::dimLineInside);
+        number(fit, tr("Dim scale overall"), st.overallScale, 4, &DimStyle::overallScale, 1e-9);
+        choice(fit, tr("Fit"), {tr("Both text and arrows"), tr("Arrows first"), tr("Text first"), tr("Best fit")}, st.fit, &DimStyle::fit);
+        onOff(fit, tr("Text inside"), st.textInside, &DimStyle::textInside);
+        choice(fit, tr("Text movement"), {tr("Keep dim line with text"), tr("Move text, add leader"), tr("Move text, no leader")},
+               st.textMovement, &DimStyle::textMovement);
+    }
+
+    // Primary Units
+    QTreeWidgetItem* pu = addCategory(tr("Primary Units"));
+    if (angular) {
+        choice(pu, tr("Angle format"), {tr("Decimal Degrees"), tr("Degrees Minutes Seconds"), tr("Gradians"), tr("Radians"), tr("Surveyor's Units")},
+               st.angularFormat, &DimStyle::angularFormat);
+        choice(pu, tr("Precision"), precision(2), st.angularDecimals, &DimStyle::angularDecimals);
+        yesNo(pu, tr("Suppress leading zeros"), st.angSuppressLeading, &DimStyle::angSuppressLeading);
+        yesNo(pu, tr("Suppress trailing zeros"), st.angSuppressTrailing, &DimStyle::angSuppressTrailing);
+    } else {
+        addEdit(pu, tr("Decimal separator"), QString(st.decimalSeparator), [setStyle](const QString& t) {
+            if (t.size() != 1)
+                return false;
+            const QChar c = t.front();
+            setStyle([c](DimStyle& s) { s.decimalSeparator = c; });
+            return true;
+        });
+        addEdit(pu, tr("Dim prefix"), st.prefix, [setStyle](const QString& t) {
+            setStyle([t](DimStyle& s) { s.prefix = t; });
+            return true;
+        });
+        addEdit(pu, tr("Dim suffix"), st.suffix, [setStyle](const QString& t) {
+            setStyle([t](DimStyle& s) { s.suffix = t; });
+            return true;
+        });
+        addReadOnly(pu, tr("Dim sub-units suffix"), QString());
+        number(pu, tr("Dim roundoff"), st.roundOff, 4, &DimStyle::roundOff);
+        number(pu, tr("Dim scale linear"), st.linearFactor, 4, &DimStyle::linearFactor, 1e-9);
+        addReadOnly(pu, tr("Dim sub-units scale"), QLocale().toString(100.0, 'f', 3));
+        choice(pu, tr("Dim units"), unitNames, st.unitFormat, &DimStyle::unitFormat, 1);
+        yesNo(pu, tr("Suppress leading zeros"), st.suppressLeadingZeros, &DimStyle::suppressLeadingZeros);
+        yesNo(pu, tr("Suppress trailing zeros"), st.suppressTrailingZeros, &DimStyle::suppressTrailingZeros);
+        addCombo(pu, tr("Suppress zero feet"), {tr("No"), tr("Yes")}, (st.zeroFeetInches == 0 || st.zeroFeetInches == 3) ? 1 : 0, [setStyle](int i) {
+            setStyle([i](DimStyle& s) {
+                const bool inchShown = s.zeroFeetInches == 1 || s.zeroFeetInches == 3;
+                s.zeroFeetInches = i == 1 ? (inchShown ? 3 : 0) : (inchShown ? 1 : 2);
+            });
+        });
+        addCombo(pu, tr("Suppress zero inches"), {tr("No"), tr("Yes")}, (st.zeroFeetInches == 0 || st.zeroFeetInches == 2) ? 1 : 0, [setStyle](int i) {
+            setStyle([i](DimStyle& s) {
+                const bool feetShown = s.zeroFeetInches == 1 || s.zeroFeetInches == 2;
+                s.zeroFeetInches = i == 1 ? (feetShown ? 2 : 0) : (feetShown ? 1 : 3);
+            });
+        });
+        choice(pu, tr("Precision"), precision(st.unitFormat), st.decimals, &DimStyle::decimals);
+    }
+
+    // Alternate Units
+    QTreeWidgetItem* au = addCategory(tr("Alternate Units"));
+    {
+        onOff(au, tr("Alt enabled"), st.altEnabled, &DimStyle::altEnabled);
+        choice(au, tr("Alt format"), unitNames, st.altFormat, &DimStyle::altFormat, 1);
+        choice(au, tr("Alt precision"), precision(st.altFormat), st.altDecimals, &DimStyle::altDecimals);
+        number(au, tr("Alt round"), st.altRound, 4, &DimStyle::altRound);
+        number(au, tr("Alt scale factor"), st.altScale, 4, &DimStyle::altScale, 1e-12);
+        addReadOnly(au, tr("Alt sub-units scale"), QLocale().toString(100.0, 'f', 3));
+        yesNo(au, tr("Alt suppress leading zeros"), st.altSuppressLeading, &DimStyle::altSuppressLeading);
+        yesNo(au, tr("Alt suppress trailing zeros"), st.altSuppressTrailing, &DimStyle::altSuppressTrailing);
+        addEdit(au, tr("Alt prefix"), st.altPrefix, [setStyle](const QString& t) {
+            setStyle([t](DimStyle& s) { s.altPrefix = t; });
+            return true;
+        });
+        addEdit(au, tr("Alt suffix"), st.altSuffix, [setStyle](const QString& t) {
+            setStyle([t](DimStyle& s) { s.altSuffix = t; });
+            return true;
+        });
+        addCombo(au, tr("Alt placement"), {tr("After primary value"), tr("Below primary value")}, st.altBelow ? 1 : 0,
+                 [setStyle](int i) { setStyle([i](DimStyle& s) { s.altBelow = i == 1; }); });
+    }
+
+    // Tolerances
+    QTreeWidgetItem* tol = addCategory(tr("Tolerances"));
+    {
+        choice(tol, tr("Tolerance alignment"), {tr("Operational Symbols"), tr("Decimal Separators")}, st.tolAlign, &DimStyle::tolAlign);
+        choice(tol, tr("Tolerance display"), {tr("None"), tr("Symmetrical"), tr("Deviation"), tr("Limits"), tr("Basic")}, st.tolDisplay,
+               &DimStyle::tolDisplay);
+        number(tol, tr("Tolerance limit lower"), st.tolLower, 4, &DimStyle::tolLower, -1e300);
+        number(tol, tr("Tolerance limit upper"), st.tolUpper, 4, &DimStyle::tolUpper, -1e300);
+        choice(tol, tr("Tolerance pos vert"), {tr("Bottom"), tr("Middle"), tr("Top")}, st.tolVertical, &DimStyle::tolVertical);
+        choice(tol, tr("Tolerance precision"), precision(st.unitFormat), st.tolDecimals, &DimStyle::tolDecimals);
+        yesNo(tol, tr("Tolerance suppress leading zeros"), st.tolSuppressLeading, &DimStyle::tolSuppressLeading);
+        yesNo(tol, tr("Tolerance suppress trailing zeros"), st.tolSuppressTrailing, &DimStyle::tolSuppressTrailing);
+        number(tol, tr("Tolerance text height"), st.tolScale, 4, &DimStyle::tolScale, 1e-9);
+        choice(tol, tr("Alt tolerance precision"), precision(st.altFormat), st.altTolDecimals, &DimStyle::altTolDecimals);
+        yesNo(tol, tr("Alt tolerance suppress leading zeros"), st.altTolSuppressLeading, &DimStyle::altTolSuppressLeading);
+        yesNo(tol, tr("Alt tolerance suppress trailing zeros"), st.altTolSuppressTrailing, &DimStyle::altTolSuppressTrailing);
     }
 }
