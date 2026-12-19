@@ -161,6 +161,19 @@ WorldPoint DrawingView::screenToWorld(const QPointF& screen) const
     return {px + t * m_sin * m_tsin, py - t * m_cos * m_tsin};
 }
 
+WorldPoint DrawingView::screenToWorldZ(const QPointF& screen, double z) const
+{
+    const double vx = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
+    const double vy = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    const double px = m_center.x + vx * m_cos - vy * m_sin * m_tcos;
+    const double py = m_center.y + vx * m_sin + vy * m_cos * m_tcos;
+    const double pz = m_centerZ + vy * m_tsin;
+    if (std::abs(m_tcos) < 1e-3)
+        return {px, py};
+    const double t = (z - pz) / m_tcos;
+    return {px + t * m_sin * m_tsin, py - t * m_cos * m_tsin};
+}
+
 QPointF DrawingView::worldToScreen(const WorldPoint& world) const
 {
     float vx = 0.0f, vy = 0.0f;
@@ -335,7 +348,10 @@ void DrawingView::setOsnapEnabled(bool on) { m_osnapEnabled = on; updateCursorPo
 
 void DrawingView::updateCursorPoint()
 {
-    const WorldPoint raw = screenToWorld(m_mouse);
+    // Arrastando a alça de um objeto elevado: o mouse anda no plano da altura dele (vista 3D),
+    // como se estivesse na cota zero.
+    const double dragZ = m_hotGrip ? m_hotGrip->z : m_gripDrag ? m_gripDrag->z : 0.0;
+    const WorldPoint raw = dragZ != 0.0 ? screenToWorldZ(m_mouse, dragZ) : screenToWorld(m_mouse);
     m_activeSnap.reset();
     WorldPoint p = raw;
     // Escolher objeto (TRIM, OFFSET...): sem OSNAP, SNAP nem ORTO.
@@ -354,6 +370,7 @@ void DrawingView::updateCursorPoint()
         std::vector<Candidate> candidates;
         std::vector<SnapPoint> pts;
         std::vector<std::pair<size_t, Segment>> nearSegments; // (objeto, segmento)
+        std::vector<double> nearZ;                            // altura de cada segmento (objeto elevado)
         std::vector<Segment> straight;                        // retas perto do cursor
         size_t index = 0;
         // Objetos do desenho e os trechos já feitos do comando atual (ex.: os
@@ -370,7 +387,18 @@ void DrawingView::updateCursorPoint()
         const bool tilted = std::abs(m_tsin) > 1e-9;
         for (const EntityPtr& e : snapSources) {
             ++index;
-            const bool near = e->bounds(m_pixelsPerMeter).intersects(box);
+            // Objeto elevado numa vista 3D: o "perto do cursor" é medido no plano da altura dele.
+            const Box eb = e->bounds(m_pixelsPerMeter);
+            double ez = 0.0;
+            Box ebox = box;
+            if (tilted && std::isfinite(eb.minX)) {
+                ez = e->zAt({(eb.minX + eb.maxX) / 2.0, (eb.minY + eb.maxY) / 2.0});
+                if (ez != 0.0) {
+                    const WorldPoint rz = screenToWorldZ(m_mouse, ez);
+                    ebox = Box::fromCorners(rz - WorldPoint{aperture, aperture}, rz + WorldPoint{aperture, aperture});
+                }
+            }
+            const bool near = eb.intersects(ebox);
             if (!near && !tilted)
                 continue;
             const size_t firstPt = pts.size();
@@ -386,8 +414,9 @@ void DrawingView::updateCursorPoint()
                 e->segments(segs, m_pixelsPerMeter);
             const bool isStraight = e->type() == EntityType::Line || e->type() == EntityType::Polyline;
             for (const Segment& s : segs)
-                if (segmentIntersectsBox(s, box)) {
+                if (segmentIntersectsBox(s, ebox)) {
                     nearSegments.emplace_back(index, s);
+                    nearZ.push_back(ez);
                     if (isStraight)
                         straight.push_back(s);
                 }
@@ -430,22 +459,35 @@ void DrawingView::updateCursorPoint()
                         continue;
                     const Segment& a = nearSegments[i].second;
                     const Segment& b = nearSegments[j].second;
-                    if (auto x = segmentIntersection(a.a, a.b, b.a, b.b))
-                        candidates.push_back({{SnapType::Intersection, *x}, {}});
+                    if (nearZ[i] != nearZ[j])
+                        continue; // em alturas diferentes não se cruzam
+                    if (auto x = segmentIntersection(a.a, a.b, b.a, b.b)) {
+                        SnapPoint sp{SnapType::Intersection, *x};
+                        sp.z = nearZ[i];
+                        candidates.push_back({sp, {}});
+                    }
                 }
         }
 
         // Perpendicular e mais próximo.
-        for (const auto& [idx, s] : nearSegments) {
+        for (size_t n = 0; n < nearSegments.size(); ++n) {
+            const Segment& s = nearSegments[n].second;
+            const double sz = nearZ[n];
             if (ref && on(SnapType::Perpendicular))
-                if (auto foot = perpendicularFoot(*ref, s.a, s.b))
-                    candidates.push_back({{SnapType::Perpendicular, *foot}, {}});
+                if (auto foot = perpendicularFoot(*ref, s.a, s.b)) {
+                    SnapPoint sp{SnapType::Perpendicular, *foot};
+                    sp.z = sz;
+                    candidates.push_back({sp, {}});
+                }
             if (on(SnapType::Nearest)) {
+                const WorldPoint q = sz != 0.0 ? screenToWorldZ(m_mouse, sz) : raw;
                 const WorldPoint d = s.b - s.a;
                 const double len2 = d.x * d.x + d.y * d.y;
-                double t = len2 > 0.0 ? ((raw.x - s.a.x) * d.x + (raw.y - s.a.y) * d.y) / len2 : 0.0;
+                double t = len2 > 0.0 ? ((q.x - s.a.x) * d.x + (q.y - s.a.y) * d.y) / len2 : 0.0;
                 t = std::clamp(t, 0.0, 1.0);
-                candidates.push_back({{SnapType::Nearest, {s.a.x + d.x * t, s.a.y + d.y * t}}, {}});
+                SnapPoint sp{SnapType::Nearest, {s.a.x + d.x * t, s.a.y + d.y * t}};
+                sp.z = sz;
+                candidates.push_back({sp, {}});
             }
         }
 
@@ -576,10 +618,14 @@ void DrawingView::updateCursorPoint()
     }
 
     // Alças: o cursor gruda na alça embaixo dele (qualquer objeto), como no CAD.
+    double cursorZ = m_activeSnap && p.x == m_activeSnap->point.x && p.y == m_activeSnap->point.y ? m_activeSnap->z : 0.0;
     if (!m_tools->isActive() && !m_hotGrip && !m_gripDrag)
-        if (const std::optional<ObjGrip> g = gripUnderMouse())
+        if (const std::optional<ObjGrip> g = gripUnderMouse()) {
             p = g->world;
+            cursorZ = g->z;
+        }
     m_cursorPoint = p;
+    m_cursorZ = cursorZ;
     m_tools->setViewScale(m_pixelsPerMeter);
     m_tools->setCursor(p);
     if (m_mouseInside)
@@ -1861,7 +1907,8 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
     };
     // Cruz de 25 px; quadradinho de seleção só quando não está pedindo ponto.
     const double arm = 25.0, box = 4.0;
-    const QPointF m = worldToScreen(m_cursorPoint);
+    // Grudado num ponto de objeto elevado: a cruz vai para onde o ponto aparece (vista 3D).
+    const QPointF m = worldToScreenZ(m_cursorPoint, m_cursorZ);
     const double mx = m.x(), my = m.y();
     auto w = [&](double sx, double sy) { return screenToWorld(QPointF(sx, sy)); };
 

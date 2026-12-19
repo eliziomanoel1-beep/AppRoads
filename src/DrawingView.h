@@ -64,6 +64,8 @@ public:
     ~DrawingView() override;
 
     WorldPoint screenToWorld(const QPointF& screen) const;
+    // Igual, mas no plano horizontal da altura z (objetos elevados numa vista 3D).
+    WorldPoint screenToWorldZ(const QPointF& screen, double z) const;
     QPointF worldToScreen(const WorldPoint& world) const;
 
     void zoomAt(const QPointF& screen, double factor);
@@ -383,6 +385,7 @@ private:
 
     // Ponto efetivo do cursor (depois de snap/orto) e o snap encontrado.
     WorldPoint m_cursorPoint;
+    double m_cursorZ = 0.0; // altura do ponto em que o cursor grudou (snap/alça de objeto elevado)
     std::optional<SnapPoint> m_activeSnap;
     std::optional<WorldPoint> m_activeSnapFrom; // origem da linha pontilhada (extensão, paralelo)
     quint32 m_osnapModes = 0;
