@@ -3018,6 +3018,70 @@ Restart now?</translation>
         <source>Activate Model Tab</source>
         <translation>Ir para o Model</translation>
     </message>
+    <message>
+        <source>Center, Radius</source>
+        <translation>Centro, Raio</translation>
+    </message>
+    <message>
+        <source>Center, Diameter</source>
+        <translation>Centro, Diâmetro</translation>
+    </message>
+    <message>
+        <source>2-Point</source>
+        <translation>2 pontos</translation>
+    </message>
+    <message>
+        <source>3-Point</source>
+        <translation>3 pontos</translation>
+    </message>
+    <message>
+        <source>Tan, Tan, Radius</source>
+        <translation>Tan, Tan, Raio</translation>
+    </message>
+    <message>
+        <source>Tan, Tan, Tan</source>
+        <translation>Tan, Tan, Tan</translation>
+    </message>
+    <message>
+        <source>Start, Center, End</source>
+        <translation>Início, Centro, Fim</translation>
+    </message>
+    <message>
+        <source>Start, Center, Angle</source>
+        <translation>Início, Centro, Ângulo</translation>
+    </message>
+    <message>
+        <source>Start, Center, Length</source>
+        <translation>Início, Centro, Comprimento</translation>
+    </message>
+    <message>
+        <source>Start, End, Angle</source>
+        <translation>Início, Fim, Ângulo</translation>
+    </message>
+    <message>
+        <source>Start, End, Direction</source>
+        <translation>Início, Fim, Direção</translation>
+    </message>
+    <message>
+        <source>Start, End, Radius</source>
+        <translation>Início, Fim, Raio</translation>
+    </message>
+    <message>
+        <source>Center, Start, End</source>
+        <translation>Centro, Início, Fim</translation>
+    </message>
+    <message>
+        <source>Center, Start, Angle</source>
+        <translation>Centro, Início, Ângulo</translation>
+    </message>
+    <message>
+        <source>Center, Start, Length</source>
+        <translation>Centro, Início, Comprimento</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -4963,6 +5027,130 @@ Restart now?</translation>
     <message>
         <source>The polygonal viewport needs at least 3 points.</source>
         <translation>A viewport poligonal precisa de pelo menos 3 pontos.</translation>
+    </message>
+    <message>
+        <source>Specify center point for circle or [3P/2P/Ttr (tan tan radius)]:</source>
+        <translation>Indique o centro do círculo ou [3P/2P/Ttr (tan tan raio)]:</translation>
+    </message>
+    <message>
+        <source>Specify radius of circle or [Diameter] &lt;%1&gt;:</source>
+        <translation>Indique o raio do círculo ou [Diâmetro] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify diameter of circle &lt;%1&gt;:</source>
+        <translation>Indique o diâmetro do círculo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first end point of circle's diameter:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify second end point of circle's diameter:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify first point on circle:</source>
+        <translation>Indique o primeiro ponto do círculo:</translation>
+    </message>
+    <message>
+        <source>Specify second point on circle:</source>
+        <translation>Indique o segundo ponto do círculo:</translation>
+    </message>
+    <message>
+        <source>Specify third point on circle:</source>
+        <translation>Indique o terceiro ponto do círculo:</translation>
+    </message>
+    <message>
+        <source>Specify point on object for first tangent of circle:</source>
+        <translation>Clique no objeto da primeira tangente do círculo:</translation>
+    </message>
+    <message>
+        <source>Specify point on object for second tangent of circle:</source>
+        <translation>Clique no objeto da segunda tangente do círculo:</translation>
+    </message>
+    <message>
+        <source>Specify radius of circle &lt;%1&gt;:</source>
+        <translation>Indique o raio do círculo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify first tangent object:</source>
+        <translation>Clique no primeiro objeto tangente:</translation>
+    </message>
+    <message>
+        <source>Specify second tangent object:</source>
+        <translation>Clique no segundo objeto tangente:</translation>
+    </message>
+    <message>
+        <source>Specify third tangent object:</source>
+        <translation>Clique no terceiro objeto tangente:</translation>
+    </message>
+    <message>
+        <source>Specify start point of arc or [Center] (Enter = continue):</source>
+        <translation>Indique o início do arco ou [Centro] (Enter = continuar):</translation>
+    </message>
+    <message>
+        <source>Specify second point of arc or [Center/End]:</source>
+        <translation>Indique o segundo ponto do arco ou [Centro/Fim]:</translation>
+    </message>
+    <message>
+        <source>Specify center point of arc:</source>
+        <translation>Indique o centro do arco:</translation>
+    </message>
+    <message>
+        <source>Specify end point of arc or [Angle/chord Length]:</source>
+        <translation>Indique o fim do arco ou [Ângulo/comprimento da corda (L)]:</translation>
+    </message>
+    <message>
+        <source>Specify included angle (degrees, + counterclockwise):</source>
+        <translation>Indique o ângulo do arco (graus, + anti-horário):</translation>
+    </message>
+    <message>
+        <source>Specify length of chord:</source>
+        <translation>Indique o comprimento da corda:</translation>
+    </message>
+    <message>
+        <source>Specify center point of arc or [Angle/Direction/Radius]:</source>
+        <translation>Indique o centro do arco ou [Ângulo/Direção/Raio]:</translation>
+    </message>
+    <message>
+        <source>Specify radius of arc:</source>
+        <translation>Indique o raio do arco:</translation>
+    </message>
+    <message>
+        <source>Specify tangent direction for the start point of arc:</source>
+        <translation>Indique a direção da tangente no início do arco:</translation>
+    </message>
+    <message>
+        <source>Specify end point of arc (tangent to the last line or arc):</source>
+        <translation>Indique o fim do arco (tangente à última linha ou arco):</translation>
+    </message>
+    <message>
+        <source>The three points are aligned. Choose another point.</source>
+        <translation>Os três pontos estão alinhados. Escolha outro ponto.</translation>
+    </message>
+    <message>
+        <source>Pick a line, polyline, circle or arc.</source>
+        <translation>Clique numa linha, polilinha, círculo ou arco.</translation>
+    </message>
+    <message>
+        <source>Circle does not exist.</source>
+        <translation>Esse círculo não existe.</translation>
+    </message>
+    <message>
+        <source>The radius is too small for these points.</source>
+        <translation>O raio é pequeno demais para esses pontos.</translation>
+    </message>
+    <message>
+        <source>Invalid angle.</source>
+        <translation>Ângulo inválido.</translation>
+    </message>
+    <message>
+        <source>The chord must be shorter than the diameter.</source>
+        <translation>A corda precisa ser menor que o diâmetro.</translation>
+    </message>
+    <message>
+        <source>There is no line or arc to continue from.</source>
+        <translation>Não há linha nem arco para continuar.</translation>
     </message>
 </context>
 <context>

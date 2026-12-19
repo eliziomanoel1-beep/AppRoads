@@ -586,8 +586,17 @@ void MainWindow::createStatusBar()
     tabsLayout->addWidget(m_layoutTabs, 1);
     tabsLayout->addWidget(listButton);
     tabsLayout->addWidget(plusButton);
-    tabsLayout->addStretch(100);
+    // As abas usam todo o espaço livre; o resto só sobra quando todas couberem.
+    tabsLayout->addStretch(0);
+    for (QToolButton* b : {listButton, plusButton}) {
+        QFont f = b->font();
+        f.setPointSizeF(f.pointSizeF() * 1.6);
+        f.setBold(true);
+        b->setFont(f);
+        b->setFixedSize(30, 26);
+    }
     statusBar()->addWidget(tabsBox, 1);
+    statusBar()->installEventFilter(this);
 
     // Escala da viewport (só nas folhas): da viewport ativa ou selecionada.
     m_vpScaleCombo = new QComboBox(this);
@@ -1137,8 +1146,46 @@ void MainWindow::createRibbon()
     RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
     draw->addLarge(icon("line"), tr("Line"), tr("Line (L)"), run("LINE"));
     draw->addLarge(icon("pline"), tr("Polyline"), tr("Polyline (PL)"), run("PLINE"));
-    draw->addLarge(icon("circle"), tr("Circle"), tr("Circle (C)"), run("CIRCLE"));
-    draw->addLarge(icon("arc"), tr("Arc"), tr("Arc, 3 points (A)"), run("ARC"));
+    // Comando + opções já digitadas (como os itens dos menus do CAD).
+    auto runSeq = [this](const QStringList& seq) {
+        return [this, seq] {
+            runFromMenu(seq.front());
+            for (int i = 1; i < seq.size(); ++i)
+                runCommand(seq[i]);
+        };
+    };
+    QToolButton* circleButton = draw->addLarge(icon("circle"), tr("Circle"), tr("Circle (C)"), run("CIRCLE"));
+    auto* circleMenu = new QMenu(circleButton);
+    circleMenu->addAction(icon("circle"), tr("Center, Radius"), this, runSeq({QStringLiteral("CIRCLE")}));
+    circleMenu->addAction(icon("circle"), tr("Center, Diameter"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("CD")}));
+    circleMenu->addSeparator();
+    circleMenu->addAction(icon("circle"), tr("2-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("2P")}));
+    circleMenu->addAction(icon("circle"), tr("3-Point"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("3P")}));
+    circleMenu->addSeparator();
+    circleMenu->addAction(icon("circle"), tr("Tan, Tan, Radius"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTR")}));
+    circleMenu->addAction(icon("circle"), tr("Tan, Tan, Tan"), this, runSeq({QStringLiteral("CIRCLE"), QStringLiteral("TTT")}));
+    circleButton->setMenu(circleMenu);
+    circleButton->setPopupMode(QToolButton::MenuButtonPopup);
+    QToolButton* arcButton = draw->addLarge(icon("arc"), tr("Arc"), tr("Arc, 3 points (A)"), run("ARC"));
+    auto* arcMenu = new QMenu(arcButton);
+    const QString A = QStringLiteral("ARC");
+    arcMenu->addAction(icon("arc"), tr("3-Point"), this, runSeq({A}));
+    arcMenu->addSeparator();
+    arcMenu->addAction(icon("arc"), tr("Start, Center, End"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("C")); });
+    arcMenu->addAction(icon("arc"), tr("Start, Center, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CA")); });
+    arcMenu->addAction(icon("arc"), tr("Start, Center, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CL")); });
+    arcMenu->addSeparator();
+    arcMenu->addAction(icon("arc"), tr("Start, End, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("EA")); });
+    arcMenu->addAction(icon("arc"), tr("Start, End, Direction"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ED")); });
+    arcMenu->addAction(icon("arc"), tr("Start, End, Radius"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("ER")); });
+    arcMenu->addSeparator();
+    arcMenu->addAction(icon("arc"), tr("Center, Start, End"), this, runSeq({A, QStringLiteral("C")}));
+    arcMenu->addAction(icon("arc"), tr("Center, Start, Angle"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSA")); });
+    arcMenu->addAction(icon("arc"), tr("Center, Start, Length"), this, [this, A] { runFromMenu(A); m_tools->setArcStartMode(QStringLiteral("CSL")); });
+    arcMenu->addSeparator();
+    arcMenu->addAction(icon("arc"), tr("Continue"), this, runSeq({A, QStringLiteral("CONTINUE")}));
+    arcButton->setMenu(arcMenu);
+    arcButton->setPopupMode(QToolButton::MenuButtonPopup);
     draw->addSmall(icon("rect"), tr("Rectangle"), tr("Rectangle (REC)"), run("RECTANG"));
     draw->addSmall(icon("polygon"), tr("Polygon"), tr("Polygon (POL)"), run("POLYGON"));
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
@@ -2083,7 +2130,14 @@ void MainWindow::refreshLayoutTabs()
                                            .arg(l.name, l.paper).arg(l.paperWidth).arg(l.paperHeight));
     }
     // Mostra todas as abas se couberem; se não, rola com as setas (mínimo: Model + uma folha).
-    m_layoutTabs->setMinimumWidth(std::min(m_layoutTabs->sizeHint().width(), 220));
+    // Usa todo o espaço livre da barra (até as coordenadas); só rola quando acabar.
+    int others = 0;
+    for (QWidget* w : statusBar()->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly))
+        if (w->isVisible() && w != m_layoutTabs->parentWidget() && !w->inherits("QSizeGrip"))
+            others += w->sizeHint().width() + 8;
+    const int fixed = (m_modelTab ? m_modelTab->sizeHint().width() : 0) + 30 + 30 + 130;
+    const int available = std::max(160, statusBar()->width() - others - fixed);
+    m_layoutTabs->setMinimumWidth(std::min(m_layoutTabs->sizeHint().width(), available));
     m_layoutTabs->setMaximumWidth(m_layoutTabs->sizeHint().width() + 4);
     const bool model = m_doc->currentSpace() == 0;
     for (int i = 0; i < m_layoutTabs->count(); ++i)
@@ -2944,6 +2998,8 @@ void MainWindow::blockVisibilityStates()
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
     // Abas de layout: Ctrl + clique marca/desmarca; Shift + clique marca do último ao clicado.
+    if (event->type() == QEvent::Resize && m_layoutTabs && !m_updatingTabs && qobject_cast<QStatusBar*>(watched))
+        QTimer::singleShot(0, this, &MainWindow::refreshLayoutTabs);
     if (watched == m_layoutTabs && event->type() == QEvent::MouseButtonPress) {
         auto* me = static_cast<QMouseEvent*>(event);
         const int index = m_layoutTabs->tabAt(me->position().toPoint());

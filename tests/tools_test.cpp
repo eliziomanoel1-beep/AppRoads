@@ -1241,6 +1241,79 @@ int main(int argc, char* argv[])
         CHECK(ok == 3);
     }
 
+    // Variantes de círculo e arco (como no CAD).
+    {
+        Document cd;
+        ToolManager ct(&cd);
+        ct.start("C");
+        ct.pointPicked({0, 0});
+        ct.input("D");
+        ct.input("10");
+        CHECK(lastOf<CircleEntity>(cd) && near(lastOf<CircleEntity>(cd)->radius, 5.0));
+        ct.start("C");
+        ct.input("2P");
+        ct.pointPicked({0, 0});
+        ct.pointPicked({10, 0});
+        CHECK(near(lastOf<CircleEntity>(cd)->radius, 5.0) && near(lastOf<CircleEntity>(cd)->center.x, 5.0));
+        ct.start("C");
+        ct.input("3P");
+        ct.pointPicked({-3, 0});
+        ct.pointPicked({0, 3});
+        ct.pointPicked({3, 0});
+        CHECK(near(lastOf<CircleEntity>(cd)->radius, 3.0) && near(lastOf<CircleEntity>(cd)->center.y, 0.0));
+        // TTR entre duas linhas em L: centro em (2,2) com raio 2.
+        cd.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{20, 0}),
+                        std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{0, 20})}, QStringLiteral("l"));
+        ct.start("C");
+        ct.input("TTR");
+        ct.pointPicked({3, 0});
+        ct.pointPicked({0, 3});
+        ct.input("2");
+        const auto* ttr = lastOf<CircleEntity>(cd);
+        CHECK(ttr && near(ttr->radius, 2.0) && near(ttr->center.x, 2.0, 1e-6) && near(ttr->center.y, 2.0, 1e-6));
+        // TTT: duas linhas em L e a linha x + y = 10 → círculo inscrito no triângulo.
+        cd.addEntities({std::make_shared<LineEntity>(WorldPoint{10, 0}, WorldPoint{0, 10})}, QStringLiteral("l"));
+        ct.start("C");
+        ct.input("TTT");
+        ct.pointPicked({4, 0});
+        ct.pointPicked({0, 4});
+        ct.pointPicked({5, 5});
+        const auto* ttt = lastOf<CircleEntity>(cd);
+        const double rin = 10.0 / (2.0 + std::sqrt(2.0)); // raio do inscrito (catetos 10)
+        CHECK(ttt && near(ttt->radius, rin, 1e-5) && near(ttt->center.x, rin, 1e-5));
+        // Arco Início, Centro, Fim: quarto de círculo anti-horário.
+        ct.start("A");
+        ct.pointPicked({10, 0});
+        ct.input("C");
+        ct.pointPicked({0, 0});
+        ct.pointPicked({0, 10});
+        const auto* sce = lastOf<ArcEntity>(cd);
+        CHECK(sce && near(sce->radius, 10.0) && near(sce->sweep, kPi / 2, 1e-9));
+        // Início, Fim, Raio.
+        ct.start("A");
+        ct.pointPicked({10, 0});
+        ct.input("E");
+        ct.pointPicked({-10, 0});
+        ct.input("R");
+        ct.input("10");
+        const auto* ser = lastOf<ArcEntity>(cd);
+        CHECK(ser && near(ser->radius, 10.0) && near(ser->sweep, kPi, 1e-9));
+        // Início, Centro, Ângulo (menu): 90 graus.
+        ct.start("A");
+        ct.setArcStartMode(QStringLiteral("CA"));
+        ct.pointPicked({5, 0});
+        ct.pointPicked({0, 0});
+        ct.input("90");
+        CHECK(near(lastOf<ArcEntity>(cd)->sweep, kPi / 2, 1e-9) && near(lastOf<ArcEntity>(cd)->radius, 5.0));
+        // Continuar: arco tangente ao fim da última linha (0,0)-(10,0), indo até (20,10).
+        cd.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0})}, QStringLiteral("l"));
+        ct.start("A");
+        ct.enter();
+        ct.pointPicked({20, 10});
+        const auto* cont = lastOf<ArcEntity>(cd);
+        CHECK(cont && near(cont->radius, 10.0) && near(cont->center.x, 10.0) && near(cont->center.y, 10.0));
+    }
+
     // Layouts: copiar (com o que tem dentro), mover, apagar vários de uma vez.
     {
         Document ld;

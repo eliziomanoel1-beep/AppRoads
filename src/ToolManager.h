@@ -107,6 +107,34 @@ private:
     void addHatchLoopsFromSelection();
     void commitHatch();
 
+    // Variantes de CIRCLE e ARC (ToolManagerDraw.cpp)
+    enum class CircleMode { CenterRadius, CenterDiameter, TwoPoints, ThreePoints, TTR, TTT };
+    enum class ArcMode {
+        ThreePoints, StartCenter, StartCenterAngle, StartCenterLength, CenterStart,
+        StartEnd, StartEndRadius, StartEndAngle, StartEndDirection, Continue
+    };
+    CircleMode m_circleMode = CircleMode::CenterRadius;
+    ArcMode m_arcMode = ArcMode::ThreePoints;
+    std::vector<quint64> m_tanIds;
+    std::vector<WorldPoint> m_tanPicks;
+    WorldPoint m_arcDir;
+    double m_lastCircleRadius = 1.0;
+    void drawBegin();
+    QString m_arcPlan; // escolha do menu: C, CA, CL, EA, ED, ER, CSA, CSL
+public:
+    // Itens do menu Arco: depois dos pontos, já entra na opção certa.
+    void setArcStartMode(const QString& plan) { m_arcPlan = plan; if (plan.startsWith(QLatin1Char('C')) && plan.size() == 3) { m_arcMode = ArcMode::CenterStart; prompt(); } }
+private:
+    bool drawPrompt(QString& text) const;
+    bool drawPointPicked(const WorldPoint& p);
+    bool drawInput(const QString& text, const QString& upper);
+    bool drawEnter();
+    bool drawPreview(std::vector<EntityPtr>& out) const;
+    bool drawWantsObjectPick() const;
+    bool drawIsValueStep() const;
+    void addDrawn(const EntityPtr& e, const QString& description);
+    void applyArcPlan();
+
     // TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY, STRETCH (ToolManagerModify.cpp)
     void modifyBegin();
     bool modifyPrompt(QString& text) const;

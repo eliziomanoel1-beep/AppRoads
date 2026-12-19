@@ -280,6 +280,7 @@ void ToolManager::begin(Tool tool)
         m_hatchBySelection = false;
     }
     modifyBegin();
+    drawBegin();
     prompt();
 }
 
@@ -304,6 +305,10 @@ void ToolManager::cancel()
 void ToolManager::prompt()
 {
     QString text;
+    if (drawPrompt(text)) {
+        emit message(text);
+        return;
+    }
     switch (m_tool) {
     case Tool::Point:
         text = tr("Specify point or type E,N (Enter = finish):");
@@ -474,7 +479,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
-    if (modifyPointPicked(p)) {
+    if (modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -773,8 +778,10 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
-    if (!m_selecting && modifyInput(text, upper))
+    if (!m_selecting && (modifyInput(text, upper) || drawInput(text, upper))) {
+        emit previewChanged();
         return true;
+    }
 
     if (m_tool == Tool::Hatch && !m_selecting && m_step == 0) {
         if (upper == QLatin1String("S") || upper == QLatin1String("SELECT") || upper == QLatin1String("SELECIONAR")) {
@@ -1031,7 +1038,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (modifyEnter())
+    if (modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1313,7 +1320,7 @@ std::vector<EntityPtr> ToolManager::preview() const
     if (m_tool == Tool::Hatch && !m_hatchLoops.empty())
         out.push_back(std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle));
     modifyPreview(out);
-    if (m_tool >= Tool::Trim)
+    if (m_tool >= Tool::Trim || (wantsPoint() && drawPreview(out)))
         return out;
     if (m_tool == Tool::Insert && m_insertBlock) {
         if (m_step == 1)
