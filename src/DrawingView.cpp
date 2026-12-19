@@ -8,6 +8,9 @@
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
 #include <QDebug>
 #include <QPolygonF>
 #include <QEnterEvent>
@@ -64,6 +67,7 @@ const QColor kGridLabel(140, 155, 172);
 const QColor kCursorColor(230, 230, 230);
 const QColor kEntityColor(235, 235, 235);
 const QColor kSelectedColor(90, 170, 255);
+const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
 const QColor kPreviewColor(255, 196, 80);
 const QColor kSnapColor(255, 220, 0);
 
@@ -519,6 +523,10 @@ bool DrawingView::cancelSelectionWindow()
         hideGripMenu();
         return true;
     }
+    if (m_cycleList) {
+        hideCycleList();
+        return true;
+    }
     if (m_hotGrip || m_gripDrag) { // Esc solta a alça
         m_hotGrip.reset();
         m_gripDrag.reset();
@@ -572,11 +580,15 @@ std::vector<quint64> DrawingView::entitiesAt(const WorldPoint& p) const
 
 void DrawingView::pickAt(const QPointF& screen, bool remove)
 {
-    // Ciclo de seleção: clicar de novo no mesmo lugar pega o próximo objeto sobreposto.
+    // Ciclo de seleção: com objetos sobrepostos, abre a lista "Seleção" para escolher qual.
     if (m_selCycling) {
         const std::vector<quint64> ids = entitiesAt(screenToWorld(screen));
         if (ids.empty())
             return;
+        if (ids.size() > 1) {
+            showCycleList(screen, ids, remove);
+            return;
+        }
         if (QLineF(screen, m_cycleScreen).length() < 4 && ids == m_cycleIds) {
             const quint64 previous = m_cycleIds[m_cycleIndex % m_cycleIds.size()];
             m_cycleIndex = (m_cycleIndex + 1) % ids.size();
@@ -706,7 +718,8 @@ void DrawingView::paintGL()
         for (const auto& [id, e] : m_doc->entities())
             if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get()))
                 addEntity(vertices, *e, top,
-                          m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
+                          id == m_cycleHighlight ? &kCycleColor
+                          : m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
         if (m_doc->inBlockEditor()) {
             // Ponto base do bloco: cruz e quadrado.
             const WorldPoint b = m_doc->blockEditorBase();
@@ -1795,6 +1808,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
 {
     emit activated();
     m_mouse = event->position();
+    if (m_cycleList) // clicar fora da lista fecha a lista
+        hideCycleList();
     if (m_clickInterceptor && m_clickInterceptor())
         return;
     if (event->button() == Qt::LeftButton && !inPaper() && viewCubePress(event->position()))
@@ -2819,4 +2834,96 @@ void DrawingView::drawDynamicInput(QPainter& painter) const
     painter.setPen(QColor(226, 232, 240));
     for (int i = 0; i < lines.size(); ++i)
         painter.drawText(QPointF(r.left() + 7, r.top() + 3 + fm.ascent() + i * (fm.height() + 2)), lines[i]);
+}
+
+// ---------------------------------------------------------------- Ciclo de seleção
+
+void DrawingView::hideCycleList()
+{
+    if (m_cycleList) {
+        m_cycleList->deleteLater();
+        m_cycleList = nullptr;
+    }
+    if (m_cycleHighlight) {
+        m_cycleHighlight = 0;
+        update();
+    }
+}
+
+void DrawingView::showCycleList(const QPointF& screen, const std::vector<quint64>& ids, bool remove)
+{
+    hideCycleList();
+    // Filha da janela (fica por cima da linha de comando flutuante).
+    auto* frame = new QFrame(window());
+    frame->setObjectName(QStringLiteral("CycleList"));
+    frame->setStyleSheet(QStringLiteral(
+        "#CycleList { background: #262b32; border: 1px solid #3b82f6; border-radius: 6px; }"
+        "#CycleList QLabel { color: #e2e8f0; font-weight: 600; padding: 2px 4px; }"
+        "#CycleList QListWidget { background: transparent; border: none; color: #e2e8f0; outline: none; }"
+        "#CycleList QListWidget::item { padding: 3px 6px; border-radius: 4px; }"
+        "#CycleList QListWidget::item:hover, #CycleList QListWidget::item:selected { background: #3b82f6; color: white; }"
+        "#CycleList QPushButton { border: none; color: #cbd5e1; background: transparent; padding: 0 4px; }"
+        "#CycleList QPushButton:hover { color: white; background: #b91c1c; border-radius: 3px; }"));
+    auto* layout = new QVBoxLayout(frame);
+    layout->setContentsMargins(6, 4, 6, 6);
+    layout->setSpacing(2);
+    auto* head = new QHBoxLayout;
+    head->addWidget(new QLabel(tr("Selection"), frame));
+    head->addStretch(1);
+    auto* close = new QPushButton(QStringLiteral("✕"), frame);
+    close->setFocusPolicy(Qt::NoFocus);
+    close->setCursor(Qt::PointingHandCursor);
+    connect(close, &QPushButton::clicked, this, [this] { hideCycleList(); });
+    head->addWidget(close);
+    layout->addLayout(head);
+    auto* list = new QListWidget(frame);
+    list->setMouseTracking(true);
+    list->setFocusPolicy(Qt::NoFocus);
+    list->setIconSize(QSize(12, 12));
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    int widest = 160;
+    const QFontMetrics fm(list->font());
+    for (const quint64 id : ids) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        // Cor: a do objeto, ou a do layer quando é ByLayer.
+        QColor c = e->props.color.toQColor();
+        QString colorText = e->props.color.displayName();
+        if (e->props.color == Color::byLayer() || e->props.color == Color::byBlock()) {
+            if (const Layer* l = m_doc->layer(e->props.layer))
+                c = l->color.toQColor();
+        }
+        QPixmap swatch(12, 12);
+        swatch.fill(c.isValid() ? c : QColor(Qt::white));
+        const QString text = e->typeName() + QStringLiteral("   ·   ") + e->props.layer + QStringLiteral("   ·   ") + colorText;
+        auto* item = new QListWidgetItem(QIcon(swatch), text, list);
+        item->setData(Qt::UserRole, QVariant::fromValue<quint64>(id));
+        widest = std::max(widest, fm.horizontalAdvance(text) + 50);
+    }
+    // Passar o mouse destaca o objeto no desenho; clicar seleciona.
+    connect(list, &QListWidget::itemEntered, this, [this](QListWidgetItem* item) {
+        m_cycleHighlight = item->data(Qt::UserRole).value<quint64>();
+        update();
+    });
+    connect(list, &QListWidget::itemClicked, this, [this, remove](QListWidgetItem* item) {
+        const quint64 id = item->data(Qt::UserRole).value<quint64>();
+        hideCycleList();
+        m_doc->select({id}, remove);
+        setFocus();
+    });
+    layout->addWidget(list);
+    const int rowH = std::max(20, list->sizeHintForRow(0));
+    list->setFixedHeight(std::min(10, list->count()) * rowH + 4);
+    frame->setFixedWidth(std::min(widest + 16, std::max(200, width() - 8)));
+    frame->adjustSize();
+    QPoint at(int(screen.x()) + 16, int(screen.y()) + 16);
+    if (at.y() + frame->height() > height() - 4) // perto de baixo: abre para cima do cursor
+        at.setY(int(screen.y()) - 16 - frame->height());
+    at.setX(std::max(4, std::min(at.x(), width() - frame->width() - 4)));
+    at.setY(std::max(4, at.y()));
+    frame->move(mapTo(window(), at));
+    frame->show();
+    frame->raise();
+    m_cycleList = frame;
 }

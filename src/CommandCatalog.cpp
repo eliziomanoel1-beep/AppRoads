@@ -113,6 +113,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("ORTHO"), L({"ORTO"}), QCoreApplication::translate("CommandCatalog", "Ortho mode (F8)"), QString()},
         {QStringLiteral("SNAP"), {}, QCoreApplication::translate("CommandCatalog", "Grid snap (F9)"), QString()},
         {QStringLiteral("LWT"), L({"LWDISPLAY"}), QCoreApplication::translate("CommandCatalog", "Shows lineweights on screen"), QString()},
+        {QStringLiteral("SELECTIONCYCLING"), L({"CICLO"}), QCoreApplication::translate("CommandCatalog", "Selection cycling: pick among overlapping objects"), QString()},
         {QStringLiteral("SCRIPT"), {}, QCoreApplication::translate("CommandCatalog", "Runs a script file"), QString()},
         {QStringLiteral("HELP"), L({"AJUDA", "?"}), QCoreApplication::translate("CommandCatalog", "Shows the list of commands"), QString()},
         {QStringLiteral("EXIT"), L({"QUIT", "SAIR"}), QCoreApplication::translate("CommandCatalog", "Closes the program"), QString()},

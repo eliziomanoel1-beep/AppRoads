@@ -494,6 +494,10 @@
         <source>Closes the program</source>
         <translation>Fecha o programa</translation>
     </message>
+    <message>
+        <source>Selection cycling: pick among overlapping objects</source>
+        <translation>Ciclo de seleção: escolhe entre objetos sobrepostos</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -747,6 +751,10 @@
         <source>Convert to Arc</source>
         <translation>Converter em arco</translation>
     </message>
+    <message>
+        <source>Selection</source>
+        <translation>Seleção</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -841,6 +849,10 @@
     <message>
         <source>Array</source>
         <translation>Matriz</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
     </message>
 </context>
 <context>

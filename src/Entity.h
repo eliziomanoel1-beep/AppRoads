@@ -16,7 +16,8 @@ using EntityPtr = std::shared_ptr<const Entity>;
 
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
-    BlockParameter, BlockAction // só no Editor de blocos (BEDIT)
+    BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
+    Ellipse
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.
@@ -215,6 +216,40 @@ public:
 
     WorldPoint center;
     double radius = 0.0;
+};
+
+// Elipse (ou arco de elipse): centro, semieixo maior (vetor), razão menor/maior
+// e parâmetros inicial e final (0 a 2π = elipse inteira), como o ELLIPSE do DXF.
+class EllipseEntity : public Entity
+{
+public:
+    EllipseEntity(const WorldPoint& c, const WorldPoint& major, double r)
+        : center(c), majorAxis(major), ratio(r) {}
+    EntityType type() const override { return EntityType::Ellipse; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Ellipse"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<EllipseEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+
+    bool isFull() const { return std::abs(endParam - startParam - 2.0 * kPi) < 1e-9; }
+    WorldPoint pointAt(double param) const;
+    double majorRadius() const { return std::hypot(majorAxis.x, majorAxis.y); }
+    double minorRadius() const { return majorRadius() * ratio; }
+    double rotation() const { return std::atan2(majorAxis.y, majorAxis.x); }
+    double area() const; // elipse inteira
+    double length() const;
+
+    WorldPoint center;
+    WorldPoint majorAxis{1, 0};
+    double ratio = 1.0;
+    double startParam = 0.0;
+    double endParam = 2.0 * kPi;
 };
 
 // Arco anti-horário que começa em startAngle e percorre sweep radianos.

@@ -872,7 +872,8 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
         return copy;
     }
     case EntityType::Circle:
-    case EntityType::Arc: {
+    case EntityType::Arc:
+    case EntityType::Ellipse: {
         // Vira uma polilinha (elipse aproximada).
         std::vector<Segment> segs;
         e.segments(segs, 200.0 / std::max(1e-9, e.bounds(1.0).maxX - e.bounds(1.0).minX));
@@ -882,7 +883,8 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
                 pts.push_back(t.apply(s.a));
             pts.push_back(t.apply(s.b));
         }
-        const bool closed = e.type() == EntityType::Circle;
+        const bool closed = e.type() == EntityType::Circle
+                            || (e.type() == EntityType::Ellipse && static_cast<const EllipseEntity&>(e).isFull());
         if (closed && !pts.empty())
             pts.pop_back();
         auto pl = std::make_shared<PolylineEntity>(pts, closed);
@@ -1458,4 +1460,124 @@ double LineEntity::zAt(const WorldPoint& p) const
     double t = len2 > 0.0 ? ((p.x - start.x) * dx + (p.y - start.y) * dy) / len2 : 0.0;
     t = std::clamp(t, 0.0, 1.0);
     return elevation + (endZ - elevation) * t;
+}
+
+// ---------------------------------------------------------------- Elipse
+
+WorldPoint EllipseEntity::pointAt(double t) const
+{
+    const WorldPoint u = majorAxis;
+    const WorldPoint v{-majorAxis.y * ratio, majorAxis.x * ratio};
+    return center + u * std::cos(t) + v * std::sin(t);
+}
+
+void EllipseEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    const double rPx = majorRadius() * pixelsPerMeter;
+    const double span = endParam - startParam;
+    int n = 16;
+    if (rPx > 0.5) {
+        const double step = 2.0 * std::acos(std::clamp(1.0 - 0.25 / rPx, -1.0, 1.0));
+        if (step > 0)
+            n = int(std::ceil(std::abs(span) / step));
+    }
+    n = std::clamp(n, 16, 4096);
+    WorldPoint prev = pointAt(startParam);
+    for (int i = 1; i <= n; ++i) {
+        const WorldPoint p = pointAt(startParam + span * i / n);
+        out.push_back({prev, p});
+        prev = p;
+    }
+}
+
+void EllipseEntity::snapPoints(std::vector<SnapPoint>& out) const
+{
+    out.push_back({SnapType::Center, center});
+    for (int k = 0; k < 4; ++k) {
+        double t = k * kPi / 2;
+        double rel = t - startParam;
+        while (rel < 0)
+            rel += 2 * kPi;
+        if (isFull() || rel <= endParam - startParam + 1e-12)
+            out.push_back({SnapType::Quadrant, pointAt(t)});
+    }
+    if (!isFull()) {
+        out.push_back({SnapType::Endpoint, pointAt(startParam)});
+        out.push_back({SnapType::Endpoint, pointAt(endParam)});
+        out.push_back({SnapType::Midpoint, pointAt((startParam + endParam) / 2)});
+    }
+}
+
+void EllipseEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(center);
+    for (int k = 0; k < 4; ++k)
+        out.push_back(pointAt(k * kPi / 2));
+}
+
+bool EllipseEntity::moveGrip(int index, const WorldPoint& to)
+{
+    if (index == 0) {
+        center = to;
+        return true;
+    }
+    if (index < 1 || index > 4)
+        return false;
+    const double d = distance(center, to);
+    if (d <= 0)
+        return false;
+    if (index == 1 || index == 3) { // ponta do eixo maior: muda o tamanho e a direção
+        const double minor = minorRadius();
+        majorAxis = (index == 1 ? to - center : center - to);
+        ratio = minor / d;
+    } else { // ponta do eixo menor
+        ratio = d / majorRadius();
+    }
+    if (ratio > 1.0) { // o menor passou do maior: troca os eixos
+        const double newMajor = majorRadius() * ratio;
+        const double rot = rotation() + kPi / 2;
+        ratio = 1.0 / ratio;
+        majorAxis = {newMajor * std::cos(rot), newMajor * std::sin(rot)};
+        startParam -= kPi / 2;
+        endParam -= kPi / 2;
+    }
+    return true;
+}
+
+void EllipseEntity::move(double dx, double dy) { center = center + WorldPoint{dx, dy}; }
+
+void EllipseEntity::rotate(const WorldPoint& c, double angle)
+{
+    center = rotatePoint(center, c, angle);
+    majorAxis = rotatePoint(majorAxis, {0, 0}, angle);
+}
+
+void EllipseEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    // O espelho inverte o sentido: o ponto do parâmetro t vira o do parâmetro -t.
+    center = reflectPoint(center, a, b);
+    majorAxis = reflectPoint(majorAxis, {0, 0}, b - a);
+    if (!isFull()) {
+        const double s0 = -endParam, s1 = -startParam;
+        startParam = s0;
+        endParam = s1;
+    }
+}
+
+void EllipseEntity::scale(const WorldPoint& c, double f)
+{
+    center = scalePoint(center, c, f);
+    majorAxis = majorAxis * f;
+}
+
+double EllipseEntity::area() const { return kPi * majorRadius() * minorRadius(); }
+
+double EllipseEntity::length() const
+{
+    std::vector<Segment> segs;
+    segments(segs, 2000.0 / std::max(1e-9, majorRadius()));
+    double l = 0;
+    for (const Segment& s : segs)
+        l += distance(s.a, s.b);
+    return l;
 }

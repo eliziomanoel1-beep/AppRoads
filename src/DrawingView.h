@@ -327,6 +327,11 @@ private:
     std::optional<ObjGrip> gripUnderMouse() const;
     // Menu da alça da polilinha (como o menu multifuncional do CAD).
     QWidget* m_gripMenu = nullptr;
+    // Ciclo de seleção: janelinha "Seleção" com os objetos sobrepostos.
+    QWidget* m_cycleList = nullptr;
+    quint64 m_cycleHighlight = 0;
+    void showCycleList(const QPointF& screen, const std::vector<quint64>& ids, bool remove);
+    void hideCycleList();
     std::optional<ObjGrip> m_gripMenuFor;
     QTimer* m_gripHoverTimer = nullptr;
     void showGripMenu();

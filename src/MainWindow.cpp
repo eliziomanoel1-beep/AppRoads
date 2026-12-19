@@ -952,6 +952,8 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         toggle(m_orthoAction);
     } else if (isOneOf(name, {"LWT", "LWDISPLAY"})) {
         toggle(m_lwtAction);
+    } else if (isOneOf(name, {"SELECTIONCYCLING", "CICLO"})) {
+        toggle(m_cycleAction);
     } else if (isOneOf(name, {"OSNAP", "OS", "DDOSNAP", "-OSNAP"})) {
         openOsnapSettings();
     } else if (name == QLatin1String("SNAP")) {
@@ -3290,6 +3292,9 @@ void MainWindow::setCompactStatus(bool compact)
     static const char* icons[] = {"st_grid", "st_snap", "st_ortho", "st_osnap", "st_lwt", "st_polar", "st_iso", "st_dyn", "st_cycle"};
     for (size_t i = 0; i < m_statusToggles.size() && i < 9; ++i) {
         QToolButton* b = m_statusToggles[i];
+        // O ícone fica na ação: ao ligar/desligar, o botão relê a ação e não perde o ícone.
+        if (QAction* act = b->defaultAction())
+            act->setIcon(Icons::get(QString::fromLatin1(icons[i])));
         b->setIcon(Icons::get(QString::fromLatin1(icons[i])));
         b->setIconSize(QSize(18, 18));
         b->setToolButtonStyle(compact ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextOnly);
