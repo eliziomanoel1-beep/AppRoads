@@ -296,8 +296,28 @@ public:
     // layers e estilos de texto de outro desenho. O que já existe com o mesmo nome fica.
     struct ImportCount
     {
-        int blocks = 0, layers = 0, styles = 0;
+        int blocks = 0, layers = 0, styles = 0, dimStyles = 0, mleaderStyles = 0, tableStyles = 0, layouts = 0;
     };
+    // O que o DesignCenter traz de outro desenho. Layouts vêm com tudo o que está neles
+    // (viewports, textos, carimbo...), e os layers, blocos e estilos que esses objetos usam.
+    struct ImportSet
+    {
+        std::vector<BlockDefPtr> blocks;
+        std::vector<Layer> layers;
+        std::vector<TextStyle> textStyles;
+        std::vector<DimStyle> dimStyles;
+        std::vector<MLeaderStyle> mleaderStyles;
+        std::vector<TableStyle> tableStyles;
+        struct LayoutCopy
+        {
+            LayoutDef def;
+            std::vector<EntityPtr> entities;
+        };
+        std::vector<LayoutCopy> layouts;
+    };
+    // source = tabelas do outro desenho (para achar layers e estilos usados pelos objetos).
+    ImportCount importContent(const ImportSet& set, const DocTables& source, const QString& description,
+                              std::vector<QString>* layoutNames = nullptr);
     ImportCount importContent(const std::vector<BlockDefPtr>& blocks, const std::vector<Layer>& layers,
                               const std::vector<TextStyle>& styles, const std::vector<Layer>& sourceLayers,
                               const QString& description);

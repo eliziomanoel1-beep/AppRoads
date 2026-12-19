@@ -149,7 +149,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 
 **Inserir**
 - Bloco, Definição de bloco, Editor de blocos ✅
-- Referência: XREF (anexar, recarregar, desanexar, unir) ✅, DesignCenter ✅, filtros de layer ✅, VPORTS com janela ✅; recorte de XREF (XCLIP) 🔜; PDF/DWF underlay ❌ por enquanto (depois, se precisar)
+- Referência: XREF (anexar, recarregar, desanexar, unir) ✅, DesignCenter ✅ (todas as categorias do AutoCAD: Blocos, Estilos de cota, Layers, Layouts, Tipos de linha, Estilos de multileader, de tabela e de texto, Xrefs; trazer com botão, clique direito, dois cliques ou arrastando para o desenho; o layout vem com tudo o que está nele e os layers, blocos e estilos que usa), filtros de layer ✅, VPORTS com janela ✅; recorte de XREF (XCLIP) 🔜; PDF/DWF underlay ❌ por enquanto (depois, se precisar)
 - Importar PDF ❌ (muito complexo para o ganho); imagens 🔜
 - Dados: Campo (FIELD) e Hiperlink 🔜; Objeto OLE ❌ (tecnologia antiga do Windows)
 - Vínculo e extração de dados: extrair dados para planilha 🔜 (já temos a planilha de layers); Data Link ❌
@@ -210,7 +210,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 3. Vista: dividir a tela, vistas prontas e orbitar 3D, elevação e Z
 3b. Painéis expandidos: Desenho, Modificar, Layers e estilos de Anotação (lista acima)
 4. ✅ Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão). Falta: emendar fusos LTM (rodovia que cruza vários fusos aparece contínua, cada trecho com as coordenadas originais do seu fuso no cursor e na exportação)
-5. Abas de arquivo com página inicial, imagens, XREF, DesignCenter (Ctrl+2: pastas, desenhos abertos, histórico; trazer blocos, layers, layouts, estilos de outro DXF); filtros no gerenciador de layers (Todos, Layers usados, um filtro por XREF) ✅ (layouts do DesignCenter ficam para depois)
+5. Abas de arquivo com página inicial, imagens, XREF, DesignCenter (Ctrl+2: pastas, desenhos abertos, histórico; trazer blocos, layers, layouts, estilos de outro DXF); filtros no gerenciador de layers (Todos, Layers usados, um filtro por XREF) ✅
 6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos
 7. Cotas, estilos de texto e de cota, chamadas, tabelas, linha de centro
 8. Consulta (AREA, ID, LIST), Overkill, Audit, atalhos editáveis

@@ -1407,6 +1407,22 @@ Document::ImportCount Document::importContent(const std::vector<BlockDefPtr>& bl
                                               const std::vector<TextStyle>& styles,
                                               const std::vector<Layer>& sourceLayers, const QString& description)
 {
+    ImportSet set;
+    set.blocks = blocks;
+    set.layers = layers;
+    set.textStyles = styles;
+    DocTables source;
+    source.layers = sourceLayers;
+    source.textStyles.clear();
+    source.dimStyles.clear();
+    source.mleaderStyles.clear();
+    source.tableStyles.clear();
+    return importContent(set, source, description);
+}
+
+Document::ImportCount Document::importContent(const ImportSet& set, const DocTables& source, const QString& description,
+                                              std::vector<QString>* layoutNames)
+{
     ImportCount count;
     DocTables tables = m_tables;
     auto hasLayer = [&](const QString& n) {
@@ -1423,40 +1439,175 @@ Document::ImportCount Document::importContent(const std::vector<BlockDefPtr>& bl
             return;
         Layer l;
         l.name = n;
-        for (const Layer& s : sourceLayers)
+        for (const Layer& s : source.layers)
             if (sameName(s.name, n))
                 l = s;
         addLayer(l);
     };
-    for (const Layer& l : layers)
+    // Estilos: entra se o nome ainda não existe aqui (fica o deste desenho, como no AutoCAD).
+    auto addTextStyle = [&](const TextStyle& s) {
+        if (s.name.isEmpty()
+            || std::any_of(tables.textStyles.begin(), tables.textStyles.end(), [&](const TextStyle& t) { return sameName(t.name, s.name); }))
+            return;
+        tables.textStyles.push_back(s);
+        ++count.styles;
+    };
+    auto needTextStyle = [&](const QString& n) {
+        for (const TextStyle& s : source.textStyles)
+            if (sameName(s.name, n))
+                return addTextStyle(s);
+    };
+    auto addDimStyle = [&](const DimStyle& s) {
+        if (s.name.isEmpty()
+            || std::any_of(tables.dimStyles.begin(), tables.dimStyles.end(), [&](const DimStyle& t) { return sameName(t.name, s.name); }))
+            return;
+        needTextStyle(s.textStyle);
+        tables.dimStyles.push_back(s);
+        ++count.dimStyles;
+    };
+    auto addMLeaderStyle = [&](const MLeaderStyle& s) {
+        if (s.name.isEmpty()
+            || std::any_of(tables.mleaderStyles.begin(), tables.mleaderStyles.end(), [&](const MLeaderStyle& t) { return sameName(t.name, s.name); }))
+            return;
+        needTextStyle(s.textStyle);
+        tables.mleaderStyles.push_back(s);
+        ++count.mleaderStyles;
+    };
+    auto addTableStyle = [&](const TableStyle& s) {
+        if (s.name.isEmpty()
+            || std::any_of(tables.tableStyles.begin(), tables.tableStyles.end(), [&](const TableStyle& t) { return sameName(t.name, s.name); }))
+            return;
+        needTextStyle(s.data.textStyle);
+        needTextStyle(s.header.textStyle);
+        needTextStyle(s.title.textStyle);
+        tables.tableStyles.push_back(s);
+        ++count.tableStyles;
+    };
+    // O que um objeto usa: layer, estilo de texto/cota/multileader/tabela.
+    std::function<void(const BlockDefPtr&)> addBlock;
+    auto needFor = [&](const Entity& e) {
+        needLayer(e.props.layer);
+        switch (e.type()) {
+        case EntityType::BlockReference:
+            addBlock(static_cast<const BlockReference&>(e).block);
+            break;
+        case EntityType::Text:
+            needTextStyle(static_cast<const TextEntity&>(e).style);
+            break;
+        case EntityType::Dimension: {
+            const DimStyle& ds = static_cast<const DimensionEntity&>(e).style;
+            bool found = false;
+            for (const DimStyle& s : source.dimStyles)
+                if (sameName(s.name, ds.name)) {
+                    addDimStyle(s);
+                    found = true;
+                }
+            if (!found)
+                addDimStyle(ds);
+            break;
+        }
+        case EntityType::MLeader: {
+            const MLeaderStyle& ms = static_cast<const MLeaderEntity&>(e).style;
+            bool found = false;
+            for (const MLeaderStyle& s : source.mleaderStyles)
+                if (sameName(s.name, ms.name)) {
+                    addMLeaderStyle(s);
+                    found = true;
+                }
+            if (!found)
+                addMLeaderStyle(ms);
+            break;
+        }
+        case EntityType::Table: {
+            const TableStyle& ts = static_cast<const TableEntity&>(e).style;
+            bool found = false;
+            for (const TableStyle& s : source.tableStyles)
+                if (sameName(s.name, ts.name)) {
+                    addTableStyle(s);
+                    found = true;
+                }
+            if (!found)
+                addTableStyle(ts);
+            break;
+        }
+        default:
+            break;
+        }
+    };
+    for (const Layer& l : set.layers)
         addLayer(l);
     std::set<QString> visiting;
-    std::function<void(const BlockDefPtr&)> addBlock = [&](const BlockDefPtr& def) {
+    addBlock = [&](const BlockDefPtr& def) {
         if (!def || def->isXref())
             return;
         const QString key = def->name.toUpper();
         if (tables.blocks.count(key) || visiting.count(key))
             return; // já existe: fica a definição deste desenho
         visiting.insert(key);
-        for (const EntityPtr& e : def->entities) {
-            needLayer(e->props.layer);
-            if (e->type() == EntityType::BlockReference)
-                addBlock(static_cast<const BlockReference&>(*e).block);
-        }
+        for (const EntityPtr& e : def->entities)
+            needFor(*e);
         tables.blocks[key] = def;
         ++count.blocks;
     };
-    for (const BlockDefPtr& b : blocks)
+    for (const BlockDefPtr& b : set.blocks)
         addBlock(b);
-    for (const TextStyle& s : styles)
-        if (std::none_of(tables.textStyles.begin(), tables.textStyles.end(), [&](const TextStyle& t) { return sameName(t.name, s.name); })) {
-            tables.textStyles.push_back(s);
-            ++count.styles;
+    for (const TextStyle& s : set.textStyles)
+        addTextStyle(s);
+    for (const DimStyle& s : set.dimStyles)
+        addDimStyle(s);
+    for (const MLeaderStyle& s : set.mleaderStyles)
+        addMLeaderStyle(s);
+    for (const TableStyle& s : set.tableStyles)
+        addTableStyle(s);
+
+    // Layouts: nome que ainda não existe ("Layout1 (2)"...), na ordem, com os objetos copiados.
+    std::vector<std::shared_ptr<Entity>> newEntities;
+    for (const ImportSet::LayoutCopy& lc : set.layouts) {
+        int newId = 1;
+        for (const LayoutDef& l : tables.layouts)
+            newId = std::max(newId, l.id + 1);
+        auto taken = [&](const QString& n) {
+            return std::any_of(tables.layouts.begin(), tables.layouts.end(), [&](const LayoutDef& l) { return sameName(l.name, n); })
+                   || sameName(n, QStringLiteral("Model"));
+        };
+        LayoutDef def = lc.def;
+        def.id = newId;
+        if (def.name.trimmed().isEmpty())
+            def.name = QStringLiteral("Layout");
+        if (taken(def.name)) {
+            int n = 2;
+            while (taken(QStringLiteral("%1 (%2)").arg(lc.def.name).arg(n)))
+                ++n;
+            def.name = QStringLiteral("%1 (%2)").arg(lc.def.name).arg(n);
         }
-    if (count.blocks + count.layers + count.styles == 0)
+        def.initialized = true; // já vem com as viewports dele
+        tables.layouts.push_back(def);
+        if (layoutNames)
+            layoutNames->push_back(def.name);
+        ++count.layouts;
+        for (const EntityPtr& e : lc.entities) {
+            if (!e)
+                continue;
+            needFor(*e);
+            auto copy = e->clone();
+            copy->space = newId;
+            newEntities.push_back(copy);
+        }
+    }
+    if (count.blocks + count.layers + count.styles + count.dimStyles + count.mleaderStyles + count.tableStyles + count.layouts == 0)
         return count;
     std::vector<EntityChange> changes;
     rewriteAll(tables, nullptr, changes);
+    for (const std::shared_ptr<Entity>& copy : newEntities) {
+        if (copy->type() == EntityType::BlockReference) {
+            // Bloco com o mesmo nome que já existe aqui: a referência usa a definição deste desenho.
+            auto& ref = static_cast<BlockReference&>(*copy);
+            if (ref.block)
+                if (const auto it = tables.blocks.find(ref.block->name.toUpper()); it != tables.blocks.end())
+                    ref.block = it->second;
+        }
+        changes.push_back({m_nextId++, nullptr, copy});
+    }
     commit(std::move(changes), tables, description);
     return count;
 }

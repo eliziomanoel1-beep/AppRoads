@@ -4,6 +4,7 @@
 #include "Dxf.h"
 #include "Icons.h"
 #include "StartPage.h"
+#include "Xref.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -12,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
@@ -24,7 +26,8 @@
 #include <QVBoxLayout>
 
 namespace {
-enum Kind { KindBlock = 1, KindLayer, KindStyle, KindXref };
+enum Kind { KindBlock = 1, KindLayer, KindStyle, KindXref, KindLayout, KindDimStyle, KindMLeaderStyle, KindTableStyle, KindLinetype };
+constexpr int KindCategory = 100; // linha da categoria (Blocos, Layers...): UserRole+1 = Kind dos itens
 }
 
 DesignCenter::DesignCenter(Callbacks callbacks, QWidget* parent) : QWidget(parent), m_cb(std::move(callbacks))
@@ -72,10 +75,16 @@ DesignCenter::DesignCenter(Callbacks callbacks, QWidget* parent) : QWidget(paren
     m_content = new QTreeWidget(contentPanel);
     m_content->setHeaderHidden(true);
     m_content->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_content->setObjectName(QLatin1String(kContentName));
+    m_content->setContextMenuPolicy(Qt::CustomContextMenu);
+    // Arrastar para o desenho: o desenho aceita a lista do DesignCenter e chama dropAt().
+    m_content->setDragEnabled(true);
+    m_content->setDragDropMode(QAbstractItemView::DragOnly);
     contentLayout->addWidget(m_content, 1);
     auto* buttons = new QHBoxLayout;
     m_add = new QPushButton(tr("Add to Drawing"), contentPanel);
-    m_add->setToolTip(tr("Bring the selected blocks, layers and text styles to the current drawing"));
+    m_add->setToolTip(tr("Bring the selected items (layouts, blocks, layers, styles) to the current drawing. "
+                         "You can also right-click them or drag them to the drawing."));
     m_insert = new QPushButton(Icons::get(QStringLiteral("insert")), tr("Insert"), contentPanel);
     m_insert->setToolTip(tr("Bring the block and insert it (INSERT)"));
     buttons->addWidget(m_add);
@@ -110,17 +119,11 @@ DesignCenter::DesignCenter(Callbacks callbacks, QWidget* parent) : QWidget(paren
         const QString path = item->data(Qt::UserRole).toString();
         const auto doc = reinterpret_cast<const Document*>(item->data(Qt::UserRole + 1).value<quintptr>());
         if (doc) {
-            Content c;
-            c.title = item->text();
-            c.path = path;
-            c.layers = doc->layers();
-            for (const auto& [key, def] : doc->blocks())
-                if (def->isXref())
-                    c.xrefs.push_back(def->name);
-                else if (!def->name.startsWith(QLatin1Char('*')))
-                    c.blocks.push_back(def);
-            c.styles = doc->textStyles();
-            showContent(c);
+            std::vector<EntityPtr> entities;
+            entities.reserve(doc->entities().size());
+            for (const auto& [id, e] : doc->entities())
+                entities.push_back(e);
+            showContent(*makeContent(item->text(), path, doc->tables(), std::move(entities)));
         } else {
             showFile(path);
         }
@@ -129,11 +132,13 @@ DesignCenter::DesignCenter(Callbacks callbacks, QWidget* parent) : QWidget(paren
     connect(m_history, &QListWidget::currentItemChanged, this, listClicked);
     connect(m_content, &QTreeWidget::itemSelectionChanged, this, &DesignCenter::updateButtons);
     connect(m_content, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
-        if (item && item->data(0, Qt::UserRole).toInt() == KindBlock)
+        const int kind = item ? item->data(0, Qt::UserRole).toInt() : 0;
+        if (kind == KindBlock)
             addSelected(true);
-        else if (item && item->data(0, Qt::UserRole).toInt() != 0)
+        else if (kind != 0 && kind != KindCategory)
             addSelected(false);
     });
+    connect(m_content, &QWidget::customContextMenuRequested, this, &DesignCenter::contextMenu);
     connect(m_add, &QPushButton::clicked, this, [this] { addSelected(false); });
     connect(m_insert, &QPushButton::clicked, this, [this] { addSelected(true); });
     connect(m_openButton, &QPushButton::clicked, this, [this] {
@@ -167,6 +172,41 @@ void DesignCenter::refresh()
     }
 }
 
+std::shared_ptr<DesignCenter::Content> DesignCenter::makeContent(const QString& title, const QString& path,
+                                                                const DocTables& tables, std::vector<EntityPtr> entities)
+{
+    auto c = std::make_shared<Content>();
+    c->title = title;
+    c->path = path;
+    c->tables = std::make_shared<DocTables>(tables);
+    c->entities = std::move(entities);
+    for (const auto& [k, def] : tables.blocks)
+        if (def->isXref())
+            c->xrefs.push_back(def);
+        else if (!def->name.startsWith(QLatin1Char('*')) && !def->name.contains(QLatin1Char('|')))
+            c->blocks.push_back(def);
+    // Tipos de linha usados no desenho (layers e objetos).
+    auto addLinetype = [&](const QString& n) {
+        if (n.isEmpty() || n.compare(QLatin1String(kByLayer), Qt::CaseInsensitive) == 0
+            || n.compare(QLatin1String(kByBlock), Qt::CaseInsensitive) == 0)
+            return;
+        for (const QString& have : c->linetypes)
+            if (have.compare(n, Qt::CaseInsensitive) == 0)
+                return;
+        c->linetypes << n;
+    };
+    addLinetype(QLatin1String(kContinuous));
+    for (const Layer& l : tables.layers)
+        addLinetype(l.linetype);
+    for (const EntityPtr& e : c->entities)
+        addLinetype(e->props.linetype);
+    for (const BlockDefPtr& b : c->blocks)
+        for (const EntityPtr& e : b->entities)
+            addLinetype(e->props.linetype);
+    c->linetypes.sort(Qt::CaseInsensitive);
+    return c;
+}
+
 void DesignCenter::showFile(const QString& path)
 {
     const QFileInfo info(path);
@@ -182,17 +222,7 @@ void DesignCenter::showFile(const QString& path)
             m_content->clear();
             return;
         }
-        auto c = std::make_shared<Content>();
-        c->title = info.fileName();
-        c->path = info.absoluteFilePath();
-        c->layers = d.tables.layers;
-        for (const auto& [k, def] : d.tables.blocks)
-            if (def->isXref())
-                c->xrefs.push_back(def->name);
-            else if (!def->name.startsWith(QLatin1Char('*')) && !def->name.contains(QLatin1Char('|')))
-                c->blocks.push_back(def);
-        c->styles = d.tables.textStyles;
-        it = m_cache.emplace(key, c).first;
+        it = m_cache.emplace(key, makeContent(info.fileName(), info.absoluteFilePath(), d.tables, std::move(d.entities))).first;
     }
     showContent(*it->second);
 }
@@ -202,53 +232,81 @@ void DesignCenter::showContent(const Content& c)
     m_current = c;
     m_title->setText(QStringLiteral("<b>%1</b>").arg(c.title.toHtmlEscaped()));
     m_content->clear();
-    auto category = [&](const QString& text, const QString& iconName, int count) {
+    if (!c.tables)
+        return updateButtons();
+    const DocTables& t = *c.tables;
+    // Categorias na ordem do AutoCAD (alfabética, em inglês).
+    auto category = [&](const QString& text, const QString& iconName, int count, int kind) {
         auto* item = new QTreeWidgetItem(m_content, {QStringLiteral("%1 (%2)").arg(text).arg(count)});
         item->setIcon(0, Icons::get(iconName));
         item->setFlags(Qt::ItemIsEnabled);
+        item->setData(0, Qt::UserRole, KindCategory);
+        item->setData(0, Qt::UserRole + 1, kind);
+        item->setToolTip(0, tr("Right-click to add all"));
         return item;
     };
-    QTreeWidgetItem* blocks = category(tr("Blocks"), QStringLiteral("insert"), int(c.blocks.size()));
-    for (int i = 0; i < int(c.blocks.size()); ++i) {
-        auto* item = new QTreeWidgetItem(blocks, {c.blocks[size_t(i)]->name});
-        item->setData(0, Qt::UserRole, KindBlock);
-        item->setData(0, Qt::UserRole + 1, i);
-        item->setToolTip(0, tr("Double click to insert"));
-    }
-    QTreeWidgetItem* layers = category(tr("Layers"), QStringLiteral("layers"), int(c.layers.size()));
-    for (int i = 0; i < int(c.layers.size()); ++i) {
-        const Layer& l = c.layers[size_t(i)];
+    auto add = [&](QTreeWidgetItem* parent, const QString& name, int kind, int index) {
+        auto* item = new QTreeWidgetItem(parent, {name});
+        item->setData(0, Qt::UserRole, kind);
+        item->setData(0, Qt::UserRole + 1, index);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsDragEnabled);
+        return item;
+    };
+    QTreeWidgetItem* blocks = category(tr("Blocks"), QStringLiteral("insert"), int(c.blocks.size()), KindBlock);
+    for (int i = 0; i < int(c.blocks.size()); ++i)
+        add(blocks, c.blocks[size_t(i)]->name, KindBlock, i)->setToolTip(0, tr("Double-click or drag to the drawing to insert"));
+    QTreeWidgetItem* dims = category(tr("Dimension Styles"), QStringLiteral("dimstyle"), int(t.dimStyles.size()), KindDimStyle);
+    for (int i = 0; i < int(t.dimStyles.size()); ++i)
+        add(dims, t.dimStyles[size_t(i)].name, KindDimStyle, i);
+    QTreeWidgetItem* layers = category(tr("Layers"), QStringLiteral("layers"), int(t.layers.size()), KindLayer);
+    for (int i = 0; i < int(t.layers.size()); ++i) {
+        const Layer& l = t.layers[size_t(i)];
         QPixmap swatch(12, 12);
         swatch.fill(l.color.toQColor());
-        auto* item = new QTreeWidgetItem(layers, {l.name});
-        item->setIcon(0, QIcon(swatch));
-        item->setData(0, Qt::UserRole, KindLayer);
-        item->setData(0, Qt::UserRole + 1, i);
+        add(layers, l.name, KindLayer, i)->setIcon(0, QIcon(swatch));
     }
-    QTreeWidgetItem* styles = category(tr("Text Styles"), QStringLiteral("text"), int(c.styles.size()));
-    for (int i = 0; i < int(c.styles.size()); ++i) {
-        auto* item = new QTreeWidgetItem(styles, {c.styles[size_t(i)].name});
-        item->setData(0, Qt::UserRole, KindStyle);
-        item->setData(0, Qt::UserRole + 1, i);
+    QTreeWidgetItem* layouts = category(tr("Layouts"), QStringLiteral("pagesetup"), int(t.layouts.size()), KindLayout);
+    for (int i = 0; i < int(t.layouts.size()); ++i) {
+        const LayoutDef& l = t.layouts[size_t(i)];
+        int objects = 0;
+        for (const EntityPtr& e : c.entities)
+            objects += e->space == l.id;
+        add(layouts, l.name, KindLayout, i)
+            ->setToolTip(0, tr("Paper %1 (%2 x %3 mm), %n object(s). Double-click, right-click or drag to the drawing to add it.",
+                               nullptr, objects)
+                                .arg(l.paper)
+                                .arg(l.paperWidth, 0, 'f', 0)
+                                .arg(l.paperHeight, 0, 'f', 0));
     }
-    if (!c.xrefs.empty()) {
-        QTreeWidgetItem* xrefs = category(tr("Xrefs"), QStringLiteral("xref"), int(c.xrefs.size()));
-        for (const QString& x : c.xrefs) {
-            auto* item = new QTreeWidgetItem(xrefs, {x});
-            item->setFlags(Qt::ItemIsEnabled);
-        }
-    }
-    m_content->expandItem(blocks);
+    QTreeWidgetItem* lts = category(tr("Linetypes"), QStringLiteral("bylayer"), int(c.linetypes.size()), KindLinetype);
+    for (int i = 0; i < int(c.linetypes.size()); ++i)
+        add(lts, c.linetypes[i], KindLinetype, i);
+    QTreeWidgetItem* mls = category(tr("Multileader Styles"), QStringLiteral("mleaderstyle"), int(t.mleaderStyles.size()), KindMLeaderStyle);
+    for (int i = 0; i < int(t.mleaderStyles.size()); ++i)
+        add(mls, t.mleaderStyles[size_t(i)].name, KindMLeaderStyle, i);
+    QTreeWidgetItem* tss = category(tr("Table Styles"), QStringLiteral("tablestyle"), int(t.tableStyles.size()), KindTableStyle);
+    for (int i = 0; i < int(t.tableStyles.size()); ++i)
+        add(tss, t.tableStyles[size_t(i)].name, KindTableStyle, i);
+    QTreeWidgetItem* styles = category(tr("Text Styles"), QStringLiteral("text"), int(t.textStyles.size()), KindStyle);
+    for (int i = 0; i < int(t.textStyles.size()); ++i)
+        add(styles, t.textStyles[size_t(i)].name, KindStyle, i);
+    QTreeWidgetItem* xrefs = category(tr("Xrefs"), QStringLiteral("xref"), int(c.xrefs.size()), KindXref);
+    for (int i = 0; i < int(c.xrefs.size()); ++i)
+        add(xrefs, c.xrefs[size_t(i)]->name, KindXref, i)
+            ->setToolTip(0, QDir::toNativeSeparators(c.xrefs[size_t(i)]->xrefPath));
+    m_content->expandItem(layouts); // o caso mais comum: trazer uma folha pronta
     updateButtons();
 }
 
 void DesignCenter::updateButtons()
 {
-    bool any = false, oneBlock = false;
+    bool any = false;
     const auto items = m_content->selectedItems();
-    for (QTreeWidgetItem* item : items)
-        any |= item->data(0, Qt::UserRole).toInt() != 0;
-    oneBlock = items.size() == 1 && items.front()->data(0, Qt::UserRole).toInt() == KindBlock;
+    for (QTreeWidgetItem* item : items) {
+        const int kind = item->data(0, Qt::UserRole).toInt();
+        any |= kind != 0 && kind != KindCategory;
+    }
+    const bool oneBlock = items.size() == 1 && items.front()->data(0, Qt::UserRole).toInt() == KindBlock;
     m_add->setEnabled(any);
     m_insert->setEnabled(oneBlock);
     const bool file = !m_current.path.isEmpty() && QFileInfo::exists(m_current.path);
@@ -256,51 +314,187 @@ void DesignCenter::updateButtons()
     m_xrefButton->setEnabled(file);
 }
 
-void DesignCenter::addSelected(bool insert)
+bool DesignCenter::selectItems(const QString& category, const QStringList& names)
+{
+    m_content->clearSelection();
+    bool found = false;
+    for (int i = 0; i < m_content->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* cat = m_content->topLevelItem(i);
+        if (!cat->text(0).startsWith(category + QLatin1String(" (")))
+            continue;
+        for (int j = 0; j < cat->childCount(); ++j)
+            if (names.contains(cat->child(j)->text(0), Qt::CaseInsensitive)) {
+                cat->child(j)->setSelected(true);
+                found = true;
+            }
+    }
+    return found;
+}
+
+void DesignCenter::addCategory(QTreeWidgetItem* category)
+{
+    m_content->clearSelection();
+    for (int j = 0; j < category->childCount(); ++j)
+        category->child(j)->setSelected(true);
+    addSelected(false);
+}
+
+void DesignCenter::contextMenu(const QPoint& pos)
+{
+    QTreeWidgetItem* item = m_content->itemAt(pos);
+    if (!item)
+        return;
+    QMenu menu(this);
+    const int kind = item->data(0, Qt::UserRole).toInt();
+    if (kind == KindCategory) {
+        if (item->childCount() == 0)
+            return;
+        const int itemsKind = item->data(0, Qt::UserRole + 1).toInt();
+        if (itemsKind == KindXref)
+            return;
+        menu.addAction(tr("Add All to Drawing"), this, [this, item] { addCategory(item); });
+        menu.exec(m_content->viewport()->mapToGlobal(pos));
+        return;
+    }
+    if (!item->isSelected()) {
+        m_content->clearSelection();
+        item->setSelected(true);
+    }
+    const auto selected = m_content->selectedItems();
+    int layouts = 0;
+    for (QTreeWidgetItem* s : selected)
+        layouts += s->data(0, Qt::UserRole).toInt() == KindLayout;
+    switch (kind) {
+    case KindBlock:
+        menu.addAction(Icons::get(QStringLiteral("insert")), tr("Insert Block..."), this, [this] { addSelected(true); });
+        menu.addAction(tr("Add to Drawing"), this, [this] { addSelected(false); });
+        break;
+    case KindLayout:
+        menu.addAction(Icons::get(QStringLiteral("pagesetup")), tr("Add Layout(s)", nullptr, layouts), this,
+                       [this] { addSelected(false); });
+        break;
+    case KindXref: {
+        const int i = item->data(0, Qt::UserRole + 1).toInt();
+        if (i >= 0 && i < int(m_current.xrefs.size()) && m_cb.attachXref) {
+            const QString file =
+                xref::resolvePath(m_current.xrefs[size_t(i)]->xrefPath, QFileInfo(m_current.path).absolutePath());
+            QAction* a = menu.addAction(Icons::get(QStringLiteral("xattach")), tr("Attach Xref..."), this,
+                                        [this, file] { m_cb.attachXref(file); });
+            a->setEnabled(!file.isEmpty() && QFileInfo::exists(file));
+        }
+        break;
+    }
+    default:
+        menu.addAction(tr("Add to Drawing"), this, [this] { addSelected(false); });
+        break;
+    }
+    menu.exec(m_content->viewport()->mapToGlobal(pos));
+}
+
+void DesignCenter::dropAt(const WorldPoint& at)
+{
+    addSelected(false, &at);
+}
+
+void DesignCenter::addSelected(bool insert, const WorldPoint* at)
 {
     Document* doc = m_cb.target ? m_cb.target() : nullptr;
-    if (!doc)
+    if (!doc || !m_current.tables)
         return;
-    std::vector<BlockDefPtr> blocks;
-    std::vector<Layer> layers;
-    std::vector<TextStyle> styles;
+    const DocTables& t = *m_current.tables;
+    Document::ImportSet set;
     QString firstBlock;
+    int linetypes = 0;
+    QStringList xrefFiles;
     for (QTreeWidgetItem* item : m_content->selectedItems()) {
-        const int i = item->data(0, Qt::UserRole + 1).toInt();
+        const size_t i = size_t(item->data(0, Qt::UserRole + 1).toInt());
         switch (item->data(0, Qt::UserRole).toInt()) {
         case KindBlock:
-            if (i >= 0 && i < int(m_current.blocks.size())) {
-                blocks.push_back(m_current.blocks[size_t(i)]);
+            if (i < m_current.blocks.size()) {
+                set.blocks.push_back(m_current.blocks[i]);
                 if (firstBlock.isEmpty())
-                    firstBlock = m_current.blocks[size_t(i)]->name;
+                    firstBlock = m_current.blocks[i]->name;
             }
             break;
         case KindLayer:
-            if (i >= 0 && i < int(m_current.layers.size()))
-                layers.push_back(m_current.layers[size_t(i)]);
+            if (i < t.layers.size())
+                set.layers.push_back(t.layers[i]);
             break;
         case KindStyle:
-            if (i >= 0 && i < int(m_current.styles.size()))
-                styles.push_back(m_current.styles[size_t(i)]);
+            if (i < t.textStyles.size())
+                set.textStyles.push_back(t.textStyles[i]);
+            break;
+        case KindDimStyle:
+            if (i < t.dimStyles.size())
+                set.dimStyles.push_back(t.dimStyles[i]);
+            break;
+        case KindMLeaderStyle:
+            if (i < t.mleaderStyles.size())
+                set.mleaderStyles.push_back(t.mleaderStyles[i]);
+            break;
+        case KindTableStyle:
+            if (i < t.tableStyles.size())
+                set.tableStyles.push_back(t.tableStyles[i]);
+            break;
+        case KindLayout:
+            if (i < t.layouts.size()) {
+                Document::ImportSet::LayoutCopy lc;
+                lc.def = t.layouts[i];
+                for (const EntityPtr& e : m_current.entities)
+                    if (e->space == lc.def.id)
+                        lc.entities.push_back(e);
+                set.layouts.push_back(std::move(lc));
+            }
+            break;
+        case KindLinetype:
+            ++linetypes;
+            break;
+        case KindXref:
+            if (i < m_current.xrefs.size())
+                xrefFiles << xref::resolvePath(m_current.xrefs[i]->xrefPath, QFileInfo(m_current.path).absolutePath());
             break;
         default:
             break;
         }
     }
-    if (blocks.empty() && layers.empty() && styles.empty())
-        return;
-    const Document::ImportCount n = doc->importContent(blocks, layers, styles, m_current.layers, tr("DesignCenter"));
+    const bool importing = !set.blocks.empty() || !set.layers.empty() || !set.textStyles.empty() || !set.dimStyles.empty()
+                           || !set.mleaderStyles.empty() || !set.tableStyles.empty() || !set.layouts.empty();
+    std::vector<QString> layoutNames;
+    Document::ImportCount n;
+    if (importing)
+        n = doc->importContent(set, t, tr("DesignCenter"), &layoutNames);
     if (m_cb.message) {
         QStringList parts;
+        if (n.layouts)
+            parts << tr("%n layout(s)", nullptr, n.layouts)
+                         + QStringLiteral(" (%1)").arg(QStringList(layoutNames.begin(), layoutNames.end()).join(QStringLiteral(", ")));
         if (n.blocks)
             parts << tr("%n block(s)", nullptr, n.blocks);
         if (n.layers)
             parts << tr("%n layer(s)", nullptr, n.layers);
         if (n.styles)
             parts << tr("%n text style(s)", nullptr, n.styles);
-        m_cb.message(parts.isEmpty() ? tr("Nothing added: the names already exist in this drawing.")
-                                     : tr("Added from %1: %2").arg(m_current.title, parts.join(QStringLiteral(", "))));
+        if (n.dimStyles)
+            parts << tr("%n dimension style(s)", nullptr, n.dimStyles);
+        if (n.mleaderStyles)
+            parts << tr("%n multileader style(s)", nullptr, n.mleaderStyles);
+        if (n.tableStyles)
+            parts << tr("%n table style(s)", nullptr, n.tableStyles);
+        if (!parts.isEmpty())
+            m_cb.message(tr("Added from %1: %2").arg(m_current.title, parts.join(QStringLiteral(", "))));
+        else if (importing)
+            m_cb.message(tr("Nothing added: the names already exist in this drawing."));
+        if (linetypes)
+            m_cb.message(tr("Linetypes: all of them are already available in every drawing (LINETYPE)."));
     }
-    if (insert && !firstBlock.isEmpty() && m_cb.insertBlock)
-        m_cb.insertBlock(firstBlock);
+    if (!layoutNames.empty() && m_cb.showLayout)
+        m_cb.showLayout(layoutNames.front());
+    if (!firstBlock.isEmpty() && set.blocks.size() == 1) {
+        if (at && m_cb.insertBlockAt)
+            m_cb.insertBlockAt(firstBlock, *at);
+        else if (insert && m_cb.insertBlock)
+            m_cb.insertBlock(firstBlock);
+    }
+    if (!xrefFiles.isEmpty() && m_cb.attachXref && (at || !importing))
+        m_cb.attachXref(xrefFiles.front());
 }

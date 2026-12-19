@@ -3132,6 +3132,102 @@ int main(int argc, char* argv[])
         CHECK(!dst.block(QStringLiteral("CERCA_TIPO")) && !dst.layer(QStringLiteral("POSTE")));
     }
 
+    // DesignCenter: trazer um layout pronto de outro arquivo (com viewport, carimbo, bloco,
+    // layers e estilos que ele usa), estilos de cota/multileader/tabela; nome repetido vira "(2)".
+    {
+        Document src;
+        std::vector<Layer> sl = src.layers();
+        Layer carimbo; carimbo.name = QStringLiteral("CARIMBO"); carimbo.color = Color::fromIndex(3);
+        sl.push_back(carimbo);
+        src.setLayers(sl, QStringLiteral("0"), {}, QStringLiteral("t"));
+        TextStyle st; st.name = QStringLiteral("TITULO"); st.font = QStringLiteral("Arial");
+        std::vector<TextStyle> sts = src.textStyles(); sts.push_back(st);
+        src.setTextStyles(sts, QStringLiteral("Standard"), {}, QStringLiteral("t"));
+        DimStyle ds = src.dimStyles().front(); ds.name = QStringLiteral("COTA-50");
+        std::vector<DimStyle> dss = src.dimStyles(); dss.push_back(ds);
+        src.setDimStyles(dss, src.currentDimStyle(), {}, QStringLiteral("t"));
+        BlockDefinition logo;
+        logo.name = QStringLiteral("LOGO");
+        logo.entities.push_back(std::make_shared<CircleEntity>(WorldPoint{0, 0}, 5.0));
+        src.defineBlock(logo, {}, false, QStringLiteral("t"));
+        const int prancha = src.addLayout(QStringLiteral("PRANCHA-01"), QStringLiteral("t"));
+        auto moldura = std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{{10, 10}, {410, 10}, {410, 287}, {10, 287}}, true);
+        moldura->props.layer = QStringLiteral("CARIMBO");
+        moldura->space = prancha;
+        auto titulo = std::make_shared<TextEntity>(WorldPoint{300, 20}, 5.0, 0.0, QStringLiteral("PLANTA GERAL"));
+        titulo->style = QStringLiteral("TITULO");
+        titulo->space = prancha;
+        auto marca = std::make_shared<BlockReference>(src.block(QStringLiteral("LOGO")), WorldPoint{390, 30});
+        marca->space = prancha;
+        src.setCurrentSpace(prancha);
+        src.addEntities({moldura, titulo, marca}, QStringLiteral("t"));
+        src.setCurrentSpace(0);
+        src.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{1, 1})}, QStringLiteral("t"));
+        // Pelo arquivo, como o DesignCenter faz.
+        const QString dumpDir = qEnvironmentVariable("APPROADS_TEST_DUMP");
+        const QString file = dumpDir.isEmpty() ? QDir::temp().filePath(QStringLiteral("approads_dc_layout.dxf"))
+                                               : dumpDir + QStringLiteral("/dc_origem.dxf");
+        QString err;
+        CHECK(writeDxfFile(file, src, &err));
+        DxfDrawing dd;
+        CHECK(readDxfFile(file, dd, &err));
+        if (dumpDir.isEmpty())
+            QFile::remove(file);
+        const LayoutDef* srcLayout = nullptr;
+        for (const LayoutDef& l : dd.tables.layouts)
+            if (l.name == QStringLiteral("PRANCHA-01"))
+                srcLayout = &l;
+        CHECK(srcLayout != nullptr);
+        if (srcLayout) {
+            Document::ImportSet set;
+            Document::ImportSet::LayoutCopy lc;
+            lc.def = *srcLayout;
+            for (const EntityPtr& e : dd.entities)
+                if (e->space == srcLayout->id)
+                    lc.entities.push_back(e);
+            const size_t srcCount = lc.entities.size();
+            CHECK(srcCount >= 3);
+            set.layouts.push_back(lc);
+            for (const DimStyle& d : dd.tables.dimStyles)
+                if (d.name == QStringLiteral("COTA-50"))
+                    set.dimStyles.push_back(d);
+            Document dst;
+            const size_t before = dst.entities().size();
+            std::vector<QString> names;
+            const auto n = dst.importContent(set, dd.tables, QStringLiteral("DesignCenter"), &names);
+            CHECK(n.layouts == 1 && names.size() == 1 && names.front() == QStringLiteral("PRANCHA-01"));
+            CHECK(n.dimStyles == 1 && dst.dimStyle(QStringLiteral("COTA-50")) != nullptr);
+            CHECK(dst.layer(QStringLiteral("CARIMBO")) && dst.layer(QStringLiteral("CARIMBO"))->color.index == 3);
+            CHECK(dst.textStyle(QStringLiteral("TITULO")) != nullptr);
+            CHECK(dst.block(QStringLiteral("LOGO")) != nullptr);
+            const LayoutDef* got = dst.layoutByName(QStringLiteral("PRANCHA-01"));
+            CHECK(got != nullptr);
+            int inLayout = 0, inModel = 0;
+            for (const auto& [id, e] : dst.entities()) {
+                inLayout += got && e->space == got->id;
+                inModel += e->space == 0;
+            }
+            CHECK(inLayout == int(srcCount) && inModel == 0 && dst.entities().size() == before + srcCount);
+            if (got)
+                CHECK(near(got->paperWidth, srcLayout->paperWidth) && got->initialized);
+            // O bloco da folha usa a definição que agora está neste desenho.
+            for (const auto& [id, e] : dst.entities())
+                if (e->type() == EntityType::BlockReference)
+                    CHECK(static_cast<const BlockReference&>(*e).block == dst.block(QStringLiteral("LOGO")));
+            // De novo: o layout vem com outro nome; layers e estilos não se repetem.
+            const auto again = dst.importContent(set, dd.tables, QStringLiteral("DesignCenter"), &names);
+            CHECK(again.layouts == 1 && again.layers == 0 && again.dimStyles == 0 && again.blocks == 0);
+            CHECK(dst.layoutByName(QStringLiteral("PRANCHA-01 (2)")) != nullptr);
+            // Um desfazer tira tudo o que entrou de uma vez.
+            dst.undoStack()->undo();
+            CHECK(!dst.layoutByName(QStringLiteral("PRANCHA-01 (2)")) && dst.layoutByName(QStringLiteral("PRANCHA-01")));
+            dst.undoStack()->undo();
+            CHECK(!dst.layoutByName(QStringLiteral("PRANCHA-01")) && !dst.layer(QStringLiteral("CARIMBO"))
+                  && dst.entities().size() == before);
+        }
+    }
+
     // Referências externas (XREF): anexar, gravar, reabrir, desanexar, unir (BIND)
     {
         const QString dir = QDir::temp().filePath(QStringLiteral("approads_xref_test"));

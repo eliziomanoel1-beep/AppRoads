@@ -196,6 +196,19 @@ MainWindow::MainWindow(QWidget* parent)
         runCommand(block);
         m_view->setFocus();
     };
+    dc.insertBlockAt = [this](const QString& block, const WorldPoint& at) {
+        // Soltar o bloco no desenho: INSERT no ponto, escala 1 e rotação 0 (como no AutoCAD).
+        runFromMenu(QStringLiteral("INSERT"));
+        runCommand(block);
+        runCommand(QStringLiteral("%1,%2").arg(at.x, 0, 'f', 6).arg(at.y, 0, 'f', 6));
+        for (int i = 0; i < 3 && m_tools->isActive(); ++i)
+            runCommand(i == 2 ? QStringLiteral("0") : QStringLiteral("1"));
+        m_view->setFocus();
+    };
+    dc.showLayout = [this](const QString& name) {
+        if (const LayoutDef* l = m_doc->layoutByName(name))
+            switchToSpace(l->id);
+    };
     dc.open = [this](const QString& f) { openDrawing(f); };
     dc.attachXref = [this](const QString& f) { attachXref(f); };
     dc.message = [this](const QString& text) { m_commandLine->print(text); };
@@ -1457,11 +1470,22 @@ void MainWindow::runCommand(const QString& text)
         convertCoordsDialog();
     } else if (isOneOf(name, {"ADCENTER", "ADC", "DC", "DCENTER", "CENTRODEPROJETO"})) {
         showDesignCenter();
-        QString file = args.trimmed();
-        if (file.size() >= 2 && file.startsWith(QLatin1Char('"')) && file.endsWith(QLatin1Char('"')))
-            file = file.mid(1, file.size() - 2);
+        // ADCENTER arquivo: já mostra o conteúdo dele. Em scripts também
+        // ADCENTER "arquivo" Categoria nome1|nome2: traz esses itens (ex.: Layouts PRANCHA-01).
+        QString file = args.trimmed(), rest;
+        if (file.startsWith(QLatin1Char('"'))) {
+            const int close = file.indexOf(QLatin1Char('"'), 1);
+            rest = close > 0 ? file.mid(close + 1).trimmed() : QString();
+            file = close > 0 ? file.mid(1, close - 1) : file.mid(1);
+        }
         if (!file.isEmpty())
-            m_designCenter->showFile(file); // ADCENTER arquivo: já mostra o conteúdo dele
+            m_designCenter->showFile(file);
+        if (const int sp = rest.indexOf(QLatin1Char(' ')); sp > 0) {
+            if (m_designCenter->selectItems(rest.left(sp), rest.mid(sp + 1).trimmed().split(QLatin1Char('|'))))
+                m_designCenter->addSelectedItems();
+            else
+                m_commandLine->print(tr("DesignCenter: nothing found for \"%1\".").arg(rest));
+        }
     } else if (isOneOf(name, {"ADCCLOSE"})) {
         m_designCenterDock->hide();
     } else if (isOneOf(name, {"QUICKCALC", "QC", "CALCULADORA"})) {
@@ -2039,7 +2063,7 @@ void MainWindow::createRibbon()
                                run("IMAGEATTACH"));
     m_referencePanel->addLarge(icon("xattach"), tr("Attach DXF"), tr("Attach a drawing as an external reference (XATTACH)"), run("XATTACH"));
     m_referencePanel->addLarge(icon("designcenter"), tr("DesignCenter"),
-                               tr("Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
+                               tr("Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     m_referencePanel->addLarge(icon("xref"), tr("External References"),
                                tr("Manage the attached drawings and images: reload, detach, bind, change path (XREF)"), run("XREF"));
 
@@ -2200,7 +2224,7 @@ void MainWindow::createRibbon()
     palettes->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
                        [this] { openLayerManager(); });
     palettes->addLarge(icon("designcenter"), tr("DesignCenter"),
-                       tr("Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
+                       tr("Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     palettes->addAction(m_commandLineAction);
     RibbonPanel* display = m_ribbon->addPanel(viewTab, tr("Display"));
     display->addAction(m_gridAction);
@@ -4394,6 +4418,7 @@ void MainWindow::connectView(DrawingView* view)
     connect(view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
     connect(view, &DrawingView::activated, this, [this, view] { setActiveView(view); });
     connect(view, &DrawingView::constraintDoubleClicked, this, &MainWindow::editConstraintValue);
+    connect(view, &DrawingView::designCenterDropped, this, [this](const WorldPoint& at) { m_designCenter->dropAt(at); });
 }
 
 void MainWindow::setActiveView(DrawingView* view)

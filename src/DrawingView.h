@@ -158,6 +158,7 @@ signals:
     void activated(); // clicou nesta janela (tela dividida: vira a ativa)
     void orbitModeChanged(bool on);
     void constraintDoubleClicked(int index); // cota paramétrica: editar o valor
+    void designCenterDropped(const WorldPoint& at); // itens arrastados do DesignCenter
 
 public:
     // Tela dividida (VPORTS): copia vista e ajustes de outra janela; moldura da ativa.
@@ -189,6 +190,9 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
     void enterEvent(QEnterEvent* event) override;
     void leaveEvent(QEvent* event) override;
 

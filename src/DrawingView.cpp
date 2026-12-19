@@ -7,6 +7,8 @@
 #include "ToolManager.h"
 
 #include <QDateTime>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QFrame>
 #include <QPushButton>
 #include <QTimer>
@@ -111,6 +113,7 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
 {
     m_osnapModes = defaultOsnapModes();
     setMouseTracking(true);
+    setAcceptDrops(true); // itens do DesignCenter
     setFocusPolicy(Qt::NoFocus); // o teclado fica sempre na linha de comando
     setCursor(Qt::BlankCursor);  // a cruz do cursor é desenhada por nós
 
@@ -3375,4 +3378,37 @@ void DrawingView::showCycleList(const QPointF& screen, const std::vector<quint64
     frame->show();
     frame->raise();
     m_cycleList = frame;
+}
+
+// Arrastar do DesignCenter: só a lista dele (objectName), nada de fora.
+static bool fromDesignCenter(const QDropEvent* event)
+{
+    const QObject* src = event->source();
+    return src && (src->objectName() == QLatin1String("DesignCenterContent")
+                   || (src->parent() && src->parent()->objectName() == QLatin1String("DesignCenterContent")));
+}
+
+void DrawingView::dragEnterEvent(QDragEnterEvent* event)
+{
+    if (fromDesignCenter(event))
+        event->acceptProposedAction();
+    else
+        event->ignore();
+}
+
+void DrawingView::dragMoveEvent(QDragMoveEvent* event)
+{
+    if (fromDesignCenter(event))
+        event->acceptProposedAction();
+    else
+        event->ignore();
+}
+
+void DrawingView::dropEvent(QDropEvent* event)
+{
+    if (!fromDesignCenter(event))
+        return event->ignore();
+    event->acceptProposedAction();
+    emit activated();
+    emit designCenterDropped(screenToWorld(event->position()));
 }

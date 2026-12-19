@@ -1087,10 +1087,6 @@
         <translation>Adicionar ao desenho</translation>
     </message>
     <message>
-        <source>Bring the selected blocks, layers and text styles to the current drawing</source>
-        <translation>Traz os blocos, layers e estilos de texto selecionados para o desenho atual</translation>
-    </message>
-    <message>
         <source>Insert</source>
         <translation>Inserir</translation>
     </message>
@@ -1113,10 +1109,6 @@
     <message>
         <source>Blocks</source>
         <translation>Blocos</translation>
-    </message>
-    <message>
-        <source>Double click to insert</source>
-        <translation>Clique duas vezes para inserir</translation>
     </message>
     <message>
         <source>Layers</source>
@@ -1153,6 +1145,78 @@
     <message>
         <source>Added from %1: %2</source>
         <translation>Adicionado de %1: %2</translation>
+    </message>
+    <message>
+        <source>Bring the selected items (layouts, blocks, layers, styles) to the current drawing. You can also right-click them or drag them to the drawing.</source>
+        <translation>Traz os itens marcados (layouts, blocos, layers, estilos) para o desenho atual. Também dá para clicar com o botão direito ou arrastar para o desenho.</translation>
+    </message>
+    <message>
+        <source>Right-click to add all</source>
+        <translation>Botão direito para trazer todos</translation>
+    </message>
+    <message>
+        <source>Double-click or drag to the drawing to insert</source>
+        <translation>Dois cliques ou arraste para o desenho para inserir</translation>
+    </message>
+    <message>
+        <source>Dimension Styles</source>
+        <translation>Estilos de cota</translation>
+    </message>
+    <message>
+        <source>Layouts</source>
+        <translation>Layouts</translation>
+    </message>
+    <message numerus="yes">
+        <source>Paper %1 (%2 x %3 mm), %n object(s). Double-click, right-click or drag to the drawing to add it.</source>
+        <translation><numerusform>Papel %1 (%2 x %3 mm), %n objeto. Dois cliques, botão direito ou arraste para o desenho para trazer.</numerusform><numerusform>Papel %1 (%2 x %3 mm), %n objetos. Dois cliques, botão direito ou arraste para o desenho para trazer.</numerusform></translation>
+    </message>
+    <message>
+        <source>Linetypes</source>
+        <translation>Tipos de linha</translation>
+    </message>
+    <message>
+        <source>Multileader Styles</source>
+        <translation>Estilos de multileader</translation>
+    </message>
+    <message>
+        <source>Table Styles</source>
+        <translation>Estilos de tabela</translation>
+    </message>
+    <message>
+        <source>Add All to Drawing</source>
+        <translation>Trazer todos para o desenho</translation>
+    </message>
+    <message>
+        <source>Insert Block...</source>
+        <translation>Inserir bloco...</translation>
+    </message>
+    <message numerus="yes">
+        <source>Add Layout(s)</source>
+        <translation><numerusform>Adicionar layout</numerusform><numerusform>Adicionar layouts</numerusform></translation>
+    </message>
+    <message>
+        <source>Attach Xref...</source>
+        <translation>Anexar Xref...</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n layout(s)</source>
+        <translation><numerusform>%n layout</numerusform><numerusform>%n layouts</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n dimension style(s)</source>
+        <translation><numerusform>%n estilo de cota</numerusform><numerusform>%n estilos de cota</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n multileader style(s)</source>
+        <translation><numerusform>%n estilo de multileader</numerusform><numerusform>%n estilos de multileader</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table style(s)</source>
+        <translation><numerusform>%n estilo de tabela</numerusform><numerusform>%n estilos de tabela</numerusform></translation>
+    </message>
+    <message>
+        <source>Linetypes: all of them are already available in every drawing (LINETYPE).</source>
+        <translation>Tipos de linha: todos já estão disponíveis em qualquer desenho (LINETYPE).</translation>
     </message>
 </context>
 <context>
@@ -5905,10 +5969,6 @@ Restart now?</translation>
         <translation>DesignCenter</translation>
     </message>
     <message>
-        <source>Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)</source>
-        <translation>Trazer blocos, layers e estilos de texto de outros desenhos (ADCENTER, Ctrl+2)</translation>
-    </message>
-    <message>
         <source>Viewports...</source>
         <translation>Janelas...</translation>
     </message>
@@ -6459,6 +6519,14 @@ Restart now?</translation>
     <message>
         <source>Invalid or repeated name: %1</source>
         <translation>Nome inválido ou repetido: %1</translation>
+    </message>
+    <message>
+        <source>DesignCenter: nothing found for "%1".</source>
+        <translation>DesignCenter: nada encontrado para "%1".</translation>
+    </message>
+    <message>
+        <source>Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)</source>
+        <translation>Traz layouts, blocos, layers e estilos de outros desenhos (ADCENTER, Ctrl+2)</translation>
     </message>
 </context>
 <context>
