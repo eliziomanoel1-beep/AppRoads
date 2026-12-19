@@ -237,6 +237,20 @@ private:
             inner.byBlockLinetype = linetype;
             inner.byBlockLineweight = lw;
             inner.depth = ctx.depth + 1;
+            const bool clipped = ref.clipped();
+            if (clipped) {
+                // XCLIP: recorta o conteúdo do bloco pelo contorno (par-ímpar: invertido também).
+                QPainterPath path;
+                path.setFillRule(Qt::OddEvenFill);
+                const auto poly = ref.clipPolygon();
+                for (size_t i = 0; i < poly.size(); ++i) {
+                    const WorldPoint q = inner.transform.apply(poly[i]);
+                    i == 0 ? path.moveTo(q.x, q.y) : path.lineTo(q.x, q.y);
+                }
+                path.closeSubpath();
+                m_p.save();
+                m_p.setClipPath(path, Qt::IntersectClip);
+            }
             for (const EntityPtr& child : ref.content()) {
                 if (child->type() == EntityType::AttributeDefinition) {
                     const auto& def = static_cast<const AttributeDefinition&>(*child);
@@ -244,6 +258,25 @@ private:
                         draw(def.asText(ref.attributeValue(def)), inner);
                 } else {
                     draw(*child, inner);
+                }
+            }
+            if (clipped) {
+                m_p.restore();
+                // XCLIPFRAME 1: o contorno sai na impressão.
+                if (m_doc.xclipFrame() == 1) {
+                    QPolygonF frame;
+                    for (const WorldPoint& c : ref.clip) {
+                        const WorldPoint q = inner.transform.apply(c);
+                        frame << QPointF(q.x, q.y);
+                    }
+                    QColor color = objectColor;
+                    if (color.lightness() > 240 && color.saturation() < 30)
+                        color = Qt::black;
+                    QPen pen(color);
+                    pen.setCosmetic(true);
+                    m_p.setPen(pen);
+                    m_p.setBrush(Qt::NoBrush);
+                    m_p.drawPolygon(frame);
                 }
             }
             return;

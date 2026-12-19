@@ -713,18 +713,59 @@ void transformSegments(std::vector<Segment>& out, const std::vector<Segment>& in
 
 } // namespace
 
+std::vector<WorldPoint> BlockReference::clipPolygon() const
+{
+    if (!clipped())
+        return {};
+    if (!clipInvert)
+        return clip;
+    // Invertido: caixa em volta do bloco e do contorno, com o contorno como buraco.
+    Box b;
+    for (const WorldPoint& p : clip)
+        b.add(p);
+    if (block) {
+        std::vector<Segment> segs;
+        for (const EntityPtr& e : content())
+            if (e->type() != EntityType::AttributeDefinition)
+                e->segments(segs, 1.0);
+        for (const Segment& s : segs) {
+            b.add(s.a);
+            b.add(s.b);
+        }
+    }
+    const double m = std::max(b.maxX - b.minX, b.maxY - b.minY) * 0.05 + 1e-6;
+    return keyholePolygon(clip, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m);
+}
+
+namespace {
+
+// Recorta segmentos (coordenadas do bloco) pelo XCLIP.
+void clipBlockSegments(std::vector<Segment>& segs, const std::vector<WorldPoint>& poly)
+{
+    if (poly.size() < 3)
+        return;
+    std::vector<Segment> kept;
+    for (const Segment& s : segs)
+        clipSegmentToPolygon(s.a, s.b, poly, kept);
+    segs.swap(kept);
+}
+
+} // namespace
+
 void BlockReference::segments(std::vector<Segment>& out, double pixelsPerMeter) const
 {
     if (!block)
         return;
     const Affine t = transform();
     const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
+    const std::vector<WorldPoint> poly = clipPolygon();
     std::vector<Segment> tmp;
     for (const EntityPtr& e : content()) {
         if (e->type() == EntityType::AttributeDefinition)
             continue;
         tmp.clear();
         e->segments(tmp, ppm);
+        clipBlockSegments(tmp, poly);
         transformSegments(out, tmp, t);
     }
 }
@@ -734,6 +775,7 @@ void BlockReference::hitSegments(std::vector<Segment>& out, double pixelsPerMete
     if (!block)
         return;
     const Affine t = transform();
+    const std::vector<WorldPoint> poly = clipPolygon();
     const double ppm = pixelsPerMeter * std::max(t.maxScale(), 1e-12);
     std::vector<Segment> tmp;
     for (const EntityPtr& e : content()) {
@@ -749,6 +791,7 @@ void BlockReference::hitSegments(std::vector<Segment>& out, double pixelsPerMete
         } else {
             e->hitSegments(tmp, ppm);
         }
+        clipBlockSegments(tmp, poly);
         transformSegments(out, tmp, t);
     }
 }
@@ -759,6 +802,7 @@ void BlockReference::snapPoints(std::vector<SnapPoint>& out) const
     if (!block)
         return;
     const Affine t = transform();
+    const std::vector<WorldPoint> poly = clipPolygon();
     std::vector<SnapPoint> tmp;
     for (const EntityPtr& e : content()) {
         if (e->type() == EntityType::AttributeDefinition)
@@ -766,7 +810,8 @@ void BlockReference::snapPoints(std::vector<SnapPoint>& out) const
         tmp.clear();
         e->snapPoints(tmp);
         for (const SnapPoint& s : tmp)
-            out.push_back({s.type, t.apply(s.point)});
+            if (poly.empty() || pointInPolygon(s.point, poly)) // recortado: só o que aparece
+                out.push_back({s.type, t.apply(s.point)});
     }
 }
 
@@ -775,6 +820,7 @@ void BlockReference::texts(std::vector<TextPlacement>& out) const
     if (!block)
         return;
     const Affine t = transform();
+    const std::vector<WorldPoint> poly = clipPolygon();
     std::vector<TextPlacement> tmp;
     for (const EntityPtr& e : content()) {
         tmp.clear();
@@ -786,6 +832,8 @@ void BlockReference::texts(std::vector<TextPlacement>& out) const
             e->texts(tmp);
         }
         for (TextPlacement& p : tmp) {
+            if (!poly.empty() && !pointInPolygon(p.origin, poly))
+                continue; // texto fora do recorte (XCLIP)
             p.transform(t);
             out.push_back(p);
         }

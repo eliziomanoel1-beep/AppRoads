@@ -1095,6 +1095,14 @@
         <source>Adds or removes objects from the REFEDIT working set</source>
         <translation>Adiciona ou remove objetos do conjunto de trabalho do REFEDIT</translation>
     </message>
+    <message>
+        <source>Clips a block or external reference (rectangle, polygon, polyline, inverted)</source>
+        <translation>Recorta um bloco ou referência externa (retângulo, polígono, polilinha, invertido)</translation>
+    </message>
+    <message>
+        <source>Shows or hides the clipping boundaries of blocks and references (0, 1, 2)</source>
+        <translation>Mostra ou esconde os contornos de recorte de blocos e referências (0, 1, 2)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2682,7 +2690,7 @@
     </message>
     <message>
         <source>Set current</source>
-        <translation type="unfinished" />
+        <translation>Tornar atual</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -2690,11 +2698,11 @@
     </message>
     <message>
         <source>Select All but Current</source>
-        <translation type="unfinished" />
+        <translation>Selecionar todas menos a atual</translation>
     </message>
     <message>
         <source>Invert Selection</source>
-        <translation type="unfinished" />
+        <translation>Inverter seleção</translation>
     </message>
     <message>
         <source>Clear All</source>
@@ -7370,6 +7378,34 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Reference edits to "%1" discarded.</source>
         <translation>Alterações no bloco "%1" descartadas.</translation>
+    </message>
+    <message>
+        <source>Enter new value for XCLIPFRAME &lt;%1&gt;:</source>
+        <translation>Indique o novo valor de XCLIPFRAME &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Clip</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <source>Clip a block or external reference with a rectangle, a polygon or a polyline; Invert hides what is inside (XCLIP)</source>
+        <translation>Recorta um bloco ou referência externa com um retângulo, um polígono ou uma polilinha; Inverter esconde o que está dentro (XCLIP)</translation>
+    </message>
+    <message>
+        <source>Edit a block in place, in this drawing (REFEDIT)</source>
+        <translation>Edita um bloco no lugar, neste desenho (REFEDIT)</translation>
+    </message>
+    <message>
+        <source>Clipping boundaries hidden.</source>
+        <translation>Contornos de recorte escondidos.</translation>
+    </message>
+    <message>
+        <source>Clipping boundaries shown and plotted.</source>
+        <translation>Contornos de recorte visíveis e impressos.</translation>
+    </message>
+    <message>
+        <source>Clipping boundaries shown, not plotted.</source>
+        <translation>Contornos de recorte visíveis, sem imprimir.</translation>
     </message>
 </context>
 <context>
@@ -12356,6 +12392,86 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Object selected is not an arc or polyline arc segment.</source>
         <translation>O objeto selecionado não é um arco nem um trecho em arco de polilinha.</translation>
+    </message>
+    <message>
+        <source>No block or external reference selected.</source>
+        <translation>Nenhum bloco ou referência externa selecionado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) are not block references and were ignored.</source>
+        <translation><numerusform>%n objeto(s) não são referências de bloco e foram ignorados.</numerusform><numerusform>%n objeto(s) não são referências de bloco e foram ignorados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Enter clipping option
+[ON/OFF/Clipdepth/Delete/generate Polyline/New boundary] &lt;New&gt;:</source>
+        <translation>Indique a opção de recorte
+[ON/OFF/Clipdepth/Delete/generate Polyline/New boundary] &lt;New&gt;:</translation>
+    </message>
+    <message>
+        <source>Delete old boundary(s)? [Yes/No] &lt;Yes&gt;:</source>
+        <translation>Apagar contorno(s) antigo(s)? [Yes/No] &lt;Yes&gt;:</translation>
+    </message>
+    <message>
+        <source>Inside mode - Objects inside boundary will be hidden.</source>
+        <translation>Modo interno - os objetos dentro do contorno serão escondidos.</translation>
+    </message>
+    <message>
+        <source>Outside mode - Objects outside boundary will be hidden.</source>
+        <translation>Modo externo - os objetos fora do contorno serão escondidos.</translation>
+    </message>
+    <message>
+        <source>Specify clipping boundary or select invert option:
+[Select polyline/Polygonal/Rectangular/Invert clip] &lt;Rectangular&gt;:</source>
+        <translation>Indique o contorno de recorte ou a opção de inverter:
+[Select polyline/Polygonal/Rectangular/Invert clip] &lt;Rectangular&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Undo] (Enter = close):</source>
+        <translation>Indique o próximo ponto ou [Undo] (Enter = fechar):</translation>
+    </message>
+    <message>
+        <source>XClip</source>
+        <translation>Recorte de referência</translation>
+    </message>
+    <message>
+        <source>The rectangle must have width and height.</source>
+        <translation>O retângulo precisa ter largura e altura.</translation>
+    </message>
+    <message>
+        <source>The polyline must be closed.</source>
+        <translation>A polilinha precisa ser fechada.</translation>
+    </message>
+    <message>
+        <source>Select a closed polyline.</source>
+        <translation>Selecione uma polilinha fechada.</translation>
+    </message>
+    <message>
+        <source>XClip on</source>
+        <translation>Recorte ligado</translation>
+    </message>
+    <message>
+        <source>XClip off</source>
+        <translation>Recorte desligado</translation>
+    </message>
+    <message>
+        <source>XClip delete</source>
+        <translation>Apagar recorte</translation>
+    </message>
+    <message>
+        <source>No clipping boundary to delete.</source>
+        <translation>Nenhum contorno de recorte para apagar.</translation>
+    </message>
+    <message>
+        <source>Clipping depth only applies to 3D views; the drawing is clipped in plan.</source>
+        <translation>A profundidade de recorte só vale em vistas 3D; o desenho é recortado em planta.</translation>
+    </message>
+    <message>
+        <source>No clipping boundary found.</source>
+        <translation>Nenhum contorno de recorte encontrado.</translation>
+    </message>
+    <message>
+        <source>XClip polyline</source>
+        <translation>Polilinha do recorte</translation>
     </message>
 </context>
 <context>

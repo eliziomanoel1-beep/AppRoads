@@ -95,6 +95,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("ESPELHAR"), Tool::Mirror}, {QStringLiteral("MI"), Tool::Mirror}, {QStringLiteral("MIRROR"), Tool::Mirror},
         {QStringLiteral("ESCALA"), Tool::Scale}, {QStringLiteral("SC"), Tool::Scale}, {QStringLiteral("SCALE"), Tool::Scale},
         {QStringLiteral("DIST"), Tool::MeasureGeom}, {QStringLiteral("DI"), Tool::MeasureGeom}, {QStringLiteral("DISTANCIA"), Tool::MeasureGeom}, {QStringLiteral("DISTÂNCIA"), Tool::MeasureGeom},
+        {QStringLiteral("XCLIP"), Tool::XClip}, {QStringLiteral("XC"), Tool::XClip}, {QStringLiteral("CLIP"), Tool::XClip}, {QStringLiteral("RECORTARREF"), Tool::XClip},
         {QStringLiteral("MEASUREGEOM"), Tool::MeasureGeom}, {QStringLiteral("MEA"), Tool::MeasureGeom}, {QStringLiteral("MEDIR"), Tool::MeasureGeom},
         {QStringLiteral("ID"), Tool::MeasureGeom}, {QStringLiteral("AREA"), Tool::MeasureGeom}, {QStringLiteral("AA"), Tool::MeasureGeom}, {QStringLiteral("ÁREA"), Tool::MeasureGeom},
         {QStringLiteral("PAN"), Tool::Pan}, {QStringLiteral("P"), Tool::Pan},
@@ -207,7 +208,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("TABLE"), QStringLiteral("TB"), QStringLiteral("TABELA"), QStringLiteral("TABLESTYLE"), QStringLiteral("TS"), QStringLiteral("ESTILOTABELA"), QStringLiteral("TABLEEXPORT"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
-        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("SELECTIONCYCLING"), QStringLiteral("START"), QStringLiteral("INICIO"), QStringLiteral("CLOSE"), QStringLiteral("FECHAR"), QStringLiteral("CICLO"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("COPYCLIP"), QStringLiteral("3DORBIT"), QStringLiteral("3DO"), QStringLiteral("PLAN"), QStringLiteral("-VIEW"), QStringLiteral("VPORTS"), QStringLiteral("VIEWPORTS"), QStringLiteral("LAYERSTATE"), QStringLiteral("LAS"), QStringLiteral("ESTADOLAYER"), QStringLiteral("LAYLOCKFADECTL"), QStringLiteral("LAYISO"), QStringLiteral("LAYUNISO"), QStringLiteral("LAYOFF"), QStringLiteral("LAYFRZ"), QStringLiteral("LAYLCK"), QStringLiteral("LAYULK"), QStringLiteral("LAYON"), QStringLiteral("LAYTHW"), QStringLiteral("REGEN"), QStringLiteral("RE"), QStringLiteral("REGENALL"), QStringLiteral("REA"), QStringLiteral("REGERAR"), QStringLiteral("REGERARTUDO"), QStringLiteral("LAYMCH"), QStringLiteral("LAYCUR"), QStringLiteral("COPYTOLAYER"), QStringLiteral("LAYDEL"), QStringLiteral("LAYWALK"), QStringLiteral("LAYERP"), QStringLiteral("XDWGFADECTL"), QStringLiteral("REFEDIT"), QStringLiteral("EDITARREF"), QStringLiteral("REFCLOSE"), QStringLiteral("REFSET"), QStringLiteral("FRAME"), QStringLiteral("IMAGEFRAME"), QStringLiteral("MOLDURA"), QStringLiteral("ADJUST"), QStringLiteral("IMAGEADJUST"), QStringLiteral("IAD"), QStringLiteral("AJUSTAR"), QStringLiteral("CETRANSPARENCY"), QStringLiteral("CUTCLIP"), QStringLiteral("COPYBASE"), QStringLiteral("PASTECLIP"), QStringLiteral("PASTEORIG"), QStringLiteral("PASTEBLOCK"), QStringLiteral("SELECTSIMILAR"), QStringLiteral("QSELECT"), QStringLiteral("COUNT"), QStringLiteral("ISOLATEOBJECTS"), QStringLiteral("HIDEOBJECTS"), QStringLiteral("UNISOLATEOBJECTS"), QStringLiteral("UNHIDEOBJECTS"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
+        QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("SELECTIONCYCLING"), QStringLiteral("START"), QStringLiteral("INICIO"), QStringLiteral("CLOSE"), QStringLiteral("FECHAR"), QStringLiteral("CICLO"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("COPYCLIP"), QStringLiteral("3DORBIT"), QStringLiteral("3DO"), QStringLiteral("PLAN"), QStringLiteral("-VIEW"), QStringLiteral("VPORTS"), QStringLiteral("VIEWPORTS"), QStringLiteral("LAYERSTATE"), QStringLiteral("LAS"), QStringLiteral("ESTADOLAYER"), QStringLiteral("LAYLOCKFADECTL"), QStringLiteral("LAYISO"), QStringLiteral("LAYUNISO"), QStringLiteral("LAYOFF"), QStringLiteral("LAYFRZ"), QStringLiteral("LAYLCK"), QStringLiteral("LAYULK"), QStringLiteral("LAYON"), QStringLiteral("LAYTHW"), QStringLiteral("REGEN"), QStringLiteral("RE"), QStringLiteral("REGENALL"), QStringLiteral("REA"), QStringLiteral("REGERAR"), QStringLiteral("REGERARTUDO"), QStringLiteral("LAYMCH"), QStringLiteral("LAYCUR"), QStringLiteral("COPYTOLAYER"), QStringLiteral("LAYDEL"), QStringLiteral("LAYWALK"), QStringLiteral("LAYERP"), QStringLiteral("XDWGFADECTL"), QStringLiteral("XCLIPFRAME"), QStringLiteral("REFEDIT"), QStringLiteral("EDITARREF"), QStringLiteral("REFCLOSE"), QStringLiteral("REFSET"), QStringLiteral("FRAME"), QStringLiteral("IMAGEFRAME"), QStringLiteral("MOLDURA"), QStringLiteral("ADJUST"), QStringLiteral("IMAGEADJUST"), QStringLiteral("IAD"), QStringLiteral("AJUSTAR"), QStringLiteral("CETRANSPARENCY"), QStringLiteral("CUTCLIP"), QStringLiteral("COPYBASE"), QStringLiteral("PASTECLIP"), QStringLiteral("PASTEORIG"), QStringLiteral("PASTEBLOCK"), QStringLiteral("SELECTSIMILAR"), QStringLiteral("QSELECT"), QStringLiteral("COUNT"), QStringLiteral("ISOLATEOBJECTS"), QStringLiteral("HIDEOBJECTS"), QStringLiteral("UNISOLATEOBJECTS"), QStringLiteral("UNHIDEOBJECTS"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
         QStringLiteral("MODEL"), QStringLiteral("MODELO"), QStringLiteral("MSPACE"), QStringLiteral("MS"), QStringLiteral("PSPACE"),
         QStringLiteral("PS"), QStringLiteral("PAGESETUP"), QStringLiteral("CONFIGPAGINA"), QStringLiteral("VPSCALE"),
         QStringLiteral("ESCALAVP"), QStringLiteral("LAYOUT"), QStringLiteral("LO"), QStringLiteral("-LAYOUT"),
@@ -222,7 +223,7 @@ bool ToolManager::needsSelection(Tool tool)
            || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List
            || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::DrawOrder
            || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign || tool == Tool::SelectThen
-           || tool == Tool::DelConstraint || tool == Tool::AutoConstrain || tool == Tool::ConstraintBar;
+           || tool == Tool::DelConstraint || tool == Tool::AutoConstrain || tool == Tool::ConstraintBar || tool == Tool::XClip;
 }
 
 bool ToolManager::expectsText() const
@@ -394,7 +395,7 @@ void ToolManager::begin(Tool tool)
         explodeSelection();
         return;
     }
-    if (editAfterSelection())
+    if (editAfterSelection() || xcAfterSelection())
         return;
     if (tool == Tool::Insert) {
         if (m_doc->blocks().empty()) {
@@ -481,7 +482,7 @@ void ToolManager::prompt()
         emit message(m_pickOnePrompt);
         return;
     }
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || xcPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -667,7 +668,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             done(id);
         return;
     }
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || xcPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -984,7 +985,7 @@ bool ToolManager::input(const QString& raw)
         return false;
     }
 
-    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || xcInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -1273,7 +1274,7 @@ void ToolManager::enter()
             createBlock();
             return;
         }
-        if (editAfterSelection())
+        if (editAfterSelection() || xcAfterSelection())
             return;
         if (gcAfterSelection())
             return;
@@ -1287,7 +1288,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || xcEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1653,8 +1654,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     tbPreview(out);
     gcPreview(out);
     msPreview(out);
+    xcPreview(out);
     if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign
-        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool())
+        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool() || xcTool())
         return out;
     if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;

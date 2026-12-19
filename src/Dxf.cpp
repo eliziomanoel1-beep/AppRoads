@@ -569,6 +569,7 @@ public:
                     out.tables.currentDimStyle = d.name;
         }
         out.ltscale = m_ltscale;
+        out.tables.xclipFrame = m_xclipFrame;
         for (const auto& [type, count] : m_skipped)
             out.warnings << QObject::tr("%1 object(s) of type %2 not imported yet.").arg(count).arg(type);
         return true;
@@ -597,6 +598,8 @@ private:
                     break;
                 if (var == QLatin1String("$LTSCALE"))
                     m_ltscale = toNum(m_g[m_i].second);
+                else if (var == QLatin1String("$XCLIPFRAME"))
+                    m_xclipFrame = std::clamp(int(toNum(m_g[m_i].second)), 0, 2);
                 else if (var == QLatin1String("$CLAYER"))
                     m_currentLayer = decodeDxfText(m_g[m_i].second.trimmed());
                 else if (var == QLatin1String("$DIMSTYLE"))
@@ -1255,6 +1258,7 @@ private:
             for (const Raw& c : r.children)
                 if (c.type == QLatin1String("ATTRIB"))
                     e->attributes.push_back({c.str(2).trimmed().toUpper(), decodeDxfText(c.str(1))});
+            readXclip(r, *e);
             add(out, e, r, true);
         } else if (t == QLatin1String("ACAD_TABLE")) {
             if (auto tb = tableFrom(r)) {
@@ -1513,6 +1517,7 @@ private:
         e.oblique = r.has(51) ? toRadians(r.num(51)) : (st ? st->oblique : 0.0);
     }
     double m_ltscale = 1.0;
+    int m_xclipFrame = 2;
     std::vector<Raw> m_paperEntities;                     // da folha ativa
     std::map<QString, std::vector<Raw>> m_paperBlocks;    // *PAPER_SPACE0, 1...
     std::map<QString, QString> m_blockRecords;            // handle -> nome do bloco
@@ -1530,6 +1535,120 @@ private:
     PlotSettings m_modelPlot = defaultModelPlot();
     std::vector<RawLayout> m_layouts;
 
+    // XCLIP: INSERT -> {ACAD_XDICTIONARY} -> ACAD_FILTER -> SPATIAL -> SPATIAL_FILTER.
+    // Os pontos vêm no desenho (WCS) e a 1ª matriz (inversa da inserção) leva para o bloco.
+    void readXclip(const Raw& r, BlockReference& e) const
+    {
+        QString xdict;
+        bool inXdict = false;
+        for (const Group& x : r.g) {
+            if (x.first == 102)
+                inXdict = x.second.trimmed().compare(QLatin1String("{ACAD_XDICTIONARY"), Qt::CaseInsensitive) == 0;
+            else if (inXdict && x.first == 360)
+                xdict = x.second.trimmed().toUpper();
+        }
+        if (xdict.isEmpty())
+            return;
+        auto entry = [&](const QString& dict, const char* key) -> QString {
+            const auto d = m_dictEntries.find(dict);
+            if (d == m_dictEntries.end())
+                return {};
+            const auto k = d->second.find(QString::fromLatin1(key));
+            return k == d->second.end() ? QString() : k->second;
+        };
+        const QString filterDict = entry(xdict, "ACAD_FILTER");
+        const auto f = m_spatialFilters.find(entry(filterDict, "SPATIAL"));
+        if (filterDict.isEmpty() || f == m_spatialFilters.end())
+            return;
+        std::vector<WorldPoint> pts;
+        std::vector<double> m;
+        double x = 0.0;
+        bool haveX = false;
+        int display = 1;
+        for (const Group& g : f->second.g) {
+            if (g.first == 10) {
+                x = toNum(g.second);
+                haveX = true;
+            } else if (g.first == 20 && haveX) {
+                pts.push_back({x, toNum(g.second)});
+                haveX = false;
+            } else if (g.first == 71) {
+                display = int(toNum(g.second));
+            } else if (g.first == 40) {
+                m.push_back(toNum(g.second));
+            }
+        }
+        if (pts.size() == 2) // retângulo: dois cantos
+            pts = {pts[0], {pts[1].x, pts[0].y}, pts[1], {pts[0].x, pts[1].y}};
+        if (pts.size() < 3)
+            return;
+        Affine toBlock = e.transform().inverted();
+        if (m.size() >= 12) {
+            toBlock.a = m[0], toBlock.c = m[1], toBlock.tx = m[3];
+            toBlock.b = m[4], toBlock.d = m[5], toBlock.ty = m[7];
+        }
+        if (m.size() >= 24) { // 2ª matriz: do desenho para o sistema do contorno (normalmente identidade)
+            Affine clipT;
+            clipT.a = m[12], clipT.c = m[13], clipT.tx = m[15];
+            clipT.b = m[16], clipT.d = m[17], clipT.ty = m[19];
+            toBlock = toBlock * clipT.inverted();
+        }
+        // Invertido pelo AutoCAD: o contorno original fica num XRECORD (ACAD_INVERTEDCLIP_ROUNDTRIP).
+        {
+            QString filterXdict;
+            bool inX = false;
+            for (const Group& g : f->second.g) {
+                if (g.first == 102)
+                    inX = g.second.trimmed().compare(QLatin1String("{ACAD_XDICTIONARY"), Qt::CaseInsensitive) == 0;
+                else if (inX && g.first == 360)
+                    filterXdict = g.second.trimmed().toUpper();
+            }
+            const auto xr = m_xrecords.find(entry(filterXdict, "ACAD_XREC_ROUNDTRIP"));
+            if (!filterXdict.isEmpty() && xr != m_xrecords.end()) {
+                std::vector<WorldPoint> hole;
+                bool inHole = false;
+                double hx = 0.0;
+                for (const Group& g : xr->second.g) {
+                    if (g.first == 102)
+                        inHole = g.second.trimmed() == QLatin1String("ACAD_INVERTEDCLIP_ROUNDTRIP");
+                    else if (inHole && g.first == 10)
+                        hx = toNum(g.second);
+                    else if (inHole && g.first == 20)
+                        hole.push_back({hx, toNum(g.second)});
+                }
+                if (hole.size() == 2)
+                    hole = {hole[0], {hole[1].x, hole[0].y}, hole[1], {hole[0].x, hole[1].y}};
+                if (hole.size() >= 3) {
+                    for (WorldPoint& p : hole)
+                        p = toBlock.apply(p);
+                    e.clip = hole;
+                    e.clipInvert = true;
+                    e.clipOn = display != 0;
+                    return;
+                }
+            }
+        }
+        for (WorldPoint& p : pts)
+            p = toBlock.apply(p);
+        // Recorte invertido gravado por este programa: caixa + fenda + contorno.
+        Box ext;
+        for (const WorldPoint& p : pts)
+            ext.add(p);
+        const double tol = 1e-9 * std::max({1.0, ext.maxX - ext.minX, ext.maxY - ext.minY});
+        auto same = [tol](double u, double v) { return std::abs(u - v) <= tol; };
+        const double slit = 1e-4 * std::max({1.0, ext.maxX - ext.minX, ext.maxY - ext.minY});
+        if (pts.size() >= 10 && same(pts[1].x, pts[2].x) && same(pts[1].x, pts[5].x) && same(pts[1].x, pts[6].x)
+            && same(pts[0].x, pts[7].x) && same(pts[0].y, pts[1].y) && same(pts[6].y, pts[7].y)
+            && std::abs(pts[0].y - pts[7].y) <= slit) {
+            e.clip = {{pts[0].x, (pts[0].y + pts[7].y) / 2}};
+            e.clip.insert(e.clip.end(), pts.begin() + 8, pts.end());
+            e.clipInvert = true;
+        } else {
+            e.clip = pts;
+        }
+        e.clipOn = display != 0;
+    }
+
     void readObjects()
     {
         while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
@@ -1541,13 +1660,21 @@ private:
             if (atZero(QStringLiteral("DICTIONARY")) || atZero(QStringLiteral("ACDBDICTIONARYWDFLT"))) {
                 // Nome de cada objeto no dicionário (estilos de multileader, variáveis...).
                 const Raw r = readRecord();
+                const QString self = r.str(5).trimmed().toUpper();
                 QString key;
                 for (const Group& x : r.g) {
                     if (x.first == 3)
                         key = decodeDxfText(x.second.trimmed());
-                    else if ((x.first == 350 || x.first == 360) && !key.isEmpty())
+                    else if ((x.first == 350 || x.first == 360) && !key.isEmpty()) {
                         m_dictKey[x.second.trimmed().toUpper()] = key;
+                        m_dictEntries[self][key.toUpper()] = x.second.trimmed().toUpper();
+                    }
                 }
+                continue;
+            }
+            if (atZero(QStringLiteral("SPATIAL_FILTER"))) {
+                const Raw r = readRecord();
+                m_spatialFilters[r.str(5).trimmed().toUpper()] = r;
                 continue;
             }
             if (atZero(QStringLiteral("TABLESTYLE"))) {
@@ -1567,6 +1694,7 @@ private:
             }
             if (atZero(QStringLiteral("XRECORD"))) {
                 const Raw r = readRecord();
+                m_xrecords[r.str(5).trimmed().toUpper()] = r;
                 QString json, key;
                 for (const Group& x : r.g) {
                     if (x.first != 1)
@@ -1754,6 +1882,9 @@ private:
     std::vector<PendingHatch> m_pendingHatches;
     std::map<QString, QString> m_imageDefs; // handle do IMAGEDEF -> arquivo
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
+    std::map<QString, std::map<QString, QString>> m_dictEntries; // dicionário -> nome -> objeto
+    std::map<QString, Raw> m_spatialFilters; // XCLIP (SPATIAL_FILTER) por handle
+    std::map<QString, Raw> m_xrecords;       // XRECORD por handle (contorno original do XCLIP invertido)
     std::map<QString, std::array<int, 3>> m_recordBehavior; // bloco -> unidade, pode explodir, escala uniforme
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
@@ -2658,6 +2789,113 @@ public:
 private:
     QString h() { return QString::number(m_next++, 16).toUpper(); }
 
+    struct XclipOut
+    {
+        QString insert, dict, filterDict, filter;
+        QString roundDict, roundRec;   // invertido: contorno original (como o AutoCAD)
+        std::vector<WorldPoint> hole;
+        std::vector<WorldPoint> points; // no sistema de quem contém a inserção
+        Affine inverse;
+        bool on = true;
+    };
+    std::vector<XclipOut> m_xclips;
+
+    // Invertido: o polígono "buraco de fechadura" (vale mesmo com o recorte desligado).
+    static std::vector<WorldPoint> keyholeFor(const BlockReference& ref)
+    {
+        BlockReference on = ref;
+        on.clipOn = true;
+        return on.clipPolygon();
+    }
+
+    void writeXclipObjects()
+    {
+        auto m = [&](const Affine& t) {
+            for (double v : {t.a, t.c, 0.0, t.tx, t.b, t.d, 0.0, t.ty, 0.0, 0.0, 1.0, 0.0})
+                p(40, v);
+        };
+        for (const XclipOut& x : m_xclips) {
+            p(0, QStringLiteral("DICTIONARY"));
+            p(5, x.dict);
+            p(330, x.insert);
+            p(100, QStringLiteral("AcDbDictionary"));
+            pi(280, 1);
+            pi(281, 1);
+            p(3, QStringLiteral("ACAD_FILTER"));
+            p(360, x.filterDict);
+            p(0, QStringLiteral("DICTIONARY"));
+            p(5, x.filterDict);
+            p(102, QStringLiteral("{ACAD_REACTORS"));
+            p(330, x.dict);
+            p(102, QStringLiteral("}"));
+            p(330, x.dict);
+            p(100, QStringLiteral("AcDbDictionary"));
+            pi(280, 1);
+            pi(281, 1);
+            p(3, QStringLiteral("SPATIAL"));
+            p(360, x.filter);
+            p(0, QStringLiteral("SPATIAL_FILTER"));
+            p(5, x.filter);
+            if (!x.roundDict.isEmpty()) {
+                p(102, QStringLiteral("{ACAD_XDICTIONARY"));
+                p(360, x.roundDict);
+                p(102, QStringLiteral("}"));
+            }
+            p(102, QStringLiteral("{ACAD_REACTORS"));
+            p(330, x.filterDict);
+            p(102, QStringLiteral("}"));
+            p(330, x.filterDict);
+            p(100, QStringLiteral("AcDbFilter"));
+            p(100, QStringLiteral("AcDbSpatialFilter"));
+            pi(70, int(x.points.size()));
+            for (const WorldPoint& q : x.points) {
+                p(10, q.x);
+                p(20, q.y);
+            }
+            p(210, 0.0);
+            p(220, 0.0);
+            p(230, 1.0);
+            p(11, 0.0);
+            p(21, 0.0);
+            p(31, 0.0);
+            pi(71, x.on ? 1 : 0);
+            pi(72, 0);
+            pi(73, 0);
+            m(x.inverse);
+            m(Affine());
+            if (!x.roundDict.isEmpty()) {
+                p(0, QStringLiteral("DICTIONARY"));
+                p(5, x.roundDict);
+                p(330, x.filter);
+                p(100, QStringLiteral("AcDbDictionary"));
+                pi(280, 1);
+                pi(281, 1);
+                p(3, QStringLiteral("ACAD_XREC_ROUNDTRIP"));
+                p(360, x.roundRec);
+                p(0, QStringLiteral("XRECORD"));
+                p(5, x.roundRec);
+                p(102, QStringLiteral("{ACAD_REACTORS"));
+                p(330, x.roundDict);
+                p(102, QStringLiteral("}"));
+                p(330, x.roundDict);
+                p(100, QStringLiteral("AcDbXrecord"));
+                pi(280, 1);
+                p(102, QStringLiteral("ACAD_INVERTEDCLIP_ROUNDTRIP"));
+                for (const WorldPoint& q : x.hole) {
+                    p(10, q.x);
+                    p(20, q.y);
+                    p(30, 0.0);
+                }
+                p(102, QStringLiteral("ACAD_INVERTEDCLIP_ROUNDTRIP_COMPARE"));
+                for (const WorldPoint& q : x.points) {
+                    p(10, q.x);
+                    p(20, q.y);
+                    p(30, 0.0);
+                }
+            }
+        }
+    }
+
     void p(int code, const QString& value)
     {
         *m_out += QString::number(code).rightJustified(3, QLatin1Char(' '));
@@ -2694,6 +2932,8 @@ private:
         pt(10, {ext.maxX, ext.maxY});
         p(9, QStringLiteral("$LTSCALE"));
         p(40, m_doc.linetypeScale());
+        p(9, QStringLiteral("$XCLIPFRAME"));
+        pi(280, m_doc.xclipFrame());
         p(9, QStringLiteral("$CLAYER"));
         p(8, encodeDxfText(m_doc.currentLayer()));
         p(9, QStringLiteral("$CELTYPE"));
@@ -2732,6 +2972,15 @@ private:
         pi(91, 0);
         pi(280, 0);
         pi(281, 1);
+        // Recorte de blocos e referências (XCLIP).
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("SPATIAL_FILTER"));
+        p(2, QStringLiteral("AcDbSpatialFilter"));
+        p(3, QStringLiteral("ObjectDBX Classes"));
+        pi(90, 0);
+        pi(91, 0);
+        pi(280, 0);
+        pi(281, 0);
         // Imagens (IMAGE / IMAGEDEF).
         p(0, QStringLiteral("CLASS"));
         p(1, QStringLiteral("IMAGEDEF"));
@@ -3351,6 +3600,30 @@ private:
         const QString handle = fixed != m_fixedHandle.end() ? fixed->second : h();
         p(0, type);
         p(5, handle);
+        if (e.type() == EntityType::BlockReference)
+            if (const auto& ref = static_cast<const BlockReference&>(e); ref.clip.size() >= 3 && ref.block) {
+                // XCLIP: dicionário de extensão com ACAD_FILTER / SPATIAL (como o AutoCAD grava).
+                XclipOut x;
+                x.insert = handle;
+                x.dict = h();
+                x.filterDict = h();
+                x.filter = h();
+                const Affine t = ref.transform();
+                for (const WorldPoint& q : ref.clipInvert ? keyholeFor(ref) : ref.clip)
+                    x.points.push_back(t.apply(q));
+                if (ref.clipInvert) {
+                    for (const WorldPoint& q : ref.clip)
+                        x.hole.push_back(t.apply(q));
+                    x.roundDict = h();
+                    x.roundRec = h();
+                }
+                x.inverse = t.inverted();
+                x.on = ref.clipOn;
+                p(102, QStringLiteral("{ACAD_XDICTIONARY"));
+                p(360, x.dict);
+                p(102, QStringLiteral("}"));
+                m_xclips.push_back(std::move(x));
+            }
         if (const auto r = m_reactors.find(&e); r != m_reactors.end()) {
             p(102, QStringLiteral("{ACAD_REACTORS"));
             for (const QString& hatch : r->second)
@@ -4493,6 +4766,7 @@ private:
             for (int i = 0; i < b64.size(); i += 200)
                 p(1, b64.mid(i, 200));
         }
+        writeXclipObjects();
         p(0, QStringLiteral("ENDSEC"));
     }
 

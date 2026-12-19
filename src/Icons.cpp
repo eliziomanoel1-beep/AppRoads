@@ -132,6 +132,26 @@ void paint(QPainter& p, const QString& name)
             p.drawLine(QPointF(41, 45), QPointF(53, 45));
             p.drawLine(QPointF(41, 50), QPointF(53, 50));
         }
+    } else if (name == QLatin1String("xclip")) {
+        // Desenho cortado por um contorno tracejado (recorte de referência).
+        p.drawRect(QRectF(8, 14, 30, 30));
+        p.drawLine(QPointF(8, 14), QPointF(38, 44));
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        accent.setStyle(Qt::DashLine);
+        p.setPen(accent);
+        p.drawRect(QRectF(22, 26, 32, 28));
+    } else if (name == QLatin1String("refedit")) {
+        // Bloco com um lápis: editar no lugar.
+        p.drawRect(QRectF(8, 18, 30, 30));
+        p.drawLine(QPointF(8, 18), QPointF(38, 48));
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        accent.setWidthF(accent.widthF() * 1.3);
+        p.setPen(accent);
+        p.drawLine(QPointF(30, 40), QPointF(54, 14));
+        p.drawLine(QPointF(30, 40), QPointF(28, 46));
+        p.drawLine(QPointF(28, 46), QPointF(34, 44));
     } else if (name == QLatin1String("image")) {
         p.drawRoundedRect(QRectF(8, 12, 48, 40), 3, 3);
         QPainterPath m;

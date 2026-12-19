@@ -1417,6 +1417,8 @@ void MainWindow::runCommand(const QString& text)
             question = tr("Enter new value for XDWGFADECTL <%1>:").arg(DrawingView::xrefFade());
         else if (name == QLatin1String("LAYLOCKFADECTL"))
             question = tr("Enter new value for LAYLOCKFADECTL <%1>:").arg(DrawingView::lockFade());
+        else if (name == QLatin1String("XCLIPFRAME"))
+            question = tr("Enter new value for XCLIPFRAME <%1>:").arg(m_doc->xclipFrame());
         else if (name == QLatin1String("REFCLOSE") && m_refEdit.active)
             question = tr("Enter option [Save/Discard reference changes] <Save>:");
         else if (name == QLatin1String("REFSET") && m_refEdit.active)
@@ -2198,6 +2200,11 @@ void MainWindow::createRibbon()
                                tr("Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)"), [this] { showDesignCenter(); });
     m_referencePanel->addLarge(icon("xref"), tr("External References"),
                                tr("Manage the attached drawings and images: reload, detach, bind, change path (XREF)"), run("XREF"));
+    m_referencePanel->addLarge(icon("xclip"), tr("Clip"),
+                               tr("Clip a block or external reference with a rectangle, a polygon or a polyline; "
+                                  "Invert hides what is inside (XCLIP)"),
+                               run("XCLIP"));
+    m_referencePanel->addSmall(icon("refedit"), tr("Edit Reference"), tr("Edit a block in place, in this drawing (REFEDIT)"), run("REFEDIT"));
     m_referencePanel->addSmall(icon("adjust"), tr("Adjust"), tr("Brightness, contrast and fade of an image (ADJUST)"), run("ADJUST"));
     {
         // Frames: como o botão do AutoCAD (vary / hide / display and plot / display not plot).

@@ -129,7 +129,8 @@ private:
         Table, TableCell,
         SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
         Constraint, DelConstraint, AutoConstrain, ConstraintBar, // paramétrico (ToolManagerConstraint.cpp)
-        MeasureGeom // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
+        MeasureGeom, // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
+        XClip // XCLIP (ToolManagerXClip.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -543,6 +544,19 @@ private:
     bool msInput(const QString& text, const QString& upper);
     bool msEnter();
     void msPreview(std::vector<EntityPtr>& out) const;
+    // XCLIP (ToolManagerXClip.cpp)
+    bool xcTool() const;
+    bool xcPickStep() const;
+    bool xcValueStep() const;
+    bool xcAfterSelection();
+    bool xcPrompt(QString& text) const;
+    bool xcPoint(const WorldPoint& p);
+    bool xcInput(const QString& text, const QString& upper);
+    bool xcEnter();
+    void xcPreview(std::vector<EntityPtr>& out) const;
+    void xcApply(const std::vector<WorldPoint>& world);
+    std::vector<quint64> m_xcRefs;
+    bool m_xcInvert = false;
     void msDone();
     void msReportDistance(const WorldPoint& a, const WorldPoint& b);
     void msReportArea(double area, double perimeter);

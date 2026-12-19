@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <vector>
 
 constexpr double kPi = 3.14159265358979323846;
 
@@ -252,3 +253,82 @@ struct Affine
     }
     static Affine scaling(double sx, double sy) { Affine t; t.a = sx; t.d = sy; return t; }
 };
+
+// Ponto dentro do polígono (par-ímpar: um polígono "buraco de fechadura" do
+// recorte invertido do AutoCAD também funciona).
+inline bool pointInPolygon(const WorldPoint& q, const std::vector<WorldPoint>& poly)
+{
+    bool in = false;
+    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+        if ((poly[i].y > q.y) != (poly[j].y > q.y)
+            && q.x < (poly[j].x - poly[i].x) * (q.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+            in = !in;
+    return in;
+}
+
+// Pedaços do segmento a-b que ficam dentro do polígono (XCLIP, viewport poligonal).
+inline void clipSegmentToPolygon(const WorldPoint& a, const WorldPoint& b, const std::vector<WorldPoint>& poly,
+                                 std::vector<Segment>& out)
+{
+    if (poly.size() < 3)
+        return;
+    std::vector<double> ts{0.0, 1.0};
+    const WorldPoint d{b.x - a.x, b.y - a.y};
+    for (size_t i = 0; i < poly.size(); ++i) {
+        const WorldPoint& p = poly[i];
+        const WorldPoint& p2 = poly[(i + 1) % poly.size()];
+        const WorldPoint e{p2.x - p.x, p2.y - p.y};
+        const double den = d.x * e.y - d.y * e.x;
+        if (std::abs(den) < 1e-18)
+            continue;
+        const double t = ((p.x - a.x) * e.y - (p.y - a.y) * e.x) / den;
+        const double u = ((p.x - a.x) * d.y - (p.y - a.y) * d.x) / den;
+        if (t > 0.0 && t < 1.0 && u >= 0.0 && u <= 1.0)
+            ts.push_back(t);
+    }
+    std::sort(ts.begin(), ts.end());
+    for (size_t k = 0; k + 1 < ts.size(); ++k) {
+        if (ts[k + 1] - ts[k] < 1e-12)
+            continue;
+        const WorldPoint p0{a.x + d.x * ts[k], a.y + d.y * ts[k]};
+        const WorldPoint p1{a.x + d.x * ts[k + 1], a.y + d.y * ts[k + 1]};
+        if (pointInPolygon({(p0.x + p1.x) / 2, (p0.y + p1.y) / 2}, poly))
+            out.push_back({p0, p1});
+    }
+}
+
+// Recorte invertido (esconde o que está dentro): um só polígono com a caixa por fora e o
+// contorno como buraco, ligados por uma fenda bem fina, como o AutoCAD grava o XCLIP invertido.
+// A fenda sai do ponto mais à esquerda do contorno; os dois lados dela não se tocam
+// (o AutoCAD recusa o arquivo se a fenda tiver largura zero).
+inline std::vector<WorldPoint> keyholePolygon(const std::vector<WorldPoint>& hole, double minX, double minY, double maxX,
+                                              double maxY)
+{
+    std::vector<WorldPoint> out;
+    const size_t n = hole.size();
+    if (n < 3)
+        return out;
+    size_t k = 0;
+    for (size_t i = 1; i < n; ++i)
+        if (hole[i].x < hole[k].x || (hole[i].x == hole[k].x && hole[i].y < hole[k].y))
+            k = i;
+    std::vector<WorldPoint> h;
+    for (size_t i = 0; i < n; ++i)
+        h.push_back(hole[(k + i) % n]);
+    // O vizinho mais "para baixo" vem logo depois da fenda de baixo.
+    const WorldPoint& h0 = h[0];
+    if (std::atan2(h[1].y - h0.y, h[1].x - h0.x) > std::atan2(h[n - 1].y - h0.y, h[n - 1].x - h0.x))
+        std::reverse(h.begin() + 1, h.end());
+    const double g = 2e-6 * std::max({1.0, maxX - minX, maxY - minY});
+    out.push_back({h0.x, h0.y + g});
+    out.push_back({minX, h0.y + g});
+    out.push_back({minX, maxY});
+    out.push_back({maxX, maxY});
+    out.push_back({maxX, minY});
+    out.push_back({minX, minY});
+    out.push_back({minX, h0.y - g});
+    out.push_back({h0.x, h0.y - g});
+    for (size_t i = 1; i < n; ++i)
+        out.push_back(h[i]);
+    return out;
+}

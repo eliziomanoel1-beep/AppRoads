@@ -119,6 +119,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("LAYMRG"), L({"JUNTARLAYER"}), QCoreApplication::translate("CommandCatalog", "Merges layers: moves their objects to a target layer and deletes them"), QStringLiteral("join")},
         {QStringLiteral("REGEN"), L({"RE", "REGERAR"}), QCoreApplication::translate("CommandCatalog", "Regenerates the drawing in the current view"), QStringLiteral("regen")},
         {QStringLiteral("REGENALL"), L({"REA", "REGERARTUDO"}), QCoreApplication::translate("CommandCatalog", "Regenerates the drawing in all views"), QStringLiteral("regen")},
+        {QStringLiteral("XCLIP"), L({"XC", "CLIP", "RECORTARREF"}), QCoreApplication::translate("CommandCatalog", "Clips a block or external reference (rectangle, polygon, polyline, inverted)"), QStringLiteral("xclip")},
+        {QStringLiteral("XCLIPFRAME"), {}, QCoreApplication::translate("CommandCatalog", "Shows or hides the clipping boundaries of blocks and references (0, 1, 2)"), QStringLiteral("xclip")},
         {QStringLiteral("REFEDIT"), L({"EDITARREF"}), QCoreApplication::translate("CommandCatalog", "Edits a block right in the drawing (Edit Block In-place)"), QStringLiteral("bedit")},
         {QStringLiteral("REFCLOSE"), {}, QCoreApplication::translate("CommandCatalog", "Saves or discards the changes made with REFEDIT"), QStringLiteral("save")},
         {QStringLiteral("REFSET"), {}, QCoreApplication::translate("CommandCatalog", "Adds or removes objects from the REFEDIT working set"), QStringLiteral("bedit")},

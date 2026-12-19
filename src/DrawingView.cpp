@@ -1149,6 +1149,17 @@ void DrawingView::copySettingsFrom(const DrawingView& o)
 void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
                           const QColor& color) const
 {
+    if (!m_blockClips.empty()) {
+        // XCLIP: só os pedaços dentro do recorte de cada bloco (do mais de dentro ao de fora).
+        std::vector<WorldPoint> poly = std::move(m_blockClips.back());
+        m_blockClips.pop_back();
+        std::vector<Segment> pieces;
+        clipSegmentToPolygon(a, b, poly, pieces);
+        for (const Segment& s : pieces)
+            addLine(out, s.a, s.b, color);
+        m_blockClips.push_back(std::move(poly));
+        return;
+    }
     if (m_clipPoly && m_clipPoly->size() >= 3) {
         // Viewport poligonal: pedaços da linha que ficam dentro do contorno.
         const auto& poly = *m_clipPoly;
@@ -1298,6 +1309,7 @@ void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segmen
 int DrawingView::lockFade() { return s_lockFade; }
 int DrawingView::xrefFade() { return s_xrefFade; }
 void DrawingView::setXrefFade(int percent) { s_xrefFade = std::clamp(percent, -90, 90); }
+
 void DrawingView::setLockFade(int percent) { s_lockFade = std::clamp(percent, -90, 90); }
 
 void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
@@ -1378,6 +1390,13 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.byBlockColor = color;
         inner.byBlockLinetype = linetypeName;
         inner.depth = ctx.depth + 1;
+        const bool clipped = ref.clipped();
+        if (clipped) {
+            std::vector<WorldPoint> poly;
+            for (const WorldPoint& q : ref.clipPolygon())
+                poly.push_back(inner.transform.apply(q));
+            m_blockClips.push_back(std::move(poly));
+        }
         for (const EntityPtr& child : ref.content()) {
             if (child->type() == EntityType::AttributeDefinition) {
                 const auto& def = static_cast<const AttributeDefinition&>(*child);
@@ -1385,6 +1404,15 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
                     addEntity(out, def.asText(ref.attributeValue(def)), inner, overrideColor);
             } else {
                 addEntity(out, *child, inner, overrideColor);
+            }
+        }
+        if (clipped) {
+            m_blockClips.pop_back();
+            // Contorno do recorte (XCLIPFRAME), na cor da inserção; selecionado: na cor da seleção.
+            if (m_doc->xclipFrame() > 0) {
+                const auto& c = ref.clip;
+                for (size_t i = 0; i < c.size(); ++i)
+                    addLine(out, inner.transform.apply(c[i]), inner.transform.apply(c[(i + 1) % c.size()]), drawColor);
             }
         }
         return;
@@ -1476,6 +1504,11 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     for (TextPlacement& p : placements) {
         if (!identity)
             p.transform(ctx.transform);
+        bool hidden = false;
+        for (const auto& poly : m_blockClips)
+            hidden |= !pointInPolygon(p.origin, poly); // texto fora do XCLIP
+        if (hidden)
+            continue;
         QRectF clip;
         if (m_clip)
             clip = QRectF(worldToScreen({m_clip->minX, m_clip->maxY}), worldToScreen({m_clip->maxX, m_clip->minY}))

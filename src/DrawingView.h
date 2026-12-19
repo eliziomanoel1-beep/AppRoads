@@ -36,6 +36,7 @@ public:
     static int lockFade();
     static int xrefFade();
     static void setXrefFade(int percent);
+
     static void setLockFade(int percent);
 
     struct ViewState
@@ -439,6 +440,7 @@ private:
     Affine m_paperToView;
     mutable const Box* m_clip = nullptr; // recorte das linhas (conteúdo de viewport)
     mutable const std::vector<WorldPoint>* m_clipPoly = nullptr; // viewport poligonal (coordenadas da vista)
+    mutable std::vector<std::vector<WorldPoint>> m_blockClips; // XCLIP dos blocos sendo desenhados (coordenadas da vista)
     mutable bool m_paperColors = false;  // branco vira preto (papel branco)
     bool m_syncing = false;
     mutable QRectF m_lockRect; // cadeado da viewport ativa (clique troca travar/destravar)

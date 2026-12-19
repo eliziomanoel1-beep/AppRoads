@@ -315,6 +315,18 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
             refSet(true);
         return true;
     }
+    if (isAny(name, {"XCLIPFRAME"})) {
+        bool ok = false;
+        const int v = args.trimmed().toInt(&ok);
+        if (!ok || v < 0 || v > 2) {
+            m_commandLine->print(tr("Requires an integer between 0 and 2."));
+            return true;
+        }
+        m_doc->setXclipFrame(v);
+        m_commandLine->print(v == 0 ? tr("Clipping boundaries hidden.") : v == 1 ? tr("Clipping boundaries shown and plotted.")
+                                                                      : tr("Clipping boundaries shown, not plotted."));
+        return true;
+    }
     if (isAny(name, {"FRAME", "IMAGEFRAME", "MOLDURA"})) {
         // Moldura das imagens: 0 = escondida, 1 = mostra e imprime, 2 = mostra e não imprime.
         int& frame = BlockDefinition::imageFrame();
@@ -330,6 +342,7 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         }
         frame = v;
         QSettings().setValue(QStringLiteral("imageFrame"), v);
+        m_doc->setXclipFrame(v); // FRAME vale também para o contorno do XCLIP (como no AutoCAD)
         m_doc->regen();
         m_commandLine->print(v == 0 ? tr("Image frames hidden.") : v == 1 ? tr("Image frames shown and plotted.") : tr("Image frames shown, not plotted."));
         return true;

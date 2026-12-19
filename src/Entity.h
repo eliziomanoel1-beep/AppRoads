@@ -508,6 +508,14 @@ public:
     double rotation = 0.0; // radianos, anti-horário
     std::vector<AttributeValue> attributes;
     DynValues dyn; // valores dos parâmetros do bloco dinâmico (faltando = padrão)
+    // XCLIP: contorno do recorte nas coordenadas do bloco (vazio = sem recorte).
+    // Invertido: esconde o que fica dentro. Desligado: guarda o contorno, mostra tudo.
+    std::vector<WorldPoint> clip;
+    bool clipInvert = false;
+    bool clipOn = true;
+    bool clipped() const { return clipOn && clip.size() >= 3; }
+    // Polígono de recorte (coordenadas do bloco), já com o invertido montado.
+    std::vector<WorldPoint> clipPolygon() const;
 
     // Valor de um parâmetro nesta inserção.
     DynValue value(const BlockParameter& p) const;
