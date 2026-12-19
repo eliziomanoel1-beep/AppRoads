@@ -134,7 +134,8 @@ private:
         Constraint, DelConstraint, AutoConstrain, ConstraintBar, // paramétrico (ToolManagerConstraint.cpp)
         MeasureGeom, // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
         XClip, // XCLIP (ToolManagerXClip.cpp)
-        Align // ALIGN (ToolManagerAlign.cpp)
+        Align, // ALIGN (ToolManagerAlign.cpp)
+        ArrayPath // ARRAYPATH (ToolManagerArrayPath.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -564,6 +565,25 @@ private:
     bool msEnter();
     void msPreview(std::vector<EntityPtr>& out) const;
     // XCLIP (ToolManagerXClip.cpp)
+    bool apTool() const;
+    bool apPickStep() const;
+    bool apValueStep() const;
+    bool apAfterSelection();
+    bool apPrompt(QString& text) const;
+    bool apPoint(const WorldPoint& p);
+    bool apInput(const QString& text, const QString& upper);
+    bool apEnter();
+    void apPreview(std::vector<EntityPtr>& out) const;
+    std::vector<EntityPtr> apItems(bool includeFirst) const;
+    void apApply();
+    void apDefaults();
+    void apFill();
+    quint64 m_apPath = 0;
+    std::optional<WorldPoint> m_apBase;
+    bool m_apDivide = false;
+    bool m_apAlign = true;
+    int m_apCount = 0;
+    double m_apSpacing = 0.0;
     bool alTool() const;
     bool alValueStep() const;
     bool alAfterSelection();

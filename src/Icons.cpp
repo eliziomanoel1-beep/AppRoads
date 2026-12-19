@@ -221,6 +221,46 @@ void paint(QPainter& p, const QString& name)
         }
     }
 
+    if (name.startsWith(QLatin1String("arr_"))) {
+        // Matrizes: quadradinhos em grade, ao longo de uma curva e em volta de um centro.
+        auto item = [&](QPointF c, double ang = 0.0) {
+            p.save();
+            p.translate(c);
+            p.rotate(ang);
+            p.drawRect(QRectF(-5, -5, 10, 10));
+            p.restore();
+        };
+        p.save();
+        p.setPen(QPen(kStroke, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        if (name == QLatin1String("arr_rect")) {
+            for (int r = 0; r < 3; ++r)
+                for (int c = 0; c < 3; ++c)
+                    item(QPointF(14 + c * 18, 14 + r * 18));
+        } else if (name == QLatin1String("arr_path")) {
+            QPainterPath path(QPointF(6, 52));
+            path.cubicTo(QPointF(20, 4), QPointF(44, 60), QPointF(60, 12));
+            p.setPen(QPen(kAccent, 2, Qt::DashLine));
+            p.drawPath(path);
+            p.setPen(QPen(kStroke, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            for (double t : {0.08, 0.36, 0.64, 0.92}) {
+                const QPointF pt = path.pointAtPercent(t);
+                item(pt, -path.angleAtPercent(t));
+            }
+        } else {
+            p.setPen(QPen(kAccent, 2, Qt::DashLine));
+            p.drawEllipse(QPointF(32, 32), 21, 21);
+            p.setPen(QPen(kStroke, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            for (int i = 0; i < 6; ++i) {
+                const double a = i * 60.0;
+                item(QPointF(32 + 21 * std::cos(a * kIconPi / 180), 32 + 21 * std::sin(a * kIconPi / 180)), a);
+            }
+            p.restore();
+            dot(p, {32, 32}, kAccent2);
+            return;
+        }
+        p.restore();
+        return;
+    }
     if (name == QLatin1String("align")) {
         // Peça inclinada (origem) indo encostar na linha de destino.
         p.save();

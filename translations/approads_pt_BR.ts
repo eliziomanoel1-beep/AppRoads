@@ -1306,6 +1306,14 @@
         <source>Aligns objects with other objects using source and destination point pairs, with optional scaling</source>
         <translation>Alinha objetos com outros usando pares de pontos de origem e destino, com escala opcional</translation>
     </message>
+    <message>
+        <source>Copies objects evenly along a path (line, polyline, arc, spline)</source>
+        <translation>Copia objetos distribuídos ao longo de um caminho (linha, polilinha, arco, spline)</translation>
+    </message>
+    <message>
+        <source>Checks the drawing for errors and fixes them</source>
+        <translation>Verifica erros no desenho e corrige</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -8050,6 +8058,110 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Align (AL)</source>
         <translation>Alinhar (AL)</translation>
     </message>
+    <message>
+        <source>Path array</source>
+        <translation>Matriz em caminho</translation>
+    </message>
+    <message>
+        <source>Audit (AUDIT)</source>
+        <translation>Verificar desenho (AUDIT)</translation>
+    </message>
+    <message>
+        <source>Rectangular Array</source>
+        <translation>Matriz Retangular</translation>
+    </message>
+    <message>
+        <source>Path Array</source>
+        <translation>Matriz em Caminho</translation>
+    </message>
+    <message>
+        <source>Polar Array</source>
+        <translation>Matriz Polar</translation>
+    </message>
+    <message>
+        <source>Fix any errors detected? [Yes/No] &lt;N&gt;:</source>
+        <translation>Corrigir os erros encontrados? [Sim/Não] &lt;N&gt;:</translation>
+    </message>
+    <message>
+        <source>%1  ... %2</source>
+        <translation>%1  ... %2</translation>
+    </message>
+    <message>
+        <source>Auditing Header</source>
+        <translation>Verificando o cabeçalho</translation>
+    </message>
+    <message>
+        <source>Auditing Tables</source>
+        <translation>Verificando as tabelas</translation>
+    </message>
+    <message>
+        <source>Current layer "%1" does not exist.</source>
+        <translation>O layer atual "%1" não existe.</translation>
+    </message>
+    <message>
+        <source>set to 0</source>
+        <translation>passou para 0</translation>
+    </message>
+    <message>
+        <source>Layer "%1": linetype "%2" not found.</source>
+        <translation>Layer "%1": tipo de linha "%2" não encontrado.</translation>
+    </message>
+    <message>
+        <source>set to Continuous</source>
+        <translation>passou para Continuous</translation>
+    </message>
+    <message>
+        <source>Auditing Entities</source>
+        <translation>Verificando os objetos</translation>
+    </message>
+    <message>
+        <source>%1 (handle %2): invalid coordinates.</source>
+        <translation>%1 (handle %2): coordenadas inválidas.</translation>
+    </message>
+    <message>
+        <source>erased</source>
+        <translation>apagado</translation>
+    </message>
+    <message>
+        <source>%1 (handle %2): block definition missing.</source>
+        <translation>%1 (handle %2): a definição do bloco não existe.</translation>
+    </message>
+    <message>
+        <source>%1 (handle %2): layer "%3" not found.</source>
+        <translation>%1 (handle %2): layer "%3" não encontrado.</translation>
+    </message>
+    <message>
+        <source>%1 (handle %2): linetype "%3" not found.</source>
+        <translation>%1 (handle %2): tipo de linha "%3" não encontrado.</translation>
+    </message>
+    <message>
+        <source>set to ByLayer</source>
+        <translation>passou para ByLayer</translation>
+    </message>
+    <message>
+        <source>%1 (handle %2): text style "%3" not found.</source>
+        <translation>%1 (handle %2): estilo de texto "%3" não encontrado.</translation>
+    </message>
+    <message>
+        <source>set to Standard</source>
+        <translation>passou para Standard</translation>
+    </message>
+    <message>
+        <source>Audit</source>
+        <translation>Verificar desenho</translation>
+    </message>
+    <message>
+        <source>Total errors found %1 fixed %2</source>
+        <translation>Total de erros encontrados %1, corrigidos %2</translation>
+    </message>
+    <message>
+        <source>No errors found.</source>
+        <translation>Nenhum erro encontrado.</translation>
+    </message>
+    <message>
+        <source>Run AUDIT again and answer Yes to fix them.</source>
+        <translation>Rode o AUDIT de novo e responda Sim para corrigir.</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -13199,6 +13311,54 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Align</source>
         <translation>Alinhar</translation>
+    </message>
+    <message>
+        <source>Type = Path  Associative = No</source>
+        <translation>Tipo = Caminho  Associativa = Não</translation>
+    </message>
+    <message>
+        <source>Select path curve:</source>
+        <translation>Selecione a curva do caminho:</translation>
+    </message>
+    <message>
+        <source>Select grip to edit array or [Method/Base point/Items/ALign items/eXit] &lt;eXit&gt;:</source>
+        <translation>Selecione um grip para editar a matriz ou [Método/Ponto base/Itens/ALinhar itens/Sair] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter path method [Divide/Measure] &lt;%1&gt;:</source>
+        <translation>Método do caminho [Dividir/Medir] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify the distance between items along path &lt;%1&gt;:</source>
+        <translation>Indique a distância entre os itens no caminho &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter number of items along path &lt;%1&gt;:</source>
+        <translation>Número de itens no caminho &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify number of items or [Fill entire path] &lt;%1&gt;:</source>
+        <translation>Indique o número de itens ou [Preencher todo o caminho] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Align arrayed items to the path? [Yes/No] &lt;%1&gt;:</source>
+        <translation>Alinhar os itens ao caminho? [Sim/Não] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Path Array</source>
+        <translation>Matriz em Caminho</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n item(s) created along the path.</source>
+        <translation><numerusform>%n item(ns) criado(s) no caminho.</numerusform><numerusform>%n item(ns) criado(s) no caminho.</numerusform></translation>
+    </message>
+    <message>
+        <source>No path curve found there.</source>
+        <translation>Nenhuma curva de caminho aí.</translation>
+    </message>
+    <message>
+        <source>This object cannot be used as a path.</source>
+        <translation>Este objeto não pode ser usado como caminho.</translation>
     </message>
 </context>
 <context>

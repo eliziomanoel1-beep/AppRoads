@@ -767,6 +767,7 @@ void MainWindow::createMenus()
         {tr("Fillet (F)"), QStringLiteral("FILLET")},
         {tr("Chamfer (CHA)"), QStringLiteral("CHAMFER")},
         {tr("Rectangular array (AR)"), QStringLiteral("ARRAYRECT")},
+        {tr("Path array"), QStringLiteral("ARRAYPATH")},
         {tr("Polar array"), QStringLiteral("ARRAYPOLAR")},
         {tr("Stretch (S)"), QStringLiteral("STRETCH")},
         {tr("Align (AL)"), QStringLiteral("ALIGN")},
@@ -781,6 +782,7 @@ void MainWindow::createMenus()
     QMenu* toolsMenu = menuBar()->addMenu(tr("&Tools"));
     toolsMenu->addAction(tr("Distance (DI)"), this, [this] { runFromMenu(QStringLiteral("DIST")); });
     toolsMenu->addAction(tr("Purge unused blocks and layers (PU)"), this, [this] { runFromMenu(QStringLiteral("PURGE")); });
+    toolsMenu->addAction(tr("Audit (AUDIT)"), this, [this] { runFromMenu(QStringLiteral("AUDIT")); });
     toolsMenu->addSeparator();
     toolsMenu->addAction(m_osnapAction);
     toolsMenu->addAction(tr("Object Snap Settings..."), this, &MainWindow::openOsnapSettings);
@@ -1383,6 +1385,8 @@ void MainWindow::runCommand(const QString& text)
     // Calculadora: CAL esperando a expressão, ou 'CAL dentro de um comando (transparente).
     if (m_renameStep && renameInput(text))
         return;
+    if (m_auditStep && auditInput(text))
+        return;
     if (m_calPending) {
         m_calPending = false;
         if (!text.isEmpty()) {
@@ -1465,6 +1469,12 @@ void MainWindow::runCommand(const QString& text)
     }
     if (isOneOf(name, {"RENAME", "REN", "RENOMEAR"})) {
         renameDialog();
+        return;
+    }
+    if (isOneOf(name, {"AUDIT", "AUDITAR", "VERIFICAR"})) {
+        startAuditCommand();
+        if (!args.isEmpty())
+            auditInput(args);
         return;
     }
     if (isOneOf(name, {"-RENAME", "-REN", "-RENOMEAR"})) {
@@ -1959,7 +1969,17 @@ void MainWindow::createRibbon()
     modify->addSmall(icon("offset"), tr("Offset"), tr("Offset (O)"), run("OFFSET"));
     modify->addSmall(icon("fillet"), tr("Fillet"), tr("Fillet (F)"), run("FILLET"));
     modify->addSmall(icon("chamfer"), tr("Chamfer"), tr("Chamfer (CHA)"), run("CHAMFER"));
-    modify->addSmall(icon("array"), tr("Array"), tr("Array (AR)"), run("ARRAY"));
+    {
+        // Matriz: o botão faz a retangular; a seta tem Retangular, Caminho e Polar (como no AutoCAD).
+        QToolButton* arr = modify->addSmall(icon("arr_rect"), tr("Array"), tr("Array (AR)"), run("ARRAYRECT"));
+        auto* menu = new QMenu(arr);
+        menu->addAction(icon("arr_rect"), tr("Rectangular Array"), this, [this] { runFromMenu(QStringLiteral("ARRAYRECT")); });
+        menu->addAction(icon("arr_path"), tr("Path Array"), this, [this] { runFromMenu(QStringLiteral("ARRAYPATH")); });
+        menu->addAction(icon("arr_polar"), tr("Polar Array"), this, [this] { runFromMenu(QStringLiteral("ARRAYPOLAR")); });
+        bigMenuIcons(menu);
+        arr->setMenu(menu);
+        arr->setPopupMode(QToolButton::MenuButtonPopup);
+    }
     modify->addSmall(icon("stretch"), tr("Stretch"), tr("Stretch (S)"), run("STRETCH"));
     {
         // Parte que abre para baixo no painel Modificar.

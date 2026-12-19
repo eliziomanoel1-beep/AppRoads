@@ -45,6 +45,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerMeasureGeom.cpp
     src/ToolManagerXClip.cpp
     src/ToolManagerAlign.cpp
+    src/ToolManagerArrayPath.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp
@@ -73,6 +74,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowRefEdit.cpp
     src/MainWindowLayoutTools.cpp
     src/MainWindowRename.cpp
+    src/MainWindowAudit.cpp
     src/DrawingView.h
     src/DrawingView.cpp
     src/CommandLine.h
@@ -180,6 +182,7 @@ qt_add_executable(tools_test
     src/ToolManagerMeasureGeom.cpp
     src/ToolManagerXClip.cpp
     src/ToolManagerAlign.cpp
+    src/ToolManagerArrayPath.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp

@@ -172,6 +172,11 @@ private:
     void renameDialog();
     void startRenameCommand();
     bool renameInput(const QString& text);
+    // AUDIT (MainWindowAudit.cpp)
+    void startAuditCommand();
+    bool auditInput(const QString& text);
+    void runAudit(bool fix);
+    int m_auditStep = 0;
     int renameObjects(Document::NamedKind kind, const QString& oldName, const QString& newName);
     int m_renameStep = 0; // -RENAME: 1 tipo, 2 nome antigo, 3 nome novo
     Document::NamedKind m_renameKind = Document::NamedKind::Layer;
