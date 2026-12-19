@@ -70,6 +70,8 @@ public:
     Box visibleBox() const;
     void zoomExtents();
     void panTo(const WorldPoint& center);
+    // Mostra a área dada (com folga em volta): usado pelo FIND para ir ao texto achado.
+    void zoomToBox(const Box& box, double margin = 3.0);
 
     // Rotação da vista (girar pela bússola): ângulo da vista em radianos.
     // 0 = Norte para cima. A direção que fica para cima tem azimute -angle.

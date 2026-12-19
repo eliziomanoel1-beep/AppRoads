@@ -884,6 +884,10 @@
         <source>Calculates the area and perimeter of objects or of points you pick</source>
         <translation>Calcula a área e o perímetro de objetos ou de pontos indicados</translation>
     </message>
+    <message>
+        <source>Finds and replaces text</source>
+        <translation>Localiza e substitui textos</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1955,6 +1959,145 @@
     <message>
         <source>Table</source>
         <translation>Tabela</translation>
+    </message>
+</context>
+<context>
+    <name>FindReplaceDialog</name>
+    <message>
+        <source>Find and Replace</source>
+        <translation>Localizar e substituir</translation>
+    </message>
+    <message>
+        <source>Find what:</source>
+        <translation>Localizar:</translation>
+    </message>
+    <message>
+        <source>Find where:</source>
+        <translation>Onde procurar:</translation>
+    </message>
+    <message>
+        <source>Current space/layout</source>
+        <translation>Espaço/layout atual</translation>
+    </message>
+    <message>
+        <source>Entire drawing</source>
+        <translation>Desenho inteiro</translation>
+    </message>
+    <message>
+        <source>Selected objects</source>
+        <translation>Objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Select objects</source>
+        <translation>Selecionar objetos</translation>
+    </message>
+    <message>
+        <source>Replace with:</source>
+        <translation>Substituir por:</translation>
+    </message>
+    <message>
+        <source>List results</source>
+        <translation>Listar resultados</translation>
+    </message>
+    <message>
+        <source>Search Options</source>
+        <translation>Opções de pesquisa</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Diferenciar maiúsculas</translation>
+    </message>
+    <message>
+        <source>Find whole words only</source>
+        <translation>Somente palavras inteiras</translation>
+    </message>
+    <message>
+        <source>Use wildcards</source>
+        <translation>Usar curingas</translation>
+    </message>
+    <message>
+        <source>Ignore hidden items</source>
+        <translation>Ignorar itens ocultos</translation>
+    </message>
+    <message>
+        <source>Match diacritics</source>
+        <translation>Diferenciar acentos</translation>
+    </message>
+    <message>
+        <source>Text Types</source>
+        <translation>Tipos de texto</translation>
+    </message>
+    <message>
+        <source>Block attribute value</source>
+        <translation>Valor de atributo de bloco</translation>
+    </message>
+    <message>
+        <source>Dimension or leader text</source>
+        <translation>Texto de cota ou de chamada</translation>
+    </message>
+    <message>
+        <source>Single-line or multiline text</source>
+        <translation>Texto de uma linha ou de várias linhas</translation>
+    </message>
+    <message>
+        <source>Table text</source>
+        <translation>Texto de tabela</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <source>Object Type</source>
+        <translation>Tipo de objeto</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Mais opções</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Substituir</translation>
+    </message>
+    <message>
+        <source>Replace All</source>
+        <translation>Substituir tudo</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Localizar</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Concluído</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>No matches were found.</source>
+        <translation>Nenhuma ocorrência encontrada.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n match(es) found.</source>
+        <translation><numerusform>%n ocorrência encontrada.</numerusform><numerusform>%n ocorrências encontradas.</numerusform></translation>
+    </message>
+    <message>
+        <source>Match %1 of %2.</source>
+        <translation>Ocorrência %1 de %2.</translation>
+    </message>
+    <message>
+        <source>1 match replaced. No more matches.</source>
+        <translation>1 ocorrência substituída. Não há mais ocorrências.</translation>
+    </message>
+    <message>
+        <source>%1 match(es) replaced in %2 object(s).</source>
+        <translation>%1 ocorrência(s) substituída(s) em %2 objeto(s).</translation>
     </message>
 </context>
 <context>
@@ -6568,6 +6711,14 @@ Restart now?</translation>
         <source>ID Point</source>
         <translation>Ponto (ID)</translation>
     </message>
+    <message>
+        <source>Find text</source>
+        <translation>Localizar texto</translation>
+    </message>
+    <message>
+        <source>Find and replace text (FIND)</source>
+        <translation>Localizar e substituir texto (FIND)</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -7584,6 +7735,10 @@ Restart now?</translation>
     <message>
         <source>External reference %1 not loaded: %2</source>
         <translation>Referência externa %1 não carregada: %2</translation>
+    </message>
+    <message>
+        <source>Find and Replace</source>
+        <translation>Localizar e substituir</translation>
     </message>
 </context>
 <context>

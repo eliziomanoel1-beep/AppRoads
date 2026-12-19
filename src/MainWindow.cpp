@@ -1,4 +1,6 @@
 #include "MainWindow.h"
+
+#include "FindReplaceDialog.h"
 #include "DesignCenter.h"
 #include "CoordSysDialogs.h"
 #include "Geodesy.h"
@@ -1508,6 +1510,8 @@ void MainWindow::runCommand(const QString& text)
         }
     } else if (isOneOf(name, {"ADCCLOSE"})) {
         m_designCenterDock->hide();
+    } else if (isOneOf(name, {"FIND", "LOCALIZAR", "PROCURAR"})) {
+        showFindReplace(args.trimmed());
     } else if (isOneOf(name, {"QUICKCALC", "QC", "CALCULADORA"})) {
         showQuickCalc();
     } else if (isOneOf(name, {"CAL"})) {
@@ -2149,6 +2153,7 @@ void MainWindow::createRibbon()
     const QString annotate = tr("Annotate");
     RibbonPanel* text = m_ribbon->addPanel(annotate, tr("Text"));
     text->addLarge(icon("text"), tr("Single Line"), tr("Text (T)"), run("TEXT"));
+    text->addSmall(icon("list"), tr("Find text"), tr("Find and replace text (FIND)"), run("FIND"));
     text->addSmall(icon("text"), tr("Text Style"), tr("Text Style manager (STYLE)"), [this] { openTextStyles(); });
     RibbonPanel* dims = m_ribbon->addPanel(annotate, tr("Dimensions"));
     dims->addLarge(icon("dim"), tr("Dimension"), tr("Dimension by the object: line, arc, circle or two points (DIM)"), run("DIM"));
@@ -4127,6 +4132,37 @@ void MainWindow::showDesignCenter()
     m_designCenter->refresh();
     m_designCenterDock->show();
     m_designCenterDock->raise();
+}
+
+void MainWindow::showFindReplace(const QString& text)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (!m_findDialog) {
+        m_findDialog = new FindReplaceDialog(m_doc, this);
+        m_findDialog->setZoomTo([this](quint64 id) {
+            const EntityPtr e = m_doc->entity(id);
+            if (!e)
+                return;
+            if (e->space >= 0 && e->space != m_doc->currentSpace())
+                switchToSpace(e->space);
+            m_doc->select({id});
+            m_view->zoomToBox(e->bounds(m_view->pixelsPerMeter()), 4.0);
+        });
+        m_findDialog->setPickObjects([this] {
+            m_findDialog->hide();
+            m_doc->clearSelection();
+            m_tools->startSelectObjects([this] {
+                m_findDialog->useSelection();
+                m_findDialog->show();
+                m_findDialog->raise();
+            });
+        });
+    }
+    m_findDialog->setFindText(text);
+    m_findDialog->show();
+    m_findDialog->raise();
+    m_findDialog->activateWindow();
 }
 
 void MainWindow::showQuickCalc()

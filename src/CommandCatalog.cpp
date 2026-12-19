@@ -73,6 +73,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("AREA"), L({"AA"}), QCoreApplication::translate("CommandCatalog", "Calculates the area and perimeter of objects or of points you pick"), QStringLiteral("dist")},
         {QStringLiteral("LIST"), L({"LI", "LS", "LISTAR"}), QCoreApplication::translate("CommandCatalog", "Shows information about the selected objects"), QStringLiteral("list")},
         {QStringLiteral("COUNT"), {}, QCoreApplication::translate("CommandCatalog", "Counts the selected objects by type"), QStringLiteral("count")},
+        {QStringLiteral("FIND"), L({"LOCALIZAR", "PROCURAR"}), QCoreApplication::translate("CommandCatalog", "Finds and replaces text"), QStringLiteral("list")},
         {QStringLiteral("QUICKCALC"), L({"QC", "CALCULADORA"}), QCoreApplication::translate("CommandCatalog", "Opens the calculator"), QStringLiteral("calc")},
         {QStringLiteral("CAL"), {}, QCoreApplication::translate("CommandCatalog", "Calculates an expression in the command line"), QStringLiteral("calc")},
         // Blocos

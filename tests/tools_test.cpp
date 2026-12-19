@@ -9,6 +9,7 @@
 #include "../src/Geodesy.h"
 #include "../src/Plot.h"
 #include "../src/ToolManager.h"
+#include "../src/FindText.h"
 #include "../src/Modify.h"
 
 #include <QGuiApplication>
@@ -3009,6 +3010,39 @@ int main(int argc, char* argv[])
         CHECK(near(L(1)->end.x, 12, 1e-6) && near(L(1)->end.y, 7, 1e-6));
         CHECK(near(L(2)->start.y, 7, 1e-6) && near(L(2)->end.y, 7, 1e-6));
         CHECK(near(L(3)->start.x, L(3)->end.x, 1e-6));
+    }
+
+    // FIND: procurar e trocar em textos, atributos e tabelas.
+    {
+        QUndoStack st;
+        Document d(&st);
+        d.addEntities({std::make_shared<TextEntity>(WorldPoint{0, 0}, 2.5, 0.0, QStringLiteral("Rua das Flores - rua 2"))}, "a");
+        d.addEntities({std::make_shared<TextEntity>(WorldPoint{0, 10}, 2.5, 0.0, QStringLiteral("Avenida Ruas"))}, "a");
+        d.addEntities({std::make_shared<TextEntity>(WorldPoint{0, 20}, 2.5, 0.0, QStringLiteral("Estação 10"))}, "a");
+        findtext::Options o;
+        CHECK(findtext::findAll(d, QStringLiteral("rua"), o, {}).size() == 3); // Rua, rua, Ruas
+        o.wholeWords = true;
+        CHECK(findtext::findAll(d, QStringLiteral("rua"), o, {}).size() == 2);
+        o.matchCase = true;
+        CHECK(findtext::findAll(d, QStringLiteral("rua"), o, {}).size() == 1);
+        o = {};
+        CHECK(findtext::findAll(d, QStringLiteral("estacao"), o, {}).size() == 1); // sem acento
+        o.matchDiacritics = true;
+        CHECK(findtext::findAll(d, QStringLiteral("estacao"), o, {}).empty());
+        o = {};
+        o.wildcards = true;
+        CHECK(findtext::findAll(d, QStringLiteral("Esta??o ##"), o, {}).size() == 1);
+        o = {};
+        o.wholeWords = true;
+        int objs = 0;
+        CHECK(findtext::replaceAll(d, QStringLiteral("rua"), QStringLiteral("Travessa"), o, {}, &objs) == 2 && objs == 1);
+        bool ok = false;
+        for (const auto& [id, e] : d.entities())
+            if (auto t = dynamic_cast<const TextEntity*>(e.get()))
+                ok |= t->text == QStringLiteral("Travessa das Flores - Travessa 2");
+        CHECK(ok);
+        d.undoStack()->undo();
+        CHECK(findtext::findAll(d, QStringLiteral("Travessa"), o, {}).empty());
     }
 
     // Medições: DIST, ID, AREA (pontos, objeto, somar) e MEASUREGEOM.

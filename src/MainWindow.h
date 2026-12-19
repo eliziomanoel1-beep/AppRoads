@@ -154,6 +154,8 @@ private:
     bool m_calPending = false; // CAL esperando a expressão
     bool runCal(const QString& expression); // calcula e, se um comando espera, entrega o resultado
     void showQuickCalc();
+    void showFindReplace(const QString& text = QString());
+    class FindReplaceDialog* m_findDialog = nullptr;
     void showDesignCenter(); // ADCENTER / Ctrl+2
     // Editor de blocos (BEDIT)
     void blockEditor(const QString& name = QString()); // sem nome: pergunta (ou usa o bloco selecionado)

@@ -297,6 +297,20 @@ void DrawingView::zoomExtents()
     update();
 }
 
+void DrawingView::zoomToBox(const Box& box, double margin)
+{
+    if (!box.valid())
+        return;
+    m_center = {(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
+    const double bw = std::max(box.maxX - box.minX, 1e-6) * margin, bh = std::max(box.maxY - box.minY, 1e-6) * margin;
+    const double w = std::abs(bw * m_cos) + std::abs(bh * m_sin);
+    const double h = std::abs(bw * m_sin) + std::abs(bh * m_cos);
+    m_pixelsPerMeter = std::clamp(std::min(width() / w, height() / h), kMinPixelsPerMeter, kMaxPixelsPerMeter);
+    emit viewChanged(m_pixelsPerMeter);
+    updateCursorPoint();
+    update();
+}
+
 void DrawingView::panTo(const WorldPoint& center)
 {
     m_center = center;

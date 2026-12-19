@@ -76,6 +76,8 @@ qt_add_executable(AppRoads WIN32
     src/LayerDialog.h
     src/LayerDialog.cpp
     src/XrefDialogs.cpp
+    src/FindReplaceDialog.cpp
+    src/FindText.cpp
     src/DesignCenter.cpp
     src/CoordSysDialogs.cpp
     src/DimStyleDialog.cpp
@@ -155,6 +157,7 @@ qt_add_executable(tools_test
     src/ToolManagerTable.cpp
     src/Constraint.cpp
     src/ToolManagerConstraint.cpp
+    src/FindText.cpp
     src/ToolManagerMeasureGeom.cpp
     src/Xref.cpp
     src/Geodesy.cpp
