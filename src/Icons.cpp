@@ -331,6 +331,33 @@ void paint(QPainter& p, const QString& name)
                 shackle.lineTo(b.x() + 6, b.y() - 2);
             p.drawPath(shackle);
         }
+    } else if (name.startsWith(QLatin1String("st_"))) {
+        // Barra de status (ícones compactos).
+        const QString c = name.mid(3);
+        if (c == QLatin1String("grid")) {
+            p.setPen(QPen(kStroke, 3));
+            for (int i = 0; i < 4; ++i) {
+                p.drawLine(QPointF(10 + i * 14.7, 8), QPointF(10 + i * 14.7, 56));
+                p.drawLine(QPointF(8, 10 + i * 14.7), QPointF(56, 10 + i * 14.7));
+            }
+        } else if (c == QLatin1String("snap")) {
+            for (int i = 0; i < 4; ++i)
+                for (int j = 0; j < 4; ++j)
+                    dot(p, {11 + i * 14.0, 11 + j * 14.0}, kStroke);
+        } else if (c == QLatin1String("ortho")) {
+            p.setPen(QPen(kStroke, 5, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+            p.drawPolyline(QPolygonF({QPointF(12, 8), QPointF(12, 52), QPointF(56, 52)}));
+        } else if (c == QLatin1String("osnap")) {
+            p.setPen(QPen(kStroke, 4));
+            p.drawRect(QRectF(18, 18, 28, 28));
+            p.drawLine(QPointF(32, 4), QPointF(32, 60));
+            p.drawLine(QPointF(4, 32), QPointF(60, 32));
+        } else if (c == QLatin1String("lwt")) {
+            for (int i = 0; i < 3; ++i) {
+                p.setPen(QPen(kStroke, 3 + i * 4, Qt::SolidLine, Qt::FlatCap));
+                p.drawLine(QPointF(8, 14 + i * 16), QPointF(56, 14 + i * 16));
+            }
+        }
     } else if (name.startsWith(QLatin1String("vp_"))) {
         // Tela dividida: retângulo com as divisões.
         const QRectF r(6, 10, 52, 44);

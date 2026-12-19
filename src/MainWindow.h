@@ -147,6 +147,20 @@ private:
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;
+    // Barra de status personalizável (menu ☰ no canto direito).
+    struct StatusItem
+    {
+        QString key;
+        QString label;
+        QWidget* widget = nullptr;
+        bool contextual = false; // só aparece quando faz sentido (viewport na folha)
+    };
+    std::vector<StatusItem> m_statusItems;
+    std::vector<QToolButton*> m_statusToggles;
+    QToolButton* m_modelButton = nullptr;
+    bool statusItemShown(const QString& key) const;
+    void applyStatusItems();
+    void setCompactStatus(bool compact);
     QLabel* m_selectionLabel = nullptr;
     QTabBar* m_layoutTabs = nullptr;
     QComboBox* m_vpScaleCombo = nullptr;

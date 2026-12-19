@@ -2794,6 +2794,62 @@ Restart now?</translation>
         <source>Screen split in %1 windows. Click a window to make it active.</source>
         <translation>Tela dividida em %1 janelas. Clique numa janela para ela ficar ativa.</translation>
     </message>
+    <message>
+        <source>Model or paper space (MSPACE / PSPACE)</source>
+        <translation>Espaço do modelo ou da folha (MSPACE / PSPACE)</translation>
+    </message>
+    <message>
+        <source>MODEL</source>
+        <translation>MODELO</translation>
+    </message>
+    <message>
+        <source>PAPER</source>
+        <translation>FOLHA</translation>
+    </message>
+    <message>
+        <source>Coordinates</source>
+        <translation>Coordenadas</translation>
+    </message>
+    <message>
+        <source>Model Space</source>
+        <translation>Espaço do modelo</translation>
+    </message>
+    <message>
+        <source>Snap Mode</source>
+        <translation>Modo snap</translation>
+    </message>
+    <message>
+        <source>Ortho Mode</source>
+        <translation>Modo orto</translation>
+    </message>
+    <message>
+        <source>2D Object Snap</source>
+        <translation>Snap de objeto 2D</translation>
+    </message>
+    <message>
+        <source>LineWeight</source>
+        <translation>Espessura de linha</translation>
+    </message>
+    <message>
+        <source>Selection Count</source>
+        <translation>Quantidade selecionada</translation>
+    </message>
+    <message>
+        <source>Viewport Lock</source>
+        <translation>Cadeado da viewport</translation>
+    </message>
+    <message>
+        <source>Screen Scale (1 pixel = ...)</source>
+        <translation>Escala da tela (1 pixel = ...)</translation>
+    </message>
+    <message>
+        <source>Customization: choose what the status bar shows</source>
+        <translation>Personalizar: escolha o que aparece na barra de status</translation>
+    </message>
+    <message>
+        <source>Compact Icons</source>
+        <translation>Ícones compactos</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

@@ -592,9 +592,32 @@ void MainWindow::createStatusBar()
     statusBar()->addWidget(m_coordLabel);
     statusBar()->addWidget(m_selectionLabel);
 
+    // MODEL / PAPER: na folha, entra e sai da viewport; no Model, vai para a folha.
+    m_modelButton = new QToolButton(this);
+    m_modelButton->setObjectName(QStringLiteral("StatusToggle"));
+    m_modelButton->setFocusPolicy(Qt::NoFocus);
+    m_modelButton->setToolTip(tr("Model or paper space (MSPACE / PSPACE)"));
+    connect(m_modelButton, &QToolButton::clicked, this, [this] {
+        if (m_doc->currentSpace() == 0) {
+            if (!m_doc->layouts().empty())
+                switchToSpace(m_doc->layouts().front().id);
+        } else {
+            runCommand(m_doc->activeViewport() ? QStringLiteral("PSPACE") : QStringLiteral("MSPACE"));
+        }
+    });
+    auto refreshModelButton = [this] {
+        const bool model = m_doc->currentSpace() == 0 || m_doc->activeViewport();
+        m_modelButton->setText(model ? tr("MODEL") : tr("PAPER"));
+    };
+    connect(m_doc, &Document::spaceChanged, this, refreshModelButton);
+    connect(m_doc, &Document::changed, this, refreshModelButton);
+    refreshModelButton();
+    statusBar()->addPermanentWidget(m_modelButton);
+
     // On/off buttons, like the status bar of CAD programs.
     for (QAction* action : {m_gridAction, m_snapAction, m_orthoAction, m_osnapAction, m_lwtAction}) {
         auto* button = new QToolButton(this);
+        m_statusToggles.push_back(button);
         button->setDefaultAction(action);
         if (action == m_osnapAction) {
             // Setinha ao lado do OSNAP com os modos (como no AutoCAD).
@@ -609,6 +632,53 @@ void MainWindow::createStatusBar()
     statusBar()->addPermanentWidget(m_vpLockButton);
     statusBar()->addPermanentWidget(m_vpScaleCombo);
     statusBar()->addPermanentWidget(m_scaleLabel);
+
+    // ☰ Personalizar: escolhe o que aparece na barra (como no AutoCAD).
+    m_statusItems = {
+        {QStringLiteral("coords"), tr("Coordinates"), m_coordLabel},
+        {QStringLiteral("model"), tr("Model Space"), m_modelButton},
+        {QStringLiteral("grid"), tr("Grid"), m_statusToggles[0]},
+        {QStringLiteral("snap"), tr("Snap Mode"), m_statusToggles[1]},
+        {QStringLiteral("ortho"), tr("Ortho Mode"), m_statusToggles[2]},
+        {QStringLiteral("osnap"), tr("2D Object Snap"), m_statusToggles[3]},
+        {QStringLiteral("lwt"), tr("LineWeight"), m_statusToggles[4]},
+        {QStringLiteral("selection"), tr("Selection Count"), m_selectionLabel},
+        {QStringLiteral("vplock"), tr("Viewport Lock"), m_vpLockButton, true},
+        {QStringLiteral("vpscale"), tr("Viewport Scale"), m_vpScaleCombo, true},
+        {QStringLiteral("pixel"), tr("Screen Scale (1 pixel = ...)"), m_scaleLabel},
+    };
+    auto* custom = new QToolButton(this);
+    custom->setObjectName(QStringLiteral("StatusToggle"));
+    custom->setText(QStringLiteral("\u2630"));
+    custom->setToolTip(tr("Customization: choose what the status bar shows"));
+    custom->setFocusPolicy(Qt::NoFocus);
+    custom->setPopupMode(QToolButton::InstantPopup);
+    auto* customMenu = new QMenu(custom);
+    custom->setMenu(customMenu);
+    connect(customMenu, &QMenu::aboutToShow, this, [this, customMenu] {
+        customMenu->clear();
+        for (const StatusItem& item : m_statusItems) {
+            QAction* a = customMenu->addAction(item.label);
+            a->setCheckable(true);
+            a->setChecked(statusItemShown(item.key));
+            const QString key = item.key;
+            connect(a, &QAction::toggled, this, [this, key](bool on) {
+                QSettings().setValue(QStringLiteral("statusBar/") + key, on);
+                applyStatusItems();
+            });
+        }
+        customMenu->addSeparator();
+        QAction* compact = customMenu->addAction(tr("Compact Icons"));
+        compact->setCheckable(true);
+        compact->setChecked(QSettings().value(QStringLiteral("statusBar/compact"), false).toBool());
+        connect(compact, &QAction::toggled, this, [this](bool on) {
+            QSettings().setValue(QStringLiteral("statusBar/compact"), on);
+            setCompactStatus(on);
+        });
+    });
+    statusBar()->addPermanentWidget(custom);
+    setCompactStatus(QSettings().value(QStringLiteral("statusBar/compact"), false).toBool());
+    applyStatusItems();
     refreshLayoutTabs();
 
     updateCursorLabel(500000.0, 7500000.0);
@@ -2147,8 +2217,8 @@ void MainWindow::refreshViewportScale()
     if (!m_vpScaleCombo)
         return;
     const bool paper = m_doc->currentSpace() != 0;
-    m_vpScaleCombo->setVisible(paper);
-    m_vpLockButton->setVisible(paper);
+    m_vpScaleCombo->setVisible(paper && statusItemShown(QStringLiteral("vpscale")));
+    m_vpLockButton->setVisible(paper && statusItemShown(QStringLiteral("vplock")));
     if (!paper)
         return;
     const quint64 id = targetViewport();
@@ -2794,4 +2864,29 @@ bool MainWindow::setViewportConfig(const QString& config)
     m_vportsConfig = c;
     m_commandLine->print(n == 1 ? tr("One window.") : tr("Screen split in %1 windows. Click a window to make it active.").arg(n));
     return true;
+}
+
+bool MainWindow::statusItemShown(const QString& key) const
+{
+    return QSettings().value(QStringLiteral("statusBar/") + key, true).toBool();
+}
+
+void MainWindow::applyStatusItems()
+{
+    for (const StatusItem& item : m_statusItems)
+        if (!item.contextual)
+            item.widget->setVisible(statusItemShown(item.key));
+    refreshViewportScale();
+}
+
+void MainWindow::setCompactStatus(bool compact)
+{
+    // Ícones pequenos no lugar dos nomes (o nome fica na dica).
+    static const char* icons[] = {"st_grid", "st_snap", "st_ortho", "st_osnap", "st_lwt"};
+    for (size_t i = 0; i < m_statusToggles.size() && i < 5; ++i) {
+        QToolButton* b = m_statusToggles[i];
+        b->setIcon(Icons::get(QString::fromLatin1(icons[i])));
+        b->setIconSize(QSize(18, 18));
+        b->setToolButtonStyle(compact ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextOnly);
+    }
 }
