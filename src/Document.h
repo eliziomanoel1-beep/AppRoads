@@ -259,6 +259,12 @@ public:
     const LayoutDef* layoutByName(const QString& name) const;
     int addLayout(const QString& name, const QString& description);
     bool renameLayout(int id, const QString& name);
+    // RENAME: objetos com nome (como na janela Rename do AutoCAD).
+    enum class NamedKind { Block, DimStyle, Layer, MLeaderStyle, TableStyle, TextStyle };
+    QStringList namedObjects(NamedKind kind) const;
+    // Troca o nome e tudo o que usa esse nome acompanha. Erro em *error (vazio = deu certo).
+    bool renameNamed(NamedKind kind, const QString& oldName, const QString& newName, const QString& description,
+                     QString* error = nullptr);
     bool deleteLayout(int id);
     // Vários de uma vez (um só desfazer); sempre fica pelo menos um.
     bool deleteLayouts(const std::vector<int>& ids);

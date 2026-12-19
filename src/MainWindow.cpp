@@ -717,6 +717,7 @@ void MainWindow::createMenus()
 
     QMenu* formatMenu = menuBar()->addMenu(tr("F&ormat"));
     formatMenu->addAction(Icons::get(QStringLiteral("layers")), tr("Layer... (LA)"), this, &MainWindow::openLayerManager);
+    formatMenu->addAction(tr("Rename... (REN)"), this, [this] { runFromMenu(QStringLiteral("RENAME")); });
     formatMenu->addAction(tr("Linetype scale (LTS)..."), this, [this] {
         bool ok = false;
         const double v = QInputDialog::getDouble(this, tr("Linetype scale"), tr("Global linetype scale (LTSCALE):"),
@@ -1348,6 +1349,8 @@ void MainWindow::runCommand(const QString& text)
         showDrawing();
     }
     // Calculadora: CAL esperando a expressão, ou 'CAL dentro de um comando (transparente).
+    if (m_renameStep && renameInput(text))
+        return;
     if (m_calPending) {
         m_calPending = false;
         if (!text.isEmpty()) {
@@ -1426,6 +1429,17 @@ void MainWindow::runCommand(const QString& text)
     // BLOCK abre a janela Block Definition (o -BLOCK continua na linha de comando).
     if (isOneOf(name, {"BLOCK", "B", "BMAKE", "BLOCO"})) {
         blockDefinition(true);
+        return;
+    }
+    if (isOneOf(name, {"RENAME", "REN", "RENOMEAR"})) {
+        renameDialog();
+        return;
+    }
+    if (isOneOf(name, {"-RENAME", "-REN", "-RENOMEAR"})) {
+        startRenameCommand();
+        if (!args.isEmpty())
+            for (const QString& part : args.split(QLatin1Char(' '), Qt::SkipEmptyParts))
+                renameInput(part);
         return;
     }
     // INSERT abre a paleta Blocks (o -INSERT e os scripts continuam na linha de comando).

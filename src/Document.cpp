@@ -2334,3 +2334,197 @@ int Document::copyLayout(int id, int index)
     commit(std::move(changes), t, tr("Copy Layout"));
     return newId;
 }
+
+// ---------------------------------------------------------------- RENAME
+
+QStringList Document::namedObjects(NamedKind kind) const
+{
+    QStringList out;
+    switch (kind) {
+    case NamedKind::Block:
+        for (const auto& [key, def] : m_tables.blocks)
+            if (def && !def->name.startsWith(QLatin1Char('*')) && !def->name.contains(QLatin1Char('|')))
+                out << def->name;
+        break;
+    case NamedKind::DimStyle:
+        for (const DimStyle& d : m_tables.dimStyles)
+            out << d.name;
+        break;
+    case NamedKind::Layer:
+        for (const Layer& l : m_tables.layers)
+            if (!l.name.contains(QLatin1Char('|')))
+                out << l.name;
+        break;
+    case NamedKind::MLeaderStyle:
+        for (const MLeaderStyle& d : m_tables.mleaderStyles)
+            out << d.name;
+        break;
+    case NamedKind::TableStyle:
+        for (const TableStyle& d : m_tables.tableStyles)
+            out << d.name;
+        break;
+    case NamedKind::TextStyle:
+        for (const TextStyle& d : m_tables.textStyles)
+            out << d.name;
+        break;
+    }
+    out.sort(Qt::CaseInsensitive);
+    return out;
+}
+
+bool Document::renameNamed(NamedKind kind, const QString& oldName, const QString& newNameIn, const QString& description,
+                           QString* error)
+{
+    auto fail = [&](const QString& text) {
+        if (error)
+            *error = text;
+        return false;
+    };
+    if (error)
+        error->clear();
+    const QString newName = newNameIn.trimmed();
+    QString old;
+    for (const QString& n : namedObjects(kind))
+        if (sameName(n, oldName))
+            old = n;
+    if (old.isEmpty())
+        return fail(tr("\"%1\" not found.").arg(oldName));
+    if (!isValidName(newName))
+        return fail(tr("Invalid name: \"%1\".").arg(newName));
+    if (old == newName)
+        return true;
+    if (!sameName(old, newName))
+        for (const QString& n : namedObjects(kind))
+            if (sameName(n, newName))
+                return fail(tr("\"%1\" already exists.").arg(newName));
+
+    switch (kind) {
+    case NamedKind::Layer: {
+        if (old == QLatin1String("0") || sameName(old, QStringLiteral("Defpoints")))
+            return fail(tr("Layer \"%1\" cannot be renamed.").arg(old));
+        std::vector<Layer> layers = m_tables.layers;
+        for (Layer& l : layers)
+            if (l.name == old)
+                l.name = newName;
+        const QString current = sameName(m_tables.currentLayer, old) ? newName : m_tables.currentLayer;
+        return setLayers(layers, current, {{old, newName}}, description) || fail(tr("Could not rename \"%1\".").arg(old));
+    }
+    case NamedKind::DimStyle: {
+        std::vector<DimStyle> styles = m_tables.dimStyles;
+        for (DimStyle& d : styles)
+            if (d.name == old)
+                d.name = newName;
+        const QString current = sameName(m_tables.currentDimStyle, old) ? newName : m_tables.currentDimStyle;
+        return setDimStyles(styles, current, {{old, newName}}, description) || fail(tr("Could not rename \"%1\".").arg(old));
+    }
+    default:
+        break;
+    }
+
+    DocTables tables = m_tables;
+    std::function<std::shared_ptr<Entity>(const Entity&)> rewrite;
+    if (kind == NamedKind::TextStyle) {
+        for (TextStyle& t : tables.textStyles)
+            if (t.name == old)
+                t.name = newName;
+        if (sameName(tables.currentTextStyle, old))
+            tables.currentTextStyle = newName;
+        auto fix = [&](QString& n) {
+            if (sameName(n, old)) {
+                n = newName;
+                return true;
+            }
+            return false;
+        };
+        for (DimStyle& d : tables.dimStyles)
+            fix(d.textStyle);
+        for (MLeaderStyle& d : tables.mleaderStyles)
+            fix(d.textStyle);
+        for (TableStyle& d : tables.tableStyles) {
+            fix(d.data.textStyle);
+            fix(d.header.textStyle);
+            fix(d.title.textStyle);
+        }
+        rewrite = [&](const Entity& e) -> std::shared_ptr<Entity> {
+            auto copy = e.clone();
+            bool changed = false;
+            switch (e.type()) {
+            case EntityType::Text: changed = fix(static_cast<TextEntity&>(*copy).style); break;
+            case EntityType::Dimension: changed = fix(static_cast<DimensionEntity&>(*copy).style.textStyle); break;
+            case EntityType::MLeader: changed = fix(static_cast<MLeaderEntity&>(*copy).style.textStyle); break;
+            case EntityType::Table: {
+                TableStyle& st = static_cast<TableEntity&>(*copy).style;
+                changed = fix(st.data.textStyle) | fix(st.header.textStyle) | fix(st.title.textStyle);
+                break;
+            }
+            default: break;
+            }
+            return changed ? copy : nullptr;
+        };
+    } else if (kind == NamedKind::MLeaderStyle) {
+        for (MLeaderStyle& d : tables.mleaderStyles)
+            if (d.name == old)
+                d.name = newName;
+        if (sameName(tables.currentMLeaderStyle, old))
+            tables.currentMLeaderStyle = newName;
+        rewrite = [&](const Entity& e) -> std::shared_ptr<Entity> {
+            if (e.type() != EntityType::MLeader || !sameName(static_cast<const MLeaderEntity&>(e).style.name, old))
+                return nullptr;
+            auto copy = std::static_pointer_cast<MLeaderEntity>(e.clone());
+            copy->style.name = newName;
+            return copy;
+        };
+    } else if (kind == NamedKind::TableStyle) {
+        for (TableStyle& d : tables.tableStyles)
+            if (d.name == old)
+                d.name = newName;
+        if (sameName(tables.currentTableStyle, old))
+            tables.currentTableStyle = newName;
+        rewrite = [&](const Entity& e) -> std::shared_ptr<Entity> {
+            if (e.type() != EntityType::Table || !sameName(static_cast<const TableEntity&>(e).style.name, old))
+                return nullptr;
+            auto copy = std::static_pointer_cast<TableEntity>(e.clone());
+            copy->style.name = newName;
+            return copy;
+        };
+    } else { // Block
+        const auto it = tables.blocks.find(old.toUpper());
+        if (it == tables.blocks.end())
+            return fail(tr("\"%1\" not found.").arg(oldName));
+        auto def = std::make_shared<BlockDefinition>(*it->second);
+        def->name = newName;
+        tables.blocks.erase(it);
+        const BlockDefPtr renamed = def;
+        tables.blocks[newName.toUpper()] = renamed;
+        for (MLeaderStyle& d : tables.mleaderStyles)
+            if (sameName(d.blockName, old))
+                d.blockName = newName;
+        rewrite = [&](const Entity& e) -> std::shared_ptr<Entity> {
+            if (e.type() == EntityType::BlockReference) {
+                const auto& ref = static_cast<const BlockReference&>(e);
+                if (!ref.block || !sameName(ref.block->name, old))
+                    return nullptr;
+                auto copy = std::static_pointer_cast<BlockReference>(e.clone());
+                copy->block = renamed;
+                return copy;
+            }
+            if (e.type() == EntityType::MLeader) {
+                const auto& ml = static_cast<const MLeaderEntity&>(e);
+                const bool usesBlock = (ml.block && sameName(ml.block->name, old)) || sameName(ml.style.blockName, old);
+                if (!usesBlock)
+                    return nullptr;
+                auto copy = std::static_pointer_cast<MLeaderEntity>(e.clone());
+                if (sameName(copy->style.blockName, old))
+                    copy->style.blockName = newName;
+                if (copy->block && sameName(copy->block->name, old))
+                    copy->block = renamed;
+                return copy;
+            }
+            return nullptr;
+        };
+    }
+    std::vector<EntityChange> changes;
+    rewriteAll(tables, rewrite, changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}

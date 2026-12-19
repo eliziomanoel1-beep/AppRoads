@@ -168,6 +168,14 @@ private:
     void showFindReplace(const QString& text = QString());
     class FindReplaceDialog* m_findDialog = nullptr;
     void showDesignCenter(); // ADCENTER / Ctrl+2
+    // RENAME / -RENAME (MainWindowRename.cpp)
+    void renameDialog();
+    void startRenameCommand();
+    bool renameInput(const QString& text);
+    int renameObjects(Document::NamedKind kind, const QString& oldName, const QString& newName);
+    int m_renameStep = 0; // -RENAME: 1 tipo, 2 nome antigo, 3 nome novo
+    Document::NamedKind m_renameKind = Document::NamedKind::Layer;
+    QString m_renameOld;
     QDockWidget* m_blocksDock = nullptr;
     class BlocksPalette* m_blocksPalette = nullptr;
     void showBlocksPalette(int tab); // INSERT / BLOCKSPALETTE: 0 atual, 1 recentes, 2 favoritos, 3 bibliotecas

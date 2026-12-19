@@ -1298,6 +1298,10 @@
         <source>Blocks palette: current drawing, recent, favorite and library blocks</source>
         <translation>Paleta Blocos: blocos do desenho atual, recentes, favoritos e de bibliotecas</translation>
     </message>
+    <message>
+        <source>Renames blocks, layers, dimension, text, table and multileader styles (-RENAME on the command line)</source>
+        <translation>Renomeia blocos, layers e estilos de cota, texto, tabela e multileader (-RENAME na linha de comando)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2015,6 +2019,26 @@
     <message>
         <source>The constraints cannot all be satisfied (over-constrained or conflicting).</source>
         <translation>As restrições não podem valer todas juntas (restrições demais ou em conflito).</translation>
+    </message>
+    <message>
+        <source>"%1" not found.</source>
+        <translation>"%1" não encontrado.</translation>
+    </message>
+    <message>
+        <source>Invalid name: "%1".</source>
+        <translation>Nome inválido: "%1".</translation>
+    </message>
+    <message>
+        <source>"%1" already exists.</source>
+        <translation>"%1" já existe.</translation>
+    </message>
+    <message>
+        <source>Layer "%1" cannot be renamed.</source>
+        <translation>O layer "%1" não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>Could not rename "%1".</source>
+        <translation>Não foi possível renomear "%1".</translation>
     </message>
 </context>
 <context>
@@ -7901,6 +7925,122 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Insert a block from the Blocks palette</source>
         <translation>Insira um bloco pela paleta Blocos</translation>
+    </message>
+    <message>
+        <source>Rename... (REN)</source>
+        <translation>Renomear... (REN)</translation>
+    </message>
+    <message>
+        <source>Block "%1" not found.</source>
+        <translation>Bloco "%1" não encontrado.</translation>
+    </message>
+    <message>
+        <source>block</source>
+        <translation>bloco</translation>
+    </message>
+    <message>
+        <source>Dimension styles</source>
+        <translation>Estilos de cota</translation>
+    </message>
+    <message>
+        <source>dimension style</source>
+        <translation>estilo de cota</translation>
+    </message>
+    <message>
+        <source>layer</source>
+        <translation>layer</translation>
+    </message>
+    <message>
+        <source>Multileader styles</source>
+        <translation>Estilos de multileader</translation>
+    </message>
+    <message>
+        <source>multileader style</source>
+        <translation>estilo de multileader</translation>
+    </message>
+    <message>
+        <source>Table styles</source>
+        <translation>Estilos de tabela</translation>
+    </message>
+    <message>
+        <source>table style</source>
+        <translation>estilo de tabela</translation>
+    </message>
+    <message>
+        <source>Text styles</source>
+        <translation>Estilos de texto</translation>
+    </message>
+    <message>
+        <source>text style</source>
+        <translation>estilo de texto</translation>
+    </message>
+    <message>
+        <source>No %1 matches "%2".</source>
+        <translation>Nenhum %1 corresponde a "%2".</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) renamed.</source>
+        <translation><numerusform>%n objeto(s) renomeado(s).</numerusform><numerusform>%n objeto(s) renomeado(s).</numerusform></translation>
+    </message>
+    <message>
+        <source>Named Objects</source>
+        <translation>Objetos com nome</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Itens</translation>
+    </message>
+    <message>
+        <source>Old Name:</source>
+        <translation>Nome antigo:</translation>
+    </message>
+    <message>
+        <source>Rename To:</source>
+        <translation>Renomear para:</translation>
+    </message>
+    <message>
+        <source>Use a wildcard (*) in the new name to rename several items.</source>
+        <translation>Use um curinga (*) no nome novo para renomear vários itens.</translation>
+    </message>
+    <message>
+        <source>Invalid name: "%1".</source>
+        <translation>Nome inválido: "%1".</translation>
+    </message>
+    <message>
+        <source>Layer "%1" cannot be renamed.</source>
+        <translation>O layer "%1" não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>The Standard text style cannot be renamed.</source>
+        <translation>O estilo de texto Standard não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>"%1" already exists.</source>
+        <translation>"%1" já existe.</translation>
+    </message>
+    <message>
+        <source>Invalid option.</source>
+        <translation>Opção inválida.</translation>
+    </message>
+    <message>
+        <source>Enter object type to rename [Block/Dimstyle/LAyer/multileadeRstyle/textStyle/Tablestyle]:</source>
+        <translation>Digite o tipo de objeto a renomear [Block/Dimstyle/LAyer/multileadeRstyle/textStyle/Tablestyle]:</translation>
+    </message>
+    <message>
+        <source>Enter old %1 name:</source>
+        <translation>Digite o nome antigo do %1:</translation>
+    </message>
+    <message>
+        <source>Old %1 name not found.</source>
+        <translation>Nome antigo do %1 não encontrado.</translation>
+    </message>
+    <message>
+        <source>Enter new %1 name:</source>
+        <translation>Digite o nome novo do %1:</translation>
     </message>
 </context>
 <context>
