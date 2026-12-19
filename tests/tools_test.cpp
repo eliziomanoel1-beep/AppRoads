@@ -5,6 +5,7 @@
 #include "../src/Document.h"
 #include "../src/LayerSheet.h"
 #include "../src/Dxf.h"
+#include "../src/Xref.h"
 #include "../src/Plot.h"
 #include "../src/ToolManager.h"
 #include "../src/Modify.h"
@@ -2212,6 +2213,81 @@ int main(int argc, char* argv[])
                     CHECK(near(bi.u.x, 40.0) && near(bi.v.y, 20.0));
             }
         CHECK(images == 2);
+        QDir(dir).removeRecursively();
+    }
+
+    // Referências externas (XREF): anexar, gravar, reabrir, desanexar, unir (BIND)
+    {
+        const QString dir = QDir::temp().filePath(QStringLiteral("approads_xref_test"));
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir);
+        // O arquivo referenciado: uma linha no layer EIXO e um bloco MARCO.
+        Document ext;
+        {
+            std::vector<Layer> layers = ext.layers();
+            Layer eixo;
+            eixo.name = QStringLiteral("EIXO");
+            eixo.color = Color::fromIndex(1);
+            layers.push_back(eixo);
+            ext.setLayers(layers, QStringLiteral("0"), {}, QStringLiteral("t"));
+            auto line = std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{100, 0});
+            line->props.layer = QStringLiteral("EIXO");
+            BlockDefinition marco;
+            marco.name = QStringLiteral("MARCO");
+            marco.entities.push_back(std::make_shared<CircleEntity>(WorldPoint{0, 0}, 1.0));
+            ext.defineBlock(marco, {}, false, QStringLiteral("t"));
+            ext.addEntities({line, std::make_shared<BlockReference>(ext.block(QStringLiteral("MARCO")), WorldPoint{50, 0})},
+                            QStringLiteral("t"));
+        }
+        const QString extFile = QDir(dir).filePath(QStringLiteral("base.dxf"));
+        QString err;
+        CHECK(writeDxfFile(extFile, ext, &err));
+
+        Document host;
+        BlockDefinition def;
+        def.name = QStringLiteral("base");
+        def.xrefPath = xref::storedPath(extFile, dir, xref::PathType::Relative);
+        CHECK(def.xrefPath == QLatin1String("base.dxf"));
+        std::vector<Layer> layers = host.layers();
+        CHECK(xref::load(def, dir, layers, &err));
+        CHECK(def.xrefLoaded && def.entities.size() == 2);
+        CHECK(std::any_of(layers.begin(), layers.end(), [](const Layer& l) { return l.name == QLatin1String("base|EIXO"); }));
+        host.setXref(def, layers, QStringLiteral("t"));
+        host.addEntities({std::make_shared<BlockReference>(host.block(QStringLiteral("base")), WorldPoint{1000, 2000})},
+                         QStringLiteral("t"));
+        const QString hostFile = QDir(dir).filePath(QStringLiteral("projeto.dxf"));
+        CHECK(writeDxfFile(hostFile, host, &err));
+        // Reabrir: o conteúdo vem do arquivo de novo.
+        DxfDrawing back;
+        CHECK(readDxfFile(hostFile, back, &err));
+        const auto bdef = back.tables.blocks.find(QStringLiteral("BASE"));
+        CHECK(bdef != back.tables.blocks.end() && bdef->second->isXref() && bdef->second->xrefLoaded
+              && bdef->second->entities.size() == 2);
+        CHECK(back.tables.blocks.count(QStringLiteral("BASE|MARCO")) == 0); // não vira bloco do desenho
+        Document reopened;
+        reopened.load(back.tables, back.entities, back.ltscale);
+        CHECK(reopened.entities().size() == 1);
+        const auto* refBack = lastOf<BlockReference>(reopened);
+        CHECK(refBack && refBack->block && refBack->block->entities.size() == 2);
+        // Mudança no arquivo referenciado aparece ao recarregar.
+        ext.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 10}, WorldPoint{100, 10})}, QStringLiteral("t"));
+        CHECK(writeDxfFile(extFile, ext, &err));
+        BlockDefinition again = *reopened.block(QStringLiteral("base"));
+        std::vector<Layer> l2 = reopened.layers();
+        CHECK(xref::load(again, dir, l2, &err) && again.entities.size() == 3);
+        reopened.setXref(again, l2, QStringLiteral("t"));
+        CHECK(lastOf<BlockReference>(reopened)->block->entities.size() == 3);
+        // BIND: bloco comum, layers base$0$EIXO, bloco base$0$MARCO.
+        CHECK(reopened.bindXref(QStringLiteral("base"), false, QStringLiteral("t")));
+        CHECK(!reopened.block(QStringLiteral("base"))->isXref());
+        CHECK(reopened.layer(QStringLiteral("base$0$EIXO")) != nullptr);
+        CHECK(reopened.block(QStringLiteral("base$0$MARCO")) != nullptr);
+        reopened.undoStack()->undo();
+        CHECK(reopened.block(QStringLiteral("base"))->isXref());
+        // Desanexar: some com a inserção e os layers.
+        CHECK(reopened.detachXref(QStringLiteral("base"), QStringLiteral("t")));
+        CHECK(reopened.entities().empty() && !reopened.block(QStringLiteral("base")));
+        CHECK(reopened.layer(QStringLiteral("base|EIXO")) == nullptr);
         QDir(dir).removeRecursively();
     }
 

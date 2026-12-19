@@ -81,6 +81,23 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("xattach") || name == QLatin1String("xref")) {
+        // Folha com um clipe: desenho de outro arquivo.
+        p.drawRect(QRectF(12, 10, 34, 44));
+        p.drawLine(QPointF(18, 22), QPointF(40, 22));
+        p.drawLine(QPointF(18, 30), QPointF(40, 30));
+        p.drawLine(QPointF(18, 38), QPointF(32, 38));
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        p.setPen(accent);
+        if (name == QLatin1String("xattach")) {
+            p.drawLine(QPointF(48, 40), QPointF(48, 58));
+            p.drawLine(QPointF(39, 49), QPointF(57, 49));
+        } else {
+            p.drawRect(QRectF(38, 40, 18, 14));
+            p.drawLine(QPointF(41, 45), QPointF(53, 45));
+            p.drawLine(QPointF(41, 50), QPointF(53, 50));
+        }
     } else if (name == QLatin1String("image")) {
         p.drawRoundedRect(QRectF(8, 12, 48, 40), 3, 3);
         QPainterPath m;

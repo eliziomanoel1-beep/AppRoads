@@ -1,4 +1,5 @@
 #include "Dxf.h"
+#include "Xref.h"
 
 #include <QDir>
 #include <QFile>
@@ -209,6 +210,7 @@ struct RawBlock
     QString name;
     WorldPoint base;
     int flags = 0;
+    QString path; // referência externa
     std::vector<Raw> entities;
 };
 
@@ -562,6 +564,7 @@ private:
                 b.name = decodeDxfText(head.str(2).trimmed());
                 b.base = head.point(10);
                 b.flags = head.integer(70);
+                b.path = decodeDxfText(head.str(1).trimmed());
                 readEntities(b.entities, false);
                 const QString upper = b.name.toUpper();
                 if (upper.startsWith(QLatin1String("*PAPER_SPACE"))) {
@@ -573,8 +576,10 @@ private:
                 }
                 if (upper.startsWith(QLatin1String("*MODEL_SPACE")) || upper.isEmpty())
                     continue;
-                if (b.flags & 4) // referência externa (XREF): ainda não
+                if (b.flags & 4) // referência externa (XREF): o conteúdo vem do arquivo
                     b.entities.clear();
+                if (b.flags & 16) // bloco que veio de dentro de uma referência externa: carregado com ela
+                    continue;
                 m_rawBlocks[upper] = std::move(b);
                 continue;
             }
@@ -596,6 +601,10 @@ private:
         auto def = std::make_shared<BlockDefinition>();
         def->name = raw->second.name;
         def->base = raw->second.base;
+        if (raw->second.flags & 4) {
+            def->xrefPath = raw->second.path;
+            def->xrefOverlay = (raw->second.flags & 8) != 0;
+        }
         for (const Raw& r : raw->second.entities)
             convert(r, def->entities);
         if (const auto dyn = m_dynJson.find(key); dyn != m_dynJson.end())
@@ -1465,8 +1474,9 @@ public:
         for (const auto& [id, e] : m_doc.entities())
             noteImage(*e);
         for (const auto& [key, def] : m_doc.blocks())
-            for (const EntityPtr& e : def->entities)
-                noteImage(*e);
+            if (!def->isXref())
+                for (const EntityPtr& e : def->entities)
+                    noteImage(*e);
         if (!m_hImageDef.empty())
             m_hImageDict = h();
         for (const TextStyle& st : m_doc.textStyles())
@@ -1698,7 +1708,7 @@ private:
         for (const Layer& l : m_doc.layers()) {
             record(QStringLiteral("LAYER"), h(), m_hLayerTable, QStringLiteral("AcDbLayerTableRecord"));
             p(2, encodeDxfText(l.name));
-            pi(70, (l.frozen ? 1 : 0) | (l.locked ? 4 : 0));
+            pi(70, (l.frozen ? 1 : 0) | (l.locked ? 4 : 0) | (l.name.contains(QLatin1Char('|')) ? 48 : 0));
             int aci = l.color.kind == Color::Kind::Index ? l.color.index : 7;
             pi(62, l.on ? aci : -aci);
             if (l.color.kind == Color::Kind::True)
@@ -1790,7 +1800,8 @@ private:
         p(0, QStringLiteral("ENDSEC"));
     }
 
-    void blockStart(const QString& name, const QString& owner, const WorldPoint& base, bool paper)
+    void blockStart(const QString& name, const QString& owner, const WorldPoint& base, bool paper,
+                    const BlockDefinition* xrefDef = nullptr)
     {
         p(0, QStringLiteral("BLOCK"));
         p(5, h());
@@ -1801,10 +1812,13 @@ private:
         p(8, QStringLiteral("0"));
         p(100, QStringLiteral("AcDbBlockBegin"));
         p(2, name);
-        pi(70, name.startsWith(QLatin1Char('*')) && !name.startsWith(QLatin1String("*Model")) && !name.startsWith(QLatin1String("*Paper")) ? 1 : 0);
+        if (xrefDef)
+            pi(70, 4 | (xrefDef->xrefOverlay ? 8 : 0));
+        else
+            pi(70, name.startsWith(QLatin1Char('*')) && !name.startsWith(QLatin1String("*Model")) && !name.startsWith(QLatin1String("*Paper")) ? 1 : 0);
         pt(10, base);
         p(3, name);
-        p(1, QString());
+        p(1, xrefDef ? encodeDxfText(xrefDef->xrefPath) : QString());
     }
     void blockEnd(const QString& owner, bool paper)
     {
@@ -1833,9 +1847,10 @@ private:
         }
         for (const auto& [key, def] : m_doc.blocks()) {
             const QString owner = m_hBlockRecord[key];
-            blockStart(encodeDxfText(def->name), owner, def->base, false);
-            for (const EntityPtr& e : def->entities)
-                writeEntity(*e, owner);
+            blockStart(encodeDxfText(def->name), owner, def->base, false, def->isXref() ? def.get() : nullptr);
+            if (!def->isXref()) // a referência externa é gravada vazia: o conteúdo fica no arquivo dela
+                for (const EntityPtr& e : def->entities)
+                    writeEntity(*e, owner);
             blockEnd(owner, false);
         }
         for (const auto& [def, handle] : m_anon) {
@@ -2578,6 +2593,7 @@ bool readDxfFile(const QString& path, DxfDrawing& out, QString* error)
     }
     if (!readDxfData(f.readAll(), out, error))
         return false;
+    xref::resolveAll(out, path);
     // Imagens: caminho relativo ao DXF, ou o arquivo na mesma pasta do DXF.
     const QDir dir = QFileInfo(path).absoluteDir();
     for (EntityPtr& e : out.entities) {

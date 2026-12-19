@@ -1673,6 +1673,9 @@ void MainWindow::createRibbon()
                                tr("Attach an image (IMAGEATTACH). Georeferenced images (.jgw, .pgw, .tfw) go to their coordinates. "
                                   "Ctrl+V pastes a copied image."),
                                run("IMAGEATTACH"));
+    m_referencePanel->addLarge(icon("xattach"), tr("Attach DXF"), tr("Attach a drawing as an external reference (XATTACH)"), run("XATTACH"));
+    m_referencePanel->addLarge(icon("xref"), tr("External References"),
+                               tr("Manage the attached drawings and images: reload, detach, bind, change path (XREF)"), run("XREF"));
 
     // Aba de contexto: Editor de blocos (só aparece com o BEDIT aberto)
     m_blockEditorTab = tr("Block Editor");
@@ -2257,6 +2260,9 @@ static QString lastFolder()
 
 bool MainWindow::openDrawing(QString path)
 {
+    path = path.trimmed();
+    if (path.size() >= 2 && path.startsWith(QLatin1Char('"')) && path.endsWith(QLatin1Char('"')))
+        path = path.mid(1, path.size() - 2); // caminho com espaços, entre aspas
     if (m_tools->isActive())
         m_tools->cancel();
     if (path.isEmpty()) {
@@ -2313,6 +2319,9 @@ bool MainWindow::saveDrawing()
 
 bool MainWindow::saveDrawingAs(QString path)
 {
+    path = path.trimmed();
+    if (path.size() >= 2 && path.startsWith(QLatin1Char('"')) && path.endsWith(QLatin1Char('"')))
+        path = path.mid(1, path.size() - 2); // caminho com espaços, entre aspas
     if (path.isEmpty()) {
         const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + currentDocName()
                                                         : m_filePath;

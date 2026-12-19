@@ -2,6 +2,7 @@
 // coordenadas originais, colar como bloco), seleção (similar, rápida, contar),
 // isolar/esconder objetos, ordem de desenho e o menu do botão direito.
 #include "MainWindow.h"
+#include "XrefDialogs.h"
 
 #include "ClipboardData.h"
 #include "CommandLine.h"
@@ -213,19 +214,69 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         layerTool(name);
         return true;
     }
-    if (isAny(name, {"IMAGEATTACH", "IAT", "IMAGE", "IM", "INSERIRIMAGEM", "ATTACH"})) {
-        QString path = args.trimmed();
-        if (path.startsWith(QLatin1Char('"')))
-            path = path.mid(1).chopped(path.endsWith(QLatin1Char('"')) ? 1 : 0);
-        if (path.isEmpty()) {
-            QSettings settings;
-            path = QFileDialog::getOpenFileName(this, tr("Select Image File"), settings.value(QStringLiteral("lastImageDir")).toString(),
-                                                tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;All files (*.*)"));
-            if (path.isEmpty())
-                return true;
-            settings.setValue(QStringLiteral("lastImageDir"), QFileInfo(path).absolutePath());
+    auto unquote = [](QString s) {
+        s = s.trimmed();
+        if (s.startsWith(QLatin1Char('"')))
+            s = s.mid(1).chopped(s.endsWith(QLatin1Char('"')) ? 1 : 0);
+        return s;
+    };
+    if (isAny(name, {"IMAGEATTACH", "IAT", "INSERIRIMAGEM", "ATTACH"})) {
+        const QString path = unquote(args);
+        if (path.isEmpty())
+            attachImageDialog();
+        else
+            m_tools->startImageAttach(path);
+        return true;
+    }
+    if (isAny(name, {"XATTACH", "XA", "ANEXARXREF"})) {
+        attachXref(unquote(args));
+        return true;
+    }
+    if (isAny(name, {"XREF", "XR", "ER", "EXTERNALREFERENCES", "IMAGE", "IM", "REFEXTERNA"})) {
+        xrefManager();
+        return true;
+    }
+    if (isAny(name, {"-XREF", "-XR"})) {
+        const QString a = args.trimmed();
+        const QString option = a.section(QLatin1Char(' '), 0, 0).toUpper();
+        const QString target = unquote(a.section(QLatin1Char(' '), 1));
+        auto names = [this] {
+            QStringList list;
+            for (const auto& [key, def] : m_doc->blocks())
+                if (def->isXref())
+                    list << def->name;
+            return list;
+        };
+        if (option.isEmpty()) {
+            m_commandLine->print(tr("Enter an option [?/Bind/Detach/Reload/Attach]: type -XREF followed by the option and the name, e.g. -XREF R BASE"));
+        } else if (option == QLatin1String("?")) {
+            const QStringList list = names();
+            if (list.isEmpty())
+                m_commandLine->print(tr("No external references found."));
+            for (const QString& n : list) {
+                const BlockDefPtr def = m_doc->block(n);
+                m_commandLine->print(QStringLiteral("%1   %2   %3").arg(n, def->xrefOverlay ? tr("Overlay") : tr("Attach"), def->xrefPath));
+            }
+        } else if (option.startsWith(QLatin1Char('A'))) {
+            attachXref(target);
+        } else {
+            QStringList targets = target == QLatin1String("*") ? names() : QStringList{target};
+            for (const QString& n : targets) {
+                const BlockDefPtr def = m_doc->block(n);
+                if (!def || !def->isXref()) {
+                    m_commandLine->print(tr("No matching external reference found: %1").arg(n));
+                    continue;
+                }
+                if (option.startsWith(QLatin1Char('R')))
+                    reloadXref(def->name);
+                else if (option.startsWith(QLatin1Char('D')))
+                    m_doc->detachXref(def->name, tr("Detach Reference"));
+                else if (option.startsWith(QLatin1Char('B')))
+                    m_doc->bindXref(def->name, false, tr("Bind Reference"));
+                else if (option.startsWith(QLatin1Char('I')))
+                    m_doc->bindXref(def->name, true, tr("Bind Reference"));
+            }
         }
-        m_tools->startImageAttach(path);
         return true;
     }
     if (isAny(name, {"STYLE", "ST", "ESTILOTEXTO"})) {
@@ -835,4 +886,111 @@ void MainWindow::writeBlock()
             m_commandLine->print(tr("Could not write the file: %1").arg(err));
     };
     (*run)(initial);
+}
+
+// ---------------------------------------------------------------- referências externas
+
+QString MainWindow::hostDir() const
+{
+    return m_filePath.isEmpty() ? QString() : QFileInfo(m_filePath).absolutePath();
+}
+
+void MainWindow::attachImageDialog()
+{
+    QSettings settings;
+    const QString path = QFileDialog::getOpenFileName(this, tr("Select Image File"), settings.value(QStringLiteral("lastImageDir")).toString(),
+                                                      tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;All files (*.*)"));
+    m_commandLine->focusInput();
+    if (path.isEmpty())
+        return;
+    settings.setValue(QStringLiteral("lastImageDir"), QFileInfo(path).absolutePath());
+    m_tools->startImageAttach(path);
+}
+
+void MainWindow::attachXref(const QString& givenFile)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    QSettings settings;
+    QString file = givenFile;
+    if (file.isEmpty()) {
+        file = QFileDialog::getOpenFileName(this, tr("Select Reference File"),
+                                            settings.value(QStringLiteral("lastXrefDir"), hostDir()).toString(), tr("Drawings (*.dxf)"));
+        if (file.isEmpty()) {
+            m_commandLine->focusInput();
+            return;
+        }
+        settings.setValue(QStringLiteral("lastXrefDir"), QFileInfo(file).absolutePath());
+    }
+    if (!m_filePath.isEmpty() && QFileInfo(file) == QFileInfo(m_filePath)) {
+        m_commandLine->print(tr("A drawing cannot reference itself."));
+        return;
+    }
+    XattachDialog::Settings s;
+    if (givenFile.isEmpty()) {
+        XattachDialog dialog(m_doc, file, hostDir(), this);
+        if (dialog.exec() != QDialog::Accepted) {
+            m_commandLine->focusInput();
+            return;
+        }
+        s = dialog.settings();
+    } else { // XATTACH arquivo (script): anexar, caminho relativo, indicar o ponto
+        s.file = file;
+        s.name = QFileInfo(file).completeBaseName();
+        s.pathType = hostDir().isEmpty() ? xref::PathType::Full : xref::PathType::Relative;
+    }
+    BlockDefinition def;
+    if (const BlockDefPtr existing = m_doc->block(s.name))
+        def = *existing;
+    def.name = s.name;
+    def.base = {0, 0};
+    def.xrefOverlay = s.overlay;
+    def.xrefPath = xref::storedPath(s.file, hostDir(), s.pathType);
+    std::vector<Layer> layers = m_doc->layers();
+    QString error;
+    if (!xref::load(def, hostDir().isEmpty() ? QFileInfo(s.file).absolutePath() : hostDir(), layers, &error)) {
+        m_commandLine->print(tr("Could not load the reference: %1").arg(error));
+        return;
+    }
+    m_doc->setXref(def, layers, tr("Attach Reference"));
+    m_commandLine->print(tr("Attach Xref \"%1\": %2").arg(def.name, QDir::toNativeSeparators(s.file)));
+    m_commandLine->print(tr("\"%1\" loaded.").arg(def.name));
+    if (s.onScreen) {
+        runFromMenu(QStringLiteral("INSERT"));
+        runCommand(def.name);
+        return;
+    }
+    auto ref = std::make_shared<BlockReference>(m_doc->block(def.name), s.point);
+    ref->scaleX = ref->scaleY = s.scale;
+    ref->rotation = s.rotationDeg * kPi / 180.0;
+    m_doc->addNewEntities({ref}, tr("Attach Reference"));
+}
+
+bool MainWindow::reloadXref(const QString& name)
+{
+    const BlockDefPtr existing = m_doc->block(name);
+    if (!existing || !existing->isXref())
+        return false;
+    BlockDefinition def = *existing;
+    std::vector<Layer> layers = m_doc->layers();
+    QString error;
+    const bool ok = xref::load(def, hostDir(), layers, &error);
+    m_doc->setXref(def, layers, tr("Reload Reference"));
+    m_commandLine->print(ok ? tr("Reload Xref \"%1\": %2").arg(def.name, QDir::toNativeSeparators(xref::resolvePath(def.xrefPath, hostDir())))
+                            : tr("Could not load the reference: %1").arg(error));
+    return ok;
+}
+
+void MainWindow::xrefManager()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    XrefManager::Actions actions;
+    actions.attachDrawing = [this] { attachXref(); };
+    actions.attachImage = [this] { attachImageDialog(); };
+    actions.reload = [this](const QString& n) { return reloadXref(n); };
+    actions.open = [this](const QString& f) { openDrawing(f); };
+    XrefManager dialog(m_doc, hostDir(), actions, this);
+    dialog.exec();
+    m_commandLine->focusInput();
 }

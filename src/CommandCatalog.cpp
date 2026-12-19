@@ -75,6 +75,9 @@ const std::vector<CommandInfo>& commandCatalog()
         // Blocos
         {QStringLiteral("BLOCK"), L({"B", "BLOCO"}), QCoreApplication::translate("CommandCatalog", "Creates a block from the selected objects"), QStringLiteral("blockcreate")},
         {QStringLiteral("INSERT"), L({"I", "INSERIR"}), QCoreApplication::translate("CommandCatalog", "Inserts a block"), QStringLiteral("insert")},
+        {QStringLiteral("XATTACH"), L({"XA", "ANEXARXREF"}), QCoreApplication::translate("CommandCatalog", "Attaches a DXF drawing as an external reference"), QStringLiteral("xattach")},
+        {QStringLiteral("XREF"), L({"XR", "ER", "IMAGE", "IM", "REFEXTERNA"}), QCoreApplication::translate("CommandCatalog", "External references manager: drawings and images (reload, detach, bind, path)"), QStringLiteral("xref")},
+        {QStringLiteral("-XREF"), L({"-XR"}), QCoreApplication::translate("CommandCatalog", "External references on the command line: ?, Bind, Insert, Detach, Reload, Attach"), QStringLiteral("xref")},
         {QStringLiteral("IMAGEATTACH"), L({"IAT", "INSERIRIMAGEM"}), QCoreApplication::translate("CommandCatalog", "Attaches an image (PNG, JPG, TIF...); georeferenced images go to their coordinates"), QStringLiteral("image")},
         {QStringLiteral("STYLE"), L({"ST", "ESTILOTEXTO"}), QCoreApplication::translate("CommandCatalog", "Text styles: font, height, width factor and oblique angle"), QStringLiteral("text")},
         {QStringLiteral("BATTMAN"), L({"GERATRIB"}), QCoreApplication::translate("CommandCatalog", "Block Attribute Manager: edit, order and remove the attributes of a block"), QStringLiteral("properties")},

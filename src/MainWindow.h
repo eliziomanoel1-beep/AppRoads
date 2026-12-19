@@ -86,6 +86,12 @@ private:
     void editEntity(quint64 id);
     void editAttributes(quint64 id);
     void writeBlock(); // WBLOCK
+    // Referências externas (XATTACH, XREF, -XREF).
+    QString hostDir() const;
+    void attachXref(const QString& file = QString());
+    bool reloadXref(const QString& name);
+    void xrefManager();
+    void attachImageDialog();
     void showCompassMenu(const QPoint& globalPos);
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();

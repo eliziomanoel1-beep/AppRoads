@@ -1027,6 +1027,128 @@ std::pair<int, int> Document::countReferences(const QString& blockName) const
     return {all, model};
 }
 
+void Document::setXref(const BlockDefinition& def, const std::vector<Layer>& layers, const QString& description)
+{
+    DocTables tables = m_tables;
+    tables.layers = layers;
+    tables.blocks[def.name.toUpper()] = std::make_shared<BlockDefinition>(def);
+    std::vector<EntityChange> changes;
+    rewriteAll(tables, nullptr, changes);
+    commit(std::move(changes), tables, description);
+}
+
+bool Document::detachXref(const QString& name, const QString& description)
+{
+    const QString key = name.toUpper();
+    const auto it = m_tables.blocks.find(key);
+    if (it == m_tables.blocks.end() || !it->second->isXref())
+        return false;
+    DocTables tables = m_tables;
+    tables.blocks.erase(key);
+    const QString prefix = it->second->name + QLatin1Char('|');
+    std::erase_if(tables.layers, [&](const Layer& l) { return l.name.startsWith(prefix, Qt::CaseInsensitive); });
+    if (tables.currentLayer.startsWith(prefix, Qt::CaseInsensitive))
+        tables.currentLayer = QStringLiteral("0");
+    std::vector<EntityChange> changes;
+    for (const auto& [id, e] : m_entities)
+        if (e->type() == EntityType::BlockReference) {
+            const auto& ref = static_cast<const BlockReference&>(*e);
+            if (ref.block && sameName(ref.block->name, name))
+                changes.push_back({id, e, nullptr});
+        }
+    // Inserções dentro de outros blocos também saem.
+    for (auto& [k, d] : tables.blocks) {
+        auto copy = std::make_shared<BlockDefinition>(*d);
+        const auto before = copy->entities.size();
+        std::erase_if(copy->entities, [&](const EntityPtr& e) {
+            return e->type() == EntityType::BlockReference && static_cast<const BlockReference&>(*e).block
+                   && sameName(static_cast<const BlockReference&>(*e).block->name, name);
+        });
+        if (copy->entities.size() != before)
+            d = copy;
+    }
+    std::vector<EntityChange> rebinds;
+    rewriteAll(tables, nullptr, rebinds);
+    for (EntityChange& c : rebinds)
+        if (std::none_of(changes.begin(), changes.end(), [&](const EntityChange& x) { return x.id == c.id; }))
+            changes.push_back(std::move(c));
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
+bool Document::bindXref(const QString& name, bool insert, const QString& description)
+{
+    const QString key = name.toUpper();
+    const auto it = m_tables.blocks.find(key);
+    if (it == m_tables.blocks.end() || !it->second->isXref() || !it->second->xrefLoaded)
+        return false;
+    DocTables tables = m_tables;
+    const QString xname = it->second->name;
+    const QString prefix = xname + QLatin1Char('|');
+    // Nome novo de um layer ou bloco que veio da referência.
+    auto rename = [&](const QString& n) -> QString {
+        if (!n.startsWith(prefix, Qt::CaseInsensitive))
+            return n;
+        const QString base = n.mid(prefix.size());
+        return insert ? base : xname + QStringLiteral("$0$") + base;
+    };
+    // Layers.
+    std::vector<Layer> layers;
+    for (const Layer& l : tables.layers) {
+        if (!l.name.startsWith(prefix, Qt::CaseInsensitive)) {
+            layers.push_back(l);
+            continue;
+        }
+        Layer copy = l;
+        copy.name = rename(l.name);
+        if (std::none_of(layers.begin(), layers.end(), [&](const Layer& x) { return x.name.compare(copy.name, Qt::CaseInsensitive) == 0; })
+            && std::none_of(tables.layers.begin(), tables.layers.end(), [&](const Layer& x) { return x.name.compare(copy.name, Qt::CaseInsensitive) == 0; }))
+            layers.push_back(copy);
+    }
+    tables.layers = layers;
+    if (tables.currentLayer.startsWith(prefix, Qt::CaseInsensitive))
+        tables.currentLayer = rename(tables.currentLayer);
+    // Blocos de dentro da referência viram blocos do desenho.
+    std::map<const BlockDefinition*, std::shared_ptr<BlockDefinition>> memo;
+    std::function<EntityPtr(const Entity&)> mapEntity;
+    std::function<BlockDefPtr(const BlockDefPtr&)> mapDef = [&](const BlockDefPtr& src) -> BlockDefPtr {
+        if (!src || !src->name.startsWith(prefix, Qt::CaseInsensitive))
+            return src;
+        if (const auto m = memo.find(src.get()); m != memo.end())
+            return m->second;
+        QString newName = rename(src->name);
+        if (const auto existing = tables.blocks.find(newName.toUpper()); existing != tables.blocks.end() && insert)
+            return existing->second; // INSERT: um bloco com o mesmo nome no desenho prevalece
+        auto copy = std::make_shared<BlockDefinition>(*src);
+        copy->name = newName;
+        memo[src.get()] = copy;
+        for (EntityPtr& child : copy->entities)
+            child = mapEntity(*child);
+        tables.blocks[newName.toUpper()] = copy;
+        return copy;
+    };
+    mapEntity = [&](const Entity& e) -> EntityPtr {
+        std::shared_ptr<Entity> c = e.clone();
+        c->props.layer = rename(c->props.layer);
+        if (c->type() == EntityType::BlockReference) {
+            auto& ref = static_cast<BlockReference&>(*c);
+            ref.block = mapDef(ref.block);
+        }
+        return c;
+    };
+    auto bound = std::make_shared<BlockDefinition>(*it->second);
+    bound->xrefPath.clear();
+    bound->xrefOverlay = false;
+    bound->xrefLoaded = false;
+    for (EntityPtr& child : bound->entities)
+        child = mapEntity(*child);
+    tables.blocks[key] = bound;
+    std::vector<EntityChange> changes;
+    rewriteAll(tables, nullptr, changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
 bool Document::isBlockUsed(const QString& name) const
 {
     for (const auto& [id, e] : m_entities) {

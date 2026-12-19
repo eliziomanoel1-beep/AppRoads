@@ -238,6 +238,12 @@ public:
     int syncAttributes(const QString& blockName, const QString& description);
     // Quantas inserções do bloco existem (no desenho todo e no Model).
     std::pair<int, int> countReferences(const QString& blockName) const;
+    // Referências externas (XREF): definir ou recarregar (com os layers "NOME|..."),
+    // desanexar (some com as inserções e os layers dela) e unir ao desenho (BIND:
+    // vira bloco comum; insert = layers sem prefixo, senão "NOME$0$layer").
+    void setXref(const BlockDefinition& def, const std::vector<Layer>& layers, const QString& description);
+    bool detachXref(const QString& name, const QString& description);
+    bool bindXref(const QString& name, bool insert, const QString& description);
     // Remove blocos e layers sem uso. Retorna quantos foram removidos.
     std::pair<int, int> purge();
 

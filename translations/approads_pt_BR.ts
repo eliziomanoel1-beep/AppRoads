@@ -768,6 +768,18 @@
         <source>Attaches an image (PNG, JPG, TIF...); georeferenced images go to their coordinates</source>
         <translation>Insere uma imagem (PNG, JPG, TIF...); imagens georreferenciadas vão para as suas coordenadas</translation>
     </message>
+    <message>
+        <source>Attaches a DXF drawing as an external reference</source>
+        <translation>Anexa um desenho DXF como referência externa</translation>
+    </message>
+    <message>
+        <source>External references manager: drawings and images (reload, detach, bind, path)</source>
+        <translation>Gerenciador de referências externas: desenhos e imagens (recarregar, desanexar, unir, caminho)</translation>
+    </message>
+    <message>
+        <source>External references on the command line: ?, Bind, Insert, Detach, Reload, Attach</source>
+        <translation>Referências externas na linha de comando: ?, Unir (B), Inserir (I), Desanexar (D), Recarregar (R), Anexar (A)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -4704,6 +4716,86 @@ Restart now?</translation>
         <source>Image pasted from the clipboard, saved in %1</source>
         <translation>Imagem colada da área de transferência, salva em %1</translation>
     </message>
+    <message>
+        <source>Attach DXF</source>
+        <translation>Anexar DXF</translation>
+    </message>
+    <message>
+        <source>Attach a drawing as an external reference (XATTACH)</source>
+        <translation>Anexar um desenho como referência externa (XATTACH)</translation>
+    </message>
+    <message>
+        <source>External References</source>
+        <translation>Referências externas</translation>
+    </message>
+    <message>
+        <source>Manage the attached drawings and images: reload, detach, bind, change path (XREF)</source>
+        <translation>Gerenciar os desenhos e imagens anexados: recarregar, desanexar, unir, trocar o caminho (XREF)</translation>
+    </message>
+    <message>
+        <source>Enter an option [?/Bind/Detach/Reload/Attach]: type -XREF followed by the option and the name, e.g. -XREF R BASE</source>
+        <translation>Digite uma opção [?/Unir(B)/Desanexar(D)/Recarregar(R)/Anexar(A)]: escreva -XREF, a opção e o nome, ex.: -XREF R BASE</translation>
+    </message>
+    <message>
+        <source>No external references found.</source>
+        <translation>Nenhuma referência externa encontrada.</translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation>Sobreposição</translation>
+    </message>
+    <message>
+        <source>Attach</source>
+        <translation>Anexo</translation>
+    </message>
+    <message>
+        <source>No matching external reference found: %1</source>
+        <translation>Nenhuma referência externa com esse nome: %1</translation>
+    </message>
+    <message>
+        <source>Detach Reference</source>
+        <translation>Desanexar referência</translation>
+    </message>
+    <message>
+        <source>Bind Reference</source>
+        <translation>Unir referência</translation>
+    </message>
+    <message>
+        <source>Select Reference File</source>
+        <translation>Selecionar arquivo de referência</translation>
+    </message>
+    <message>
+        <source>Drawings (*.dxf)</source>
+        <translation>Desenhos (*.dxf)</translation>
+    </message>
+    <message>
+        <source>A drawing cannot reference itself.</source>
+        <translation>Um desenho não pode ser referência dele mesmo.</translation>
+    </message>
+    <message>
+        <source>Could not load the reference: %1</source>
+        <translation>Não foi possível carregar a referência: %1</translation>
+    </message>
+    <message>
+        <source>Attach Reference</source>
+        <translation>Anexar referência</translation>
+    </message>
+    <message>
+        <source>Attach Xref "%1": %2</source>
+        <translation>Anexar Xref "%1": %2</translation>
+    </message>
+    <message>
+        <source>"%1" loaded.</source>
+        <translation>"%1" carregado.</translation>
+    </message>
+    <message>
+        <source>Reload Reference</source>
+        <translation>Recarregar referência</translation>
+    </message>
+    <message>
+        <source>Reload Xref "%1": %2</source>
+        <translation>Recarregar Xref "%1": %2</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5528,6 +5620,18 @@ Restart now?</translation>
     <message>
         <source>Loading...</source>
         <translation>Carregando...</translation>
+    </message>
+    <message>
+        <source>File not found: %1</source>
+        <translation>Arquivo não encontrado: %1</translation>
+    </message>
+    <message>
+        <source>Too many nested references</source>
+        <translation>Referências demais umas dentro das outras</translation>
+    </message>
+    <message>
+        <source>External reference %1 not loaded: %2</source>
+        <translation>Referência externa %1 não carregada: %2</translation>
     </message>
 </context>
 <context>
@@ -8004,6 +8108,296 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Select the objects in the drawing before running WBLOCK.</source>
         <translation>Selecione os objetos no desenho antes de usar o WBLOCK.</translation>
+    </message>
+</context>
+<context>
+    <name>XattachDialog</name>
+    <message>
+        <source>Attach External Reference</source>
+        <translation>Anexar referência externa</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Procurar...</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>Arquivo:</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Found in:</source>
+        <translation>Encontrado em:</translation>
+    </message>
+    <message>
+        <source>Reference Type</source>
+        <translation>Tipo de referência</translation>
+    </message>
+    <message>
+        <source>Attachment</source>
+        <translation>Anexo</translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation>Sobreposição</translation>
+    </message>
+    <message>
+        <source>Also shows when this drawing is referenced by another one</source>
+        <translation>Aparece também quando este desenho é referência de outro</translation>
+    </message>
+    <message>
+        <source>Does not show when this drawing is referenced by another one</source>
+        <translation>Não aparece quando este desenho é referência de outro</translation>
+    </message>
+    <message>
+        <source>Path Type</source>
+        <translation>Tipo de caminho</translation>
+    </message>
+    <message>
+        <source>Full path</source>
+        <translation>Caminho completo</translation>
+    </message>
+    <message>
+        <source>Relative path</source>
+        <translation>Caminho relativo</translation>
+    </message>
+    <message>
+        <source>No path</source>
+        <translation>Sem caminho</translation>
+    </message>
+    <message>
+        <source>Save the drawing first to use a relative path</source>
+        <translation>Salve o desenho primeiro para usar caminho relativo</translation>
+    </message>
+    <message>
+        <source>Insertion Point</source>
+        <translation>Ponto de inserção</translation>
+    </message>
+    <message>
+        <source>Specify on-screen</source>
+        <translation>Indicar na tela</translation>
+    </message>
+    <message>
+        <source>E (X):</source>
+        <translation>E (X):</translation>
+    </message>
+    <message>
+        <source>N (Y):</source>
+        <translation>N (Y):</translation>
+    </message>
+    <message>
+        <source>Scale and Rotation</source>
+        <translation>Escala e rotação</translation>
+    </message>
+    <message>
+        <source>Scale:</source>
+        <translation>Escala:</translation>
+    </message>
+    <message>
+        <source>Rotation:</source>
+        <translation>Rotação:</translation>
+    </message>
+    <message>
+        <source>(file not found)</source>
+        <translation>(arquivo não encontrado)</translation>
+    </message>
+    <message>
+        <source>File not found.</source>
+        <translation>Arquivo não encontrado.</translation>
+    </message>
+    <message>
+        <source>Invalid name.</source>
+        <translation>Nome inválido.</translation>
+    </message>
+    <message>
+        <source>A block named %1 already exists in the drawing.</source>
+        <translation>Já existe um bloco chamado %1 no desenho.</translation>
+    </message>
+    <message>
+        <source>Select Reference File</source>
+        <translation>Selecionar arquivo de referência</translation>
+    </message>
+    <message>
+        <source>Drawings (*.dxf)</source>
+        <translation>Desenhos (*.dxf)</translation>
+    </message>
+</context>
+<context>
+    <name>XrefManager</name>
+    <message>
+        <source>External References</source>
+        <translation>Referências externas</translation>
+    </message>
+    <message>
+        <source>Attach DXF...</source>
+        <translation>Anexar DXF...</translation>
+    </message>
+    <message>
+        <source>Attach a drawing as an external reference (XATTACH)</source>
+        <translation>Anexar um desenho como referência externa (XATTACH)</translation>
+    </message>
+    <message>
+        <source>Attach Image...</source>
+        <translation>Inserir imagem...</translation>
+    </message>
+    <message>
+        <source>Attach an image (IMAGEATTACH)</source>
+        <translation>Inserir uma imagem (IMAGEATTACH)</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Recarregar</translation>
+    </message>
+    <message>
+        <source>Read the file again</source>
+        <translation>Ler o arquivo de novo</translation>
+    </message>
+    <message>
+        <source>Detach</source>
+        <translation>Desanexar</translation>
+    </message>
+    <message>
+        <source>Remove the reference and its insertions</source>
+        <translation>Tirar a referência e as inserções dela</translation>
+    </message>
+    <message>
+        <source>Bind...</source>
+        <translation>Unir...</translation>
+    </message>
+    <message>
+        <source>Make the reference part of this drawing (a normal block)</source>
+        <translation>Trazer a referência para dentro deste desenho (vira um bloco comum)</translation>
+    </message>
+    <message>
+        <source>Change Path...</source>
+        <translation>Trocar caminho...</translation>
+    </message>
+    <message>
+        <source>Point the reference to another file</source>
+        <translation>Apontar a referência para outro arquivo</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Open the referenced drawing</source>
+        <translation>Abrir o desenho referenciado</translation>
+    </message>
+    <message>
+        <source>Reference Name</source>
+        <translation>Nome da referência</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <source>Saved Path</source>
+        <translation>Caminho salvo</translation>
+    </message>
+    <message>
+        <source>Found at: %1</source>
+        <translation>Encontrado em: %1</translation>
+    </message>
+    <message>
+        <source>(not found)</source>
+        <translation>(não encontrado)</translation>
+    </message>
+    <message>
+        <source>Loaded</source>
+        <translation>Carregada</translation>
+    </message>
+    <message>
+        <source>Not Found</source>
+        <translation>Não encontrado</translation>
+    </message>
+    <message>
+        <source>Unloaded</source>
+        <translation>Descarregado</translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation>Sobreposição</translation>
+    </message>
+    <message>
+        <source>Attach</source>
+        <translation>Anexo</translation>
+    </message>
+    <message numerus="yes">
+        <source>Image (%n)</source>
+        <translation><numerusform>Imagem (%n)</numerusform><numerusform>Imagens (%n)</numerusform></translation>
+    </message>
+    <message>
+        <source>Detach Image</source>
+        <translation>Desanexar imagem</translation>
+    </message>
+    <message>
+        <source>Detach Reference</source>
+        <translation>Desanexar referência</translation>
+    </message>
+    <message>
+        <source>Bind (layers become NAME$0$layer)</source>
+        <translation>Unir (os layers viram NOME$0$layer)</translation>
+    </message>
+    <message>
+        <source>Insert (layers keep their own names)</source>
+        <translation>Inserir (os layers ficam com o próprio nome)</translation>
+    </message>
+    <message>
+        <source>Bind External Reference</source>
+        <translation>Unir referência externa</translation>
+    </message>
+    <message>
+        <source>Bind type:</source>
+        <translation>Tipo de união:</translation>
+    </message>
+    <message>
+        <source>Bind Reference</source>
+        <translation>Unir referência</translation>
+    </message>
+    <message>
+        <source>The reference is not loaded.</source>
+        <translation>A referência não está carregada.</translation>
+    </message>
+    <message>
+        <source>Select Image File</source>
+        <translation>Selecionar arquivo de imagem</translation>
+    </message>
+    <message>
+        <source>Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;All files (*.*)</source>
+        <translation>Imagens (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;Todos os arquivos (*.*)</translation>
+    </message>
+    <message>
+        <source>Change Image Path</source>
+        <translation>Trocar caminho da imagem</translation>
+    </message>
+    <message>
+        <source>Select Reference File</source>
+        <translation>Selecionar arquivo de referência</translation>
+    </message>
+    <message>
+        <source>Drawings (*.dxf)</source>
+        <translation>Desenhos (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Change Reference Path</source>
+        <translation>Trocar caminho da referência</translation>
     </message>
 </context>
 <context>

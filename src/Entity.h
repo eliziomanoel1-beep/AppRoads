@@ -441,7 +441,12 @@ struct BlockDefinition
     // Bloco dinâmico: parâmetros e ações (vazio = bloco comum).
     std::vector<BlockParameter> parameters;
     std::vector<BlockAction> actions;
+    // Referência externa (XREF): o conteúdo vem deste arquivo.
+    QString xrefPath;
+    bool xrefOverlay = false; // sobreposição: não aparece quando este desenho é referência de outro
+    bool xrefLoaded = false;  // o arquivo foi encontrado e lido
 
+    bool isXref() const { return !xrefPath.isEmpty(); }
     bool isDynamic() const { return !parameters.empty(); }
     const BlockParameter* parameter(const QString& name) const;
     std::vector<const AttributeDefinition*> attributeDefinitions() const;
