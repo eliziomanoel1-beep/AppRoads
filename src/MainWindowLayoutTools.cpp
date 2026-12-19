@@ -120,6 +120,9 @@ void MainWindow::createLayoutRibbon()
     for (const auto& [style, label] : northStyles)
         northMenu->addAction(icon("northarrow"), label, this,
                              [this, style] { runFromMenu(QStringLiteral("NORTHARROW %1").arg(style)); });
+    northMenu->addSeparator();
+    northMenu->addAction(icon("northarrow"), tr("Link North Arrow to Viewport..."), this, [this] { runFromMenu(QStringLiteral("NORTHARROWLINK")); });
+    northMenu->addAction(tr("Unlink North Arrow from Viewport"), this, [this] { runFromMenu(QStringLiteral("NORTHARROWUNLINK")); });
     north->setMenu(northMenu);
     north->setPopupMode(QToolButton::MenuButtonPopup);
     QToolButton* bar = elements->addLarge(icon("scalebar"), tr("Scale Bar"),
@@ -186,9 +189,10 @@ void MainWindow::withViewport(const QString& prompt, std::function<void(quint64)
 }
 
 // Cria um bloco com as peças e insere no ponto que o usuário indicar.
-void MainWindow::placeLayoutElement(const QString& baseName, std::vector<EntityPtr> parts, const QString& description)
+void MainWindow::placeLayoutElement(const QString& baseName, std::vector<EntityPtr> parts, const QString& description,
+                                    std::function<void(BlockReference&)> setup)
 {
-    m_tools->startPickPoints({tr("Specify insertion point:")}, [this, baseName, parts, description](const std::vector<WorldPoint>& pts) {
+    m_tools->startPickPoints({tr("Specify insertion point:")}, [this, baseName, parts, description, setup](const std::vector<WorldPoint>& pts) {
         if (pts.empty())
             return;
         BlockDefinition def;
@@ -201,15 +205,159 @@ void MainWindow::placeLayoutElement(const QString& baseName, std::vector<EntityP
         m_doc->beginUndoGroup();
         m_doc->defineBlock(def, {}, false, description);
         auto ref = std::make_shared<BlockReference>(m_doc->block(def.name), pts.front());
+        if (setup)
+            setup(*ref);
         m_doc->addNewEntities({ref}, description);
         m_doc->endUndoGroup();
         m_commandLine->print(tr("%1 inserted (block %2).").arg(description, def.name));
     });
 }
 
+namespace {
+
+const QString kNorthTag = QStringLiteral("VIEWPORT");
+
+bool isNorthArrow(const Entity& e)
+{
+    if (e.type() != EntityType::BlockReference)
+        return false;
+    const auto& ref = static_cast<const BlockReference&>(e);
+    return ref.block && ref.block->name.startsWith(QLatin1String("_NorthArrow"), Qt::CaseInsensitive);
+}
+
+QString linkedViewport(const BlockReference& ref)
+{
+    for (const auto& a : ref.attributes)
+        if (a.tag.compare(kNorthTag, Qt::CaseInsensitive) == 0)
+            return a.value.trimmed();
+    return {};
+}
+
+// Viewports da folha numeradas pela ordem (a mesma do arquivo): 1, 2, 3...
+std::vector<quint64> sheetViewports(const Document& doc, int space)
+{
+    std::vector<quint64> list;
+    for (const auto& [id, e] : doc.entities())
+        if (e->type() == EntityType::Viewport && e->space == space)
+            list.push_back(id);
+    return list;
+}
+
+// Ângulo (na folha) para onde o Norte do Model (+Y, coordenada N) aponta nessa viewport.
+double northRotation(const ViewportEntity& vp)
+{
+    const WorldPoint v = vp.modelToPaper().applyVector({0.0, 1.0});
+    if (std::abs(v.x) < 1e-15 && std::abs(v.y) < 1e-15)
+        return 0.0;
+    return normalizeAngle(std::atan2(v.y, v.x) - kPiL / 2.0);
+}
+
+} // namespace
+
+void MainWindow::updateNorthArrows()
+{
+    // Cada norte ligado acompanha o giro da vista da sua viewport (sem passo de desfazer).
+    if (m_updatingNorth)
+        return;
+    m_updatingNorth = true;
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (e->space == 0 || !isNorthArrow(*e))
+            continue;
+        const auto& ref = static_cast<const BlockReference&>(*e);
+        const QString link = linkedViewport(ref);
+        if (link.isEmpty())
+            continue;
+        const std::vector<quint64> vps = sheetViewports(*m_doc, e->space);
+        const int n = link.toInt();
+        if (n < 1 || n > int(vps.size()))
+            continue;
+        const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vps[size_t(n - 1)]));
+        if (!vp)
+            continue;
+        const double rot = northRotation(*vp);
+        double diff = std::abs(normalizeAngle(ref.rotation) - rot);
+        diff = std::min(diff, 2.0 * kPiL - diff);
+        if (diff < 1e-9)
+            continue;
+        auto copy = std::static_pointer_cast<BlockReference>(ref.clone());
+        copy->rotation = rot;
+        changes.push_back({id, copy});
+    }
+    for (const auto& [id, e] : changes)
+        m_doc->updateQuietly(id, e);
+    m_updatingNorth = false;
+}
+
+void MainWindow::linkNorthArrow(quint64 arrowId, bool link)
+{
+    const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(arrowId));
+    if (!ref || !isNorthArrow(*ref))
+        return;
+    auto apply = [this, arrowId](quint64 vpId) {
+        const auto r = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(arrowId));
+        if (!r || !r->block)
+            return;
+        m_doc->beginUndoGroup();
+        // Norte antigo (sem o atributo): a definição ganha o atributo escondido da ligação.
+        bool hasTag = false;
+        for (const AttributeDefinition* a : r->block->attributeDefinitions())
+            if (a->tag.compare(kNorthTag, Qt::CaseInsensitive) == 0)
+                hasTag = true;
+        if (!hasTag) {
+            BlockDefinition def = *r->block;
+            auto att = std::make_shared<AttributeDefinition>(kNorthTag, tr("Linked viewport"), QString(), WorldPoint{0, 0}, 2.5, 0.0);
+            att->invisible = true;
+            def.entities.push_back(att);
+            m_doc->setBlockAttributes(def, {}, true, tr("North Arrow"));
+        }
+        const auto cur = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(arrowId));
+        if (!cur) {
+            m_doc->endUndoGroup();
+            return;
+        }
+        auto copy = std::static_pointer_cast<BlockReference>(cur->clone());
+        QString value;
+        if (vpId) {
+            const std::vector<quint64> vps = sheetViewports(*m_doc, cur->space);
+            const auto it = std::find(vps.begin(), vps.end(), vpId);
+            value = QString::number(int(it - vps.begin()) + 1);
+            if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId)))
+                copy->rotation = northRotation(*vp);
+        }
+        copy->setAttributeValue(kNorthTag, value);
+        m_doc->replaceEntities({{arrowId, copy}}, tr("North Arrow"));
+        m_doc->endUndoGroup();
+        m_commandLine->print(vpId ? tr("North arrow linked to the viewport: it turns with the viewport view.")
+                                  : tr("North arrow unlinked from the viewport."));
+    };
+    if (!link) {
+        apply(0);
+        return;
+    }
+    // A viewport: a única da folha, ou a que o usuário clicar.
+    const std::vector<quint64> vps = sheetViewports(*m_doc, ref->space);
+    if (vps.empty()) {
+        m_commandLine->print(tr("This layout has no viewport. Create one with MVIEW."));
+        return;
+    }
+    if (vps.size() == 1) {
+        apply(vps.front());
+        return;
+    }
+    m_tools->startPickObject(tr("Select the viewport the north arrow follows:"), [this, apply](quint64 id) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e || e->type() != EntityType::Viewport) {
+            m_commandLine->print(tr("That is not a viewport."));
+            return;
+        }
+        apply(id);
+    });
+}
+
 void MainWindow::northArrow(int style)
 {
-    withViewport(tr("Select the viewport the north arrow refers to:"), [this, style](quint64) {
+    withViewport(tr("Select the viewport the north arrow refers to:"), [this, style](quint64 vpId) {
         const double S = 20.0; // mm na folha
         std::vector<EntityPtr> parts;
         const WorldPoint tip{0, S / 2};
@@ -237,7 +385,19 @@ void MainWindow::northArrow(int style)
             parts.push_back(solid({tip, notch, right}));
         }
         parts.push_back(centeredText({0, S / 2 + S * 0.08}, S * 0.25, QStringLiteral("N")));
-        placeLayoutElement(QStringLiteral("_NorthArrow"), parts, tr("North Arrow"));
+        // Atributo escondido com a viewport ligada: o norte gira junto com a vista dela.
+        auto att = std::make_shared<AttributeDefinition>(kNorthTag, tr("Linked viewport"), QString(), WorldPoint{0, 0}, 2.5, 0.0);
+        att->invisible = true;
+        parts.push_back(att);
+        const std::vector<quint64> vps = sheetViewports(*m_doc, m_doc->currentSpace());
+        const auto it = std::find(vps.begin(), vps.end(), vpId);
+        const QString number = it == vps.end() ? QString() : QString::number(int(it - vps.begin()) + 1);
+        const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId));
+        const double rot = vp ? northRotation(*vp) : 0.0;
+        placeLayoutElement(QStringLiteral("_NorthArrow"), parts, tr("North Arrow"), [number, rot](BlockReference& ref) {
+            ref.setAttributeValue(kNorthTag, number);
+            ref.rotation = rot;
+        });
     });
 }
 

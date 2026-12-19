@@ -8166,6 +8166,38 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>On a layout, double-click inside a viewport (unlocked) to orbit its view.</source>
         <translation>No layout, dê dois cliques dentro de uma viewport (destravada) para orbitar a vista dela.</translation>
     </message>
+    <message>
+        <source>Select the north arrow:</source>
+        <translation>Selecione o norte:</translation>
+    </message>
+    <message>
+        <source>That is not a north arrow (Layout Tools &gt; North Arrow).</source>
+        <translation>Isso não é um norte (Layout Tools &gt; North Arrow).</translation>
+    </message>
+    <message>
+        <source>Link North Arrow to Viewport...</source>
+        <translation>Ligar o Norte à Viewport...</translation>
+    </message>
+    <message>
+        <source>Unlink North Arrow from Viewport</source>
+        <translation>Desligar o Norte da Viewport</translation>
+    </message>
+    <message>
+        <source>Linked viewport</source>
+        <translation>Viewport ligada</translation>
+    </message>
+    <message>
+        <source>North arrow linked to the viewport: it turns with the viewport view.</source>
+        <translation>Norte ligado à viewport: ele gira junto com a vista dela.</translation>
+    </message>
+    <message>
+        <source>North arrow unlinked from the viewport.</source>
+        <translation>Norte desligado da viewport.</translation>
+    </message>
+    <message>
+        <source>Select the viewport the north arrow follows:</source>
+        <translation>Selecione a viewport que o norte acompanha:</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

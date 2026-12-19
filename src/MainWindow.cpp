@@ -517,6 +517,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayerCombo);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshLayerCombo);
     connect(m_doc, &Document::changed, this, &MainWindow::refreshLayerCombo);
+    connect(m_doc, &Document::changed, this, &MainWindow::updateNorthArrows);
     connect(m_doc, &Document::currentPropsChanged, this, &MainWindow::refreshPropertyCombos);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshPropertyCombos);
     connect(m_doc, &Document::changed, this, &MainWindow::refreshPropertyCombos);
@@ -4305,6 +4306,27 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
             m_commandLine->print(tr("Usage: VPSCALE 1:1000 (with a viewport active or selected)"));
         else
             applyViewportScale(args);
+        return true;
+    }
+    if (isOneOf(name, {"NORTHARROWLINK", "NORTHLINK", "LIGARNORTE", "NORTHARROWUNLINK", "NORTHUNLINK", "DESLIGARNORTE"})) {
+        const bool link = !name.toUpper().contains(QLatin1String("UNLINK")) && !name.toUpper().startsWith(QLatin1String("DESLIGAR"));
+        quint64 arrow = 0;
+        for (quint64 id : m_doc->selection())
+            if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id));
+                ref && ref->block && ref->block->name.startsWith(QLatin1String("_NorthArrow"), Qt::CaseInsensitive))
+                arrow = id;
+        if (arrow) {
+            linkNorthArrow(arrow, link);
+        } else {
+            m_tools->startPickObject(tr("Select the north arrow:"), [this, link](quint64 id) {
+                const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id));
+                if (!ref || !ref->block || !ref->block->name.startsWith(QLatin1String("_NorthArrow"), Qt::CaseInsensitive)) {
+                    m_commandLine->print(tr("That is not a north arrow (Layout Tools > North Arrow)."));
+                    return;
+                }
+                linkNorthArrow(id, link);
+            });
+        }
         return true;
     }
     if (isOneOf(name, {"NORTHARROW", "NORTH", "NORTE"})) {

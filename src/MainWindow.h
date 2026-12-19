@@ -229,7 +229,12 @@ private:
     void createLayoutRibbon();
     void refreshLayoutRibbon();
     void withViewport(const QString& prompt, std::function<void(quint64)> then);
-    void placeLayoutElement(const QString& baseName, std::vector<EntityPtr> parts, const QString& description);
+    void placeLayoutElement(const QString& baseName, std::vector<EntityPtr> parts, const QString& description,
+                            std::function<void(BlockReference&)> setup = nullptr);
+    // Norte ligado a uma viewport: gira junto com a vista dela (MainWindowLayoutTools.cpp).
+    void linkNorthArrow(quint64 arrowId, bool link);
+    void updateNorthArrows();
+    bool m_updatingNorth = false;
     void northArrow(int style);  // NORTHARROW
     void scaleBar(int style);    // SCALEBAR
     void layerLegend();          // LEGEND

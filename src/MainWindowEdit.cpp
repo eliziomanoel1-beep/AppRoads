@@ -1057,6 +1057,19 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
     a->setEnabled(m_doc->hasTempHidden());
     menu.addSeparator();
 
+    // Norte selecionado: ligar/desligar da viewport (ele gira junto com a vista dela).
+    if (m_doc->selection().size() == 1)
+        if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(*m_doc->selection().begin()));
+            ref && ref->block && ref->block->name.startsWith(QLatin1String("_NorthArrow"), Qt::CaseInsensitive)) {
+            bool linked = false;
+            for (const auto& at : ref->attributes)
+                if (at.tag.compare(QLatin1String("VIEWPORT"), Qt::CaseInsensitive) == 0 && !at.value.isEmpty())
+                    linked = true;
+            menu.addAction(Icons::get(QStringLiteral("northarrow")), tr("Link North Arrow to Viewport..."), this, run("NORTHARROWLINK"));
+            QAction* un = menu.addAction(tr("Unlink North Arrow from Viewport"), this, run("NORTHARROWUNLINK"));
+            un->setEnabled(linked);
+            menu.addSeparator();
+        }
     if (selected) {
         menu.addAction(Icons::get(QStringLiteral("erase")), tr("Erase"), this, run("ERASE"));
         menu.addAction(Icons::get(QStringLiteral("move")), tr("Move"), this, run("MOVE"));
