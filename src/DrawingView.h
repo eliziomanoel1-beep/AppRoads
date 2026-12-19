@@ -113,6 +113,12 @@ signals:
     void compassMenuRequested(const QPoint& globalPos);
     void viewRotated(double upAzimuthDegrees);
     void message(const QString& text);
+    void activated(); // clicou nesta janela (tela dividida: vira a ativa)
+
+public:
+    // Tela dividida (VPORTS): copia vista e ajustes de outra janela; moldura da ativa.
+    void copySettingsFrom(const DrawingView& other);
+    void setActiveFrame(bool shown) { m_activeFrame = shown; update(); }
 
 protected:
     void initializeGL() override;
@@ -216,6 +222,7 @@ private:
     WorldPoint m_center;
     double m_pixelsPerMeter = 1.0;
 
+    bool m_activeFrame = false;
     bool m_gridVisible = true;
     bool m_gridLabelsVisible = false; // coordenadas E/N nas bordas (opção)
     bool m_snapEnabled = false;

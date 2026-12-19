@@ -691,6 +691,27 @@ void DrawingView::paintGL()
     }
     drawSelectionWindow(painter);
     drawSnapMarker(painter);
+    if (m_activeFrame) {
+        painter.setPen(QPen(QColor(59, 130, 246), 3.0));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(QRectF(1.5, 1.5, width() - 3.0, height() - 3.0));
+    }
+}
+
+void DrawingView::copySettingsFrom(const DrawingView& o)
+{
+    m_center = o.m_center;
+    m_pixelsPerMeter = o.m_pixelsPerMeter;
+    m_viewAngle = o.m_viewAngle;
+    m_gridVisible = o.m_gridVisible;
+    m_gridLabelsVisible = o.m_gridLabelsVisible;
+    m_snapEnabled = o.m_snapEnabled;
+    m_snapSpacing = o.m_snapSpacing;
+    m_orthoEnabled = o.m_orthoEnabled;
+    m_showLineweights = o.m_showLineweights;
+    m_osnapEnabled = o.m_osnapEnabled;
+    m_osnapModes = o.m_osnapModes;
+    update();
 }
 
 void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
@@ -1491,6 +1512,7 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
 
 void DrawingView::mousePressEvent(QMouseEvent* event)
 {
+    emit activated();
     m_mouse = event->position();
     if (m_clickInterceptor && m_clickInterceptor())
         return;

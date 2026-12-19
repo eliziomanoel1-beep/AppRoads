@@ -20,6 +20,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QSplitter>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QCloseEvent>
@@ -102,13 +103,20 @@ MainWindow::MainWindow(QWidget* parent)
     m_doc = new Document(this);
     m_tools = new ToolManager(m_doc, this);
     m_view = new DrawingView(m_doc, m_tools, this);
+    m_mainView = m_view;
+    m_views = {m_view};
     setWindowIcon(Icons::get(QStringLiteral("app")));
 
     // Área de desenho com a linha de comando flutuando por cima, embaixo.
     auto* canvas = new QWidget(this);
     auto* grid = new QGridLayout(canvas);
     grid->setContentsMargins(0, 0, 0, 0);
-    grid->addWidget(m_view, 0, 0);
+    // Área das janelas de desenho (tela dividida com VPORTS).
+    m_viewArea = new QWidget(canvas);
+    auto* viewLayout = new QVBoxLayout(m_viewArea);
+    viewLayout->setContentsMargins(0, 0, 0, 0);
+    viewLayout->addWidget(m_view);
+    grid->addWidget(m_viewArea, 0, 0);
     m_commandLine = new CommandLine(canvas);
     m_commandLine->makeFloating();
 
@@ -171,7 +179,8 @@ MainWindow::MainWindow(QWidget* parent)
     });
 
     connect(m_doc->undoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
-    m_view->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
+    for (DrawingView* v : m_views)
+            v->setOsnapModes(QSettings().value(QStringLiteral("osnapModes"), DrawingView::defaultOsnapModes()).toUInt());
     // Caixa de texto no desenho (TEXT/MTEXT) e duplo clique para editar.
     m_textEditor = new TextEditor(m_view);
     m_tools->setTextEditor([this](const WorldPoint& p) { startTextEditor(p, 0); });
@@ -182,12 +191,10 @@ MainWindow::MainWindow(QWidget* parent)
         return true;
     });
     connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
-    connect(m_view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
-    connect(m_view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
-    connect(m_view, &DrawingView::message, this, [this](const QString& t) { m_commandLine->print(t); });
     connect(m_textEditor, &TextEditor::canceled, this, [this] {
         m_editingTextId = 0;
-        m_view->setHiddenEntity(0);
+        for (DrawingView* v : m_views)
+            v->setHiddenEntity(0);
         m_commandLine->focusInput();
     });
     connect(m_textEditor, &TextEditor::finished, this, [this](const TextEditor::Result& r) {
@@ -197,7 +204,8 @@ MainWindow::MainWindow(QWidget* parent)
         m_lastItalic = r.italic;
         const quint64 id = m_editingTextId;
         m_editingTextId = 0;
-        m_view->setHiddenEntity(0);
+        for (DrawingView* v : m_views)
+            v->setHiddenEntity(0);
         if (id) {
             const EntityPtr old = m_doc->entity(id);
             if (old && old->type() == EntityType::Text) {
@@ -222,13 +230,7 @@ MainWindow::MainWindow(QWidget* parent)
         }
         m_commandLine->focusInput();
     });
-    connect(m_view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
-        if (!m_tools->wantsPoint())
-            return;
-        QMenu* menu = createOsnapMenu(true);
-        menu->setAttribute(Qt::WA_DeleteOnClose);
-        menu->popup(pos);
-    });
+    connectView(m_view);
     updateTitle();
 
     createActions();
@@ -236,10 +238,6 @@ MainWindow::MainWindow(QWidget* parent)
     createRibbon();
     createStatusBar();
 
-    connect(m_view, &DrawingView::cursorMoved, this, &MainWindow::updateCursorLabel);
-    connect(m_view, &DrawingView::viewChanged, this, &MainWindow::updateScaleLabel);
-    connect(m_view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
-    connect(m_view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
     connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
     m_commandLine->setSpaceAsEnter([this] {
@@ -277,7 +275,10 @@ void MainWindow::createActions()
         action->setShortcut(key);
         action->setShortcutContext(Qt::ApplicationShortcut);
         action->setToolTip(QStringLiteral("%1 (%2)").arg(name, key.toString(QKeySequence::NativeText)));
-        connect(action, &QAction::toggled, m_view, setter);
+        connect(action, &QAction::toggled, this, [this, setter](bool on) {
+            for (DrawingView* v : m_views)
+                (v->*setter)(on);
+        });
         connect(action, &QAction::toggled, this, [this, name](bool checked) {
             m_commandLine->print(checked ? tr("<%1 on>").arg(name) : tr("<%1 off>").arg(name));
         });
@@ -299,7 +300,10 @@ void MainWindow::createActions()
     m_gridLabelsAction->setCheckable(true);
     m_view->setGridLabelsVisible(QSettings().value(QStringLiteral("gridLabels"), false).toBool());
     m_gridLabelsAction->setChecked(m_view->gridLabelsVisible());
-    connect(m_gridLabelsAction, &QAction::toggled, m_view, &DrawingView::setGridLabelsVisible);
+    connect(m_gridLabelsAction, &QAction::toggled, this, [this](bool on) {
+        for (DrawingView* v : m_views)
+            v->setGridLabelsVisible(on);
+    });
     connect(m_gridLabelsAction, &QAction::toggled, this,
             [](bool on) { QSettings().setValue(QStringLiteral("gridLabels"), on); });
     m_gridLabelsAction->setIcon(Icons::get(QStringLiteral("grid")));
@@ -523,6 +527,18 @@ void MainWindow::createStatusBar()
     connect(m_doc, &Document::spaceChanged, this, [this] {
         refreshLayoutTabs();
         refreshViewportScale();
+        // Tela dividida só no Model; nas folhas fica uma janela (as viewports são do MVIEW).
+        if (m_views.size() > 1) {
+            const bool model = m_doc->currentSpace() == 0;
+            for (size_t i = 1; i < m_views.size(); ++i)
+                m_views[i]->setVisible(model);
+            for (QSplitter* sp : m_viewArea->findChildren<QSplitter*>())
+                sp->setVisible(true);
+            if (!model)
+                setActiveView(m_mainView);
+            for (DrawingView* v : m_views)
+                v->setActiveFrame(model && v == m_view);
+        }
         updateScaleLabel(m_view->pixelsPerMeter());
     });
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshViewportScale);
@@ -754,7 +770,8 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         bool ok = false;
         const double spacing = QLocale::c().toDouble(args, &ok);
         if (ok && spacing > 0.0) {
-            m_view->setSnapSpacing(spacing);
+            for (DrawingView* v : m_views)
+            v->setSnapSpacing(spacing);
             m_snapAction->setChecked(true);
             m_commandLine->print(tr("Snap spacing: %1 m").arg(QLocale().toString(spacing, 'g', 6)));
         } else {
@@ -1257,6 +1274,23 @@ void MainWindow::createRibbon()
     navigate->addSmall(icon("zoomin"), tr("Zoom In"), tr("Zoom in"), [this] { m_view->zoomIn(); });
     navigate->addSmall(icon("zoomout"), tr("Zoom Out"), tr("Zoom out"), [this] { m_view->zoomOut(); });
     navigate->addSmall(icon("home"), tr("Initial View"), tr("Initial view"), [this] { m_view->zoomHome(); });
+    RibbonPanel* modelVp = m_ribbon->addPanel(viewTab, tr("Model Viewports"));
+    QToolButton* vpConfig = modelVp->addLarge(icon("vp_4"), tr("Viewport Configuration"),
+                                              tr("Split the Model screen in 1, 2, 3 or 4 windows (VPORTS)"), [] {});
+    auto* vpMenu = new QMenu(vpConfig);
+    const std::pair<const char*, QString> vpConfigs[] = {
+        {"1", tr("Single")},          {"2V", tr("Two: Vertical")},  {"2H", tr("Two: Horizontal")},
+        {"3R", tr("Three: Right")},   {"3L", tr("Three: Left")},    {"3A", tr("Three: Above")},
+        {"3B", tr("Three: Below")},   {"3V", tr("Three: Vertical")}, {"3H", tr("Three: Horizontal")},
+        {"4", tr("Four: Equal")}};
+    for (const auto& [code, label] : vpConfigs) {
+        const QString c = QString::fromLatin1(code);
+        vpMenu->addAction(Icons::get(QStringLiteral("vp_") + c.toLower()), label, this,
+                          [this, c] { runFromMenu(QStringLiteral("VPORTS ") + c); });
+    }
+    vpConfig->setMenu(vpMenu);
+    vpConfig->setPopupMode(QToolButton::InstantPopup);
+    modelVp->addSmall(icon("vp_1"), tr("Join"), tr("Back to one window (VPORTS 1)"), run("VPORTS 1"));
     RibbonPanel* palettes = m_ribbon->addPanel(viewTab, tr("Palettes"));
     palettes->addLarge(icon("properties"), tr("Properties"), tr("Properties (Ctrl+1)"), [this] { showProperties(); });
     palettes->addLarge(icon("calc"), tr("QuickCalc"), tr("Calculator (QUICKCALC, Ctrl+8; CAL on the command line)"),
@@ -1724,7 +1758,8 @@ QMenu* MainWindow::createOsnapMenu(bool override)
                 modes = on ? (modes | (1u << i)) : (modes & ~(1u << i));
                 if (modes == m_view->osnapModes())
                     return;
-                m_view->setOsnapModes(modes);
+                for (DrawingView* v : m_views)
+            v->setOsnapModes(modes);
                 QSettings().setValue(QStringLiteral("osnapModes"), modes);
                 if (on && !m_osnapAction->isChecked())
                     m_osnapAction->setChecked(true);
@@ -1750,7 +1785,8 @@ void MainWindow::openOsnapSettings()
     OsnapDialog dialog(m_view->osnapEnabled(), m_view->osnapModes(), this);
     if (dialog.exec() != QDialog::Accepted)
         return;
-    m_view->setOsnapModes(dialog.modes());
+    for (DrawingView* v : m_views)
+            v->setOsnapModes(dialog.modes());
     QSettings().setValue(QStringLiteral("osnapModes"), dialog.modes());
     m_osnapAction->setChecked(dialog.osnapEnabled());
 }
@@ -1806,7 +1842,8 @@ void MainWindow::startTextEditor(const WorldPoint& position, quint64 editId)
         }
     }
     m_commandLine->print(tr("Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel."));
-    m_view->setHiddenEntity(editId);
+    for (DrawingView* v : m_views)
+            v->setHiddenEntity(editId);
     m_textEditor->open(m_textPosition, angle, initial);
 }
 
@@ -2219,6 +2256,19 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
         }
         return true;
     }
+    if (isOneOf(name, {"VPORTS", "-VPORTS", "VIEWPORTS", "JANELAS"})) {
+        const QString a = args.trimmed();
+        if (a.isEmpty() && name.compare(QLatin1String("-VPORTS"), Qt::CaseInsensitive) != 0) {
+            m_commandLine->print(tr("VPORTS options: 1, 2V, 2H, 3R, 3L, 3A, 3B, 3V, 3H, 4. Example: VPORTS 4"));
+            return true;
+        }
+        if (setViewportConfig(a))
+            return true;
+        if (name.compare(QLatin1String("VPORTS"), Qt::CaseInsensitive) == 0) {
+            m_commandLine->print(tr("VPORTS options: 1, 2V, 2H, 3R, 3L, 3A, 3B, 3V, 3H, 4. Example: VPORTS 4"));
+            return true;
+        }
+    }
     if (isOneOf(name, {"VPLOCK", "TRAVARVP", "-VPORTS"})) {
         const QString a = args.trimmed().toUpper();
         toggleViewportLock(isOneOf(a, {"ON", "LIGA", "S", "SIM"}) ? 1 : isOneOf(a, {"OFF", "DESLIGA", "N", "NAO"}) ? 0 : -1);
@@ -2625,4 +2675,123 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
         }
     }
     return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::connectView(DrawingView* view)
+{
+    connect(view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
+    connect(view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
+    connect(view, &DrawingView::message, this, [this](const QString& t) { m_commandLine->print(t); });
+    connect(view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
+        if (!m_tools->wantsPoint())
+            return;
+        QMenu* menu = createOsnapMenu(true);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        menu->popup(pos);
+    });
+    connect(view, &DrawingView::cursorMoved, this, &MainWindow::updateCursorLabel);
+    connect(view, &DrawingView::viewChanged, this, [this, view](double ppm) {
+        if (view == m_view)
+            updateScaleLabel(ppm);
+    });
+    connect(view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
+    connect(view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
+    connect(view, &DrawingView::activated, this, [this, view] { setActiveView(view); });
+}
+
+void MainWindow::setActiveView(DrawingView* view)
+{
+    if (view == m_view)
+        return;
+    m_view = view;
+    m_tools->setViewScale(view->pixelsPerMeter());
+    for (DrawingView* v : m_views)
+        v->setActiveFrame(m_views.size() > 1 && v == m_view);
+    updateScaleLabel(view->pixelsPerMeter());
+}
+
+// VPORTS: 1, 2V, 2H, 3L, 3R, 3A, 3B, 3V, 3H, 4 (como o "Viewport Configuration" do Model).
+bool MainWindow::setViewportConfig(const QString& config)
+{
+    const QString c = config.trimmed().toUpper();
+    int n = 0;
+    if (c == QLatin1String("1") || c == QLatin1String("SINGLE") || c == QLatin1String("UNICA"))
+        n = 1;
+    else if (c == QLatin1String("2V") || c == QLatin1String("2H"))
+        n = 2;
+    else if (c == QLatin1String("3L") || c == QLatin1String("3R") || c == QLatin1String("3A") || c == QLatin1String("3B")
+             || c == QLatin1String("3V") || c == QLatin1String("3H"))
+        n = 3;
+    else if (c == QLatin1String("4"))
+        n = 4;
+    if (n == 0)
+        return false;
+    if (m_doc->currentSpace() != 0) {
+        m_commandLine->print(tr("Split screen works in the Model. In a layout, use MVIEW to make viewports."));
+        return true;
+    }
+    // Tira as janelas da arrumação antiga (as que sobram são apagadas).
+    auto* layout = static_cast<QVBoxLayout*>(m_viewArea->layout());
+    for (DrawingView* v : m_views)
+        v->setParent(m_viewArea);
+    while (QLayoutItem* item = layout->takeAt(0)) {
+        if (QWidget* w = item->widget(); w && !qobject_cast<DrawingView*>(w))
+            w->deleteLater();
+        delete item;
+    }
+    while (int(m_views.size()) > n) {
+        DrawingView* v = m_views.back();
+        m_views.pop_back();
+        if (v == m_view)
+            m_view = m_mainView;
+        v->deleteLater();
+    }
+    while (int(m_views.size()) < n) {
+        auto* v = new DrawingView(m_doc, m_tools, m_viewArea);
+        v->copySettingsFrom(*m_mainView);
+        connectView(v);
+        m_views.push_back(v);
+    }
+    auto split = [](Qt::Orientation o, std::initializer_list<QWidget*> widgets) {
+        auto* sp = new QSplitter(o);
+        sp->setChildrenCollapsible(false);
+        sp->setHandleWidth(4);
+        for (QWidget* w : widgets)
+            sp->addWidget(w);
+        return sp;
+    };
+    QWidget* root = m_views[0];
+    auto& v = m_views;
+    if (n == 2)
+        root = split(c == QLatin1String("2V") ? Qt::Horizontal : Qt::Vertical, {v[0], v[1]});
+    else if (n == 3) {
+        if (c == QLatin1String("3V"))
+            root = split(Qt::Horizontal, {v[0], v[1], v[2]});
+        else if (c == QLatin1String("3H"))
+            root = split(Qt::Vertical, {v[0], v[1], v[2]});
+        else if (c == QLatin1String("3L")) // grande à esquerda
+            root = split(Qt::Horizontal, {v[0], split(Qt::Vertical, {v[1], v[2]})});
+        else if (c == QLatin1String("3R")) // grande à direita
+            root = split(Qt::Horizontal, {split(Qt::Vertical, {v[1], v[2]}), v[0]});
+        else if (c == QLatin1String("3A")) // grande em cima
+            root = split(Qt::Vertical, {v[0], split(Qt::Horizontal, {v[1], v[2]})});
+        else // 3B: grande embaixo
+            root = split(Qt::Vertical, {split(Qt::Horizontal, {v[1], v[2]}), v[0]});
+    } else if (n == 4)
+        root = split(Qt::Vertical, {split(Qt::Horizontal, {v[0], v[1]}), split(Qt::Horizontal, {v[2], v[3]})});
+    layout->addWidget(root);
+    // Divide o espaço igualmente.
+    for (QSplitter* sp : m_viewArea->findChildren<QSplitter*>()) {
+        QList<int> sizes;
+        for (int i = 0; i < sp->count(); ++i)
+            sizes << 1000;
+        sp->setSizes(sizes);
+    }
+    for (DrawingView* view : m_views) {
+        view->show();
+        view->setActiveFrame(n > 1 && view == m_view);
+    }
+    m_vportsConfig = c;
+    m_commandLine->print(n == 1 ? tr("One window.") : tr("Screen split in %1 windows. Click a window to make it active.").arg(n));
+    return true;
 }

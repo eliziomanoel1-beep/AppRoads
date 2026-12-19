@@ -2718,6 +2718,82 @@ Restart now?</translation>
         <source>%1: %2 layer(s).</source>
         <translation>%1: %2 layer(s).</translation>
     </message>
+    <message>
+        <source>Model Viewports</source>
+        <translation>Janelas do Model</translation>
+    </message>
+    <message>
+        <source>Viewport Configuration</source>
+        <translation>Dividir tela</translation>
+    </message>
+    <message>
+        <source>Split the Model screen in 1, 2, 3 or 4 windows (VPORTS)</source>
+        <translation>Divide a tela do Model em 1, 2, 3 ou 4 janelas (VPORTS)</translation>
+    </message>
+    <message>
+        <source>Single</source>
+        <translation>Uma</translation>
+    </message>
+    <message>
+        <source>Two: Vertical</source>
+        <translation>Duas: lado a lado</translation>
+    </message>
+    <message>
+        <source>Two: Horizontal</source>
+        <translation>Duas: em cima e embaixo</translation>
+    </message>
+    <message>
+        <source>Three: Right</source>
+        <translation>Três: grande à direita</translation>
+    </message>
+    <message>
+        <source>Three: Left</source>
+        <translation>Três: grande à esquerda</translation>
+    </message>
+    <message>
+        <source>Three: Above</source>
+        <translation>Três: grande em cima</translation>
+    </message>
+    <message>
+        <source>Three: Below</source>
+        <translation>Três: grande embaixo</translation>
+    </message>
+    <message>
+        <source>Three: Vertical</source>
+        <translation>Três: lado a lado</translation>
+    </message>
+    <message>
+        <source>Three: Horizontal</source>
+        <translation>Três: uma sobre a outra</translation>
+    </message>
+    <message>
+        <source>Four: Equal</source>
+        <translation>Quatro iguais</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Juntar</translation>
+    </message>
+    <message>
+        <source>Back to one window (VPORTS 1)</source>
+        <translation>Volta para uma janela (VPORTS 1)</translation>
+    </message>
+    <message>
+        <source>VPORTS options: 1, 2V, 2H, 3R, 3L, 3A, 3B, 3V, 3H, 4. Example: VPORTS 4</source>
+        <translation>Opções do VPORTS: 1, 2V, 2H, 3R, 3L, 3A, 3B, 3V, 3H, 4. Exemplo: VPORTS 4</translation>
+    </message>
+    <message>
+        <source>Split screen works in the Model. In a layout, use MVIEW to make viewports.</source>
+        <translation>Dividir a tela funciona no Model. Na folha, use o MVIEW para criar viewports.</translation>
+    </message>
+    <message>
+        <source>One window.</source>
+        <translation>Uma janela.</translation>
+    </message>
+    <message>
+        <source>Screen split in %1 windows. Click a window to make it active.</source>
+        <translation>Tela dividida em %1 janelas. Clique numa janela para ela ficar ativa.</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

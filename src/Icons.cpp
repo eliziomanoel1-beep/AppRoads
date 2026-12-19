@@ -331,6 +331,36 @@ void paint(QPainter& p, const QString& name)
                 shackle.lineTo(b.x() + 6, b.y() - 2);
             p.drawPath(shackle);
         }
+    } else if (name.startsWith(QLatin1String("vp_"))) {
+        // Tela dividida: retângulo com as divisões.
+        const QRectF r(6, 10, 52, 44);
+        p.setPen(QPen(kStroke, 3.5));
+        p.drawRoundedRect(r, 3, 3);
+        p.setPen(QPen(kAccent, 3));
+        const QString c = name.mid(3);
+        const double cx = r.center().x(), cy = r.center().y();
+        if (c == QLatin1String("2v")) {
+            p.drawLine(QPointF(cx, r.top()), QPointF(cx, r.bottom()));
+        } else if (c == QLatin1String("2h")) {
+            p.drawLine(QPointF(r.left(), cy), QPointF(r.right(), cy));
+        } else if (c == QLatin1String("3v")) {
+            p.drawLine(QPointF(r.left() + r.width() / 3, r.top()), QPointF(r.left() + r.width() / 3, r.bottom()));
+            p.drawLine(QPointF(r.left() + 2 * r.width() / 3, r.top()), QPointF(r.left() + 2 * r.width() / 3, r.bottom()));
+        } else if (c == QLatin1String("3h")) {
+            p.drawLine(QPointF(r.left(), r.top() + r.height() / 3), QPointF(r.right(), r.top() + r.height() / 3));
+            p.drawLine(QPointF(r.left(), r.top() + 2 * r.height() / 3), QPointF(r.right(), r.top() + 2 * r.height() / 3));
+        } else if (c == QLatin1String("3l") || c == QLatin1String("3r")) {
+            p.drawLine(QPointF(cx, r.top()), QPointF(cx, r.bottom()));
+            const double x0 = c == QLatin1String("3l") ? cx : r.left(), x1 = c == QLatin1String("3l") ? r.right() : cx;
+            p.drawLine(QPointF(x0, cy), QPointF(x1, cy));
+        } else if (c == QLatin1String("3a") || c == QLatin1String("3b")) {
+            p.drawLine(QPointF(r.left(), cy), QPointF(r.right(), cy));
+            const double y0 = c == QLatin1String("3a") ? cy : r.top(), y1 = c == QLatin1String("3a") ? r.bottom() : cy;
+            p.drawLine(QPointF(cx, y0), QPointF(cx, y1));
+        } else if (c == QLatin1String("4")) {
+            p.drawLine(QPointF(cx, r.top()), QPointF(cx, r.bottom()));
+            p.drawLine(QPointF(r.left(), cy), QPointF(r.right(), cy));
+        }
     } else if (name == QLatin1String("paste") || name == QLatin1String("pasteorig") || name == QLatin1String("pasteblock")) {
         p.drawRoundedRect(QRectF(10, 10, 36, 46), 4, 4);
         p.setBrush(QColor(60, 70, 85));

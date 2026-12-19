@@ -108,7 +108,14 @@ private:
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;
-    DrawingView* m_view = nullptr;
+    DrawingView* m_view = nullptr;     // janela ativa
+    DrawingView* m_mainView = nullptr; // a primeira (fica sempre)
+    std::vector<DrawingView*> m_views; // todas (tela dividida)
+    QWidget* m_viewArea = nullptr;
+    QString m_vportsConfig = QStringLiteral("1");
+    void connectView(DrawingView* view);
+    void setActiveView(DrawingView* view);
+    bool setViewportConfig(const QString& config);
     CommandLine* m_commandLine = nullptr;
     Ribbon* m_ribbon = nullptr;
     PropertiesPanel* m_properties = nullptr;
