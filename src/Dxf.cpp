@@ -1248,8 +1248,8 @@ private:
         } else if (t == QLatin1String("MULTILEADER") || t == QLatin1String("MLEADER")) {
             if (auto ml = mleaderFrom(r))
                 add(out, ml, r, false);
-        } else if (t == QLatin1String("DIMENSION")) {
-            if (auto dim = dimensionFrom(r)) {
+        } else if (t == QLatin1String("DIMENSION") || t == QLatin1String("ARC_DIMENSION") || t == QLatin1String("LARGE_RADIAL_DIMENSION")) {
+            if (auto dim = dimensionFrom(r, t)) {
                 m_dimAnon.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
                 add(out, dim, r, false);
                 return;
@@ -2108,6 +2108,7 @@ private:
             case 289: st.fit = std::clamp(i, 0, 3); break;
             case 290: st.extFixed = i != 0; break;
             case 294: st.textDirection = i != 0 ? 1 : 0; break;
+            case 90: st.arcSymbol = std::clamp(i, 0, 2); break;
             case 371: st.dimLineWeight = i; break;
             case 372: st.extLineWeight = i; break;
             case 176: st.dimLineColor = color(i); break;
@@ -2197,16 +2198,23 @@ private:
                     st.arrow2 = arrowFromBlock(b->second);
         }
     }
-    std::shared_ptr<DimensionEntity> dimensionFrom(const Raw& r)
+    std::shared_ptr<DimensionEntity> dimensionFrom(const Raw& r, const QString& entityName = QStringLiteral("DIMENSION"))
     {
         resolveDimStyles();
         using K = DimensionEntity::Kind;
         const int flags = r.integer(70);
         static const K kinds[] = {K::Linear, K::Aligned, K::Angular, K::Diameter, K::Radius, K::Angular3Point, K::Ordinate};
         const int type = flags & 0x0F;
-        if (type > 6)
+        K kind = K::Linear;
+        if (entityName == QLatin1String("ARC_DIMENSION"))
+            kind = K::ArcLength;
+        else if (entityName == QLatin1String("LARGE_RADIAL_DIMENSION"))
+            kind = K::Jogged;
+        else if (type > 6)
             return nullptr;
-        auto d = std::make_shared<DimensionEntity>(kinds[type]);
+        else
+            kind = kinds[type];
+        auto d = std::make_shared<DimensionEntity>(kind);
         const QString styleName = decodeDxfText(r.str(3).trimmed());
         const DimStyle* base = nullptr;
         for (const DimStyle& s : m_dimStyles)
@@ -2268,6 +2276,22 @@ private:
             d->p1 = r.point(13);
             d->p2 = r.point(14);
             d->xOrdinate = (flags & 64) != 0;
+            break;
+        case K::ArcLength:
+            // 13/14 = pontas do arco medido, 15 = centro, 10 = ponto do arco da cota.
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->p3 = r.point(15);
+            d->linePoint = r.point(10);
+            break;
+        case K::Jogged:
+            // 10 = centro, 13 = centro deslocado, 14 = meio da quebra, 15 = ponto na curva.
+            d->p1 = r.point(10);
+            d->p3 = r.point(13);
+            d->p4 = r.point(14);
+            d->p2 = r.point(15);
+            d->textPos = r.point(11);
+            d->textMoved = true;
             break;
         }
         return d;
@@ -3092,7 +3116,7 @@ private:
             {284, double((s.tolSuppressLeading ? 4 : 0) | (s.tolSuppressTrailing ? 8 : 0)), true, {}},
             {285, double((s.altSuppressLeading ? 4 : 0) | (s.altSuppressTrailing ? 8 : 0)), true, {}},
             {286, double((s.altTolSuppressLeading ? 4 : 0) | (s.altTolSuppressTrailing ? 8 : 0)), true, {}},
-            {289, double(s.fit), true, {}}, {290, s.extFixed ? 1.0 : 0.0, true, {}}, {294, double(s.textDirection), true, {}},
+            {289, double(s.fit), true, {}}, {290, s.extFixed ? 1.0 : 0.0, true, {}}, {294, double(s.textDirection), true, {}}, {90, double(s.arcSymbol), true, {}},
             {371, double(s.dimLineWeight), true, {}}, {372, double(s.extLineWeight), true, {}}};
         if (s.tolDisplay == 4)
             for (DimVar& d : v)
@@ -3630,7 +3654,10 @@ private:
                 table = m_doc.dimStyle(m_doc.currentDimStyle());
             if (!table && !m_doc.dimStyles().empty())
                 table = &m_doc.dimStyles().front();
-            common(QStringLiteral("DIMENSION"), e, owner);
+            common(x.kind == K::ArcLength ? QStringLiteral("ARC_DIMENSION")
+                   : x.kind == K::Jogged  ? QStringLiteral("LARGE_RADIAL_DIMENSION")
+                                          : QStringLiteral("DIMENSION"),
+                   e, owner);
             p(100, QStringLiteral("AcDbDimension"));
             p(2, m_anon[anon->second].first->name);
             WorldPoint def10;
@@ -3649,10 +3676,12 @@ private:
             case K::Diameter: def10 = x.p1 - (x.p2 - x.p1); type = 3; break;
             case K::Radius: def10 = x.p1; type = 4; break;
             case K::Ordinate: def10 = {0, 0}; type = 6; break;
+            case K::ArcLength: def10 = x.linePoint; type = 5; break;
+            case K::Jogged: def10 = x.p1; type = 9; break;
             }
             pt(10, def10, x.elevation);
             pt(11, x.textCenter(), x.elevation);
-            pi(70, type | 32 | (x.kind == K::Ordinate && x.xOrdinate ? 64 : 0) | (x.textMoved ? 128 : 0));
+            pi(70, type | 32 | (x.kind == K::Ordinate && x.xOrdinate ? 64 : 0) | (x.textMoved || x.kind == K::Jogged ? 128 : 0));
             if (!x.text.isEmpty())
                 p(1, encodeDxfText(x.text));
             pi(71, 5);
@@ -3701,6 +3730,31 @@ private:
                 pt(13, x.p1, x.elevation);
                 pt(14, x.p2, x.elevation);
                 break;
+            case K::ArcLength:
+                p(100, QStringLiteral("AcDbArcDimension"));
+                pt(13, x.p1, x.elevation);
+                pt(14, x.p2, x.elevation);
+                pt(15, x.p3, x.elevation);
+                pi(70, 0);
+                p(40, normalizeAngle(std::atan2(x.p1.y - x.p3.y, x.p1.x - x.p3.x)));
+                p(41, normalizeAngle(std::atan2(x.p2.y - x.p3.y, x.p2.x - x.p3.x)));
+                pi(71, 0);
+                pt(16, x.p1, x.elevation);
+                pt(17, x.p2, x.elevation);
+                break;
+            case K::Jogged: {
+                p(100, QStringLiteral("AcDbRadialDimensionLarge"));
+                pt(13, x.p3, x.elevation);
+                // Meio da quebra: entre a linha radial e a do centro deslocado.
+                const WorldPoint u = distance(x.p1, x.p2) > 1e-12 ? (x.p2 - x.p1) * (1.0 / distance(x.p1, x.p2)) : WorldPoint{1, 0};
+                const WorldPoint n{-u.y, u.x};
+                const double off = (x.p3 - x.p1).x * n.x + (x.p3 - x.p1).y * n.y;
+                const double al = (x.p4 - x.p1).x * u.x + (x.p4 - x.p1).y * u.y;
+                pt(14, x.p1 + n * (off / 2.0) + u * al, x.elevation);
+                pt(15, x.p2, x.elevation);
+                p(40, 0.0);
+                break;
+            }
             }
             if (table && !(*table == x.style)) {
                 const auto mine = dimVars(x.style), theirs = dimVars(*table);

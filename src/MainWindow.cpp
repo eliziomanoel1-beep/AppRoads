@@ -1552,14 +1552,28 @@ void MainWindow::createRibbon()
         return [this, c] { runFromMenu(c); };
     };
     // Menu dos tipos de cota (seta do botão).
+    // Botão de cota com lista: o tipo escolhido fica no botão (ícone, nome e comando), como no AutoCAD.
     auto addDimensionMenu = [this, icon](QToolButton* button) {
         auto* menu = new QMenu(button);
         const std::pair<const char*, QString> items[] = {
-            {"DIMLINEAR", tr("Linear")},     {"DIMALIGNED", tr("Aligned")},   {"DIMANGULAR", tr("Angular")},
-            {"DIMRADIUS", tr("Radius")},     {"DIMDIAMETER", tr("Diameter")}, {"DIMORDINATE", tr("Ordinate")}};
+            {"DIMLINEAR", tr("Linear")},     {"DIMALIGNED", tr("Aligned")},       {"DIMANGULAR", tr("Angular")},
+            {"DIMARC", tr("Arc Length")},    {"DIMRADIUS", tr("Radius")},         {"DIMDIAMETER", tr("Diameter")},
+            {"DIMJOGGED", tr("Jogged")},     {"DIMORDINATE", tr("Ordinate")}};
+        const bool showsLabel = !button->text().isEmpty() && button->text() != tr("Dimension");
+        QObject::disconnect(button, &QToolButton::clicked, nullptr, nullptr);
+        button->setProperty("dimCommand", QStringLiteral("DIMLINEAR"));
+        connect(button, &QToolButton::clicked, this, [this, button] { runFromMenu(button->property("dimCommand").toString()); });
         for (const auto& [cmd, label] : items) {
             const QString c = QString::fromLatin1(cmd);
-            menu->addAction(Icons::get(c.toLower()), label, this, [this, c] { runFromMenu(c); });
+            const QString l = label;
+            menu->addAction(Icons::get(c.toLower()), label, this, [this, c, l, button, showsLabel] {
+                button->setProperty("dimCommand", c);
+                button->setIcon(Icons::get(c.toLower()));
+                if (showsLabel)
+                    button->setText(l);
+                button->setToolTip(QStringLiteral("%1 (%2)").arg(l, c));
+                runFromMenu(c);
+            });
         }
         button->setMenu(menu);
         button->setPopupMode(QToolButton::MenuButtonPopup);

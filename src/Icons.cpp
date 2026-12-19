@@ -298,6 +298,21 @@ void paint(QPainter& p, const QString& name)
             else
                 twoArrows({15, 51}, {45, 21});
             p.drawText(QRectF(38, 0, 26, 22), Qt::AlignCenter, name == QLatin1String("dimradius") ? QStringLiteral("R") : QStringLiteral("Ø"));
+        } else if (name == QLatin1String("dimarc")) {
+            p.drawArc(QRectF(10, 30, 44, 44), 20 * 16, 140 * 16);
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(QRectF(2, 22, 60, 60), 20 * 16, 140 * 16);
+            p.setPen(QPen(kStroke, 4));
+            p.drawArc(QRectF(22, 2, 20, 14), 0, 180 * 16);
+        } else if (name == QLatin1String("dimjogged")) {
+            p.drawArc(QRectF(-30, 6, 76, 76), -40 * 16, 80 * 16);
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(58, 60), QPointF(58, 46));
+            p.drawLine(QPointF(58, 46), QPointF(46, 40));
+            p.drawLine(QPointF(46, 40), QPointF(46, 30));
+            arrow(p, {46, 30}, {44, 20}, kAccent);
+            p.setPen(QPen(kStroke, 4));
+            p.drawText(QRectF(2, 0, 30, 22), Qt::AlignCenter, QStringLiteral("R"));
         } else if (name == QLatin1String("dimordinate")) {
             p.drawLine(QPointF(8, 58), QPointF(58, 58));
             p.drawLine(QPointF(8, 58), QPointF(8, 8));

@@ -285,6 +285,7 @@ DimStyle DimStyle::merged(const DimStyle& dim, const DimStyle& before, const Dim
     DIM_MERGE(fillColor)
     DIM_MERGE(textJust)
     DIM_MERGE(textDirection)
+    DIM_MERGE(arcSymbol)
     DIM_MERGE(dimLineForced)
     DIM_MERGE(dimLineInside)
     DIM_MERGE(fit)
@@ -514,6 +515,8 @@ QString DimensionEntity::typeName() const
     case Kind::Radius: return QCoreApplication::translate("Entity", "Radial Dimension");
     case Kind::Diameter: return QCoreApplication::translate("Entity", "Diametric Dimension");
     case Kind::Ordinate: return QCoreApplication::translate("Entity", "Ordinate Dimension");
+    case Kind::ArcLength: return QCoreApplication::translate("Entity", "Arc Dimension");
+    case Kind::Jogged: return QCoreApplication::translate("Entity", "Radial Dimension Large");
     }
     return QCoreApplication::translate("Entity", "Dimension");
 }
@@ -582,6 +585,14 @@ double DimensionEntity::measurement() const
     case Kind::Radius: return distance(p1, p2) * style.linearFactor;
     case Kind::Diameter: return 2.0 * distance(p1, p2) * style.linearFactor;
     case Kind::Ordinate: return (xOrdinate ? p1.x : p1.y) * style.linearFactor;
+    case Kind::ArcLength: {
+        const double a1 = std::atan2(p1.y - p3.y, p1.x - p3.x), a2 = std::atan2(p2.y - p3.y, p2.x - p3.x);
+        double sw = ccw(a1, a2);
+        if (sw < 1e-12)
+            sw = 2 * kPi;
+        return distance(p3, p1) * sw * style.linearFactor;
+    }
+    case Kind::Jogged: return distance(p1, p2) * style.linearFactor;
     }
     return 0.0;
 }
@@ -601,11 +612,14 @@ QString DimensionEntity::displayText() const
                     + QStringLiteral("]");
     // Como no CAD: um prefixo no estilo entra no lugar do R / Ø.
     if (style.prefix.isEmpty()) {
-        if (kind == Kind::Radius)
+        if (kind == Kind::Radius || kind == Kind::Jogged)
             measured.prepend(QLatin1Char('R'));
         else if (kind == Kind::Diameter)
             measured.prepend(QChar(0x00D8));
     }
+    // Símbolo do arco antes do número (DIMARCSYM 0); acima (1) é desenhado sobre o texto.
+    if (kind == Kind::ArcLength && style.arcSymbol == 0)
+        measured.prepend(QChar(0x2312));
     if (text.isEmpty())
         return measured;
     if (text == QLatin1String(" "))
@@ -925,6 +939,98 @@ void DimensionEntity::build() const
         b.text(center, hasTextAngle ? textAngle : angle, str);
         break;
     }
+    case Kind::ArcLength: {
+        const WorldPoint v = p3;
+        const double r = distance(v, p1);
+        const double a1 = std::atan2(p1.y - v.y, p1.x - v.x);
+        double sweep = ccw(a1, std::atan2(p2.y - v.y, p2.x - v.x));
+        if (sweep < 1e-12)
+            sweep = 2 * kPi;
+        const double R = std::max(distance(v, linePoint), 1e-9);
+        const double sgn = R >= r ? 1.0 : -1.0;
+        // Ângulo menor que 90°: chamadas paralelas à bissetriz; senão, radiais (como no AutoCAD).
+        const WorldPoint mid = dirOf(a1 + sweep / 2.0);
+        auto endOnArc = [&](const WorldPoint& q, double ang, WorldPoint& e) {
+            if (sweep < kPi / 2.0) {
+                // q + t·mid com |…| = R
+                const WorldPoint w = q - v;
+                const double bq = dot(w, mid), cq = dot(w, w) - R * R;
+                const double disc = bq * bq - cq;
+                if (disc >= 0) {
+                    const double t1 = -bq + std::sqrt(disc), t2 = -bq - std::sqrt(disc);
+                    const double t = sgn > 0 ? std::max(t1, t2) : (std::abs(t1) < std::abs(t2) ? t1 : t2);
+                    e = q + mid * t;
+                    return;
+                }
+            }
+            e = v + dirOf(ang) * R;
+        };
+        WorldPoint e1, e2;
+        endOnArc(p1, a1, e1);
+        endOnArc(p2, a1 + sweep, e2);
+        auto ext = [&](const WorldPoint& q, const WorldPoint& e, bool suppress) {
+            if (suppress || distance(q, e) <= b.exo)
+                return;
+            const WorldPoint u = unit(e - q);
+            b.extLine(q + u * b.exo, e + u * b.exe);
+        };
+        ext(p1, e1, style.suppressExt1);
+        ext(p2, e2, style.suppressExt2);
+        const double s1 = std::atan2(e1.y - v.y, e1.x - v.x);
+        double sw = ccw(s1, std::atan2(e2.y - v.y, e2.x - v.x));
+        if (sw < 1e-12)
+            sw = sweep;
+        b.add(std::make_shared<ArcEntity>(v, R, s1, sw), style.dimLineColor, style.dimLineWeight);
+        const bool arrowsIn = R * sw >= 2 * b.asz + 1e-12;
+        const WorldPoint u1 = perp(dirOf(s1)), u2 = perp(dirOf(s1 + sw)) * -1.0;
+        b.arrow(e1, arrowsIn ? u1 : u1 * -1.0);
+        b.arrow(e2, arrowsIn ? u2 : u2 * -1.0, 2);
+        const double m = s1 + sw / 2.0;
+        const double angle = style.textHorizontal ? 0.0 : readable(m - kPi / 2.0);
+        center = textMoved ? textPos : v + dirOf(m) * (R + (above ? b.gap + b.h / 2.0 : 0.0));
+        b.text(center, hasTextAngle ? textAngle : angle, str);
+        if (style.arcSymbol == 1 && !str.isEmpty()) {
+            // Arquinho sobre o texto.
+            const double ta = hasTextAngle ? textAngle : angle;
+            const WorldPoint up = perp(dirOf(ta));
+            const double half = std::min(w, 4.0 * b.h) / 2.0;
+            const double rr = half / std::sin(kPi / 3.0);
+            const WorldPoint apex = center + up * (b.h / 2.0 + b.gap);
+            const WorldPoint cc = apex - up * rr;
+            b.add(std::make_shared<ArcEntity>(cc, rr, ta + kPi / 2.0 - kPi / 3.0, 2.0 * kPi / 3.0), style.textColor);
+        }
+        break;
+    }
+    case Kind::Jogged: {
+        const double r = distance(p1, p2);
+        const WorldPoint u = distance(p1, p2) > 1e-12 ? unit(p2 - p1) : WorldPoint{1, 0};
+        const WorldPoint n = perp(u);
+        const double off = dot(p3 - p1, n); // distância entre a linha radial e a do centro deslocado
+        const double along3 = dot(p3 - p1, u);
+        const double along4 = dot(p4 - p1, u);
+        const double s = along3 >= r ? 1.0 : -1.0;
+        const double h = std::abs(off);
+        // Quebra a 45° (DIMJOGANG) com o meio em p4.
+        const WorldPoint A = p1 + n * off + u * (along4 + s * h / 2.0);
+        const WorldPoint B = p1 + u * (along4 - s * h / 2.0);
+        b.dimLine(p3, A);
+        b.dimLine(A, B);
+        const WorldPoint tgt = textMoved ? textPos : p2 + u * (2 * b.asz + b.gap);
+        const double tAlong = dot(tgt - p1, u);
+        const double angle = style.textHorizontal ? 0.0 : readable(std::atan2(u.y, u.x));
+        const WorldPoint up = perp(dirOf(angle));
+        const bool horizontalCentered = style.textHorizontal || !above;
+        const double far = std::max({along4 - s * h / 2.0, r, tAlong});
+        const double nearA = std::min({along4 - s * h / 2.0, r, tAlong});
+        b.dimLine(p1 + u * nearA, p1 + u * far);
+        b.arrow(p2, unit(B - p2));
+        center = textMoved ? textPos : p1 + u * tAlong;
+        if (!horizontalCentered && !textMoved)
+            center = center + up * (b.gap + b.h / 2.0);
+        b.text(center, hasTextAngle ? textAngle : angle, str);
+        (void)r;
+        break;
+    }
     }
     m_textCenter = center;
     m_parts = std::make_shared<const std::vector<EntityPtr>>(std::move(b.out));
@@ -973,6 +1079,8 @@ void DimensionEntity::grips(std::vector<WorldPoint>& out) const
     case Kind::Radius:
     case Kind::Diameter: out.insert(out.end(), {p1, p2, textCenter()}); break;
     case Kind::Ordinate: out.insert(out.end(), {p1, p2, textCenter()}); break;
+    case Kind::ArcLength: out.insert(out.end(), {p1, p2, linePoint, textCenter()}); break;
+    case Kind::Jogged: out.insert(out.end(), {p2, p3, p4, textCenter()}); break;
     }
 }
 
@@ -1036,6 +1144,37 @@ bool DimensionEntity::moveGrip(int index, const WorldPoint& to)
         else
             return false;
         return true;
+    case Kind::ArcLength: {
+        const double r = distance(p3, p1);
+        if (index == 0 || index == 1) { // as pontas andam sobre o arco
+            (index == 0 ? p1 : p2) = p3 + unit(to - p3) * r;
+            return true;
+        }
+        if (index == 2) {
+            linePoint = to;
+            return true;
+        }
+        return index == 3 && moveText();
+    }
+    case Kind::Jogged:
+        if (index == 0) {
+            p2 = p1 + unit(to - p1) * distance(p1, p2);
+            return true;
+        }
+        if (index == 1) {
+            p3 = to;
+            return true;
+        }
+        if (index == 2) {
+            p4 = to;
+            return true;
+        }
+        if (index == 3) {
+            const double r = distance(p1, p2);
+            p2 = p1 + unit(to - p1) * r;
+            return moveText();
+        }
+        return false;
     }
     return false;
 }

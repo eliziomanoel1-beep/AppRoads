@@ -1607,6 +1607,46 @@ int main(int argc, char* argv[])
         dt.pointPicked({20, 10});
         auto cloud = lastOf<PolylineEntity>(dd);
         CHECK(cloud && cloud->closed && cloud->hasArcs() && cloud->area() > 200.0);
+        // Objeto: retângulo vira nuvem; "Reverse direction" Sim inverte os arcos.
+        {
+            const quint64 rect = dd.addEntities({std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{100, 0}, {120, 0}, {120, 10}, {100, 10}}, true)}, "r").front();
+            dt.setViewScale(10.0);
+            CHECK(dt.start("REVCLOUD"));
+            dt.enter();                 // <Object>
+            dt.pointPicked({110, 0});
+            dt.input("Y");
+            auto c = std::dynamic_pointer_cast<const PolylineEntity>(dd.entity(rect));
+            CHECK(c && c->hasArcs() && c->bulge(0) < 0 && !dt.isActive());
+            // Modify: troca o lado de baixo por um caminho mais baixo.
+            CHECK(dt.start("REVCLOUD"));
+            dt.input("M");
+            dt.pointPicked({110, 0});
+            dt.pointPicked({101, 0});
+            dt.pointPicked({110, -8});
+            dt.pointPicked({119, 0});
+            dt.enter();
+            dt.pointPicked({110, 0.5}); // lado para apagar: o de baixo antigo
+            dt.enter();                 // <No>
+            auto m = std::dynamic_pointer_cast<const PolylineEntity>(dd.entity(rect));
+            double minY = 1e9;
+            for (const WorldPoint& q : m->points)
+                minY = std::min(minY, q.y);
+            CHECK(m && minY < -5.0);
+            // Poligonal com Undo e o tipo lembrado.
+            CHECK(dt.start("REVCLOUD"));
+            dt.input("P");
+            dt.pointPicked({200, 0});
+            dt.pointPicked({220, 0});
+            dt.pointPicked({999, 999});
+            dt.input("U");
+            dt.pointPicked({210, 15});
+            dt.enter();
+            auto pg = lastOf<PolylineEntity>(dd);
+            CHECK(pg && pg->closed && pg->hasArcs() && std::abs(pg->area()) > 100.0 && std::abs(pg->area()) < 400.0);
+            CHECK(dt.start("REVCLOUD"));
+            dt.input("R"); // volta ao retangular para os outros testes
+            dt.cancel();
+        }
         // Contorno de um quadrado feito de linhas.
         Document bd2;
         ToolManager bt2(&bd2);
@@ -3074,6 +3114,60 @@ int main(int argc, char* argv[])
               && back->style.separateArrows && back->style.arrow2 == "_OBLIQUE" && back->style.fillMode == 2
               && back->style.fillColor == Color::fromIndex(2) && back->style.suppressDim2 && back->style.extFixed
               && back->style.dimLineWeight == 35 && back->style.tolDecimals == 2);
+    }
+
+    // DIMARC e DIMJOGGED, como no AutoCAD (e gravados como ARC_DIMENSION / LARGE_RADIAL_DIMENSION).
+    {
+        QUndoStack st;
+        Document d(&st);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        // Arco de raio 10, centro (0,0), de 0° a 90°.
+        d.addEntities({std::make_shared<ArcEntity>(WorldPoint{0, 0}, 10.0, 0.0, kPi / 2)}, "a");
+        CHECK(t.start("DIMARC"));
+        t.pointPicked({10 * std::cos(0.7), 10 * std::sin(0.7)});
+        t.pointPicked({12, 12});
+        auto arc = lastOf<DimensionEntity>(d);
+        CHECK(arc && arc->kind == DimensionEntity::Kind::ArcLength && near(arc->measurement(), 10 * kPi / 2, 1e-9)
+              && arc->displayText().startsWith(QChar(0x2312)));
+        // Parcial: de 0° a 45°.
+        CHECK(t.start("DIMARC"));
+        t.pointPicked({10 * std::cos(0.3), 10 * std::sin(0.3)});
+        t.input("P");
+        t.pointPicked({10 * std::cos(kPi / 4), 10 * std::sin(kPi / 4)});
+        t.pointPicked({10, 0});
+        t.pointPicked({13, 3});
+        auto part = lastOf<DimensionEntity>(d);
+        CHECK(part && part != arc && near(part->measurement(), 10 * kPi / 4, 1e-9));
+        // DIMJOGGED num círculo grande.
+        d.addEntities({std::make_shared<CircleEntity>(WorldPoint{100, 0}, 50.0)}, "c");
+        CHECK(t.start("DIMJOGGED"));
+        t.pointPicked({150, 0});
+        t.pointPicked({130, 20});   // centro deslocado
+        t.pointPicked({160, 0});    // linha de cota
+        t.pointPicked({140, 5});    // quebra
+        auto jog = lastOf<DimensionEntity>(d);
+        CHECK(jog && jog->kind == DimensionEntity::Kind::Jogged && near(jog->measurement(), 50.0, 1e-9) && jog->displayText() == "R50"
+              && near(jog->p4.y, 10.0, 1e-9) && near(jog->p4.x, 140.0, 1e-9));
+        const QByteArray data = writeDxfData(d);
+        CHECK(data.contains("ARC_DIMENSION") && data.contains("AcDbArcDimension") && data.contains("LARGE_RADIAL_DIMENSION"));
+        if (const QString dump = qEnvironmentVariable("APPROADS_TEST_DUMP"); !dump.isEmpty()) {
+            QFile f(dump + "/cota_arco_teste.dxf");
+            if (f.open(QIODevice::WriteOnly))
+                f.write(data);
+        }
+        DxfDrawing rd;
+        CHECK(readDxfData(data, rd, nullptr));
+        int arcs = 0, jogs = 0;
+        for (const EntityPtr& e : rd.entities)
+            if (e->type() == EntityType::Dimension) {
+                const auto& x = static_cast<const DimensionEntity&>(*e);
+                if (x.kind == DimensionEntity::Kind::ArcLength && (near(x.measurement(), 10 * kPi / 2, 1e-6) || near(x.measurement(), 10 * kPi / 4, 1e-6)))
+                    ++arcs;
+                if (x.kind == DimensionEntity::Kind::Jogged && near(x.measurement(), 50.0, 1e-6) && near(x.p3.x, 130.0, 1e-9))
+                    ++jogs;
+            }
+        CHECK(arcs == 2 && jogs == 1);
     }
 
     // FIND: procurar e trocar em textos, atributos e tabelas.

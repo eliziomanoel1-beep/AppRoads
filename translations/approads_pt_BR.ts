@@ -1960,6 +1960,14 @@
         <source>Table</source>
         <translation>Tabela</translation>
     </message>
+    <message>
+        <source>Arc Dimension</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Radial Dimension Large</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 <context>
     <name>FindReplaceDialog</name>
@@ -10112,28 +10120,8 @@ Restart now?</translation>
         <translation>Indique o comprimento de cada parte:</translation>
     </message>
     <message>
-        <source>Specify arc length &lt;%1&gt;:</source>
-        <translation>Indique o comprimento do arco &lt;%1&gt;:</translation>
-    </message>
-    <message>
         <source>automatic</source>
         <translation>automático</translation>
-    </message>
-    <message>
-        <source>Select a closed object (polyline, circle, ellipse, rectangle):</source>
-        <translation>Selecione um objeto fechado (polilinha, círculo, elipse, retângulo):</translation>
-    </message>
-    <message>
-        <source>Specify start point or [Arc length/Rectangular/Object]:</source>
-        <translation>Indique o ponto inicial ou [comprimento do Arco (A)/Retangular (R)/Objeto (O)]:</translation>
-    </message>
-    <message>
-        <source>Specify next point (Enter = close the cloud):</source>
-        <translation>Indique o próximo ponto (Enter = fechar a nuvem):</translation>
-    </message>
-    <message>
-        <source>Specify first corner point or [Arc length/Polygonal/Object]:</source>
-        <translation>Indique o primeiro canto ou [comprimento do Arco (A)/Poligonal (P)/Objeto (O)]:</translation>
     </message>
     <message>
         <source>Pick internal point (Enter = finish):</source>
@@ -11624,6 +11612,102 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Area = %1</source>
         <translation>Área = %1</translation>
+    </message>
+    <message>
+        <source>Minimum arc length: %1   Maximum arc length: %1   Style: %2   Type: %3</source>
+        <translation>Comprimento mínimo do arco: %1   Comprimento máximo do arco: %1   Estilo: %2   Tipo: %3</translation>
+    </message>
+    <message>
+        <source>Specify approximate length of arc &lt;%1&gt;:</source>
+        <translation>Indique o comprimento aproximado do arco &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select arc style [Normal/Calligraphy] &lt;%1&gt;:</source>
+        <translation>Selecione o estilo do arco [Normal/Caligrafia] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Calligraphy</source>
+        <translation>Caligrafia</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Reverse direction [Yes/No] &lt;No&gt;:</source>
+        <translation>Inverter direção [Sim/Não] &lt;Não&gt;:</translation>
+    </message>
+    <message>
+        <source>Pick a side to erase:</source>
+        <translation>Clique no lado a apagar:</translation>
+    </message>
+    <message>
+        <source>Select polyline to modify:</source>
+        <translation>Selecione a polilinha a modificar:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Undo]:</source>
+        <translation>Indique o próximo ponto ou [Desfazer]:</translation>
+    </message>
+    <message>
+        <source>[Arc length/Object/Rectangular/Polygonal/Freehand/Style/Modify] &lt;Object&gt;:</source>
+        <translation>[comprimento do Arco/Objeto/Retangular/Poligonal/mão Livre/Estilo/Modificar] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify start point or %1</source>
+        <translation>Indique o ponto inicial ou %1</translation>
+    </message>
+    <message>
+        <source>Specify first point or %1</source>
+        <translation>Indique o primeiro ponto ou %1</translation>
+    </message>
+    <message>
+        <source>Specify first corner point or %1</source>
+        <translation>Indique o primeiro canto ou %1</translation>
+    </message>
+    <message>
+        <source>Guide crosshairs along cloud path...</source>
+        <translation>Guie o cursor pelo caminho da nuvem...</translation>
+    </message>
+    <message>
+        <source>Revision cloud finished.</source>
+        <translation>Nuvem de revisão concluída.</translation>
+    </message>
+    <message>
+        <source>Select a closed polyline (revision cloud).</source>
+        <translation>Selecione uma polilinha fechada (nuvem de revisão).</translation>
+    </message>
+    <message>
+        <source>Arc style = %1</source>
+        <translation>Estilo do arco = %1</translation>
+    </message>
+    <message>
+        <source>Select arc or polyline arc segment:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify first point for arc length dimension:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify second point for arc length dimension:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify arc length dimension location, or [Mtext/Text/Angle/Partial]:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify center location override:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify jog location:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Object selected is not an arc or polyline arc segment.</source>
+        <translation type="unfinished" />
     </message>
 </context>
 <context>

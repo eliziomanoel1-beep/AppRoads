@@ -210,7 +210,17 @@ private:
     // DONUT, DIVIDE, MEASURE, REVCLOUD, BOUNDARY (ToolManagerDraw2.cpp).
     double m_donutInner = 0.5, m_donutOuter = 1.0;
     double m_revArc = 0.0; // comprimento do arco da nuvem (0 = automático)
-    int m_revMode = 0;     // 0 = retangular, 1 = poligonal, 2 = objeto
+    int m_revMode = 0;     // 0 = retangular, 1 = poligonal, 2 = objeto, 3 = à mão livre, 4 = modificar
+    static inline int s_revType = 0;        // tipo da última nuvem (REVCLOUDCREATEMODE)
+    static inline bool s_revCalligraphy = false; // estilo Caligrafia
+    int m_revSub = 0;      // 0 normal; 20 estilo; 30 inverter?; 40 lado para apagar
+    quint64 m_revTarget = 0;
+    std::shared_ptr<PolylineEntity> m_revPending; // nuvem esperando "Reverse direction"
+    bool m_revPendingReplace = false;
+    double revArcLength(double perimeter) const;
+    std::vector<WorldPoint> cloudPoints(const std::vector<WorldPoint>& path, bool closed, double arc) const;
+    void revFinish(std::shared_ptr<PolylineEntity> cloud, quint64 replaceId);
+    void revFreehandMove(const WorldPoint& p);
     quint64 m_divideId = 0;
     bool m_splineCV = false;
     int m_wipeMode = 0; // 0 = pontos, 1 = escolher polilinha, 2 = molduras // SPLINE pelos vértices de controle (senão, passa pelos pontos)
@@ -558,7 +568,8 @@ private:
     int m_tbRow = -1, m_tbCol = -1;
 
     // Cotas (ToolManagerDim.cpp).
-    enum class DimCmd { Linear, Aligned, Angular, Radius, Diameter, Ordinate, Continue, Baseline, Smart };
+    enum class DimCmd { Linear, Aligned, Angular, Radius, Diameter, Ordinate, Continue, Baseline, Smart, Arc, Jogged };
+    bool dimLocationStep() const;
     static DimCmd dimCmdFromName(const QString& upper);
     void dimBegin();
     bool dimPickStep() const;
@@ -577,6 +588,7 @@ private:
     bool dimObjectGeometry(quint64 id, const WorldPoint& pick, int& kind, WorldPoint& a, WorldPoint& b, WorldPoint& c,
                            double& r) const;
     DimCmd m_dimCmd = DimCmd::Linear;
+    std::pair<WorldPoint, WorldPoint> m_dimArcFull; // DIMARC: pontas do arco inteiro (opção Parcial)
     std::shared_ptr<DimensionEntity> m_dimProto;
     QString m_dimText;
     bool m_dimHasTextAngle = false;

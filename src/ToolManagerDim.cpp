@@ -33,6 +33,7 @@ WorldPoint unitOf(const WorldPoint& v)
 }
 WorldPoint dirOf(double a) { return {std::cos(a), std::sin(a)}; }
 double angleOf(const WorldPoint& v) { return std::atan2(v.y, v.x); }
+double dot(const WorldPoint& a, const WorldPoint& b) { return a.x * b.x + a.y * b.y; }
 
 // Passos comuns (sub-perguntas das opções).
 constexpr int kTextStep = 100;      // Texto: digitar o texto
@@ -42,6 +43,7 @@ constexpr int kQuadrantStep = 103;  // Quadrante (angular)
 constexpr int kSelectStep = 110;    // linear: escolher o objeto
 constexpr int kVertexStep = 120;    // angular: vértice
 constexpr int kBaseStep = 130;      // contínua/base: escolher a cota
+constexpr int kPartialStep = 140;   // DIMARC Parcial: 1º e 2º ponto
 
 } // namespace
 
@@ -56,6 +58,9 @@ ToolManager::DimCmd ToolManager::dimCmdFromName(const QString& upper)
         {QStringLiteral("DIMORDINATE"), DimCmd::Ordinate}, {QStringLiteral("DOR"), DimCmd::Ordinate}, {QStringLiteral("COTAORDENADA"), DimCmd::Ordinate},
         {QStringLiteral("DIMCONTINUE"), DimCmd::Continue}, {QStringLiteral("DCO"), DimCmd::Continue}, {QStringLiteral("COTACONTINUA"), DimCmd::Continue},
         {QStringLiteral("DIMBASELINE"), DimCmd::Baseline}, {QStringLiteral("DBA"), DimCmd::Baseline}, {QStringLiteral("COTABASE"), DimCmd::Baseline},
+        {QStringLiteral("DIMARC"), DimCmd::Arc}, {QStringLiteral("DAR"), DimCmd::Arc}, {QStringLiteral("COTAARCO"), DimCmd::Arc},
+        {QStringLiteral("DIMJOGGED"), DimCmd::Jogged}, {QStringLiteral("DJO"), DimCmd::Jogged}, {QStringLiteral("JOG"), DimCmd::Jogged},
+        {QStringLiteral("COTAQUEBRADA"), DimCmd::Jogged},
         {QStringLiteral("DIM"), DimCmd::Smart}, {QStringLiteral("COTA"), DimCmd::Smart},
     };
     const auto it = names.find(upper);
@@ -71,10 +76,23 @@ bool ToolManager::dimPickStep() const
     case DimCmd::Aligned: return m_step == kSelectStep;
     case DimCmd::Angular: return m_step == 0 || (m_step == 1 && m_dimAngularLines);
     case DimCmd::Radius:
-    case DimCmd::Diameter: return m_step == 0;
+    case DimCmd::Diameter:
+    case DimCmd::Arc:
+    case DimCmd::Jogged: return m_step == 0;
     case DimCmd::Continue:
     case DimCmd::Baseline: return m_step == kBaseStep;
     default: return false;
+    }
+}
+
+bool ToolManager::dimLocationStep() const
+{
+    switch (m_dimCmd) {
+    case DimCmd::Ordinate:
+    case DimCmd::Radius:
+    case DimCmd::Diameter:
+    case DimCmd::Arc: return m_step == 1;
+    default: return m_step == 2;
     }
 }
 
@@ -159,6 +177,18 @@ bool ToolManager::dimPrompt(QString& text) const
         text = m_step == 0 ? (m_dimCmd == DimCmd::Radius ? tr("Select arc or circle:") : tr("Select arc or circle:"))
                            : tr("Specify dimension line location or [Mtext/Text/Angle]:");
         return true;
+    case DimCmd::Arc:
+        text = m_step == 0 ? tr("Select arc or polyline arc segment:")
+               : m_step == kPartialStep ? tr("Specify first point for arc length dimension:")
+               : m_step == kPartialStep + 1 ? tr("Specify second point for arc length dimension:")
+                                            : tr("Specify arc length dimension location, or [Mtext/Text/Angle/Partial]:");
+        return true;
+    case DimCmd::Jogged:
+        text = m_step == 0   ? tr("Select arc or circle:")
+               : m_step == 1 ? tr("Specify center location override:")
+               : m_step == 2 ? tr("Specify dimension line location or [Mtext/Text/Angle]:")
+                             : tr("Specify jog location:");
+        return true;
     case DimCmd::Ordinate:
         text = m_step == 0 ? tr("Specify feature location:")
                            : tr("Specify leader endpoint or [Xdatum/Ydatum/Mtext/Text/Angle]:");
@@ -240,6 +270,26 @@ std::shared_ptr<DimensionEntity> ToolManager::dimAt(const WorldPoint& p) const
         d->p2 = p;
         const WorldPoint v = p - d->p1;
         d->xOrdinate = m_dimOrdMode == 1 || (m_dimOrdMode == 0 && std::abs(v.y) >= std::abs(v.x));
+        break;
+    }
+    case K::ArcLength: d->linePoint = p; break;
+    case K::Jogged: {
+        const double r = distance(d->p1, d->p2);
+        auto jogFrom = [&](const WorldPoint& q) { // a quebra fica no meio, entre as duas linhas
+            const WorldPoint u = unitOf(d->p2 - d->p1);
+            const WorldPoint n{-u.y, u.x};
+            const double off = dot(d->p3 - d->p1, n);
+            d->p4 = d->p1 + n * (off / 2.0) + u * dot(q - d->p1, u);
+        };
+        if (m_step == 3) {
+            jogFrom(p);
+            break;
+        }
+        d->textPos = p;
+        d->textMoved = true;
+        if (distance(p, d->p1) > 1e-12)
+            d->p2 = d->p1 + unitOf(p - d->p1) * r;
+        jogFrom(midpoint(d->p3, d->p2));
         break;
     }
     }
@@ -532,6 +582,91 @@ bool ToolManager::dimPoint(const WorldPoint& p)
         }
         location();
         return true;
+    case DimCmd::Arc: {
+        if (m_step == 0) {
+            int kind = 0;
+            WorldPoint a, b, c;
+            double r = 0;
+            if (!dimObjectGeometry(pickAt(p), p, kind, a, b, c, r) || kind != 2) {
+                emit message(tr("Object selected is not an arc or polyline arc segment."));
+                return true;
+            }
+            if (r <= 0)
+                r = distance(c, a);
+            // Sentido anti-horário de a para b, passando pelo ponto clicado.
+            const double aa = angleOf(a - c), ab = angleOf(b - c), ap = angleOf(p - c);
+            if (normalizeAngle(ap - aa) > normalizeAngle(ab - aa))
+                std::swap(a, b);
+            m_dimProto->kind = K::ArcLength;
+            m_dimProto->p3 = c;
+            m_dimProto->p1 = a;
+            m_dimProto->p2 = b;
+            m_dimArcFull = {a, b};
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        if (m_step == kPartialStep || m_step == kPartialStep + 1) {
+            const WorldPoint c = m_dimProto->p3;
+            const double r = distance(c, m_dimArcFull.first);
+            const WorldPoint q = c + unitOf(p - c) * r;
+            if (m_step == kPartialStep) {
+                m_dimProto->p1 = q;
+                m_points = {q};
+                m_step = kPartialStep + 1;
+            } else {
+                // A parte medida fica dentro do arco: ordena no sentido anti-horário a partir da ponta.
+                const double a0 = angleOf(m_dimArcFull.first - c);
+                WorldPoint q1 = m_dimProto->p1, q2 = q;
+                if (normalizeAngle(angleOf(q1 - c) - a0) > normalizeAngle(angleOf(q2 - c) - a0))
+                    std::swap(q1, q2);
+                m_dimProto->p1 = q1;
+                m_dimProto->p2 = q2;
+                m_points.clear();
+                m_step = 1;
+            }
+            prompt();
+            return true;
+        }
+        location();
+        return true;
+    }
+    case DimCmd::Jogged: {
+        if (m_step == 0) {
+            int kind = 0;
+            WorldPoint a, b, c;
+            double r = 0;
+            if (!dimObjectGeometry(pickAt(p), p, kind, a, b, c, r) || kind == 0) {
+                emit message(tr("Object selected is not an arc or circle."));
+                return true;
+            }
+            if (r <= 0)
+                r = distance(c, a);
+            m_dimProto->kind = K::Jogged;
+            m_dimProto->p1 = c;
+            m_dimProto->p2 = c + unitOf(p - c) * r;
+            m_points = {c};
+            m_step = 1;
+            prompt();
+            return true;
+        }
+        if (m_step == 1) {
+            m_dimProto->p3 = p;
+            m_points.clear();
+            emit message(tr("Dimension text = %1").arg(dimMeasuredText(*m_dimProto)));
+            m_step = 2;
+            prompt();
+            return true;
+        }
+        if (m_step == 2) {
+            m_dimProto = dimAt(p);
+            m_step = 3;
+            prompt();
+            return true;
+        }
+        location();
+        return true;
+    }
     case DimCmd::Ordinate:
         if (m_step == 0) {
             m_dimProto->kind = K::Ordinate;
@@ -649,9 +784,12 @@ bool ToolManager::dimInput(const QString& text, const QString& upper)
         return true;
     }
     using K = DimensionEntity::Kind;
-    const bool locationStep = (m_dimCmd == DimCmd::Ordinate || m_dimCmd == DimCmd::Radius || m_dimCmd == DimCmd::Diameter)
-                                  ? m_step == 1
-                                  : m_step == 2;
+    const bool locationStep = dimLocationStep();
+    if (m_dimCmd == DimCmd::Arc && m_step == 1 && isOption(upper, {"P", "PARTIAL", "PARCIAL"})) {
+        m_step = kPartialStep;
+        prompt();
+        return true;
+    }
     if (locationStep) {
         if (isOption(upper, {"M", "MTEXT", "T", "TEXT", "TEXTO"})) {
             m_dimReturnStep = m_step;
@@ -811,9 +949,18 @@ void ToolManager::dimPreview(std::vector<EntityPtr>& out) const
             out.push_back(d);
         return;
     }
-    const bool locationStep = (m_dimCmd == DimCmd::Ordinate || m_dimCmd == DimCmd::Radius || m_dimCmd == DimCmd::Diameter)
-                                  ? m_step == 1
-                                  : m_step == 2;
+    const bool locationStep = dimLocationStep() || (m_dimCmd == DimCmd::Jogged && m_step == 3);
+    if (m_dimCmd == DimCmd::Jogged && m_step == 1) {
+        out.push_back(std::make_shared<LineEntity>(m_dimProto->p2, m_cursor));
+        return;
+    }
+    if (m_dimCmd == DimCmd::Arc && m_step == kPartialStep + 1) {
+        const WorldPoint c = m_dimProto->p3;
+        const double r = distance(c, m_dimArcFull.first);
+        const double a1 = angleOf(m_dimProto->p1 - c);
+        out.push_back(std::make_shared<ArcEntity>(c, r, a1, normalizeAngle(angleOf(m_cursor - c) - a1)));
+        return;
+    }
     if (locationStep || (m_step >= kTextStep && m_step <= kQuadrantStep && m_dimReturnStep >= 1)) {
         if (m_step == kQuadrantStep)
             return;

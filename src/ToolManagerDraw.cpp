@@ -318,7 +318,7 @@ bool ToolManager::drawWantsObjectPick() const
         return true;
     if ((m_tool == Tool::Divide || m_tool == Tool::Measure) && m_step == 0)
         return true;
-    if (m_tool == Tool::Revcloud && m_revMode == 2 && m_step == 0)
+    if (m_tool == Tool::Revcloud && (m_revMode == 2 || m_revMode == 4) && m_step == 0 && m_revSub == 0)
         return true;
     if (m_tool == Tool::Wipeout && m_wipeMode == 1)
         return true;
@@ -334,7 +334,7 @@ bool ToolManager::drawIsValueStep() const
         return true;
     if (m_tool == Tool::Donut && m_step < 2)
         return true;
-    if (m_tool == Tool::Revcloud && m_step == 10)
+    if (m_tool == Tool::Revcloud && (m_step == 10 || m_revSub == 20 || m_revSub == 30))
         return true;
     if (m_tool == Tool::Wipeout && m_wipeMode == 2)
         return true;
@@ -355,7 +355,16 @@ void ToolManager::drawBegin()
     m_xlMode = 0;
     m_xlSource = 0;
     m_divideId = 0;
-    m_revMode = 0;
+    m_revMode = s_revType;
+    m_revSub = 0;
+    m_revTarget = 0;
+    m_revPending.reset();
+    if (m_tool == Tool::Revcloud)
+        emit message(tr("Minimum arc length: %1   Maximum arc length: %1   Style: %2   Type: %3")
+                         .arg(m_revArc > 0 ? formatNumber(m_revArc, 4) : tr("automatic"),
+                              s_revCalligraphy ? QStringLiteral("Calligraphy") : QStringLiteral("Normal"),
+                              s_revType == 1 ? QStringLiteral("Polygonal") : s_revType == 3 ? QStringLiteral("Freehand")
+                                                                                            : QStringLiteral("Rectangular")));
     m_splineCV = false;
     m_wipeMode = 0;
 }

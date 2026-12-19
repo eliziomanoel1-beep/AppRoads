@@ -68,15 +68,29 @@ bool ToolManager::draw2Prompt(QString& text) const
         return true;
     case Tool::Revcloud:
         if (m_step == 10) {
-            text = tr("Specify arc length <%1>:").arg(m_revArc > 0 ? formatNumber(m_revArc, 4) : tr("automatic"));
+            text = tr("Specify approximate length of arc <%1>:").arg(m_revArc > 0 ? formatNumber(m_revArc, 4) : tr("automatic"));
+        } else if (m_revSub == 20) {
+            text = tr("Select arc style [Normal/Calligraphy] <%1>:").arg(s_revCalligraphy ? tr("Calligraphy") : tr("Normal"));
+        } else if (m_revSub == 30) {
+            text = tr("Reverse direction [Yes/No] <No>:");
+        } else if (m_revSub == 40) {
+            text = tr("Pick a side to erase:");
         } else if (m_revMode == 2) {
-            text = tr("Select a closed object (polyline, circle, ellipse, rectangle):");
+            text = tr("Select object:");
+        } else if (m_revMode == 4) {
+            text = m_step == 0 ? tr("Select polyline to modify:")
+                               : m_points.size() < 2 ? tr("Specify next point:") : tr("Specify next point or [Undo]:");
+        } else if (m_step == 0) {
+            const QString opts = tr("[Arc length/Object/Rectangular/Polygonal/Freehand/Style/Modify] <Object>:");
+            text = (m_revMode == 1 ? tr("Specify start point or %1") : m_revMode == 3 ? tr("Specify first point or %1")
+                                                                                      : tr("Specify first corner point or %1"))
+                       .arg(opts);
         } else if (m_revMode == 1) {
-            text = m_step == 0 ? tr("Specify start point or [Arc length/Rectangular/Object]:")
-                               : tr("Specify next point (Enter = close the cloud):");
+            text = m_points.size() < 2 ? tr("Specify next point:") : tr("Specify next point or [Undo]:");
+        } else if (m_revMode == 3) {
+            text = tr("Guide crosshairs along cloud path...");
         } else {
-            text = m_step == 0 ? tr("Specify first corner point or [Arc length/Polygonal/Object]:")
-                               : tr("Specify opposite corner:");
+            text = tr("Specify opposite corner:");
         }
         return true;
     case Tool::Boundary:
@@ -113,6 +127,32 @@ std::shared_ptr<SplineEntity> ToolManager::splineFromPoints(bool closed) const
     return SplineEntity::fromControlPoints(cv, 3);
 }
 
+double ToolManager::revArcLength(double perimeter) const
+{
+    if (m_revArc > 0)
+        return m_revArc;
+    if (perimeter > 0) // automático: uns 40 arcos na volta, como fica bom na tela
+        return perimeter / 40.0;
+    return 25.0 / std::max(m_viewScale, 1e-9); // à mão livre: uns 25 pixels por arco
+}
+
+// Pontos a cada "arc" ao longo do caminho (as pontas dos arcos da nuvem).
+std::vector<WorldPoint> ToolManager::cloudPoints(const std::vector<WorldPoint>& path, bool closed, double arc) const
+{
+    std::vector<WorldPoint> pts;
+    const size_t n = path.size();
+    const size_t segs = closed ? n : n - 1;
+    for (size_t i = 0; i < segs; ++i) {
+        const WorldPoint a = path[i], b = path[(i + 1) % n];
+        const int k = std::max(1, int(std::round(distance(a, b) / arc)));
+        for (int j = 0; j < k; ++j)
+            pts.push_back(a + (b - a) * (double(j) / k));
+    }
+    if (!closed && !path.empty())
+        pts.push_back(path.back());
+    return pts;
+}
+
 std::shared_ptr<PolylineEntity> ToolManager::cloudFrom(const std::vector<WorldPoint>& input) const
 {
     if (input.size() < 3)
@@ -123,20 +163,45 @@ std::shared_ptr<PolylineEntity> ToolManager::cloudFrom(const std::vector<WorldPo
     double perimeter = 0;
     for (size_t i = 0; i < loop.size(); ++i)
         perimeter += distance(loop[i], loop[(i + 1) % loop.size()]);
-    double arc = m_revArc;
-    if (arc <= 0) // automático: uns 40 arcos na volta, como fica bom na tela
-        arc = perimeter / 40.0;
-    std::vector<WorldPoint> pts;
-    for (size_t i = 0; i < loop.size(); ++i) {
-        const WorldPoint a = loop[i], b = loop[(i + 1) % loop.size()];
-        const int n = std::max(1, int(std::round(distance(a, b) / arc)));
-        for (int k = 0; k < n; ++k)
-            pts.push_back(a + (b - a) * (double(k) / n));
-    }
+    const std::vector<WorldPoint> pts = cloudPoints(loop, true, revArcLength(perimeter));
     auto pl = std::make_shared<PolylineEntity>(pts, true);
     for (size_t i = 0; i < pts.size(); ++i)
         pl->setBulge(i, 0.6); // arcos de ~120°, para fora
     return pl;
+}
+
+void ToolManager::revFinish(std::shared_ptr<PolylineEntity> cloud, quint64 replaceId)
+{
+    if (!cloud) {
+        finish();
+        return;
+    }
+    m_revPending.reset();
+    m_revSub = 0;
+    if (replaceId && m_doc->entity(replaceId)) {
+        m_doc->replaceEntities({{replaceId, cloud}}, tr("Revision Cloud"));
+        emit message(tr("Revision cloud finished."));
+        finish();
+        return;
+    }
+    emit message(tr("Revision cloud finished."));
+    addDrawn(cloud, tr("Revision Cloud"));
+}
+
+// À mão livre: a nuvem segue o cursor; perto do começo, fecha sozinha (como no AutoCAD).
+void ToolManager::revFreehandMove(const WorldPoint& p)
+{
+    if (m_tool != Tool::Revcloud || m_revMode != 3 || m_step != 1 || m_points.empty())
+        return;
+    const double arc = revArcLength(0.0);
+    if (distance(m_points.back(), p) < arc)
+        return;
+    m_points.push_back(p);
+    double walked = 0;
+    for (size_t i = 1; i < m_points.size(); ++i)
+        walked += distance(m_points[i - 1], m_points[i]);
+    if (m_points.size() >= 6 && walked > 4 * arc && distance(p, m_points.front()) < arc)
+        revFinish(cloudFrom(m_points), 0);
 }
 
 void ToolManager::placeAlong(const Entity& e, double step, int count)
@@ -191,9 +256,88 @@ bool ToolManager::draw2Point(const WorldPoint& p)
         prompt();
         return true;
     }
-    case Tool::Revcloud:
-        if (m_revMode == 2) {
-            const EntityPtr e = m_doc->entity(pickAt(p));
+    case Tool::Revcloud: {
+        if (m_revSub == 40) { // Modify: o lado que sai
+            const EntityPtr e = m_doc->entity(m_revTarget);
+            if (!e || e->type() != EntityType::Polyline) {
+                finish();
+                return true;
+            }
+            const auto& pl = static_cast<const PolylineEntity&>(*e);
+            // Vértices mais perto do primeiro e do último ponto novo.
+            auto nearest = [&](const WorldPoint& q) {
+                size_t best = 0;
+                for (size_t k = 1; k < pl.points.size(); ++k)
+                    if (distance(pl.points[k], q) < distance(pl.points[best], q))
+                        best = k;
+                return best;
+            };
+            const size_t a = nearest(m_points.front()), b = nearest(m_points.back());
+            const size_t n = pl.points.size();
+            auto walk = [&](size_t from, size_t to) {
+                std::vector<size_t> idx;
+                for (size_t k = from;; k = (k + 1) % n) {
+                    idx.push_back(k);
+                    if (k == to || idx.size() > n)
+                        break;
+                }
+                return idx;
+            };
+            const std::vector<size_t> ab = walk(a, b), ba = walk(b, a);
+            auto distTo = [&](const std::vector<size_t>& idx) {
+                double best = 1e300;
+                for (size_t k : idx)
+                    best = std::min(best, distance(pl.points[k], p));
+                return best;
+            };
+            // Fica o lado que não foi clicado; a parte nova liga as duas pontas.
+            const bool eraseAB = distTo(ab) < distTo(ba);
+            const std::vector<size_t> keep = eraseAB ? ba : ab;
+            std::vector<WorldPoint> pts;
+            std::vector<double> bul;
+            for (size_t k = 0; k + 1 < keep.size(); ++k) {
+                pts.push_back(pl.points[keep[k]]);
+                bul.push_back(pl.bulge(keep[k]));
+            }
+            // Caminho novo do fim do que ficou até o começo, pelos pontos indicados.
+            std::vector<WorldPoint> path = {pl.points[keep.back()]};
+            std::vector<WorldPoint> mid = m_points;
+            if (distance(mid.front(), path.front()) > distance(mid.back(), path.front()))
+                std::reverse(mid.begin(), mid.end());
+            path.insert(path.end(), mid.begin(), mid.end());
+            path.push_back(pl.points[keep.front()]);
+            const double arc = revArcLength(pl.length());
+            const std::vector<WorldPoint> np = cloudPoints(path, false, arc);
+            const double sign = signedArea(pl.points) >= 0 ? 1.0 : -1.0;
+            for (size_t k = 0; k + 1 < np.size(); ++k) {
+                pts.push_back(np[k]);
+                bul.push_back(0.6 * sign);
+            }
+            auto out = std::make_shared<PolylineEntity>(pts, true);
+            for (size_t k = 0; k < bul.size(); ++k)
+                out->setBulge(k, bul[k]);
+            out->props = e->props;
+            m_revPending = out;
+            m_revPendingReplace = true;
+            m_revSub = 30;
+            m_points.clear();
+            prompt();
+            return true;
+        }
+        if (m_revMode == 2 || (m_revMode == 4 && m_step == 0)) {
+            const quint64 id = pickAt(p);
+            const EntityPtr e = m_doc->entity(id);
+            if (m_revMode == 4) {
+                if (!e || e->type() != EntityType::Polyline || !static_cast<const PolylineEntity&>(*e).closed) {
+                    emit message(tr("Select a closed polyline (revision cloud)."));
+                    return true;
+                }
+                m_revTarget = id;
+                m_step = 1;
+                m_points.clear();
+                prompt();
+                return true;
+            }
             std::vector<WorldPoint> loop = e ? closedLoopOf(*e) : std::vector<WorldPoint>();
             if (e && e->type() == EntityType::Polyline) { // polilinha fechada: usa os vértices
                 const auto& pl = static_cast<const PolylineEntity&>(*e);
@@ -206,9 +350,18 @@ bool ToolManager::draw2Point(const WorldPoint& p)
             }
             if (auto c = cloudFrom(loop)) {
                 c->props = e->props;
-                m_doc->replaceEntities({{pickAt(p), c}}, tr("Revision Cloud"));
+                m_revTarget = id;
+                m_revPending = c;
+                m_revPendingReplace = true;
+                m_revSub = 30;
+                prompt();
+                emit previewChanged();
             }
-            finish();
+            return true;
+        }
+        if (m_revMode == 4) {
+            m_points.push_back(p);
+            prompt();
             return true;
         }
         if (m_revMode == 0) {
@@ -222,10 +375,23 @@ bool ToolManager::draw2Point(const WorldPoint& p)
             }
             return true;
         }
+        if (m_revMode == 3) {
+            if (m_step == 0) { // começa a seguir o cursor
+                m_points = {p};
+                m_step = 1;
+                prompt();
+                return true;
+            }
+            // Clique termina (fecha no começo).
+            if (m_points.size() >= 3)
+                revFinish(cloudFrom(m_points), 0);
+            return true;
+        }
         m_points.push_back(p);
         m_step = int(m_points.size());
         prompt();
         return true;
+    }
     case Tool::Wipeout:
         if (m_wipeMode == 1) {
             const quint64 id = pickAt(p);
@@ -399,24 +565,64 @@ bool ToolManager::draw2Input(const QString& upper, double value, bool number)
             }
             return false;
         }
+        if (m_revSub == 20) {
+            if (isOpt(upper, {"N", "NORMAL"}))
+                s_revCalligraphy = false;
+            else if (isOpt(upper, {"C", "CALLIGRAPHY", "CALIGRAFIA"}))
+                s_revCalligraphy = true;
+            else
+                return false;
+            emit message(tr("Arc style = %1").arg(s_revCalligraphy ? tr("Calligraphy") : tr("Normal")));
+            m_revSub = 0;
+            prompt();
+            return true;
+        }
+        if (m_revSub == 30) {
+            if (isOpt(upper, {"Y", "YES", "S", "SIM"})) {
+                for (double& b : m_revPending->bulges)
+                    b = -b;
+            } else if (!isOpt(upper, {"N", "NO", "NAO", "NÃO"})) {
+                return false;
+            }
+            revFinish(m_revPending, m_revPendingReplace ? m_revTarget : 0);
+            return true;
+        }
+        if (m_revMode == 4 && m_step == 1 && isOpt(upper, {"U", "UNDO", "DESFAZER"}) && !m_points.empty()) {
+            m_points.pop_back();
+            prompt();
+            return true;
+        }
+        if (m_revMode == 1 && m_step > 0 && isOpt(upper, {"U", "UNDO", "DESFAZER"}) && !m_points.empty()) {
+            m_points.pop_back();
+            m_step = int(m_points.size());
+            prompt();
+            return true;
+        }
         if (m_step == 0) {
-            if (isOpt(upper, {"A", "ARC", "ARCO"})) {
+            if (isOpt(upper, {"A", "ARC", "ARC LENGTH", "ARCO"})) {
                 m_step = 10;
                 prompt();
                 return true;
             }
-            if (isOpt(upper, {"R", "RECTANGULAR", "RETANGULAR"})) {
-                m_revMode = 0;
+            auto setType = [&](int mode) {
+                m_revMode = mode;
+                if (mode <= 1 || mode == 3)
+                    s_revType = mode;
                 prompt();
                 return true;
-            }
-            if (isOpt(upper, {"P", "POLYGONAL", "POLIGONAL"})) {
-                m_revMode = 1;
-                prompt();
-                return true;
-            }
-            if (isOpt(upper, {"O", "OBJECT", "OBJETO"})) {
-                m_revMode = 2;
+            };
+            if (isOpt(upper, {"R", "RECTANGULAR", "RETANGULAR"}))
+                return setType(0);
+            if (isOpt(upper, {"P", "POLYGONAL", "POLIGONAL"}))
+                return setType(1);
+            if (isOpt(upper, {"O", "OBJECT", "OBJETO"}))
+                return setType(2);
+            if (isOpt(upper, {"F", "L", "FREEHAND", "LIVRE", "MAO LIVRE", "MÃO LIVRE"}))
+                return setType(3);
+            if (isOpt(upper, {"M", "MODIFY", "MODIFICAR"}))
+                return setType(4);
+            if (isOpt(upper, {"S", "E", "STYLE", "ESTILO"})) {
+                m_revSub = 20;
                 prompt();
                 return true;
             }
@@ -449,13 +655,36 @@ bool ToolManager::draw2Enter()
     if (m_tool == Tool::Donut && m_step < 2) {
         return draw2Input(QString(), m_step == 0 ? m_donutInner : m_donutOuter, true);
     }
-    if (m_tool == Tool::Revcloud && m_step == 10) {
-        m_step = 0;
-        prompt();
-        return true;
-    }
-    if (m_tool == Tool::Revcloud && m_revMode == 1 && m_points.size() >= 3) {
-        addDrawn(cloudFrom(m_points), tr("Revision Cloud"));
+    if (m_tool == Tool::Revcloud) {
+        if (m_step == 10 || m_revSub == 20) {
+            m_step = 0;
+            m_revSub = 0;
+            prompt();
+            return true;
+        }
+        if (m_revSub == 30) { // <No>
+            revFinish(m_revPending, m_revPendingReplace ? m_revTarget : 0);
+            return true;
+        }
+        if (m_step == 0 && m_revMode != 2 && m_revMode != 4) { // <Object>
+            m_revMode = 2;
+            prompt();
+            return true;
+        }
+        if (m_revMode == 4 && m_step == 1) {
+            if (m_points.size() < 2) {
+                finish();
+                return true;
+            }
+            m_revSub = 40;
+            prompt();
+            return true;
+        }
+        if ((m_revMode == 1 || m_revMode == 3) && m_points.size() >= 3) {
+            revFinish(cloudFrom(m_points), 0);
+            return true;
+        }
+        finish();
         return true;
     }
     return false;
@@ -491,9 +720,30 @@ void ToolManager::draw2Preview(std::vector<EntityPtr>& out) const
         if (std::abs(c.x - a.x) > 0 && std::abs(c.y - a.y) > 0)
             if (auto cl = cloudFrom({a, {c.x, a.y}, c, {a.x, c.y}}))
                 out.push_back(cl);
+    } else if (m_tool == Tool::Revcloud && m_revSub == 30 && m_revPending) {
+        out.push_back(m_revPending);
     } else if (m_tool == Tool::Revcloud && m_revMode == 1 && !m_points.empty()) {
+        // Já mostra a nuvem que vai sair.
         std::vector<WorldPoint> pts = m_points;
         pts.push_back(c);
-        out.push_back(std::make_shared<PolylineEntity>(pts, pts.size() > 2));
+        if (pts.size() >= 3) {
+            if (auto cl = cloudFrom(pts))
+                out.push_back(cl);
+        } else {
+            out.push_back(std::make_shared<PolylineEntity>(pts, false));
+        }
+    } else if (m_tool == Tool::Revcloud && m_revMode == 3 && !m_points.empty()) {
+        const double arc = revArcLength(0.0);
+        std::vector<WorldPoint> pts = m_points;
+        auto pl = std::make_shared<PolylineEntity>(pts, false);
+        const double sign = 1.0;
+        for (size_t i = 0; i + 1 < pts.size(); ++i)
+            pl->setBulge(i, 0.6 * sign);
+        (void)arc;
+        out.push_back(pl);
+    } else if (m_tool == Tool::Revcloud && m_revMode == 4 && m_step == 1 && !m_points.empty()) {
+        std::vector<WorldPoint> pts = m_points;
+        pts.push_back(c);
+        out.push_back(std::make_shared<PolylineEntity>(pts, false));
     }
 }

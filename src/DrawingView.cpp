@@ -598,8 +598,63 @@ bool DrawingView::cancelSelectionWindow()
     return true;
 }
 
+QPointF DrawingView::worldToScreenZ(const WorldPoint& world, double z) const
+{
+    float vx = 0.0f, vy = 0.0f;
+    project(world.x, world.y, z, vx, vy);
+    return {width() / 2.0 + vx * m_pixelsPerMeter, height() / 2.0 - vy * m_pixelsPerMeter};
+}
+
+void DrawingView::screenSegments(const Entity& e, std::vector<std::pair<QPointF, QPointF>>& out) const
+{
+    std::vector<Segment> segs;
+    e.hitSegments(segs, m_pixelsPerMeter);
+    out.reserve(out.size() + segs.size());
+    for (const Segment& s : segs)
+        out.push_back({worldToScreenZ(s.a, e.zAt(s.a)), worldToScreenZ(s.b, e.zAt(s.b))});
+}
+
+double DrawingView::screenDistance(const Entity& e, const QPointF& s) const
+{
+    // Filtro rápido: os cantos da caixa do objeto, na altura dele.
+    const Box b = e.bounds(m_pixelsPerMeter);
+    if (b.valid()) {
+        QRectF r;
+        bool first = true;
+        for (const WorldPoint c : {WorldPoint{b.minX, b.minY}, WorldPoint{b.maxX, b.minY}, WorldPoint{b.maxX, b.maxY}, WorldPoint{b.minX, b.maxY}}) {
+            const QPointF q = worldToScreenZ(c, e.zAt(c));
+            r = first ? QRectF(q, q) : r.united(QRectF(q, q));
+            first = false;
+        }
+        // Z pode variar no objeto (linha 3D): a folga cobre o resto pelo cálculo exato abaixo.
+        if (dynamic_cast<const LineEntity*>(&e) == nullptr && !r.adjusted(-kPickTolerancePx - 2, -kPickTolerancePx - 2, kPickTolerancePx + 2, kPickTolerancePx + 2).contains(s))
+            return std::numeric_limits<double>::infinity();
+    }
+    std::vector<std::pair<QPointF, QPointF>> segs;
+    screenSegments(e, segs);
+    double best = std::numeric_limits<double>::infinity();
+    for (const auto& [a, q] : segs)
+        best = std::min(best, distanceToSegment(WorldPoint{s.x(), s.y()}, WorldPoint{a.x(), a.y()}, WorldPoint{q.x(), q.y()}));
+    return best;
+}
+
 quint64 DrawingView::entityAt(const WorldPoint& p) const
 {
+    if (screenPicking()) {
+        const QPointF s = worldToScreen(p);
+        quint64 bestId = 0;
+        double best = kPickTolerancePx;
+        for (const auto& [id, e] : m_doc->entities()) {
+            if (!m_doc->isSelectable(*e))
+                continue;
+            const double d = screenDistance(*e, s);
+            if (d <= best) {
+                best = d;
+                bestId = id;
+            }
+        }
+        return bestId;
+    }
     const double tolerance = kPickTolerancePx / m_pixelsPerMeter;
     const Box box = Box::fromCorners(p - WorldPoint{tolerance, tolerance}, p + WorldPoint{tolerance, tolerance});
     quint64 bestId = 0;
@@ -618,6 +673,19 @@ quint64 DrawingView::entityAt(const WorldPoint& p) const
 
 std::vector<quint64> DrawingView::entitiesAt(const WorldPoint& p) const
 {
+    if (screenPicking()) {
+        const QPointF s = worldToScreen(p);
+        std::vector<std::pair<double, quint64>> found;
+        for (const auto& [id, e] : m_doc->entities())
+            if (m_doc->isSelectable(*e))
+                if (const double d = screenDistance(*e, s); d <= kPickTolerancePx)
+                    found.push_back({d, id});
+        std::sort(found.begin(), found.end());
+        std::vector<quint64> ids;
+        for (const auto& f : found)
+            ids.push_back(f.second);
+        return ids;
+    }
     const double tolerance = kPickTolerancePx / m_pixelsPerMeter;
     const Box box = Box::fromCorners(p - WorldPoint{tolerance, tolerance}, p + WorldPoint{tolerance, tolerance});
     std::vector<std::pair<double, quint64>> found;
@@ -665,8 +733,8 @@ void DrawingView::pickAt(const QPointF& screen, bool remove)
 
 void DrawingView::selectWindow(const QPointF& a, const QPointF& b, bool remove)
 {
-    if (m_viewAngle != 0.0) {
-        // Vista girada: testa na tela (a janela é um retângulo da tela).
+    if (screenPicking()) {
+        // Vista girada ou em 3D: testa na tela (a janela é um retângulo da tela), com o Z de cada objeto.
         const QRectF rect = QRectF(a, b).normalized();
         const Box screenBox{rect.left(), rect.top(), rect.right(), rect.bottom()};
         const bool crossing = b.x() < a.x();
@@ -674,14 +742,13 @@ void DrawingView::selectWindow(const QPointF& a, const QPointF& b, bool remove)
         for (const auto& [id, e] : m_doc->entities()) {
             if (!m_doc->isSelectable(*e))
                 continue;
-            std::vector<Segment> segs;
-            e->hitSegments(segs, m_pixelsPerMeter);
+            std::vector<std::pair<QPointF, QPointF>> segs;
+            screenSegments(*e, segs);
             if (segs.empty())
                 continue;
             bool allInside = true, anyCross = false;
-            for (Segment s : segs) {
-                const QPointF p = worldToScreen(s.a), q = worldToScreen(s.b);
-                s = {{p.x(), p.y()}, {q.x(), q.y()}};
+            for (const auto& [p, q] : segs) {
+                const Segment s{{p.x(), p.y()}, {q.x(), q.y()}};
                 if (!rect.contains(p) || !rect.contains(q))
                     allInside = false;
                 if (segmentIntersectsBox(s, screenBox))
@@ -1579,10 +1646,14 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
         addLine(out, w(mx, my - arm), w(mx, my + arm), cursorColor);
         return;
     }
-    addLine(out, w(mx - arm, my), w(mx - box, my), cursorColor);
-    addLine(out, w(mx + box, my), w(mx + arm, my), cursorColor);
-    addLine(out, w(mx, my - arm), w(mx, my - box), cursorColor);
-    addLine(out, w(mx, my + box), w(mx, my + arm), cursorColor);
+    // Comando pedindo "Select objects" (ou um objeto): só o quadradinho, sem a cruz, como no AutoCAD.
+    const bool onlyBox = m_tools->isActive() && (m_tools->isSelecting() || m_tools->wantsObjectPick());
+    if (!onlyBox) {
+        addLine(out, w(mx - arm, my), w(mx - box, my), cursorColor);
+        addLine(out, w(mx + box, my), w(mx + arm, my), cursorColor);
+        addLine(out, w(mx, my - arm), w(mx, my - box), cursorColor);
+        addLine(out, w(mx, my + box), w(mx, my + arm), cursorColor);
+    }
     addLine(out, w(mx - box, my - box), w(mx + box, my - box), cursorColor);
     addLine(out, w(mx + box, my - box), w(mx + box, my + box), cursorColor);
     addLine(out, w(mx + box, my + box), w(mx - box, my + box), cursorColor);
@@ -3458,15 +3529,13 @@ void DrawingView::drawVertexMarker(QPainter& painter) const
     if (!m_vertexMarker)
         return;
     const QPointF c = worldToScreen(*m_vertexMarker);
-    const double r = 7.0;
+    // Só um X pequeno na cor 7 (branco no fundo escuro), como no AutoCAD.
+    const double r = 4.0;
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(QColor(255, 80, 80), 2.0));
+    painter.setPen(QPen(Qt::white, 1.4));
     painter.drawLine(c + QPointF(-r, -r), c + QPointF(r, r));
     painter.drawLine(c + QPointF(-r, r), c + QPointF(r, -r));
-    painter.setPen(QPen(QColor(255, 200, 60), 1.5));
-    painter.drawEllipse(c, r + 4, r + 4);
     painter.restore();
 }
 

@@ -38,6 +38,9 @@ signals:
     void vertexMarker(bool show, const WorldPoint& at);
 
 protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    // Campos X/Y de um ponto (início, fim, centro, posição...): clicar neles marca o ponto com um X.
+    void attachPointMarkers(QTreeWidgetItem* category);
     void showEvent(QShowEvent* event) override;
 
 private:
@@ -69,6 +72,8 @@ private:
     bool m_pending = false;
     int m_vertex = 0; // vértice mostrado da polilinha
     bool m_markerShown = false;
+    WorldPoint m_vertexPoint;
+    bool m_vertexActive = false; // o X do vértice só aparece depois de mexer no campo Vértice
     std::function<ViewInfo()> m_viewInfo;
     std::function<void()> m_pageSetup;
     void addNoSelection(); // Layout, Plot style e View, como no AutoCAD sem nada selecionado

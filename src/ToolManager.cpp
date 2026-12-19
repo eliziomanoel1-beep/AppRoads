@@ -153,6 +153,8 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("DIMLINEAR"), Tool::Dim}, {QStringLiteral("DLI"), Tool::Dim}, {QStringLiteral("COTALINEAR"), Tool::Dim},
         {QStringLiteral("DIMALIGNED"), Tool::Dim}, {QStringLiteral("DAL"), Tool::Dim}, {QStringLiteral("COTAALINHADA"), Tool::Dim},
         {QStringLiteral("DIMANGULAR"), Tool::Dim}, {QStringLiteral("DAN"), Tool::Dim}, {QStringLiteral("COTAANGULAR"), Tool::Dim},
+        {QStringLiteral("DIMARC"), Tool::Dim}, {QStringLiteral("DAR"), Tool::Dim}, {QStringLiteral("COTAARCO"), Tool::Dim},
+        {QStringLiteral("DIMJOGGED"), Tool::Dim}, {QStringLiteral("DJO"), Tool::Dim}, {QStringLiteral("JOG"), Tool::Dim}, {QStringLiteral("COTAQUEBRADA"), Tool::Dim},
         {QStringLiteral("DIMRADIUS"), Tool::Dim}, {QStringLiteral("DRA"), Tool::Dim}, {QStringLiteral("COTARAIO"), Tool::Dim},
         {QStringLiteral("DIMDIAMETER"), Tool::Dim}, {QStringLiteral("DDI"), Tool::Dim}, {QStringLiteral("COTADIAMETRO"), Tool::Dim},
         {QStringLiteral("DIMORDINATE"), Tool::Dim}, {QStringLiteral("DOR"), Tool::Dim}, {QStringLiteral("COTAORDENADA"), Tool::Dim},
@@ -1423,7 +1425,10 @@ std::shared_ptr<PolylineEntity> ToolManager::polygon(const WorldPoint& center, d
 void ToolManager::setCursor(const WorldPoint& p)
 {
     m_cursor = p;
-    if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert || m_tool == Tool::Offset))
+    if (m_tool == Tool::Revcloud)
+        revFreehandMove(p);
+    if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert || m_tool == Tool::Offset || m_tool == Tool::Trim
+                         || m_tool == Tool::Extend || m_tool == Tool::MeasureGeom))
         emit previewChanged();
 }
 

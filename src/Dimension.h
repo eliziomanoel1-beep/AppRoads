@@ -57,6 +57,7 @@ struct DimStyle
     Color fillColor = Color::byBlock();    // DIMTFILLCLR
     int textJust = 0;                      // DIMJUST: 0 centro, 1 na 1ª chamada, 2 na 2ª, 3 sobre a 1ª, 4 sobre a 2ª
     int textDirection = 0;                 // DIMTXTDIRECTION: 0 esquerda->direita, 1 direita->esquerda
+    int arcSymbol = 0;                     // DIMARCSYM: 0 antes do texto, 1 acima, 2 nenhum
     // Ajuste
     bool dimLineForced = true;             // DIMTOFL
     bool dimLineInside = false;            // DIMSOXD
@@ -123,7 +124,7 @@ void annotationArrow(std::vector<EntityPtr>& out, const QString& kind, const Wor
 class DimensionEntity : public Entity
 {
 public:
-    enum class Kind { Linear, Aligned, Angular, Angular3Point, Radius, Diameter, Ordinate };
+    enum class Kind { Linear, Aligned, Angular, Angular3Point, Radius, Diameter, Ordinate, ArcLength, Jogged };
 
     explicit DimensionEntity(Kind k) : kind(k) {}
     EntityType type() const override { return EntityType::Dimension; }
@@ -164,6 +165,8 @@ public:
     //   angular (3 pontos): p3 = vértice, p1 e p2 = pontas; linePoint = ponto do arco
     //   raio/diâmetro: p1 = centro, p2 = ponto na curva
     //   ordenada: p1 = ponto medido, p2 = fim da chamada
+    //   comprimento de arco (DIMARC): p3 = centro, p1 -> p2 = pontas no sentido anti-horário; linePoint = arco da cota
+    //   raio com quebra (DIMJOGGED): p1 = centro, p2 = ponto na curva, p3 = centro deslocado, p4 = meio da quebra
     WorldPoint p1, p2, p3, p4, linePoint;
     WorldPoint textPos;      // centro do texto (quando movido)
     bool textMoved = false;  // raio/diâmetro: textPos sempre vale (onde se clicou)

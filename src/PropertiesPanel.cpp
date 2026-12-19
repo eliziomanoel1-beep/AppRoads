@@ -17,6 +17,8 @@
 #include <QLocale>
 #include <QHBoxLayout>
 #include <QSpinBox>
+#include <QEvent>
+#include <QRegularExpression>
 #include <QToolButton>
 #include <QTimer>
 #include <QTreeWidget>
@@ -77,9 +79,62 @@ PropertiesPanel::PropertiesPanel(Document* doc, QWidget* parent)
     connect(m_doc, &Document::currentPropsChanged, this, &PropertiesPanel::scheduleRefresh);
     connect(m_doc, &Document::selectionChanged, this, [this] {
         m_vertex = 0;
+        m_vertexActive = false;
         scheduleRefresh();
     });
     scheduleRefresh();
+}
+
+void PropertiesPanel::attachPointMarkers(QTreeWidgetItem* category)
+{
+    auto pairLabel = [](QString l) {
+        // "Start X (E)" -> "Start Y (N)"; "Center X" -> "Center Y"
+        const int at = int(l.lastIndexOf(QRegularExpression(QStringLiteral("\\bX\\b"))));
+        if (at < 0)
+            return QString();
+        l[at] = QLatin1Char('Y');
+        l.replace(QLatin1String("(E)"), QLatin1String("(N)"));
+        return l;
+    };
+    for (int i = 0; i + 1 < category->childCount(); ++i) {
+        QTreeWidgetItem* xi = category->child(i);
+        QTreeWidgetItem* yi = category->child(i + 1);
+        const QString want = pairLabel(xi->text(0));
+        if (want.isEmpty() || yi->text(0) != want)
+            continue;
+        auto* xe = qobject_cast<QLineEdit*>(m_tree->itemWidget(xi, 1));
+        auto* ye = qobject_cast<QLineEdit*>(m_tree->itemWidget(yi, 1));
+        if (!xe || !ye)
+            continue;
+        double x = 0, y = 0;
+        if (!parseValue(xe->text(), x) || !parseValue(ye->text(), y))
+            continue;
+        for (QLineEdit* e : {xe, ye}) {
+            e->setProperty("markerPoint", QPointF(x, y));
+            e->installEventFilter(this);
+        }
+        ++i;
+    }
+}
+
+bool PropertiesPanel::eventFilter(QObject* watched, QEvent* event)
+{
+    if (const QVariant mp = watched->property("markerPoint"); mp.isValid()) {
+        if (event->type() == QEvent::FocusIn || event->type() == QEvent::MouseButtonPress) {
+            const QPointF q = mp.toPointF();
+            m_markerShown = true;
+            emit vertexMarker(true, WorldPoint{q.x(), q.y()});
+        } else if (event->type() == QEvent::FocusOut && !m_vertexActive) {
+            m_markerShown = false;
+            emit vertexMarker(false, {});
+        }
+    }
+    if (event->type() == QEvent::MouseButtonPress && watched->property("vertexField").toBool() && !m_vertexActive) {
+        m_vertexActive = true;
+        m_markerShown = true;
+        emit vertexMarker(true, m_vertexPoint);
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void PropertiesPanel::showEvent(QShowEvent* event)
@@ -175,9 +230,18 @@ void PropertiesPanel::addSpin(QTreeWidgetItem* category, const QString& label, i
     arrow(Qt::UpArrow, tr("Next vertex"), 1);
     arrow(Qt::DownArrow, tr("Previous vertex"), -1);
     connect(spin, &QSpinBox::valueChanged, this, [this, onChanged](int v) {
+        m_vertexActive = true;
         onChanged(v);
         scheduleRefresh();
     });
+    // Clicar no campo também mostra qual é o vértice.
+    spin->installEventFilter(this);
+    spin->setProperty("vertexField", true);
+    for (QObject* child : spin->children())
+        if (auto* w = qobject_cast<QWidget*>(child)) {
+            w->installEventFilter(this);
+            w->setProperty("vertexField", true);
+        }
     m_tree->setItemWidget(item, 1, box);
 }
 
@@ -255,8 +319,11 @@ void PropertiesPanel::refresh()
     const bool hadMarker = m_markerShown;
     m_markerShown = false;
     addGeneral(selected);
-    if (selected.size() == 1)
+    if (selected.size() == 1) {
         addGeometry(*selected.front());
+        for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
+            attachPointMarkers(m_tree->topLevelItem(i));
+    }
     if (selected.empty())
         addNoSelection();
     if (hadMarker && !m_markerShown)
@@ -503,8 +570,11 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(geo, tr("Elevation"), pl.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         addSpin(geo, tr("Vertex"), m_vertex + 1, 1, n, [this](int value) { m_vertex = value - 1; });
         const int v = m_vertex;
-        m_markerShown = true;
-        emit vertexMarker(true, pl.points[size_t(v)]);
+        m_vertexPoint = pl.points[size_t(v)];
+        if (m_vertexActive) {
+            m_markerShown = true;
+            emit vertexMarker(true, pl.points[size_t(v)]);
+        }
         addNumber(geo, tr("Vertex X (E)"), pl.points[size_t(v)].x, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].x = val; }));
         addNumber(geo, tr("Vertex Y (N)"), pl.points[size_t(v)].y, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].y = val; }));
         addReadOnly(geo, tr("Length"), fmt(pl.length(), d));

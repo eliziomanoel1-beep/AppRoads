@@ -333,6 +333,11 @@ private:
     std::vector<quint64> m_cycleIds;
     size_t m_cycleIndex = 0;
     std::vector<quint64> entitiesAt(const WorldPoint& p) const;
+    // Vista girada ou em 3D: a seleção é feita na tela, com o objeto na altura (Z) em que está.
+    bool screenPicking() const { return m_viewAngle != 0.0 || std::abs(m_tsin) > 1e-9; }
+    QPointF worldToScreenZ(const WorldPoint& w, double z) const;
+    double screenDistance(const Entity& e, const QPointF& s) const; // pixels; infinito se longe
+    void screenSegments(const Entity& e, std::vector<std::pair<QPointF, QPointF>>& out) const;
     void drawDynamicInput(QPainter& painter) const;
     bool m_showLineweights = false;
     mutable double m_lineWidthPx = 0.0;            // espessura da linha sendo desenhada
