@@ -36,7 +36,9 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerDim.cpp
     src/Dimension.cpp
     src/MLeader.cpp
+    src/Table.cpp
     src/ToolManagerMLeader.cpp
+    src/ToolManagerTable.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp
@@ -76,6 +78,7 @@ qt_add_executable(AppRoads WIN32
     src/DimStyleDialog.cpp
     src/StyleManagerDialog.cpp
     src/MLeaderStyleDialog.cpp
+    src/TableStyleDialog.cpp
     src/LayerStatesDialog.h
     src/LayerStatesDialog.cpp
     src/BlockDialogs.h
@@ -144,7 +147,9 @@ qt_add_executable(tools_test
     src/ToolManagerDim.cpp
     src/Dimension.cpp
     src/MLeader.cpp
+    src/Table.cpp
     src/ToolManagerMLeader.cpp
+    src/ToolManagerTable.cpp
     src/Xref.cpp
     src/Geodesy.cpp
     src/ToolManagerEdit.cpp

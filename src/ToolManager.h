@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MLeader.h"
+#include "Table.h"
 #include "Document.h"
 #include "Entity.h"
 #include "Dimension.h"
@@ -62,6 +63,17 @@ public:
         m_mlEditorClose = std::move(close);
     }
     void mleaderText(const QString& text);
+    // Escrever numa célula de tabela (id, linha, coluna): depois do TABLE e no TABLEDIT.
+    void setTableCellEditor(std::function<void(quint64, int, int)> open) { m_tbCellEditor = std::move(open); }
+    // TABLE (depois da caixa Inserir tabela): já pede o ponto de inserção.
+    void startTableInsert(const QString& style, int cols, int dataRows, double colWidth, int rowLines);
+    // Tabela nova com título e cabeçalho do estilo, linhas com altura de rowLines linhas de texto.
+    static std::shared_ptr<TableEntity> buildTable(const TableStyle& style, int dataRows, int cols, double colWidth, int rowLines,
+                                                   const QString& font);
+    int lastTableColumns() const { return m_tbCols; }
+    int lastTableRows() const { return m_tbRows; }
+    double lastTableColumnWidth() const { return m_tbColWidth; }
+    int lastTableRowLines() const { return m_tbRowLines; }
     // Pede dois cantos de janela (ex.: área de impressão) e chama done.
     void startPickWindow(std::function<void(const WorldPoint&, const WorldPoint&)> done);
     // Pede pontos (um por mensagem) e chama done com todos (ex.: calculadora).
@@ -100,7 +112,8 @@ private:
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
         Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
-        MLeader, MLeaderEdit, MLeaderAlign
+        MLeader, MLeaderEdit, MLeaderAlign,
+        Table, TableCell
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -421,6 +434,28 @@ private:
     bool m_mlPreText = false;    // opção "pre enter Text": o texto vem antes da seta
     quint64 m_mlTarget = 0;      // MLEADEREDIT/ALIGN: multileader escolhido
     int m_mlReturn = 0;
+
+    // Tabelas (ToolManagerTable.cpp): -TABLE, TABLEDIT e operações de célula.
+    void tbBegin(const QString& upperName);
+    bool tbPickStep() const;
+    bool tbValueStep() const;
+    bool tbExpectsText() const;
+    bool tbPrompt(QString& text) const;
+    bool tbPoint(const WorldPoint& p);
+    bool tbInput(const QString& text, const QString& upper);
+    bool tbEnter();
+    void tbPreview(std::vector<EntityPtr>& out) const;
+    std::shared_ptr<TableEntity> tbBuild(const WorldPoint& at) const;
+    std::function<void(quint64, int, int)> m_tbCellEditor;
+    QString m_tbStyle;
+    int m_tbCols = 5;
+    int m_tbRows = 1;
+    double m_tbColWidth = 63.5;
+    int m_tbRowLines = 1;
+    int m_tbOp = 0;              // TABLEDIT e operações de célula
+    QString m_tbOpName;
+    quint64 m_tbTarget = 0;
+    int m_tbRow = -1, m_tbCol = -1;
 
     // Cotas (ToolManagerDim.cpp).
     enum class DimCmd { Linear, Aligned, Angular, Radius, Diameter, Ordinate, Continue, Baseline, Smart };

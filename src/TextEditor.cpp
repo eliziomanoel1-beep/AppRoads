@@ -185,6 +185,8 @@ void TextEditor::commit()
     r.bold = m_bold->isChecked();
     r.italic = m_italic->isChecked();
     r.height = m_height->value();
+    r.navigate = m_navigate;
+    m_navigate = 0;
     hide();
     emit finished(r);
 }
@@ -203,6 +205,11 @@ bool TextEditor::eventFilter(QObject* watched, QEvent* event)
         auto* key = static_cast<QKeyEvent*>(event);
         if (key->key() == Qt::Key_Escape) {
             cancel();
+            return true;
+        }
+        if (m_tabNavigation && (key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab)) {
+            m_navigate = key->key() == Qt::Key_Backtab || (key->modifiers() & Qt::ShiftModifier) ? -1 : 1;
+            commit();
             return true;
         }
         if ((key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)

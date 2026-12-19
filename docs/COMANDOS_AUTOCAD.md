@@ -26,7 +26,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | WIPEOUT | | ⏳ |
 | BOUNDARY | BO | ⏳ |
 | REGION | REG | ⏳ |
-| TABLE | TB | ⏳ |
+| TABLE / -TABLE / TABLEDIT / TABLESTYLE / TABLEEXPORT | TB, TS | ✅ |
 | MLINE | ML | ⏳ |
 
 ## Modificar
@@ -65,7 +65,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Estilos de cota (DIMSTYLE): linhas, setas, texto, ajuste, unidades, com prévia | ✅ |
 | Estilos de texto (STYLE) | ⏳ |
 | MLEADER (seta, patamar ou conteúdo primeiro, texto antes, opções), MLEADEREDIT, MLEADERALIGN, MLEADERSTYLE; abre como multileader no AutoCAD (DXF 2013) | ✅ |
-| Tabelas | ⏳ |
+| Tabelas: inserir (caixa ou linha de comando), escrever nas células com Tab, linhas, colunas, mesclar, estilos de tabela, exportar CSV; abre como tabela no AutoCAD (DXF 2013) | ✅ |
 
 ## Camadas, propriedades e blocos
 
@@ -140,7 +140,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Desenho: Linha, Polilinha, Círculo, Arco, Retângulo, Polígono ✅; Elipse, Spline, Hachura avançada 🔜
 - Modificar: Mover, Girar, Aparar, Copiar, Espelhar, Concordância, Esticar, Escala, Matriz, Explodir, Paralela ✅; Quebrar, Unir, Alongar, Alinhar, Dividir 🔜
 - Camadas: gerenciador, combo, tornar atual ✅; Isolar camada, Desligar, Congelar, Travar, Igualar camada, Estados de camada 🔜
-- Anotação: Texto ✅; Cota ✅; Chamada (multileader) ✅; Tabela 🔜
+- Anotação: Texto ✅; Cota ✅; Chamada (multileader) ✅; Tabela ✅
 - Bloco: Inserir, Criar, Editar, Atributos ✅
 - Propriedades: Igualar propriedades, cor, tipo e espessura de linha ✅
 - Grupos: GROUP / UNGROUP 🔜
@@ -157,7 +157,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 **Anotar**
 - Texto e estilos de texto 🔜 (estilos)
 - Cotas e estilos de cota ✅
-- Chamadas (MLEADER) ✅, Tabelas 🔜
+- Chamadas (MLEADER) ✅, Tabelas ✅
 - Linha de centro / marca de centro 🔜
 - Markup ❌ (é do serviço de nuvem da Autodesk)
 

@@ -217,6 +217,15 @@ private:
     void openMLeaderStyles();
     void refreshMLeaderStyleCombo();
     std::vector<QComboBox*> m_mleaderStyleCombos;
+    // Tabelas: caixa Inserir tabela, gerenciador de estilos, escrever nas células, exportar.
+    void insertTable();
+    void openTableStyles();
+    void refreshTableStyleCombo();
+    void editTableCell(quint64 id, int row, int col);
+    void exportTable();
+    std::vector<QComboBox*> m_tableStyleCombos;
+    quint64 m_tableEditId = 0;
+    int m_tableRow = 0, m_tableCol = 0;
     void openTextStyles();
     class QSlider* m_fadeSlider = nullptr;
     QToolButton* m_fadeButton = nullptr;

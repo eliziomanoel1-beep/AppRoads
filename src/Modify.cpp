@@ -1,4 +1,5 @@
 #include "MLeader.h"
+#include "Table.h"
 #include "Dimension.h"
 #include "Modify.h"
 
@@ -1019,6 +1020,14 @@ std::shared_ptr<Entity> stretch(const Entity& e, const Box& w, double dx, double
             any = true;
         }
         return any ? c : nullptr;
+    }
+    case EntityType::Table: {
+        // Tabela: anda se o canto de inserção estiver dentro da janela.
+        if (!w.contains(static_cast<const TableEntity&>(e).position))
+            return nullptr;
+        auto c = e.clone();
+        c->move(dx, dy);
+        return c;
     }
     }
     return nullptr;

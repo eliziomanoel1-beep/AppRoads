@@ -318,6 +318,48 @@ void paint(QPainter& p, const QString& name)
                 twoArrows({6, 24}, {58, 24});
             }
         }
+    } else if (name.startsWith(QLatin1String("table"))) {
+        // Tabela: grade com a linha de título; as operações marcam a linha ou coluna.
+        const double x0 = 6, x1 = 58, y0 = 10, y1 = 56;
+        p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0));
+        p.drawLine(QPointF(x0, 22), QPointF(x1, 22));
+        p.drawLine(QPointF(x0, 34), QPointF(x1, 34));
+        p.drawLine(QPointF(x0, 45), QPointF(x1, 45));
+        p.drawLine(QPointF(23, 22), QPointF(23, y1));
+        p.drawLine(QPointF(41, 22), QPointF(41, y1));
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+        if (name == QLatin1String("table")) {
+            p.drawLine(QPointF(20, 16), QPointF(44, 16));
+        } else if (name == QLatin1String("tablestyle")) {
+            p.drawEllipse(QPointF(48, 48), 9, 9);
+            p.drawLine(QPointF(48, 34), QPointF(48, 38));
+            p.drawLine(QPointF(48, 58), QPointF(48, 62));
+            p.drawLine(QPointF(34, 48), QPointF(38, 48));
+        } else if (name == QLatin1String("tablerowabove") || name == QLatin1String("tablerowbelow")) {
+            const double y = name == QLatin1String("tablerowabove") ? 28 : 51;
+            p.fillRect(QRectF(x0, y - 5, x1 - x0, 10), QColor(kAccent.red(), kAccent.green(), kAccent.blue(), 90));
+            p.drawLine(QPointF(26, y), QPointF(38, y));
+            p.drawLine(QPointF(32, y - 6), QPointF(32, y + 6));
+        } else if (name == QLatin1String("tablecolleft") || name == QLatin1String("tablecolright")) {
+            const double x = name == QLatin1String("tablecolleft") ? 14 : 50;
+            p.fillRect(QRectF(x - 7, 22, 14, y1 - 22), QColor(kAccent.red(), kAccent.green(), kAccent.blue(), 90));
+            p.drawLine(QPointF(x - 5, 40), QPointF(x + 5, 40));
+            p.drawLine(QPointF(x, 35), QPointF(x, 45));
+        } else if (name == QLatin1String("tablerowdelete") || name == QLatin1String("tablecoldelete")) {
+            p.setPen(QPen(QColor(220, 70, 60), 5, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(24, 28), QPointF(40, 44));
+            p.drawLine(QPointF(40, 28), QPointF(24, 44));
+        } else if (name == QLatin1String("tablemerge")) {
+            p.fillRect(QRectF(x0 + 2, 24, x1 - x0 - 4, 9), Qt::white);
+            p.drawLine(QPointF(16, 29), QPointF(48, 29));
+            p.drawLine(QPointF(16, 29), QPointF(21, 25));
+            p.drawLine(QPointF(48, 29), QPointF(43, 25));
+        } else if (name == QLatin1String("tableunmerge")) {
+            p.drawLine(QPointF(14, 29), QPointF(28, 29));
+            p.drawLine(QPointF(36, 29), QPointF(50, 29));
+        } else if (name == QLatin1String("tableexport")) {
+            arrow(p, {32, 40}, {60, 40}, kAccent);
+        }
     } else if (name.startsWith(QLatin1String("mleader"))) {
         // Multileader: seta, linha até o patamar e as linhas do texto.
         const bool style = name == QLatin1String("mleaderstyle");

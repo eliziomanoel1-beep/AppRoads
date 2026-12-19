@@ -144,6 +144,82 @@ QString xdataText(const Raw& r, const QString& app)
 }
 
 const QString kDynApp = QStringLiteral("APPROADS_DYN");
+
+// Estilo próprio de uma tabela (o que ela mudou do estilo da tabela de estilos), em JSON no XDATA.
+QJsonObject colorJson(const Color& c)
+{
+    QJsonObject o;
+    o[QStringLiteral("k")] = int(c.kind);
+    o[QStringLiteral("i")] = c.index;
+    o[QStringLiteral("rgb")] = qint64(c.rgb);
+    return o;
+}
+Color colorFromJson(const QJsonValue& v, const Color& fallback)
+{
+    if (!v.isObject())
+        return fallback;
+    const QJsonObject o = v.toObject();
+    switch (o[QStringLiteral("k")].toInt()) {
+    case int(Color::Kind::ByBlock): return Color::byBlock();
+    case int(Color::Kind::Index): return Color::fromIndex(std::clamp(o[QStringLiteral("i")].toInt(), 1, 255));
+    case int(Color::Kind::True): return Color::fromRgb(QColor(QRgb(quint32(o[QStringLiteral("rgb")].toInteger()))));
+    default: return Color::byLayer();
+    }
+}
+QString tableStyleJson(const TableStyle& s)
+{
+    auto cell = [](const TableCellStyle& c) {
+        QJsonObject o;
+        o[QStringLiteral("style")] = c.textStyle;
+        o[QStringLiteral("h")] = c.textHeight;
+        o[QStringLiteral("align")] = c.alignment;
+        o[QStringLiteral("color")] = colorJson(c.textColor);
+        o[QStringLiteral("fill")] = c.fill;
+        o[QStringLiteral("fillColor")] = colorJson(c.fillColor);
+        o[QStringLiteral("borderColor")] = colorJson(c.borderColor);
+        o[QStringLiteral("lw")] = c.borderLineweight;
+        o[QStringLiteral("borders")] = c.borders;
+        return o;
+    };
+    QJsonObject o;
+    o[QStringLiteral("type")] = QStringLiteral("tablestyle");
+    o[QStringLiteral("up")] = s.flowUp;
+    o[QStringLiteral("hm")] = s.hMargin;
+    o[QStringLiteral("vm")] = s.vMargin;
+    o[QStringLiteral("noTitle")] = s.suppressTitle;
+    o[QStringLiteral("noHeader")] = s.suppressHeader;
+    o[QStringLiteral("data")] = cell(s.data);
+    o[QStringLiteral("header")] = cell(s.header);
+    o[QStringLiteral("title")] = cell(s.title);
+    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+}
+bool tableStyleFromJson(const QString& text, TableStyle& s)
+{
+    const QJsonObject o = QJsonDocument::fromJson(text.toUtf8()).object();
+    if (o[QStringLiteral("type")].toString() != QLatin1String("tablestyle"))
+        return false;
+    auto cell = [](const QJsonValue& v, TableCellStyle& c) {
+        const QJsonObject x = v.toObject();
+        c.textStyle = x[QStringLiteral("style")].toString(c.textStyle);
+        c.textHeight = x[QStringLiteral("h")].toDouble(c.textHeight);
+        c.alignment = std::clamp(x[QStringLiteral("align")].toInt(c.alignment), 1, 9);
+        c.textColor = colorFromJson(x[QStringLiteral("color")], c.textColor);
+        c.fill = x[QStringLiteral("fill")].toBool(c.fill);
+        c.fillColor = colorFromJson(x[QStringLiteral("fillColor")], c.fillColor);
+        c.borderColor = colorFromJson(x[QStringLiteral("borderColor")], c.borderColor);
+        c.borderLineweight = x[QStringLiteral("lw")].toInt(c.borderLineweight);
+        c.borders = x[QStringLiteral("borders")].toBool(c.borders);
+    };
+    s.flowUp = o[QStringLiteral("up")].toBool(s.flowUp);
+    s.hMargin = o[QStringLiteral("hm")].toDouble(s.hMargin);
+    s.vMargin = o[QStringLiteral("vm")].toDouble(s.vMargin);
+    s.suppressTitle = o[QStringLiteral("noTitle")].toBool(s.suppressTitle);
+    s.suppressHeader = o[QStringLiteral("noHeader")].toBool(s.suppressHeader);
+    cell(o[QStringLiteral("data")], s.data);
+    cell(o[QStringLiteral("header")], s.header);
+    cell(o[QStringLiteral("title")], s.title);
+    return true;
+}
 const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
 const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
 const QString kCoordSysKey = QStringLiteral("APPROADS_COORDSYS");
@@ -435,6 +511,21 @@ public:
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
         out.tables.currentTextStyle = m_currentTextStyle;
+        resolveTableStyles();
+        if (!m_tableStyles.empty()) {
+            out.tables.tableStyles.clear();
+            for (const auto& [handle, st] : m_tableStyles)
+                out.tables.tableStyles.push_back(st);
+            std::sort(out.tables.tableStyles.begin(), out.tables.tableStyles.end(),
+                      [](const TableStyle& a, const TableStyle& b) { return a.name.compare(b.name, Qt::CaseInsensitive) < 0; });
+            out.tables.currentTableStyle = out.tables.tableStyles.front().name;
+            for (const auto& [handle, key] : m_dictKey)
+                if (key == QLatin1String("CTABLESTYLE"))
+                    if (const auto v = m_dictVar.find(handle); v != m_dictVar.end())
+                        for (const TableStyle& st : out.tables.tableStyles)
+                            if (st.name.compare(v->second, Qt::CaseInsensitive) == 0)
+                                out.tables.currentTableStyle = st.name;
+        }
         resolveMLeaderStyles();
         if (!m_mlStyles.empty()) {
             out.tables.mleaderStyles.clear();
@@ -1122,6 +1213,17 @@ private:
                 if (c.type == QLatin1String("ATTRIB"))
                     e->attributes.push_back({c.str(2).trimmed().toUpper(), decodeDxfText(c.str(1))});
             add(out, e, r, true);
+        } else if (t == QLatin1String("ACAD_TABLE")) {
+            if (auto tb = tableFrom(r)) {
+                m_dimAnon.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
+                add(out, tb, r, false);
+                return;
+            }
+            BlockDefPtr def = block(decodeDxfText(r.str(2).trimmed()));
+            if (!def)
+                return;
+            m_plainUse.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
+            add(out, std::make_shared<BlockReference>(def, WorldPoint{r.num(10), r.num(20)}), r, false);
         } else if (t == QLatin1String("MULTILEADER") || t == QLatin1String("MLEADER")) {
             if (auto ml = mleaderFrom(r))
                 add(out, ml, r, false);
@@ -1363,6 +1465,11 @@ private:
                 }
                 continue;
             }
+            if (atZero(QStringLiteral("TABLESTYLE"))) {
+                const Raw r = readRecord();
+                m_tableStyleRaw[r.str(5).trimmed().toUpper()] = r;
+                continue;
+            }
             if (atZero(QStringLiteral("MLEADERSTYLE"))) {
                 const Raw r = readRecord();
                 m_mlStyleRaw[r.str(5).trimmed().toUpper()] = r;
@@ -1565,6 +1672,163 @@ private:
     std::map<QString, QString> m_dictKey;       // handle -> nome no dicionário
     std::map<QString, QString> m_dictVar;       // handle do DICTIONARYVAR -> valor
     std::map<QString, Raw> m_mlStyleRaw;        // handle -> MLEADERSTYLE
+    std::map<QString, Raw> m_tableStyleRaw;     // handle -> TABLESTYLE
+    std::map<QString, TableStyle> m_tableStyles; // handle -> estilo lido
+    bool m_tableStylesResolved = false;
+
+    static Color fromAci(int i, const Color& byLayerAs = Color::byLayer())
+    {
+        if (i == 0)
+            return Color::byBlock();
+        if (i == 256 || i < 0)
+            return byLayerAs;
+        return Color::fromIndex(std::clamp(i, 1, 255));
+    }
+    void resolveTableStyles()
+    {
+        if (m_tableStylesResolved)
+            return;
+        m_tableStylesResolved = true;
+        for (const auto& [handle, r] : m_tableStyleRaw) {
+            TableStyle st;
+            const auto key = m_dictKey.find(handle);
+            st.name = key != m_dictKey.end() ? key->second : decodeDxfText(r.str(3).trimmed());
+            if (st.name.isEmpty())
+                continue;
+            // Cabeçalho até o primeiro 7; depois três estilos de célula: dados, título, cabeçalho.
+            int cell = -1;
+            int count280 = 0;
+            TableCellStyle* cs = nullptr;
+            for (const Group& x : r.g) {
+                const int c = x.first;
+                const QString v = x.second.trimmed();
+                const double d = toNum(v);
+                if (c == 7) {
+                    ++cell;
+                    cs = cell == 0 ? &st.data : cell == 1 ? &st.title : cell == 2 ? &st.header : nullptr;
+                    if (cs)
+                        cs->textStyle = decodeDxfText(v).isEmpty() ? QStringLiteral("Standard") : decodeDxfText(v);
+                    continue;
+                }
+                if (cell < 0) {
+                    switch (c) {
+                    case 70: st.flowUp = int(d) == 1; break;
+                    case 40: st.hMargin = d; break;
+                    case 41: st.vMargin = d; break;
+                    case 280:
+                        // O primeiro 280 é a versão; os dois seguintes, suprimir título e cabeçalho.
+                        if (count280 == 1)
+                            st.suppressTitle = int(d) != 0;
+                        ++count280;
+                        break;
+                    case 281: st.suppressHeader = int(d) != 0; break;
+                    default: break;
+                    }
+                    continue;
+                }
+                if (!cs)
+                    continue;
+                switch (c) {
+                case 140: if (d > 0) cs->textHeight = d; break;
+                case 170: cs->alignment = std::clamp(int(d), 1, 9); break;
+                case 62: cs->textColor = fromAci(int(d)); break;
+                case 63: cs->fillColor = fromAci(int(d), Color::fromIndex(7)); break;
+                case 283: cs->fill = int(d) != 0; break;
+                case 274: cs->borderLineweight = int(d); break;
+                case 284: cs->borders = int(d) != 0; break;
+                case 64: cs->borderColor = fromAci(int(d)); break;
+                default: break;
+                }
+            }
+            m_tableStyles[handle] = st;
+        }
+    }
+    std::shared_ptr<TableEntity> tableFrom(const Raw& r)
+    {
+        resolveTableStyles();
+        auto tb = std::make_shared<TableEntity>();
+        bool inTable = false, inValue = false;
+        int rows = 0, cols = 0;
+        bool haveRows = false, haveCols = false;
+        std::vector<double> heights, widths;
+        WorldPoint dir{1, 0};
+        QString styleHandle;
+        std::vector<TableCell> cells;
+        bool haveLegacyText = false;
+        for (const Group& x : r.g) {
+            const int c = x.first;
+            const QString& v = x.second;
+            if (c == 100) {
+                inTable = v.trimmed() == QLatin1String("AcDbTable");
+                continue;
+            }
+            if (!inTable)
+                continue;
+            const double d = toNum(v);
+            if (c == 171) {
+                cells.emplace_back();
+                haveLegacyText = false;
+                inValue = false;
+                continue;
+            }
+            if (cells.empty()) {
+                switch (c) {
+                case 342: styleHandle = v.trimmed().toUpper(); break;
+                case 11: dir.x = d; break;
+                case 21: dir.y = d; break;
+                case 91: if (!haveRows) rows = int(d), haveRows = true; break;
+                case 92: if (!haveCols) cols = int(d), haveCols = true; break;
+                case 141: heights.push_back(d); break;
+                case 142: widths.push_back(d); break;
+                default: break;
+                }
+                continue;
+            }
+            TableCell& cell = cells.back();
+            if (c == 301) { inValue = true; continue; }
+            if (c == 304) { inValue = false; continue; }
+            if (inValue) {
+                if ((c == 1 || c == 302) && !haveLegacyText && cell.text.isEmpty())
+                    cell.text = mtextLines(v).join(QLatin1Char('\n'));
+                continue;
+            }
+            switch (c) {
+            case 173: cell.covered = int(d) == 1; break;
+            case 175: cell.spanCols = std::max(1, int(d)); break;
+            case 176: cell.spanRows = std::max(1, int(d)); break;
+            case 1:
+                cell.text = mtextLines(v).join(QLatin1Char('\n'));
+                haveLegacyText = true;
+                break;
+            default: break;
+            }
+        }
+        if (rows <= 0 || cols <= 0 || int(heights.size()) < rows || int(widths.size()) < cols || int(cells.size()) < rows * cols)
+            return nullptr;
+        tb->rowHeights.assign(heights.begin(), heights.begin() + rows);
+        tb->colWidths.assign(widths.begin(), widths.begin() + cols);
+        tb->cells.assign(cells.begin(), cells.begin() + rows * cols);
+        for (TableCell& cell : tb->cells)
+            if (cell.covered) {
+                cell.spanCols = cell.spanRows = 1;
+                cell.text.clear();
+            }
+        if (const auto s = m_tableStyles.find(styleHandle); s != m_tableStyles.end())
+            tb->style = s->second;
+        else if (!m_tableStyles.empty())
+            tb->style = m_tableStyles.begin()->second;
+        const TextStyle* ts = styleOf(tb->style.data.textStyle);
+        tb->fontFamily = ts ? ts->font : QStringLiteral("Arial");
+        if (const QString own = xdataText(r, kDynApp); !own.isEmpty()) {
+            TableStyle st = tb->style;
+            if (tableStyleFromJson(own, st))
+                tb->style = st;
+        }
+        tb->position = {r.num(10), r.num(20)};
+        tb->elevation = r.num(30);
+        tb->angle = std::atan2(dir.y, dir.x);
+        return tb;
+    }
     std::map<QString, MLeaderStyle> m_mlStyles; // handle -> estilo lido
     bool m_mlStylesResolved = false;
 
@@ -2086,6 +2350,31 @@ public:
             if (!def->isXref())
                 for (const EntityPtr& e : def->entities)
                     noteMl(e);
+        // Tabelas: um bloco anônimo (*T) com as linhas e os textos prontos.
+        int tableAnon = 1;
+        auto noteTable = [&](const EntityPtr& e) {
+            if (e->type() != EntityType::Table)
+                return;
+            const auto& tb = static_cast<const TableEntity&>(*e);
+            auto def = std::make_shared<BlockDefinition>();
+            do
+                def->name = QStringLiteral("*T%1").arg(tableAnon++);
+            while (m_doc.block(def->name));
+            def->base = tb.position;
+            def->entities = *tb.parts();
+            m_anon.push_back({def, h()});
+            m_anonOf[e.get()] = m_anon.size() - 1;
+        };
+        for (const auto& [id, e] : m_doc.entities())
+            noteTable(e);
+        for (const auto& [key, def] : m_doc.blocks())
+            if (!def->isXref())
+                for (const EntityPtr& e : def->entities)
+                    noteTable(e);
+        m_hTableStyleDict = h();
+        m_hVarTableStyle = h();
+        for (const TableStyle& st : m_doc.tableStyles())
+            m_hTableStyle[st.name.toUpper()] = h();
         m_hMlStyleDict = h();
         m_hVarDict = h();
         m_hVarMlStyle = h();
@@ -2282,6 +2571,23 @@ private:
         p(1, QStringLiteral("MULTILEADER"));
         p(2, QStringLiteral("AcDbMLeader"));
         p(3, QStringLiteral("ACDB_MLEADER_CLASS"));
+        pi(90, 1025);
+        pi(91, 0);
+        pi(280, 0);
+        pi(281, 1);
+        // Tabela e o estilo dela.
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("TABLESTYLE"));
+        p(2, QStringLiteral("AcDbTableStyle"));
+        p(3, QStringLiteral("ObjectDBX Classes"));
+        pi(90, 4095);
+        pi(91, int(m_doc.tableStyles().size()));
+        pi(280, 0);
+        pi(281, 0);
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("ACAD_TABLE"));
+        p(2, QStringLiteral("AcDbTable"));
+        p(3, QStringLiteral("ObjectDBX Classes"));
         pi(90, 1025);
         pi(91, 0);
         pi(280, 0);
@@ -2701,6 +3007,47 @@ private:
         return int(v);
     }
 
+    static int dxfColorIndex(const Color& c)
+    {
+        return c.isByBlock() ? 0 : c.isByLayer() ? 256 : c.kind == Color::Kind::Index ? c.index : 7;
+    }
+
+    void writeTableStyle(const TableStyle& st)
+    {
+        p(0, QStringLiteral("TABLESTYLE"));
+        p(5, m_hTableStyle[st.name.toUpper()]);
+        p(102, QStringLiteral("{ACAD_REACTORS"));
+        p(330, m_hTableStyleDict);
+        p(102, QStringLiteral("}"));
+        p(330, m_hTableStyleDict);
+        p(100, QStringLiteral("AcDbTableStyle"));
+        pi(280, 0);
+        p(3, encodeDxfText(st.name));
+        pi(70, st.flowUp ? 1 : 0);
+        pi(71, 0);
+        p(40, st.hMargin);
+        p(41, st.vMargin);
+        pi(280, st.suppressTitle ? 1 : 0);
+        pi(281, st.suppressHeader ? 1 : 0);
+        // Estilos de célula na ordem do CAD: dados, título, cabeçalho.
+        for (const TableCellStyle* c : {&st.data, &st.title, &st.header}) {
+            p(7, encodeDxfText(c->textStyle));
+            p(140, c->textHeight);
+            pi(170, std::clamp(c->alignment, 1, 9));
+            pi(62, dxfColorIndex(c->textColor));
+            pi(63, c->fill ? std::max(1, dxfColorIndex(c->fillColor)) : 7);
+            pi(283, c->fill ? 1 : 0);
+            pi(90, 512);
+            pi(91, 0);
+            p(1, QString());
+            for (int k = 0; k < 6; ++k) {
+                pi(274 + k, c->borderLineweight);
+                pi(284 + k, c->borders ? 1 : 0);
+                pi(64 + k, dxfColorIndex(c->borderColor));
+            }
+        }
+    }
+
     void writeMLeaderStyle(const MLeaderStyle& st)
     {
         p(0, QStringLiteral("MLEADERSTYLE"));
@@ -3083,6 +3430,69 @@ private:
             pi(272, 9);
             pi(273, 9);
             pi(295, 1);
+            break;
+        }
+        case EntityType::Table: {
+            const auto& x = static_cast<const TableEntity&>(e);
+            const auto anon = m_anonOf.find(&e);
+            if (anon == m_anonOf.end())
+                break;
+            QString styleHandle = m_hTableStyle[x.style.name.toUpper()];
+            if (!m_doc.tableStyle(x.style.name))
+                styleHandle = m_hTableStyle[m_doc.tableStyles().front().name.toUpper()];
+            common(QStringLiteral("ACAD_TABLE"), e, owner);
+            p(100, QStringLiteral("AcDbBlockReference"));
+            p(2, m_anon[anon->second].first->name);
+            pt(10, x.position, e.elevation);
+            p(100, QStringLiteral("AcDbTable"));
+            pi(280, 0);
+            p(342, styleHandle);
+            p(343, m_anon[anon->second].second);
+            pt(11, WorldPoint{std::cos(x.angle), std::sin(x.angle)});
+            pi(90, 22);
+            pi(91, x.rows());
+            pi(92, x.cols());
+            pi(93, 0);
+            pi(94, 0);
+            pi(95, 0);
+            pi(96, 0);
+            for (int r = 0; r < x.rows(); ++r)
+                p(141, x.rowHeight(r));
+            for (double w : x.colWidths)
+                p(142, w);
+            for (int r = 0; r < x.rows(); ++r)
+                for (int c = 0; c < x.cols(); ++c) {
+                    const TableCell& cell = x.cell(r, c);
+                    const QString text = encodeDxfText(QString(cell.text).replace(QLatin1Char('\n'), QLatin1String("\\P")));
+                    pi(171, 1);
+                    pi(172, 0);
+                    pi(173, cell.covered ? 1 : 0);
+                    pi(174, 0);
+                    pi(175, cell.covered ? 1 : std::max(1, cell.spanCols));
+                    pi(176, cell.covered ? 1 : std::max(1, cell.spanRows));
+                    pi(91, 0);
+                    pi(178, 0);
+                    p(145, 0.0);
+                    pi(92, 0);
+                    p(301, QStringLiteral("CELL_VALUE"));
+                    if (!cell.covered && !text.isEmpty()) {
+                        pi(93, 2);
+                        pi(90, 4);
+                        p(1, text);
+                        pi(94, 0);
+                        p(300, QString());
+                        p(302, text);
+                    } else {
+                        pi(93, 3);
+                        pi(90, 0);
+                        pi(94, 0);
+                        p(300, QString());
+                        p(302, QString());
+                    }
+                    p(304, QStringLiteral("ACVALUE_END"));
+                }
+            if (const TableStyle* table = m_doc.tableStyle(x.style.name); !table || !(*table == x.style))
+                xdata(tableStyleJson(x.style));
             break;
         }
         case EntityType::Dimension: {
@@ -3515,6 +3925,8 @@ private:
         }
         p(3, QStringLiteral("ACAD_MLEADERSTYLE"));
         p(350, m_hMlStyleDict);
+        p(3, QStringLiteral("ACAD_TABLESTYLE"));
+        p(350, m_hTableStyleDict);
         p(3, QStringLiteral("AcDbVariableDictionary"));
         p(350, m_hVarDict);
 
@@ -3576,6 +3988,8 @@ private:
         pi(281, 1);
         p(3, QStringLiteral("CMLEADERSTYLE"));
         p(350, m_hVarMlStyle);
+        p(3, QStringLiteral("CTABLESTYLE"));
+        p(350, m_hVarTableStyle);
         p(0, QStringLiteral("DICTIONARYVAR"));
         p(5, m_hVarMlStyle);
         reactors(m_hVarDict);
@@ -3583,6 +3997,25 @@ private:
         pi(280, 0);
         p(1, encodeDxfText(m_doc.mleaderStyle(m_doc.currentMLeaderStyle()) ? m_doc.currentMLeaderStyle()
                                                                             : m_doc.mleaderStyles().front().name));
+        p(0, QStringLiteral("DICTIONARYVAR"));
+        p(5, m_hVarTableStyle);
+        reactors(m_hVarDict);
+        p(100, QStringLiteral("DictionaryVariables"));
+        pi(280, 0);
+        p(1, encodeDxfText(m_doc.tableStyle(m_doc.currentTableStyle()) ? m_doc.currentTableStyle()
+                                                                        : m_doc.tableStyles().front().name));
+        // Estilos de tabela.
+        p(0, QStringLiteral("DICTIONARY"));
+        p(5, m_hTableStyleDict);
+        reactors(m_hRootDict);
+        p(100, QStringLiteral("AcDbDictionary"));
+        pi(281, 1);
+        for (const TableStyle& st : m_doc.tableStyles()) {
+            p(3, encodeDxfText(st.name));
+            p(350, m_hTableStyle[st.name.toUpper()]);
+        }
+        for (const TableStyle& st : m_doc.tableStyles())
+            writeTableStyle(st);
 
         auto layout = [&](const QString& handle, const QString& name, int order, const QString& blockRecord, bool model,
                           const LayoutDef& def) {
@@ -3753,6 +4186,8 @@ private:
     std::map<const Entity*, size_t> m_anonOf;
     std::map<QString, QString> m_hDimStyle;    // estilo de cota (maiúsculas) -> handle
     std::map<QString, QString> m_hMlStyle;     // estilo de multileader (maiúsculas) -> handle
+    std::map<QString, QString> m_hTableStyle;  // estilo de tabela (maiúsculas) -> handle
+    QString m_hTableStyleDict, m_hVarTableStyle;
     QString m_hMlStyleDict, m_hVarDict, m_hVarMlStyle, m_hLtByBlock;
     std::map<QString, QString> m_hArrowRecord; // bloco da seta -> handle do BLOCK_RECORD
     std::vector<PaperSpace> m_papers;

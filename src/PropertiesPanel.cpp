@@ -1,4 +1,5 @@
 #include "MLeader.h"
+#include "Table.h"
 #include "Dimension.h"
 #include "PropertiesPanel.h"
 
@@ -729,6 +730,73 @@ void PropertiesPanel::addGeometry(const Entity& e)
                 modifySelection(tr("Properties"), [i](Entity& x) { static_cast<MLeaderEntity&>(x).style.textFrame = i == 1; });
             });
         }
+        break;
+    }
+    case EntityType::Table: {
+        const auto& t = static_cast<const TableEntity&>(e);
+        QTreeWidgetItem* tab = addCategory(tr("Table"));
+        QStringList names;
+        int current = 0;
+        for (const TableStyle& st : m_doc->tableStyles()) {
+            if (st.name.compare(t.style.name, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << st.name;
+        }
+        addCombo(tab, tr("Table style"), names, current, [this, names](int i) {
+            const TableStyle* st = m_doc->tableStyle(names.value(i));
+            if (!st)
+                return;
+            const TableStyle copy = *st;
+            modifySelection(tr("Properties"), [this, copy](Entity& x) {
+                if (x.type() == EntityType::Table)
+                    m_doc->applyTableStyle(static_cast<TableEntity&>(x), copy);
+            });
+        });
+        addReadOnly(tab, tr("Rows"), QString::number(t.rows()));
+        addReadOnly(tab, tr("Columns"), QString::number(t.cols()));
+        addCombo(tab, tr("Direction"), {tr("Down"), tr("Up")}, t.style.flowUp ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<TableEntity&>(x).style.flowUp = i == 1; });
+        });
+        addNumber(tab, tr("Table width"), t.width(), d, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) {
+                auto& tt = static_cast<TableEntity&>(x);
+                const double w = tt.width();
+                for (double& c : tt.colWidths)
+                    c *= v / w;
+            });
+            return true;
+        });
+        addNumber(tab, tr("Table height"), t.height(), d, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) {
+                auto& tt = static_cast<TableEntity&>(x);
+                const double h = tt.height();
+                for (double& r : tt.rowHeights)
+                    r *= v / h;
+            });
+            return true;
+        });
+        addNumber(tab, tr("Horizontal margin"), t.style.hMargin, d, [this](double v) {
+            if (v < 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<TableEntity&>(x).style.hMargin = v; });
+            return true;
+        });
+        addNumber(tab, tr("Vertical margin"), t.style.vMargin, d, [this](double v) {
+            if (v < 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<TableEntity&>(x).style.vMargin = v; });
+            return true;
+        });
+        addNumber(tab, tr("Data text height"), t.style.data.textHeight, d, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<TableEntity&>(x).style.data.textHeight = v; });
+            return true;
+        });
         break;
     }
     case EntityType::Image: {

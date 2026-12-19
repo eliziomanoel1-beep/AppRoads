@@ -852,6 +852,26 @@
         <source>Multileader Style Manager: create and modify multileader styles</source>
         <translation>Gerenciador de estilos de multileader: criar e modificar estilos de chamada</translation>
     </message>
+    <message>
+        <source>Inserts a table: rows and columns with text in the cells</source>
+        <translation>Insere uma tabela: linhas e colunas com texto nas células</translation>
+    </message>
+    <message>
+        <source>Inserts a table from the command line</source>
+        <translation>Insere uma tabela pela linha de comando</translation>
+    </message>
+    <message>
+        <source>Edits the text of a table cell</source>
+        <translation>Edita o texto de uma célula da tabela</translation>
+    </message>
+    <message>
+        <source>Table Style manager: create and modify table styles</source>
+        <translation>Gerenciador de estilos de tabela: criar e modificar estilos</translation>
+    </message>
+    <message>
+        <source>Exports a table to a CSV file</source>
+        <translation>Exporta uma tabela para um arquivo CSV</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1836,6 +1856,49 @@
     <message>
         <source>Multileader</source>
         <translation>Multileader</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+</context>
+<context>
+    <name>InsertTableDialog</name>
+    <message>
+        <source>Insert Table</source>
+        <translation>Inserir Tabela</translation>
+    </message>
+    <message>
+        <source>Table style</source>
+        <translation>Estilo de tabela</translation>
+    </message>
+    <message>
+        <source>Styles...</source>
+        <translation>Estilos...</translation>
+    </message>
+    <message>
+        <source>Column &amp;&amp; row settings</source>
+        <translation>Colunas &amp;&amp; linhas</translation>
+    </message>
+    <message>
+        <source>Columns:</source>
+        <translation>Colunas:</translation>
+    </message>
+    <message>
+        <source>Column width:</source>
+        <translation>Largura da coluna:</translation>
+    </message>
+    <message>
+        <source>Data rows:</source>
+        <translation>Linhas de dados:</translation>
+    </message>
+    <message>
+        <source> line(s)</source>
+        <translation> linha(s)</translation>
+    </message>
+    <message>
+        <source>Row height:</source>
+        <translation>Altura da linha:</translation>
     </message>
 </context>
 <context>
@@ -6030,6 +6093,134 @@ Restart now?</translation>
         <source>Manage Multileader Styles...</source>
         <translation>Gerenciar estilos de multileader...</translation>
     </message>
+    <message>
+        <source>Edit Table</source>
+        <translation>Editar Tabela</translation>
+    </message>
+    <message>
+        <source>Current table style. With tables selected, changes their style.</source>
+        <translation>Estilo de tabela atual. Com tabelas selecionadas, troca o estilo delas.</translation>
+    </message>
+    <message>
+        <source>Table Style</source>
+        <translation>Estilo de Tabela</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Insert a table (TABLE)</source>
+        <translation>Inserir uma tabela (TABLE)</translation>
+    </message>
+    <message>
+        <source>Table Style manager (TABLESTYLE)</source>
+        <translation>Gerenciador de estilos de tabela (TABLESTYLE)</translation>
+    </message>
+    <message>
+        <source>Tables</source>
+        <translation>Tabelas</translation>
+    </message>
+    <message>
+        <source>Row Above</source>
+        <translation>Linha acima</translation>
+    </message>
+    <message>
+        <source>Insert a row above the cell you pick</source>
+        <translation>Insere uma linha acima da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Row Below</source>
+        <translation>Linha abaixo</translation>
+    </message>
+    <message>
+        <source>Insert a row below the cell you pick</source>
+        <translation>Insere uma linha abaixo da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Delete Row</source>
+        <translation>Apagar linha</translation>
+    </message>
+    <message>
+        <source>Delete the row of the cell you pick</source>
+        <translation>Apaga a linha da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Column Left</source>
+        <translation>Coluna à esquerda</translation>
+    </message>
+    <message>
+        <source>Insert a column to the left of the cell you pick</source>
+        <translation>Insere uma coluna à esquerda da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Column Right</source>
+        <translation>Coluna à direita</translation>
+    </message>
+    <message>
+        <source>Insert a column to the right of the cell you pick</source>
+        <translation>Insere uma coluna à direita da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Delete Column</source>
+        <translation>Apagar coluna</translation>
+    </message>
+    <message>
+        <source>Delete the column of the cell you pick</source>
+        <translation>Apaga a coluna da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Merge Cells</source>
+        <translation>Mesclar células</translation>
+    </message>
+    <message>
+        <source>Merge cells: pick one corner cell, then the opposite</source>
+        <translation>Mesclar células: clique numa célula do canto e depois na oposta</translation>
+    </message>
+    <message>
+        <source>Unmerge</source>
+        <translation>Desfazer mescla</translation>
+    </message>
+    <message>
+        <source>Unmerge the cell you pick</source>
+        <translation>Desfaz a mescla da célula que você clicar</translation>
+    </message>
+    <message>
+        <source>Export a table to a CSV file (TABLEEXPORT)</source>
+        <translation>Exportar uma tabela para CSV (TABLEEXPORT)</translation>
+    </message>
+    <message>
+        <source>Type the cell text. Tab = next cell, Shift+Tab = previous, Ctrl+Enter or click outside = finish, Esc = cancel.</source>
+        <translation>Digite o texto da célula. Tab = próxima célula, Shift+Tab = anterior, Ctrl+Enter ou clicar fora = terminar, Esc = cancelar.</translation>
+    </message>
+    <message>
+        <source>Manage Table Styles...</source>
+        <translation>Gerenciar estilos de tabela...</translation>
+    </message>
+    <message>
+        <source>Object selected is not a table.</source>
+        <translation>O objeto escolhido não é uma tabela.</translation>
+    </message>
+    <message>
+        <source>Export Table</source>
+        <translation>Exportar Tabela</translation>
+    </message>
+    <message>
+        <source>Comma separated (*.csv)</source>
+        <translation>Separado por vírgulas (*.csv)</translation>
+    </message>
+    <message>
+        <source>Could not write %1.</source>
+        <translation>Não foi possível gravar %1.</translation>
+    </message>
+    <message>
+        <source>Table exported to %1.</source>
+        <translation>Tabela exportada para %1.</translation>
+    </message>
+    <message>
+        <source>Select a table:</source>
+        <translation>Selecione uma tabela:</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6881,6 +7072,54 @@ Restart now?</translation>
         <source>Text frame</source>
         <translation>Moldura no texto</translation>
     </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Table style</source>
+        <translation>Estilo de tabela</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Colunas</translation>
+    </message>
+    <message>
+        <source>Direction</source>
+        <translation>Direção</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Para baixo</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Para cima</translation>
+    </message>
+    <message>
+        <source>Table width</source>
+        <translation>Largura da tabela</translation>
+    </message>
+    <message>
+        <source>Table height</source>
+        <translation>Altura da tabela</translation>
+    </message>
+    <message>
+        <source>Horizontal margin</source>
+        <translation>Margem horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical margin</source>
+        <translation>Margem vertical</translation>
+    </message>
+    <message>
+        <source>Data text height</source>
+        <translation>Altura do texto dos dados</translation>
+    </message>
 </context>
 <context>
     <name>PublishDialog</name>
@@ -7459,6 +7698,167 @@ Restart now?</translation>
     <message>
         <source>Invalid style names.</source>
         <translation>Nomes de estilo inválidos.</translation>
+    </message>
+</context>
+<context>
+    <name>TableStyle</name>
+    <message>
+        <source>Top Left</source>
+        <translation>Superior esquerdo</translation>
+    </message>
+    <message>
+        <source>Top Center</source>
+        <translation>Superior centro</translation>
+    </message>
+    <message>
+        <source>Top Right</source>
+        <translation>Superior direito</translation>
+    </message>
+    <message>
+        <source>Middle Left</source>
+        <translation>Meio esquerdo</translation>
+    </message>
+    <message>
+        <source>Middle Center</source>
+        <translation>Meio centro</translation>
+    </message>
+    <message>
+        <source>Middle Right</source>
+        <translation>Meio direito</translation>
+    </message>
+    <message>
+        <source>Bottom Left</source>
+        <translation>Inferior esquerdo</translation>
+    </message>
+    <message>
+        <source>Bottom Center</source>
+        <translation>Inferior centro</translation>
+    </message>
+    <message>
+        <source>Bottom Right</source>
+        <translation>Inferior direito</translation>
+    </message>
+</context>
+<context>
+    <name>TableStyleDialog</name>
+    <message>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <source>Header</source>
+        <translation>Cabeçalho</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dados</translation>
+    </message>
+    <message>
+        <source>Current table style: &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>Estilo de tabela atual: &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Create New Table Style</source>
+        <translation>Criar Novo Estilo de Tabela</translation>
+    </message>
+    <message>
+        <source>Text: data %1, header %2, title %3; margins %4</source>
+        <translation>Texto: dados %1, cabeçalho %2, título %3; margens %4</translation>
+    </message>
+    <message>
+        <source>New Table Style: %1</source>
+        <translation>Novo Estilo de Tabela: %1</translation>
+    </message>
+    <message>
+        <source>Table Style</source>
+        <translation>Estilo de Tabela</translation>
+    </message>
+</context>
+<context>
+    <name>TableStyleEditDialog</name>
+    <message>
+        <source>Modify Table Style: %1</source>
+        <translation>Modificar Estilo de Tabela: %1</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Para baixo</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Para cima</translation>
+    </message>
+    <message>
+        <source>Table direction:</source>
+        <translation>Direção da tabela:</translation>
+    </message>
+    <message>
+        <source>Horizontal margin:</source>
+        <translation>Margem horizontal:</translation>
+    </message>
+    <message>
+        <source>Vertical margin:</source>
+        <translation>Margem vertical:</translation>
+    </message>
+    <message>
+        <source>Cell styles</source>
+        <translation>Estilos de célula</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dados</translation>
+    </message>
+    <message>
+        <source>Header</source>
+        <translation>Cabeçalho</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Preenchimento</translation>
+    </message>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alinhamento:</translation>
+    </message>
+    <message>
+        <source>Text style:</source>
+        <translation>Estilo de texto:</translation>
+    </message>
+    <message>
+        <source>Text height:</source>
+        <translation>Altura do texto:</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Cor do texto:</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Show borders</source>
+        <translation>Mostrar bordas</translation>
+    </message>
+    <message>
+        <source>Lineweight:</source>
+        <translation>Espessura:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>Borders</source>
+        <translation>Bordas</translation>
     </message>
 </context>
 <context>
@@ -9654,6 +10054,106 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Specify leader arrowhead location or [pre enter Text/leader Landing first/Content first/Options] &lt;Options&gt;:</source>
         <translation>Indique a posição da seta ou [Texto antes/patamar primeiro (L)/Conteúdo primeiro/Opções] &lt;Opções&gt;:</translation>
+    </message>
+    <message>
+        <source>Current table style: %1  Cell width: %2  Cell height: %3 line(s)</source>
+        <translation>Estilo de tabela atual: %1  Largura da célula: %2  Altura da célula: %3 linha(s)</translation>
+    </message>
+    <message>
+        <source>Enter number of columns or [Auto/from Style/data Link] &lt;%1&gt;:</source>
+        <translation>Número de colunas ou [Auto/do Estilo (S)/vínculo de dados (L)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter number of rows or [Auto] &lt;%1&gt;:</source>
+        <translation>Número de linhas ou [Auto] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify insertion point or [Style/Width/Height]:</source>
+        <translation>Indique o ponto de inserção ou [Estilo (S)/Largura (W)/Altura (H)]:</translation>
+    </message>
+    <message>
+        <source>Enter a table style name or [?] &lt;%1&gt;:</source>
+        <translation>Nome do estilo de tabela ou [?] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify column width &lt;%1&gt;:</source>
+        <translation>Largura da coluna &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify row height in lines &lt;%1&gt;:</source>
+        <translation>Altura da linha em linhas de texto &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Pick a table cell:</source>
+        <translation>Clique numa célula da tabela:</translation>
+    </message>
+    <message>
+        <source>Pick the opposite cell:</source>
+        <translation>Clique na célula oposta:</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Pick a cell of the same table.</source>
+        <translation>Clique numa célula da mesma tabela.</translation>
+    </message>
+    <message>
+        <source>Merge Cells</source>
+        <translation>Mesclar células</translation>
+    </message>
+    <message>
+        <source>Object selected is not a table.</source>
+        <translation>O objeto escolhido não é uma tabela.</translation>
+    </message>
+    <message>
+        <source>Insert Row</source>
+        <translation>Inserir Linha</translation>
+    </message>
+    <message>
+        <source>Insert Column</source>
+        <translation>Inserir Coluna</translation>
+    </message>
+    <message>
+        <source>A table needs at least one row.</source>
+        <translation>Uma tabela precisa de pelo menos uma linha.</translation>
+    </message>
+    <message>
+        <source>Delete Row</source>
+        <translation>Apagar linha</translation>
+    </message>
+    <message>
+        <source>A table needs at least one column.</source>
+        <translation>Uma tabela precisa de pelo menos uma coluna.</translation>
+    </message>
+    <message>
+        <source>Delete Column</source>
+        <translation>Apagar coluna</translation>
+    </message>
+    <message>
+        <source>Unmerge Cells</source>
+        <translation>Desfazer Mescla</translation>
+    </message>
+    <message>
+        <source>This option is not available. Enter the number of columns.</source>
+        <translation>Essa opção não está disponível. Digite o número de colunas.</translation>
+    </message>
+    <message>
+        <source>Value must be a positive integer.</source>
+        <translation>O valor deve ser um número inteiro positivo.</translation>
+    </message>
+    <message>
+        <source>This option is not available. Enter the number of rows.</source>
+        <translation>Essa opção não está disponível. Digite o número de linhas.</translation>
+    </message>
+    <message>
+        <source>Table style %1 not found.</source>
+        <translation>Estilo de tabela %1 não encontrado.</translation>
+    </message>
+    <message>
+        <source>Value must be positive and nonzero.</source>
+        <translation>O valor deve ser positivo e diferente de zero.</translation>
     </message>
 </context>
 <context>

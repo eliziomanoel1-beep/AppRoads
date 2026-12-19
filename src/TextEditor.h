@@ -27,6 +27,7 @@ public:
         bool bold = false;
         bool italic = false;
         double height = 2.5;
+        int navigate = 0; // célula de tabela: +1 = Tab (próxima), -1 = Shift+Tab (anterior)
     };
 
     explicit TextEditor(DrawingView* view);
@@ -37,6 +38,8 @@ public:
     void cancel();
     // Reposiciona (depois de zoom/pan).
     void reposition();
+    // Tab e Shift+Tab terminam e pedem a próxima / anterior célula (tabela).
+    void setTabNavigation(bool on) { m_tabNavigation = on; }
 
 signals:
     void finished(const TextEditor::Result& result); // texto vazio = nada a fazer
@@ -56,4 +59,6 @@ private:
     QPlainTextEdit* m_edit = nullptr;
     WorldPoint m_position;
     double m_angle = 0.0;
+    bool m_tabNavigation = false;
+    int m_navigate = 0;
 };

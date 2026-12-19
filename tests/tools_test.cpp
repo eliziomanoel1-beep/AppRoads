@@ -2665,6 +2665,151 @@ int main(int argc, char* argv[])
         CHECK(same);
     }
 
+    // Tabelas: -TABLE, células, linhas e colunas, mesclar, estilos, transformações
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        quint64 cellId = 0;
+        int cellRow = -1, cellCol = -1;
+        t.setTableCellEditor([&](quint64 id, int r, int c) { cellId = id; cellRow = r; cellCol = c; });
+        t.start("-TABLE");
+        t.input("3");
+        t.input("2");
+        CHECK(t.isActive());
+        t.pointPicked({100, 200});
+        const TableEntity* tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->rows() == 4 && tb->cols() == 3 && !t.isActive());
+        CHECK(tb && near(tb->width(), 3 * 63.5) && near(tb->rowHeight(2), 4.5 * 4.0 / 3.0 + 3.0) && near(tb->rowHeight(0), 6.0 * 4.0 / 3.0 + 3.0));
+        CHECK(tb && tb->cell(0, 0).spanCols == 3 && tb->cell(0, 1).covered && tb->rowKind(0) == 2 && tb->rowKind(1) == 1 && tb->rowKind(2) == 0);
+        CHECK(cellId == lastIdOf<TableEntity>(d) && cellRow == 0 && cellCol == 0);
+        // Célula sob o ponto: no título qualquer coluna dá a (0,0); nos dados, a certa.
+        int r = -1, c = -1;
+        CHECK(tb && tb->cellAt({100 + 150, 199}, r, c) && r == 0 && c == 0);
+        const double yData = 200 - tb->rowHeight(0) - tb->rowHeight(1) - 1;
+        CHECK(tb && tb->cellAt({100 + 70, yData}, r, c) && r == 2 && c == 1);
+        CHECK(tb && !tb->cellAt({90, 199}, r, c));
+        // Texto comprido quebra em linhas e a linha cresce.
+        {
+            auto copy = std::static_pointer_cast<TableEntity>(tb->clone());
+            copy->cell(2, 1).text = "TEXTO MUITO COMPRIDO QUE NAO CABE NA LARGURA DA COLUNA";
+            CHECK(copy->rowHeight(2) > tb->rowHeight(2) + 4.0);
+            std::vector<TextPlacement> texts;
+            copy->texts(texts);
+            CHECK(texts.size() >= 3);
+            d.replaceEntities({{lastIdOf<TableEntity>(d), copy}}, "t");
+        }
+        // TABLEDIT: clicar na célula abre o editor nela.
+        t.start("TABLEDIT");
+        t.pointPicked({100 + 140, yData});
+        CHECK(cellRow == 2 && cellCol == 2 && !t.isActive());
+        // Inserir linha embaixo e coluna à esquerda; apagar; mesclar e desfazer a mescla.
+        t.start("TABLEROWBELOW");
+        t.pointPicked({100 + 10, yData});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->rows() == 5 && tb->cell(2, 1).text.startsWith("TEXTO") && tb->cell(3, 1).text.isEmpty());
+        t.start("TABLECOLLEFT");
+        t.pointPicked({100 + 10, yData});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->cols() == 4 && tb->cell(0, 0).spanCols == 4 && tb->cell(2, 2).text.startsWith("TEXTO"));
+        t.start("TABLECOLDELETE");
+        t.pointPicked({100 + 10, yData});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->cols() == 3 && tb->cell(0, 0).spanCols == 3 && tb->cell(2, 1).text.startsWith("TEXTO"));
+        t.start("TABLEROWDELETE");
+        t.pointPicked({100 + 10, 200 - tb->rowHeight(0) - tb->rowHeight(1) - tb->rowHeight(2) - 1});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->rows() == 4);
+        const double yH = 200 - tb->rowHeight(0) - 1;
+        t.start("TABLEMERGE");
+        t.pointPicked({100 + 10, yH});
+        t.pointPicked({100 + 70, yH});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->cell(1, 0).spanCols == 2 && tb->cell(1, 1).covered && !tb->cell(1, 2).covered);
+        t.start("TABLEUNMERGE");
+        t.pointPicked({100 + 70, yH});
+        tb = lastOf<TableEntity>(d);
+        CHECK(tb && tb->cell(1, 0).spanCols == 1 && !tb->cell(1, 1).covered);
+        // Estilo: o que a tabela mudou à mão fica; o resto segue o estilo.
+        {
+            auto copy = std::static_pointer_cast<TableEntity>(tb->clone());
+            copy->style.hMargin = 2.0;
+            d.replaceEntities({{lastIdOf<TableEntity>(d), copy}}, "t");
+            auto styles = d.tableStyles();
+            styles[0].hMargin = 1.0;
+            styles[0].data.textHeight = 3.5;
+            TableStyle other;
+            other.name = "VOLUMES";
+            other.title.fill = true;
+            styles.push_back(other);
+            CHECK(d.setTableStyles(styles, "VOLUMES", "t"));
+            tb = lastOf<TableEntity>(d);
+            CHECK(tb && near(tb->style.hMargin, 2.0) && near(tb->style.data.textHeight, 3.5) && d.currentTableStyle() == "VOLUMES");
+            CHECK(d.isTableStyleUsed("Standard") && !d.isTableStyleUsed("VOLUMES"));
+        }
+        // Girar, espelhar (o texto continua legível), escalar, explodir.
+        {
+            TableEntity x = *tb;
+            x.rotate({100, 200}, kPi / 2);
+            CHECK(near(x.angle, kPi / 2) && near(x.position.x, 100) && near(x.position.y, 200));
+            TableEntity m = *tb;
+            m.mirror({0, 0}, {0, 1});
+            CHECK(near(m.position.x, -100 - tb->width()) && near(m.position.y, 200) && near(std::cos(m.angle), 1.0));
+            TableEntity s = *tb;
+            s.scale({100, 200}, 2.0);
+            CHECK(near(s.width(), 2 * tb->width()) && near(s.style.data.textHeight, 2 * tb->style.data.textHeight));
+            const auto pieces = tb->exploded();
+            int lines = 0, txts = 0;
+            for (const EntityPtr& e : pieces)
+                (e->type() == EntityType::Line ? lines : txts) += e->type() == EntityType::Line || e->type() == EntityType::Text ? 1 : 0;
+            CHECK(lines >= 4 * 3 && txts >= 1);
+        }
+        // Alças: coluna e canto.
+        {
+            TableEntity g = *tb;
+            std::vector<WorldPoint> grips;
+            g.grips(grips);
+            CHECK(int(grips.size()) == g.cols() + 3);
+            CHECK(g.moveGrip(1, {100 + 80, 200}) && near(g.colWidths[0], 80));
+            const double h = g.height();
+            CHECK(g.moveGrip(g.cols() + 1, {100, 200 - 2 * h}) && near(g.height(), 2 * h, 1e-6));
+        }
+        // DXF: tabelas e estilos voltam iguais.
+        {
+            auto copy = std::static_pointer_cast<TableEntity>(tb->clone());
+            copy->cell(0, 0).text = "VOLUMES DE TERRAPLENAGEM";
+            copy->cell(1, 0).text = "ESTACA";
+            copy->cell(1, 1).text = "CORTE (m³)";
+            copy->cell(2, 0).text = "10+5,00\nPI";
+            copy->merge(3, 1, 3, 2);
+            copy->cell(3, 1).text = "TOTAL";
+            d.replaceEntities({{lastIdOf<TableEntity>(d), copy}}, "t");
+            const QByteArray data = writeDxfData(d);
+            CHECK(data.contains("ACAD_TABLE") && data.contains("ACAD_TABLESTYLE") && data.contains("CTABLESTYLE"));
+            if (const QString dump = qEnvironmentVariable("APPROADS_TEST_DUMP"); !dump.isEmpty()) {
+                QFile f(dump + "/tabela_teste.dxf");
+                if (f.open(QIODevice::WriteOnly))
+                    f.write(data);
+            }
+            DxfDrawing rd;
+            CHECK(readDxfData(data, rd, nullptr));
+            CHECK(rd.tables.tableStyles.size() == 2 && rd.tables.currentTableStyle == "VOLUMES");
+            const TableEntity* got = nullptr;
+            for (const EntityPtr& e : rd.entities)
+                if (e->type() == EntityType::Table)
+                    got = static_cast<const TableEntity*>(e.get());
+            CHECK(got && got->cells == copy->cells && got->colWidths == copy->colWidths && got->style == copy->style);
+            CHECK(got && distance(got->position, copy->position) < 1e-9 && near(got->angle, copy->angle));
+            bool sameHeights = got && got->rows() == copy->rows();
+            for (int k = 0; sameHeights && k < copy->rows(); ++k)
+                sameHeights = near(got->rowHeight(k), copy->rowHeight(k), 1e-9);
+            CHECK(sameHeights);
+            if (got && !(got->style == copy->style))
+                fprintf(stderr, "style %s/%s %g/%g\n", qPrintable(got->style.name), qPrintable(copy->style.name), got->style.hMargin, copy->style.hMargin);
+        }
+    }
+
     // Geodésia: UTM/LTM, datums, conversão do desenho
     {
         using namespace geo;

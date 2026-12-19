@@ -160,6 +160,12 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("MLEADER"), Tool::MLeader}, {QStringLiteral("MLD"), Tool::MLeader}, {QStringLiteral("CHAMADA"), Tool::MLeader},
         {QStringLiteral("MLEADEREDIT"), Tool::MLeaderEdit}, {QStringLiteral("MLE"), Tool::MLeaderEdit},
         {QStringLiteral("AIMLEADEREDITADD"), Tool::MLeaderEdit}, {QStringLiteral("AIMLEADEREDITREMOVE"), Tool::MLeaderEdit},
+        {QStringLiteral("-TABLE"), Tool::Table}, {QStringLiteral("-TB"), Tool::Table}, {QStringLiteral("-TABELA"), Tool::Table},
+        {QStringLiteral("TABLEDIT"), Tool::TableCell}, {QStringLiteral("TABLEROWABOVE"), Tool::TableCell},
+        {QStringLiteral("TABLEROWBELOW"), Tool::TableCell}, {QStringLiteral("TABLECOLLEFT"), Tool::TableCell},
+        {QStringLiteral("TABLECOLRIGHT"), Tool::TableCell}, {QStringLiteral("TABLEROWDELETE"), Tool::TableCell},
+        {QStringLiteral("TABLECOLDELETE"), Tool::TableCell}, {QStringLiteral("TABLEMERGE"), Tool::TableCell},
+        {QStringLiteral("TABLEUNMERGE"), Tool::TableCell},
         {QStringLiteral("MLEADERALIGN"), Tool::MLeaderAlign}, {QStringLiteral("MLA"), Tool::MLeaderAlign}, {QStringLiteral("MA"), Tool::MatchProp}, {QStringLiteral("PAINTER"), Tool::MatchProp},
     };
     const auto it = names.find(name.toUpper());
@@ -177,7 +183,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("COMPASS"), QStringLiteral("BUSSOLA"), QStringLiteral("ROSA"), QStringLiteral("VIEWTWIST"), QStringLiteral("GIRARVISTA"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("TABLE"), QStringLiteral("TB"), QStringLiteral("TABELA"), QStringLiteral("TABLESTYLE"), QStringLiteral("TS"), QStringLiteral("ESTILOTABELA"), QStringLiteral("TABLEEXPORT"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
         QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("SELECTIONCYCLING"), QStringLiteral("START"), QStringLiteral("INICIO"), QStringLiteral("CLOSE"), QStringLiteral("FECHAR"), QStringLiteral("CICLO"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("COPYCLIP"), QStringLiteral("3DORBIT"), QStringLiteral("3DO"), QStringLiteral("PLAN"), QStringLiteral("-VIEW"), QStringLiteral("VPORTS"), QStringLiteral("VIEWPORTS"), QStringLiteral("LAYERSTATE"), QStringLiteral("LAS"), QStringLiteral("ESTADOLAYER"), QStringLiteral("LAYLOCKFADECTL"), QStringLiteral("LAYISO"), QStringLiteral("LAYUNISO"), QStringLiteral("LAYOFF"), QStringLiteral("LAYFRZ"), QStringLiteral("LAYLCK"), QStringLiteral("LAYULK"), QStringLiteral("LAYON"), QStringLiteral("LAYTHW"), QStringLiteral("CUTCLIP"), QStringLiteral("COPYBASE"), QStringLiteral("PASTECLIP"), QStringLiteral("PASTEORIG"), QStringLiteral("PASTEBLOCK"), QStringLiteral("SELECTSIMILAR"), QStringLiteral("QSELECT"), QStringLiteral("COUNT"), QStringLiteral("ISOLATEOBJECTS"), QStringLiteral("HIDEOBJECTS"), QStringLiteral("UNISOLATEOBJECTS"), QStringLiteral("UNHIDEOBJECTS"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
@@ -207,6 +213,7 @@ bool ToolManager::expectsText() const
     case Tool::Hatch: return m_step >= 1;
     case Tool::Dim: return m_step == 100;
     case Tool::MLeader: return mlExpectsText();
+    case Tool::Table: return tbExpectsText();
     default: return false;
     }
 }
@@ -277,6 +284,8 @@ bool ToolManager::start(const QString& name)
     }
     if (tool == Tool::Dim)
         m_dimCmd = dimCmdFromName(upperName);
+    if (tool == Tool::TableCell)
+        m_tbOpName = upperName;
     if (tool == Tool::MLeaderEdit)
         m_mlRemove = upperName == QLatin1String("AIMLEADEREDITREMOVE") ? 1 : 0;
     begin(tool);
@@ -367,6 +376,8 @@ void ToolManager::begin(Tool tool)
         dimBegin();
     if (tool == Tool::MLeader || tool == Tool::MLeaderEdit || tool == Tool::MLeaderAlign)
         mlBegin(QString());
+    if (tool == Tool::Table || tool == Tool::TableCell)
+        tbBegin(tool == Tool::TableCell ? m_tbOpName : QString());
     if (tool == Tool::ImageAttach)
         return; // startImageAttach pergunta depois de ler a imagem
     prompt();
@@ -397,7 +408,7 @@ void ToolManager::cancel()
 void ToolManager::prompt()
 {
     QString text;
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -571,7 +582,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
 {
     if (!wantsPoint())
         return;
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -870,7 +881,7 @@ bool ToolManager::input(const QString& raw)
     if (expectsText())
         return textInput(text);
 
-    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -1137,7 +1148,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1427,7 +1438,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     modifyPreview(out);
     dimPreview(out);
     mlPreview(out);
-    if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign)
+    tbPreview(out);
+    if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign
+        || m_tool == Tool::Table || m_tool == Tool::TableCell)
         return out;
     if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;
@@ -1764,8 +1777,9 @@ void ToolManager::explodeSelection()
             const auto pieces = static_cast<const DimensionEntity&>(*e).exploded();
             parts.insert(parts.end(), pieces.begin(), pieces.end());
             exploded.push_back(id);
-        } else if (e->type() == EntityType::MLeader) {
-            const auto pieces = static_cast<const MLeaderEntity&>(*e).exploded();
+        } else if (e->type() == EntityType::MLeader || e->type() == EntityType::Table) {
+            const auto pieces = e->type() == EntityType::MLeader ? static_cast<const MLeaderEntity&>(*e).exploded()
+                                                                 : static_cast<const TableEntity&>(*e).exploded();
             parts.insert(parts.end(), pieces.begin(), pieces.end());
             exploded.push_back(id);
         } else if (e->type() == EntityType::Polyline) {

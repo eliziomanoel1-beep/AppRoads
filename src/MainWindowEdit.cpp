@@ -279,6 +279,18 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         }
         return true;
     }
+    if (isAny(name, {"TABLE", "TB", "TABELA"})) {
+        insertTable();
+        return true;
+    }
+    if (isAny(name, {"TABLESTYLE", "TS", "ESTILOTABELA"})) {
+        openTableStyles();
+        return true;
+    }
+    if (isAny(name, {"TABLEEXPORT"})) {
+        exportTable();
+        return true;
+    }
     if (isAny(name, {"MLEADERSTYLE", "MLS", "ESTILOCHAMADA"})) {
         openMLeaderStyles();
         return true;

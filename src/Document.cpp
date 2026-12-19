@@ -476,6 +476,88 @@ bool Document::setMLeaderStyles(const std::vector<MLeaderStyle>& styles, const Q
     return true;
 }
 
+const TableStyle* Document::tableStyle(const QString& name) const
+{
+    for (const TableStyle& d : m_tables.tableStyles)
+        if (sameName(d.name, name))
+            return &d;
+    return nullptr;
+}
+
+void Document::setCurrentTableStyle(const QString& name)
+{
+    const TableStyle* d = tableStyle(name);
+    if (!d || d->name == m_tables.currentTableStyle)
+        return;
+    m_tables.currentTableStyle = d->name;
+    emit tablesChanged();
+}
+
+void Document::applyTableStyle(TableEntity& t, const TableStyle& style) const
+{
+    t.style = style;
+    const TextStyle* ts = textStyle(style.data.textStyle);
+    t.fontFamily = ts ? ts->font : QStringLiteral("Arial");
+}
+
+bool Document::isTableStyleUsed(const QString& name) const
+{
+    auto uses = [&](const Entity& e) {
+        return e.type() == EntityType::Table && sameName(static_cast<const TableEntity&>(e).style.name, name);
+    };
+    for (const auto& [id, e] : m_entities)
+        if (uses(*e))
+            return true;
+    for (const auto& [key, def] : m_tables.blocks)
+        for (const EntityPtr& e : def->entities)
+            if (uses(*e))
+                return true;
+    return false;
+}
+
+bool Document::setTableStyles(const std::vector<TableStyle>& styles, const QString& current, const QString& description)
+{
+    if (styles.empty())
+        return false;
+    for (size_t i = 0; i < styles.size(); ++i) {
+        if (!isValidName(styles[i].name))
+            return false;
+        for (size_t j = i + 1; j < styles.size(); ++j)
+            if (sameName(styles[i].name, styles[j].name))
+                return false;
+    }
+    DocTables tables = m_tables;
+    tables.tableStyles = styles;
+    tables.currentTableStyle = styles.front().name;
+    for (const TableStyle& d : styles)
+        if (sameName(d.name, current))
+            tables.currentTableStyle = d.name;
+    std::vector<EntityChange> changes;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (e.type() != EntityType::Table)
+                       return nullptr;
+                   const auto& t = static_cast<const TableEntity&>(e);
+                   const TableStyle* before = tableStyle(t.style.name);
+                   const TableStyle* after = nullptr;
+                   for (const TableStyle& d : tables.tableStyles)
+                       if (sameName(d.name, t.style.name))
+                           after = &d;
+                   if (!before || !after || *before == *after)
+                       return nullptr;
+                   auto copy = std::static_pointer_cast<TableEntity>(t.clone());
+                   copy->style = TableStyle::merged(t.style, *before, *after);
+                   if (copy->style == t.style)
+                       return nullptr;
+                   if (const TextStyle* ts = textStyle(copy->style.data.textStyle))
+                       copy->fontFamily = ts->font;
+                   return copy;
+               },
+               changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
 bool Document::isTextStyleUsed(const QString& name) const
 {
     auto uses = [&](const Entity& e) {

@@ -3,6 +3,7 @@
 #include "Entity.h"
 #include "Dimension.h"
 #include "MLeader.h"
+#include "Table.h"
 
 #include <QObject>
 #include <memory>
@@ -72,6 +73,8 @@ struct DocTables
     QString currentDimStyle = QStringLiteral("ISO-25");
     std::vector<MLeaderStyle> mleaderStyles = {MLeaderStyle()};
     QString currentMLeaderStyle = QStringLiteral("Standard");
+    std::vector<TableStyle> tableStyles = {TableStyle()};
+    QString currentTableStyle = QStringLiteral("Standard");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -173,6 +176,14 @@ public:
     bool isMLeaderStyleUsed(const QString& name) const;
     void applyMLeaderStyle(MLeaderEntity& ml, const MLeaderStyle& style) const;
     void applyCurrentMLeaderStyle(MLeaderEntity& ml) const;
+    // Estilos de tabela (TABLESTYLE).
+    const std::vector<TableStyle>& tableStyles() const { return m_tables.tableStyles; }
+    const TableStyle* tableStyle(const QString& name) const;
+    QString currentTableStyle() const { return m_tables.currentTableStyle; }
+    void setCurrentTableStyle(const QString& name);
+    bool setTableStyles(const std::vector<TableStyle>& styles, const QString& current, const QString& description);
+    bool isTableStyleUsed(const QString& name) const;
+    void applyTableStyle(TableEntity& t, const TableStyle& style) const;
     bool isTextStyleUsed(const QString& name) const;
     // Estados de layer (LAYERSTATE): ficam no DXF.
     const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }

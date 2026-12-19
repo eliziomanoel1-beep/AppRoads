@@ -21,6 +21,7 @@
 #include "TextStyleDialog.h"
 #include "DimStyleDialog.h"
 #include "MLeaderStyleDialog.h"
+#include "TableStyleDialog.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -251,6 +252,7 @@ MainWindow::MainWindow(QWidget* parent)
             m_mleaderClosing = false;
             m_mleaderEditing = false;
         });
+    m_tools->setTableCellEditor([this](quint64 id, int row, int col) { editTableCell(id, row, col); });
     m_view->setClickInterceptor([this] {
         if (!m_textEditor->isOpen())
             return false;
@@ -259,6 +261,12 @@ MainWindow::MainWindow(QWidget* parent)
     });
     connect(m_view, &DrawingView::viewChanged, m_textEditor, [this] { m_textEditor->reposition(); });
     connect(m_textEditor, &TextEditor::canceled, this, [this] {
+        m_textEditor->setTabNavigation(false);
+        if (m_tableEditId) {
+            m_tableEditId = 0;
+            m_commandLine->focusInput();
+            return;
+        }
         if (m_mleaderEditing) {
             m_mleaderEditing = false;
             if (!m_mleaderClosing)
@@ -272,6 +280,42 @@ MainWindow::MainWindow(QWidget* parent)
         m_commandLine->focusInput();
     });
     connect(m_textEditor, &TextEditor::finished, this, [this](const TextEditor::Result& r) {
+        m_textEditor->setTabNavigation(false);
+        if (m_tableEditId) {
+            // Célula de tabela: grava e, com Tab, vai para a próxima (na última, cria uma linha).
+            const quint64 id = m_tableEditId;
+            m_tableEditId = 0;
+            const EntityPtr old = m_doc->entity(id);
+            if (!old || old->type() != EntityType::Table)
+                return;
+            auto copy = std::static_pointer_cast<TableEntity>(old->clone());
+            int row = std::clamp(m_tableRow, 0, copy->rows() - 1), col = std::clamp(m_tableCol, 0, copy->cols() - 1);
+            copy->cell(row, col).text = r.text;
+            if (r.navigate != 0) {
+                int index = row * copy->cols() + col;
+                const int total = copy->rows() * copy->cols();
+                do {
+                    index += r.navigate;
+                    if (index >= total) {
+                        copy->insertRow(copy->rows());
+                        index = (copy->rows() - 1) * copy->cols();
+                        break;
+                    }
+                } while (index >= 0 && copy->cells[size_t(index)].covered);
+                if (index >= 0) {
+                    row = index / copy->cols();
+                    col = index % copy->cols();
+                }
+            }
+            const auto& before = static_cast<const TableEntity&>(*old);
+            if (copy->cells != before.cells || copy->rowHeights != before.rowHeights)
+                m_doc->replaceEntities({{id, copy}}, tr("Edit Table"));
+            if (r.navigate != 0)
+                editTableCell(id, row, col);
+            else
+                m_commandLine->focusInput();
+            return;
+        }
         if (m_mleaderEditing) {
             m_mleaderEditing = false;
             m_tools->mleaderText(r.text);
@@ -1539,6 +1583,37 @@ void MainWindow::createRibbon()
         return combo;
     };
 
+    // Lista do estilo de tabela atual (com tabelas selecionadas, troca o estilo delas).
+    auto makeTableStyleCombo = [this]() {
+        auto* combo = new QComboBox(this);
+        combo->setMinimumWidth(150);
+        combo->setToolTip(tr("Current table style. With tables selected, changes their style."));
+        m_tableStyleCombos.push_back(combo);
+        connect(combo, &QComboBox::activated, this, [this, combo](int index) {
+            const QString name = combo->itemData(index).toString();
+            if (name == QLatin1String("#manage")) {
+                openTableStyles();
+                return;
+            }
+            const TableStyle* st = m_doc->tableStyle(name);
+            if (!st)
+                return;
+            std::vector<std::pair<quint64, EntityPtr>> list;
+            for (quint64 id : m_doc->selection())
+                if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Table) {
+                    auto copy = std::static_pointer_cast<TableEntity>(e->clone());
+                    m_doc->applyTableStyle(*copy, *st);
+                    list.push_back({id, copy});
+                }
+            if (!list.empty())
+                m_doc->replaceEntities(list, tr("Table Style"));
+            else
+                m_doc->setCurrentTableStyle(name);
+            refreshTableStyleCombo();
+        });
+        return combo;
+    };
+
     const QString home = tr("Home");
     RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
     draw->addLarge(icon("line"), tr("Line"), tr("Line (L)"), run("LINE"));
@@ -1685,6 +1760,9 @@ void MainWindow::createRibbon()
     addMLeaderMenu(annotation->addSmall(icon("mleader"), tr("Multileader"), tr("Multileader (MLEADER); the arrow shows add, remove and align"), run("MLEADER")));
     annotation->addSmall(icon("mleaderstyle"), tr("Multileader Style"), tr("Multileader Style Manager (MLEADERSTYLE)"), [this] { openMLeaderStyles(); });
     annotation->addWidget(makeMLeaderStyleCombo(), 2);
+    annotation->addSmall(icon("table"), tr("Table"), tr("Insert a table (TABLE)"), run("TABLE"));
+    annotation->addSmall(icon("tablestyle"), tr("Table Style"), tr("Table Style manager (TABLESTYLE)"), [this] { openTableStyles(); });
+    annotation->addWidget(makeTableStyleCombo(), 2);
     connect(m_textStyleCombo, &QComboBox::activated, this, [this](int index) {
         const QString name = m_textStyleCombo->itemData(index).toString();
         if (name == QLatin1String("#manage")) {
@@ -1719,6 +1797,9 @@ void MainWindow::createRibbon()
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshMLeaderStyleCombo);
     refreshDimStyleCombo();
     refreshMLeaderStyleCombo();
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshTableStyleCombo);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshTableStyleCombo);
+    refreshTableStyleCombo();
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshTextStyleCombo);
     refreshTextStyleCombo();
 
@@ -2008,6 +2089,19 @@ void MainWindow::createRibbon()
     leaders->addSmall(icon("mleaderalign"), tr("Align"), tr("Align multileaders (MLEADERALIGN)"), run("MLEADERALIGN"));
     leaders->addSmall(icon("mleaderstyle"), tr("Multileader Style"), tr("Multileader Style Manager (MLEADERSTYLE)"), [this] { openMLeaderStyles(); });
     leaders->addWidget(makeMLeaderStyleCombo(), 2);
+    RibbonPanel* tables = m_ribbon->addPanel(annotate, tr("Tables"));
+    tables->addLarge(icon("table"), tr("Table"), tr("Insert a table (TABLE)"), run("TABLE"));
+    tables->addSmall(icon("tablerowabove"), tr("Row Above"), tr("Insert a row above the cell you pick"), run("TABLEROWABOVE"));
+    tables->addSmall(icon("tablerowbelow"), tr("Row Below"), tr("Insert a row below the cell you pick"), run("TABLEROWBELOW"));
+    tables->addSmall(icon("tablerowdelete"), tr("Delete Row"), tr("Delete the row of the cell you pick"), run("TABLEROWDELETE"));
+    tables->addSmall(icon("tablecolleft"), tr("Column Left"), tr("Insert a column to the left of the cell you pick"), run("TABLECOLLEFT"));
+    tables->addSmall(icon("tablecolright"), tr("Column Right"), tr("Insert a column to the right of the cell you pick"), run("TABLECOLRIGHT"));
+    tables->addSmall(icon("tablecoldelete"), tr("Delete Column"), tr("Delete the column of the cell you pick"), run("TABLECOLDELETE"));
+    tables->addSmall(icon("tablemerge"), tr("Merge Cells"), tr("Merge cells: pick one corner cell, then the opposite"), run("TABLEMERGE"));
+    tables->addSmall(icon("tableunmerge"), tr("Unmerge"), tr("Unmerge the cell you pick"), run("TABLEUNMERGE"));
+    tables->addSmall(icon("tableexport"), tr("Export"), tr("Export a table to a CSV file (TABLEEXPORT)"), run("TABLEEXPORT"));
+    tables->addSmall(icon("tablestyle"), tr("Table Style"), tr("Table Style manager (TABLESTYLE)"), [this] { openTableStyles(); });
+    tables->addWidget(makeTableStyleCombo(), 2);
 
     // Aba View
     const QString viewTab = tr("View");
@@ -2459,6 +2553,117 @@ void MainWindow::openDimStyles()
     m_commandLine->focusInput();
 }
 
+void MainWindow::editTableCell(quint64 id, int row, int col)
+{
+    const EntityPtr e = m_doc->entity(id);
+    if (!e || e->type() != EntityType::Table)
+        return;
+    const auto& t = static_cast<const TableEntity&>(*e);
+    if (row < 0 || col < 0 || row >= t.rows() || col >= t.cols())
+        return;
+    m_doc->clearSelection();
+    m_tableEditId = id;
+    m_tableRow = row;
+    m_tableCol = col;
+    TextEditor::Result initial;
+    initial.text = t.cell(row, col).text;
+    initial.family = t.fontFamily;
+    initial.height = t.cellTextHeight(row, col);
+    const WorldPoint ux{std::cos(t.angle), std::sin(t.angle)}, uy{-ux.y, ux.x};
+    const WorldPoint at = t.cellCorner(row, col) + ux * t.style.hMargin - uy * (t.style.vMargin + initial.height);
+    m_commandLine->print(tr("Type the cell text. Tab = next cell, Shift+Tab = previous, Ctrl+Enter or click outside = finish, Esc = cancel."));
+    m_textEditor->setTabNavigation(true);
+    m_textEditor->open(at, t.angle, initial);
+}
+
+void MainWindow::insertTable()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    InsertTableDialog dialog(m_doc, m_tools->lastTableColumns(), m_tools->lastTableRows(), m_tools->lastTableColumnWidth(),
+                             m_tools->lastTableRowLines(), this);
+    if (dialog.exec() != QDialog::Accepted) {
+        m_commandLine->focusInput();
+        return;
+    }
+    m_tools->startTableInsert(dialog.styleName(), dialog.columns(), dialog.dataRows(), dialog.columnWidth(), dialog.rowLines());
+    m_commandLine->focusInput();
+}
+
+void MainWindow::openTableStyles()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    runTableStyleManager(m_doc, this);
+    refreshTableStyleCombo();
+    m_commandLine->focusInput();
+}
+
+void MainWindow::refreshTableStyleCombo()
+{
+    QString shown = m_doc->currentTableStyle();
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Table) {
+            shown = static_cast<const TableEntity&>(*e).style.name;
+            break;
+        }
+    for (QComboBox* combo : m_tableStyleCombos) {
+        QSignalBlocker block(combo);
+        combo->clear();
+        for (const TableStyle& s : m_doc->tableStyles()) {
+            combo->addItem(Icons::get(QStringLiteral("table")), s.name, s.name);
+            if (s.name.compare(shown, Qt::CaseInsensitive) == 0)
+                combo->setCurrentIndex(combo->count() - 1);
+        }
+        combo->insertSeparator(combo->count());
+        combo->addItem(tr("Manage Table Styles..."), QStringLiteral("#manage"));
+    }
+}
+
+void MainWindow::exportTable()
+{
+    // TABLEEXPORT: escolher a tabela e gravar em CSV (abre no Excel).
+    auto save = [this](quint64 id) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e || e->type() != EntityType::Table) {
+            m_commandLine->print(tr("Object selected is not a table."));
+            return;
+        }
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export Table"), QString(), tr("Comma separated (*.csv)"));
+        if (path.isEmpty())
+            return;
+        const auto& t = static_cast<const TableEntity&>(*e);
+        QStringList lines;
+        for (int r = 0; r < t.rows(); ++r) {
+            QStringList row;
+            for (int c = 0; c < t.cols(); ++c) {
+                QString v = t.cell(r, c).text;
+                v.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+                row << (v.contains(QLatin1Char(',')) || v.contains(QLatin1Char('"')) || v.contains(QLatin1Char('\n'))
+                            ? QStringLiteral("\"%1\"").arg(v)
+                            : v);
+            }
+            lines << row.join(QLatin1Char(','));
+        }
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            m_commandLine->print(tr("Could not write %1.").arg(path));
+            return;
+        }
+        f.write("\xEF\xBB\xBF");
+        f.write(lines.join(QStringLiteral("\r\n")).toUtf8());
+        m_commandLine->print(tr("Table exported to %1.").arg(QDir::toNativeSeparators(path)));
+    };
+    if (m_doc->selection().size() == 1) {
+        save(*m_doc->selection().begin());
+        return;
+    }
+    m_tools->startPickPoints({tr("Select a table:")}, [this, save](const std::vector<WorldPoint>& pts) {
+        if (!pts.empty())
+            save(m_view->entityAt(pts.front()));
+    });
+}
+
 void MainWindow::openMLeaderStyles()
 {
     if (m_tools->isActive())
@@ -2853,6 +3058,10 @@ void MainWindow::editEntity(quint64 id)
         for (DrawingView* v : m_views)
             v->setHiddenEntity(0);
         m_textEditor->open(ml.textTopLeft() - up * initial.height, ml.angle, initial);
+    } else if (e->type() == EntityType::Table) {
+        int row = 0, col = 0;
+        if (static_cast<const TableEntity&>(*e).cellAt(m_view->lastDoubleClickPoint(), row, col))
+            editTableCell(id, row, col);
     } else if (e->type() == EntityType::BlockReference
                && !static_cast<const BlockReference&>(*e).attributes.empty()) {
         editAttributes(id);

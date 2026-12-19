@@ -87,6 +87,8 @@ public:
     WorldPoint viewToPaper(const WorldPoint& p) const;
     // Objeto selecionável mais próximo do ponto (0 = nenhum).
     quint64 entityAt(const WorldPoint& p) const;
+    // Ponto do último duplo clique num objeto (a célula da tabela).
+    WorldPoint lastDoubleClickPoint() const { return m_lastDoubleClick; }
     // Esc durante a janela de seleção: cancela. Devolve falso se não havia janela.
     bool cancelSelectionWindow();
     // Chamado antes de cada clique; se devolver verdadeiro, o clique é consumido
@@ -138,6 +140,9 @@ public slots:
     void setOrthoEnabled(bool on);
     void setLineweightsShown(bool on); // LWT: espessura de linha na tela
     void setOsnapEnabled(bool on);
+
+private:
+    WorldPoint m_lastDoubleClick;
 
 signals:
     void cursorMoved(double east, double north);

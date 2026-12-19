@@ -2233,6 +2233,7 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
                 const quint64 id = entityAt(p);
                 const EntityPtr e = id ? m_doc->entity(id) : nullptr;
                 if (e && e->type() != EntityType::Viewport) {
+                    m_lastDoubleClick = p;
                     emit entityDoubleClicked(id);
                     return;
                 }
@@ -2247,6 +2248,7 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
         if (!m_tools->isActive()) {
             m_dragging = m_windowPending = false;
             if (const quint64 id = entityAt(screenToWorld(event->position()))) {
+                m_lastDoubleClick = screenToWorld(event->position());
                 emit entityDoubleClicked(id);
                 return;
             }
