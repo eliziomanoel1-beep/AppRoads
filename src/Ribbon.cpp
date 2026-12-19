@@ -1,6 +1,12 @@
 #include "Ribbon.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QEvent>
+#include <QSettings>
+#include <QStackedWidget>
+#include <QTabBar>
+#include <QTimer>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -199,6 +205,49 @@ Ribbon::Ribbon(QWidget* parent)
     setMinimumWidth(200);
     setFixedHeight(136);
     connect(this, &QTabWidget::currentChanged, this, [this] { fitPanels(); });
+    connect(this, &QTabWidget::tabBarDoubleClicked, this, [this](int) {
+        setMinimized(!m_minimized);
+        QSettings().setValue(QStringLiteral("ribbonMinimized"), m_minimized);
+    });
+    // Minimizada: clicar numa aba abre as ferramentas dela por um momento.
+    connect(this, &QTabWidget::tabBarClicked, this, [this](int) {
+        if (!m_minimized)
+            return;
+        auto* stack = findChild<QStackedWidget*>();
+        if (!stack || stack->isVisible())
+            return;
+        stack->show();
+        setFixedHeight(136);
+        QTimer::singleShot(0, this, [this] { fitPanels(); });
+        qApp->installEventFilter(this);
+    });
+    if (QSettings().value(QStringLiteral("ribbonMinimized"), false).toBool())
+        QTimer::singleShot(0, this, [this] { setMinimized(true); });
+}
+
+void Ribbon::setMinimized(bool minimized)
+{
+    m_minimized = minimized;
+    qApp->removeEventFilter(this);
+    if (auto* stack = findChild<QStackedWidget*>())
+        stack->setVisible(!minimized);
+    setFixedHeight(minimized ? tabBar()->sizeHint().height() + 2 : 136);
+    updateGeometry();
+    if (!minimized)
+        fitPanels();
+}
+
+bool Ribbon::eventFilter(QObject* watched, QEvent* event)
+{
+    // Ferramentas abertas por cima com a faixa minimizada: um clique fora (ou numa ferramenta) recolhe de novo.
+    if (m_minimized && event->type() == QEvent::MouseButtonRelease) {
+        auto* w = qobject_cast<QWidget*>(watched);
+        const bool onTabBar = w && (w == tabBar() || tabBar()->isAncestorOf(w));
+        const bool popup = w && w->window() != window();
+        if (!onTabBar && !popup)
+            QTimer::singleShot(0, this, [this] { setMinimized(true); });
+    }
+    return QTabWidget::eventFilter(watched, event);
 }
 
 void Ribbon::resizeEvent(QResizeEvent* event)

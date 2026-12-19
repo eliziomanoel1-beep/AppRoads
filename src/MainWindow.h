@@ -146,6 +146,7 @@ private:
     std::vector<DrawingView*> m_views; // todas (tela dividida)
     QWidget* m_viewArea = nullptr;
     QString m_vportsConfig = QStringLiteral("1");
+    bool m_quietVports = false;
     void connectView(DrawingView* view);
     void setActiveView(DrawingView* view);
     bool setViewportConfig(const QString& config);
@@ -293,6 +294,8 @@ private:
         QString path;
         QString untitled; // "Drawing2.dxf" enquanto não foi salvo
         DrawingView::ViewMemo view;
+        QString vports = QStringLiteral("1");          // divisão da tela (VPORTS) deste desenho
+        std::vector<DrawingView::ViewMemo> otherViews; // vistas das outras janelas da divisão
     };
     std::vector<DocTab> m_docTabs;
     int m_currentDoc = 0;

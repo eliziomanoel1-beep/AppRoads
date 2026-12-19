@@ -58,10 +58,15 @@ public:
     // Aba de contexto (ex.: Editor de blocos): aparece só quando precisa.
     void setTabShown(const QString& tab, bool shown, bool makeCurrent = false);
     // Pequeno de propósito: a faixa estica até a largura da janela e recolhe grupos se faltar espaço.
-    QSize sizeHint() const override { return {240, 136}; }
-    QSize minimumSizeHint() const override { return {200, 136}; }
+    QSize sizeHint() const override { return {240, height()}; }
+    QSize minimumSizeHint() const override { return {200, height()}; }
+    // Duplo clique numa aba: a faixa sobe e fica só com os nomes das abas; outro duplo clique volta.
+    // Minimizada, um clique numa aba mostra as ferramentas por cima até usar uma ou clicar fora.
+    void setMinimized(bool minimized);
+    bool isMinimized() const { return m_minimized; }
 
 protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void showEvent(QShowEvent* event) override;
 
@@ -70,4 +75,5 @@ private:
     QWidget* page(const QString& tab);
     std::map<QString, QWidget*> m_pages;
     std::map<QWidget*, std::vector<RibbonPanel*>> m_panels;
+    bool m_minimized = false;
 };

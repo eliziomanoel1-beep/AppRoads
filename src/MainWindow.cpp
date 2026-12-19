@@ -4755,7 +4755,7 @@ bool MainWindow::setViewportConfig(const QString& config)
         n = 4;
     if (n == 0)
         return false;
-    if (m_doc->currentSpace() != 0) {
+    if (m_doc->currentSpace() != 0 && !m_quietVports) {
         m_commandLine->print(tr("Split screen works in the Model. In a layout, use MVIEW to make viewports."));
         return true;
     }
@@ -4821,7 +4821,8 @@ bool MainWindow::setViewportConfig(const QString& config)
         view->setActiveFrame(n > 1 && view == m_view);
     }
     m_vportsConfig = c;
-    m_commandLine->print(n == 1 ? tr("One window.") : tr("Screen split in %1 windows. Click a window to make it active.").arg(n));
+    if (!m_quietVports)
+        m_commandLine->print(n == 1 ? tr("One window.") : tr("Screen split in %1 windows. Click a window to make it active.").arg(n));
     return true;
 }
 
@@ -5148,8 +5149,14 @@ void MainWindow::activateDoc(int index)
     // Sai da viewport e guarda a vista e o arquivo da aba atual.
     m_doc->setActiveViewport(0);
     DocTab& cur = m_docTabs[size_t(m_currentDoc)];
-    cur.view = m_view->viewMemo();
+    cur.view = m_mainView->viewMemo();
     cur.path = m_filePath;
+    // Cada desenho guarda a sua divisão de tela e as vistas de cada janela (como no AutoCAD).
+    cur.vports = m_vportsConfig;
+    cur.otherViews.clear();
+    for (DrawingView* v : m_views)
+        if (v != m_mainView)
+            cur.otherViews.push_back(v->viewMemo());
     DocTab& next = m_docTabs[size_t(index)];
     disconnect(m_doc->drawingUndoStack(), &QUndoStack::cleanChanged, this, &MainWindow::updateTitle);
     // Troca: o conteúdo atual vai para a caixa da aba que sai; o da nova entra.
@@ -5159,10 +5166,25 @@ void MainWindow::activateDoc(int index)
     m_currentDoc = index;
     m_filePath = next.path;
     m_selectedLayouts.clear();
-    m_view->restoreViewMemo(next.view);
-    for (DrawingView* v : m_views)
-        if (v != m_view)
+    if (next.vports != m_vportsConfig) {
+        m_quietVports = true;
+        setViewportConfig(next.vports);
+        m_quietVports = false;
+    }
+    m_view = m_mainView;
+    m_mainView->restoreViewMemo(next.view);
+    size_t k = 0;
+    for (DrawingView* v : m_views) {
+        if (v == m_mainView)
+            continue;
+        if (k < next.otherViews.size())
+            v->restoreViewMemo(next.otherViews[k++]);
+        else
             v->zoomExtents();
+        v->setActiveFrame(false);
+    }
+    if (m_views.size() > 1)
+        m_mainView->setActiveFrame(true);
     refreshLayoutTabs();
     refreshViewportScale();
     updateTitle();
