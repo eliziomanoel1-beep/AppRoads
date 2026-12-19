@@ -38,7 +38,7 @@ bool ToolManager::editTool() const
     switch (m_tool) {
     case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
     case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
-    case Tool::Region: case Tool::Helix: case Tool::LayMrg:
+    case Tool::Region: case Tool::Helix: case Tool::LayMrg: case Tool::AttSync: case Tool::AttEdit:
         return true;
     default:
         return false;
@@ -54,6 +54,8 @@ bool ToolManager::editPickStep() const
     case Tool::Pedit: return m_step == 0 || m_step == 3;
     case Tool::DrawOrder: return m_step == 1;
     case Tool::LayMrg: return m_step == 0 || m_step == 2;
+    case Tool::AttSync: return m_step == 1;
+    case Tool::AttEdit: return m_step == 0;
     default: return false;
     }
 }
@@ -118,6 +120,17 @@ bool ToolManager::editPrompt(QString& text) const
     case Tool::DrawOrder:
         text = m_step == 0 ? tr("Enter object ordering option [Above objects/Under objects/Front/Back] <Back>:")
                            : tr("Select reference object:");
+        return true;
+    case Tool::AttSync:
+        switch (m_step) {
+        case 0: text = tr("Enter an option [?/Name/Select] <Select>:"); break;
+        case 1: text = tr("Select a block:"); break;
+        case 2: text = tr("Enter name of block to sync:"); break;
+        default: text = tr("ATTSYNC block %1? [Yes/No] <Yes>:").arg(m_syncBlock); break;
+        }
+        return true;
+    case Tool::AttEdit:
+        text = tr("Select a block:");
         return true;
     case Tool::LayMrg:
         switch (m_step) {
@@ -547,6 +560,31 @@ bool ToolManager::editPoint(const WorldPoint& p)
             editDrawOrder(m_drawOrderOption, id);
         return true;
     }
+    case Tool::AttSync:
+    case Tool::AttEdit: {
+        const quint64 id = pickObject();
+        if (!id)
+            return true;
+        const EntityPtr e = m_doc->entity(id);
+        const auto* ref = e->type() == EntityType::BlockReference ? static_cast<const BlockReference*>(e.get()) : nullptr;
+        if (!ref || !ref->block) {
+            emit message(tr("The object is not a block."));
+            return true;
+        }
+        if (ref->block->attributeDefinitions().empty()) {
+            emit message(tr("This block has no attributes."));
+            return true;
+        }
+        if (m_tool == Tool::AttEdit) {
+            finish();
+            emit attributeEditRequested(id);
+            return true;
+        }
+        m_syncBlock = ref->block->name;
+        m_step = 3;
+        prompt();
+        return true;
+    }
     case Tool::LayMrg: {
         const quint64 id = pickObject();
         if (!id)
@@ -673,6 +711,50 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         }
         if (m_step == 2)
             return editPeditOption(upper);
+        return false;
+    case Tool::AttSync:
+        if (m_step == 0) {
+            if (upper == QLatin1String("?")) {
+                QStringList names;
+                for (const auto& [key, def] : m_doc->blocks())
+                    if (!def->attributeDefinitions().empty())
+                        names << def->name;
+                emit message(names.isEmpty() ? tr("No blocks with attributes.") : tr("Blocks with attributes: %1").arg(names.join(QStringLiteral(", "))));
+            } else if (isOption(upper, {"N", "NAME", "NOME"})) {
+                m_step = 2;
+            } else if (isOption(upper, {"S", "SELECT", "SELECIONAR"})) {
+                m_step = 1;
+            } else {
+                return false;
+            }
+            prompt();
+            return true;
+        }
+        if (m_step == 2) {
+            const BlockDefPtr def = m_doc->block(text.trimmed());
+            if (!def) {
+                emit message(tr("Block \"%1\" not found.").arg(text.trimmed()));
+            } else if (def->attributeDefinitions().empty()) {
+                emit message(tr("This block has no attributes."));
+            } else {
+                m_syncBlock = def->name;
+                m_step = 3;
+            }
+            prompt();
+            return true;
+        }
+        if (m_step == 3) {
+            if (isOption(upper, {"Y", "YES", "S", "SIM"})) {
+                const int n = m_doc->syncAttributes(m_syncBlock, tr("Synchronize Attributes"));
+                emit message(tr("ATTSYNC complete: %n block reference(s) updated.", nullptr, n));
+                finish();
+            } else if (isOption(upper, {"N", "NO", "NAO", "NÃO"})) {
+                finish();
+            } else {
+                return false;
+            }
+            return true;
+        }
         return false;
     case Tool::LayMrg:
         if ((m_step == 0 || m_step == 2) && isOption(upper, {"N", "NAME", "NOME"})) {
@@ -923,6 +1005,17 @@ bool ToolManager::editEnter()
     case Tool::Break:
     case Tool::BreakAtPoint:
         finish();
+        return true;
+    case Tool::AttSync:
+        if (m_step == 0) {
+            m_step = 1;
+        } else if (m_step == 3) {
+            const int n = m_doc->syncAttributes(m_syncBlock, tr("Synchronize Attributes"));
+            emit message(tr("ATTSYNC complete: %n block reference(s) updated.", nullptr, n));
+            finish();
+            return true;
+        }
+        prompt();
         return true;
     case Tool::LayMrg:
         if (m_step == 0 || m_step == 1) {

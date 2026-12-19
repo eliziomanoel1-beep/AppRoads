@@ -2397,3 +2397,22 @@ bool writeDxfFile(const QString& path, const Document& doc, QString* error)
     }
     return true;
 }
+
+bool writeEntitiesDxfFile(const QString& path, const Document& source, const std::vector<EntityPtr>& entities,
+                          QString* error)
+{
+    DocTables tables;
+    tables.layers = source.layers();
+    tables.blocks = source.blocks();
+    tables.currentLayer = QStringLiteral("0");
+    std::vector<EntityPtr> copies;
+    for (const EntityPtr& e : entities) {
+        std::shared_ptr<Entity> c = e->clone();
+        c->space = 0;
+        copies.push_back(c);
+    }
+    Document doc;
+    doc.load(tables, copies, source.linetypeScale());
+    doc.purge(); // só o que os objetos usam
+    return writeDxfFile(path, doc, error);
+}

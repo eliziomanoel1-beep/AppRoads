@@ -23,3 +23,7 @@ bool readDxfFile(const QString& path, DxfDrawing& out, QString* error);
 
 QByteArray writeDxfData(const Document& doc);
 bool writeDxfFile(const QString& path, const Document& doc, QString* error);
+// WBLOCK: grava só estes objetos (já no lugar certo, base em 0,0) num DXF novo,
+// com os layers, tipos de linha e blocos que eles usam.
+bool writeEntitiesDxfFile(const QString& path, const Document& source, const std::vector<EntityPtr>& entities,
+                          QString* error);

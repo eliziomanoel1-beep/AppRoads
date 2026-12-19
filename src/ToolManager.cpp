@@ -129,6 +129,9 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("TEXTTOFRONT"), Tool::TextToFront}, {QStringLiteral("TEXTOFRENTE"), Tool::TextToFront},
         {QStringLiteral("REGION"), Tool::Region}, {QStringLiteral("REG"), Tool::Region}, {QStringLiteral("REGIAO"), Tool::Region},
         {QStringLiteral("HELIX"), Tool::Helix},
+        {QStringLiteral("ATTSYNC"), Tool::AttSync}, {QStringLiteral("SINCATRIB"), Tool::AttSync},
+        {QStringLiteral("ATTEDIT"), Tool::AttEdit}, {QStringLiteral("-ATTEDIT"), Tool::AttEdit}, {QStringLiteral("ATE"), Tool::AttEdit},
+        {QStringLiteral("EDITARATRIB"), Tool::AttEdit}, {QStringLiteral("EATTEDIT"), Tool::AttEdit},
         {QStringLiteral("LAYMRG"), Tool::LayMrg}, {QStringLiteral("JUNTARLAYER"), Tool::LayMrg}, {QStringLiteral("HELICE"), Tool::Helix},
         {QStringLiteral("WIPEOUT"), Tool::Wipeout}, {QStringLiteral("MASCARA"), Tool::Wipeout},
         {QStringLiteral("SPLINE"), Tool::Spline}, {QStringLiteral("SPL"), Tool::Spline},
@@ -159,7 +162,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("PR"), QStringLiteral("PROPERTIES"), QStringLiteral("PROPRIEDADES"), QStringLiteral("CH"),
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("COMPASS"), QStringLiteral("BUSSOLA"), QStringLiteral("ROSA"), QStringLiteral("VIEWTWIST"), QStringLiteral("GIRARVISTA"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("EATTEDIT"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
         QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("SELECTIONCYCLING"), QStringLiteral("START"), QStringLiteral("INICIO"), QStringLiteral("CLOSE"), QStringLiteral("FECHAR"), QStringLiteral("CICLO"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("COPYCLIP"), QStringLiteral("3DORBIT"), QStringLiteral("3DO"), QStringLiteral("PLAN"), QStringLiteral("-VIEW"), QStringLiteral("VPORTS"), QStringLiteral("VIEWPORTS"), QStringLiteral("LAYERSTATE"), QStringLiteral("LAS"), QStringLiteral("ESTADOLAYER"), QStringLiteral("LAYLOCKFADECTL"), QStringLiteral("LAYISO"), QStringLiteral("LAYUNISO"), QStringLiteral("LAYOFF"), QStringLiteral("LAYFRZ"), QStringLiteral("LAYLCK"), QStringLiteral("LAYULK"), QStringLiteral("LAYON"), QStringLiteral("LAYTHW"), QStringLiteral("CUTCLIP"), QStringLiteral("COPYBASE"), QStringLiteral("PASTECLIP"), QStringLiteral("PASTEORIG"), QStringLiteral("PASTEBLOCK"), QStringLiteral("SELECTSIMILAR"), QStringLiteral("QSELECT"), QStringLiteral("COUNT"), QStringLiteral("ISOLATEOBJECTS"), QStringLiteral("HIDEOBJECTS"), QStringLiteral("UNISOLATEOBJECTS"), QStringLiteral("UNHIDEOBJECTS"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
@@ -291,6 +294,15 @@ void ToolManager::begin(Tool tool)
     if (tool == Tool::Erase) {
         eraseSelection();
         return;
+    }
+    if (tool == Tool::AttEdit && m_doc->selection().size() == 1) {
+        const quint64 id = *m_doc->selection().begin();
+        const EntityPtr e = m_doc->entity(id);
+        if (e && e->type() == EntityType::BlockReference) {
+            finish();
+            emit attributeEditRequested(id);
+            return;
+        }
     }
     if (tool == Tool::List) {
         finish();

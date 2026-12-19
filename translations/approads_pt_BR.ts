@@ -1,6 +1,152 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="pt_BR">
 <context>
+    <name>AttributeEditor</name>
+    <message>
+        <source>Enhanced Attribute Editor</source>
+        <translation>Editor de atributos</translation>
+    </message>
+    <message>
+        <source>Block: %1</source>
+        <translation>Bloco: %1</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Etiqueta</translation>
+    </message>
+    <message>
+        <source>Prompt</source>
+        <translation>Pergunta</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>Double-click a value to change it.</source>
+        <translation>Dê dois cliques num valor para mudá-lo.</translation>
+    </message>
+    <message>
+        <source>Edit Attributes</source>
+        <translation>Editar atributos</translation>
+    </message>
+</context>
+<context>
+    <name>BlockAttributeManager</name>
+    <message>
+        <source>Block Attribute Manager</source>
+        <translation>Gerenciador de atributos de bloco</translation>
+    </message>
+    <message>
+        <source>Block:</source>
+        <translation>Bloco:</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Etiqueta</translation>
+    </message>
+    <message>
+        <source>Prompt</source>
+        <translation>Pergunta</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Modos</translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation>Altura</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Synchronize Attributes</source>
+        <translation>Sincronizar atributos</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n block reference(s) updated.</source>
+        <translation><numerusform>%n inserção atualizada.</numerusform><numerusform>%n inserções atualizadas.</numerusform></translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation>Subir</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation>Mover para baixo</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remover</translation>
+    </message>
+    <message>
+        <source>The changes are applied to the existing references of the block.</source>
+        <translation>As mudanças valem também para as inserções que já existem do bloco.</translation>
+    </message>
+    <message>
+        <source>Found in drawing: %1     Found in model space: %2</source>
+        <translation>No desenho: %1     No Model: %2</translation>
+    </message>
+    <message>
+        <source>Edit Attribute - %1</source>
+        <translation>Editar atributo - %1</translation>
+    </message>
+    <message>
+        <source>Invisible</source>
+        <translation>Invisível</translation>
+    </message>
+    <message>
+        <source>Constant</source>
+        <translation>Constante</translation>
+    </message>
+    <message>
+        <source>Tag:</source>
+        <translation>Tag:</translation>
+    </message>
+    <message>
+        <source>Prompt:</source>
+        <translation>Pergunta:</translation>
+    </message>
+    <message>
+        <source>Default:</source>
+        <translation>Padrão:</translation>
+    </message>
+    <message>
+        <source>Mode:</source>
+        <translation>Modo:</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Altura:</translation>
+    </message>
+    <message>
+        <source>Rotation:</source>
+        <translation>Rotação:</translation>
+    </message>
+    <message>
+        <source>The tag cannot be empty.</source>
+        <translation>O tag não pode ficar vazio.</translation>
+    </message>
+    <message>
+        <source>There is already an attribute with this tag.</source>
+        <translation>Já existe um atributo com esse tag.</translation>
+    </message>
+    <message>
+        <source>This is the last attribute of the block. Remove it anyway?</source>
+        <translation>Este é o último atributo do bloco. Remover mesmo assim?</translation>
+    </message>
+</context>
+<context>
     <name>Calc</name>
     <message>
         <source>Unexpected "%1".</source>
@@ -597,6 +743,22 @@
     <message>
         <source>How faded objects on locked layers look (0 to 90%)</source>
         <translation>Quanto os objetos de layers travados ficam apagados (0 a 90%)</translation>
+    </message>
+    <message>
+        <source>Block Attribute Manager: edit, order and remove the attributes of a block</source>
+        <translation>Gerenciador de atributos: editar, ordenar e remover os atributos de um bloco</translation>
+    </message>
+    <message>
+        <source>Updates the attributes of the block references to match the block definition</source>
+        <translation>Atualiza os atributos das inserções conforme a definição do bloco</translation>
+    </message>
+    <message>
+        <source>Edits the attribute values of a block reference</source>
+        <translation>Edita os valores dos atributos de uma inserção de bloco</translation>
+    </message>
+    <message>
+        <source>Writes a block, the drawing or selected objects to a new DXF file</source>
+        <translation>Grava um bloco, o desenho ou os objetos selecionados num DXF novo</translation>
     </message>
 </context>
 <context>
@@ -2293,10 +2455,6 @@
     <message>
         <source>Type the text in the box. Enter = new line, Ctrl+Enter or click outside = finish, Esc = cancel.</source>
         <translation>Digite o texto na caixa. Enter = nova linha, Ctrl+Enter ou clicar fora = terminar, Esc = cancelar.</translation>
-    </message>
-    <message>
-        <source>Edit Attributes - %1</source>
-        <translation>Editar atributos - %1</translation>
     </message>
     <message>
         <source>Edit Attributes</source>
@@ -4441,6 +4599,58 @@ Restart now?</translation>
     <message>
         <source>off</source>
         <translation>desligado</translation>
+    </message>
+    <message>
+        <source>Edit the attribute values of a block (EATTEDIT)</source>
+        <translation>Editar os valores dos atributos de um bloco (EATTEDIT)</translation>
+    </message>
+    <message>
+        <source>Manage Attributes</source>
+        <translation>Gerenciar atributos</translation>
+    </message>
+    <message>
+        <source>Block Attribute Manager (BATTMAN)</source>
+        <translation>Gerenciador de atributos de bloco (BATTMAN)</translation>
+    </message>
+    <message>
+        <source>Synchronize</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Update the attributes of the block references (ATTSYNC)</source>
+        <translation>Atualizar os atributos das inserções do bloco (ATTSYNC)</translation>
+    </message>
+    <message>
+        <source>Write Block</source>
+        <translation>Gravar bloco</translation>
+    </message>
+    <message>
+        <source>Save objects or a block as a new DXF file (WBLOCK)</source>
+        <translation>Salvar objetos ou um bloco como um DXF novo (WBLOCK)</translation>
+    </message>
+    <message>
+        <source>This drawing has no blocks with attributes.</source>
+        <translation>Este desenho não tem blocos com atributos.</translation>
+    </message>
+    <message>
+        <source>Specify insertion base point:</source>
+        <translation>Indique o ponto base de inserção:</translation>
+    </message>
+    <message>
+        <source>%1 already exists. Replace it?</source>
+        <translation>%1 já existe. Substituir?</translation>
+    </message>
+    <message>
+        <source>The objects were kept: a block named "%1" already exists.</source>
+        <translation>Os objetos ficaram como estavam: já existe um bloco chamado "%1".</translation>
+    </message>
+    <message numerus="yes">
+        <source>Block written: %1 (%n object(s)).</source>
+        <translation><numerusform>Bloco gravado: %1 (%n objeto).</numerusform><numerusform>Bloco gravado: %1 (%n objetos).</numerusform></translation>
+    </message>
+    <message>
+        <source>Could not write the file: %1</source>
+        <translation>Não foi possível gravar o arquivo: %1</translation>
     </message>
 </context>
 <context>
@@ -7444,6 +7654,121 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Selected layers: %1</source>
         <translation>Layers selecionados: %1</translation>
+    </message>
+    <message>
+        <source>Enter an option [?/Name/Select] &lt;Select&gt;:</source>
+        <translation>Digite uma opção [?/Nome(N)/Selecionar(S)] &lt;Selecionar&gt;:</translation>
+    </message>
+    <message>
+        <source>Select a block:</source>
+        <translation>Selecione um bloco:</translation>
+    </message>
+    <message>
+        <source>Enter name of block to sync:</source>
+        <translation>Digite o nome do bloco a sincronizar:</translation>
+    </message>
+    <message>
+        <source>ATTSYNC block %1? [Yes/No] &lt;Yes&gt;:</source>
+        <translation>Sincronizar o bloco %1? [Sim(S)/Não(N)] &lt;Sim&gt;:</translation>
+    </message>
+    <message>
+        <source>The object is not a block.</source>
+        <translation>O objeto não é um bloco.</translation>
+    </message>
+    <message>
+        <source>This block has no attributes.</source>
+        <translation>Este bloco não tem atributos.</translation>
+    </message>
+    <message>
+        <source>No blocks with attributes.</source>
+        <translation>Nenhum bloco com atributos.</translation>
+    </message>
+    <message>
+        <source>Blocks with attributes: %1</source>
+        <translation>Blocos com atributos: %1</translation>
+    </message>
+    <message>
+        <source>Synchronize Attributes</source>
+        <translation>Sincronizar atributos</translation>
+    </message>
+    <message numerus="yes">
+        <source>ATTSYNC complete: %n block reference(s) updated.</source>
+        <translation><numerusform>ATTSYNC concluído: %n inserção atualizada.</numerusform><numerusform>ATTSYNC concluído: %n inserções atualizadas.</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>WblockDialog</name>
+    <message>
+        <source>Write Block</source>
+        <translation>Gravar bloco</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Block:</source>
+        <translation>Bloco:</translation>
+    </message>
+    <message>
+        <source>Entire drawing</source>
+        <translation>Desenho inteiro</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objetos</translation>
+    </message>
+    <message>
+        <source>Base point</source>
+        <translation>Ponto base</translation>
+    </message>
+    <message>
+        <source>Pick point</source>
+        <translation>Indicar ponto</translation>
+    </message>
+    <message>
+        <source>E:</source>
+        <translation>E:</translation>
+    </message>
+    <message>
+        <source>N:</source>
+        <translation>N:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) selected</source>
+        <translation><numerusform>%n objeto selecionado</numerusform><numerusform>%n objetos selecionados</numerusform></translation>
+    </message>
+    <message>
+        <source>Retain</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <source>Convert to block</source>
+        <translation>Converter em bloco</translation>
+    </message>
+    <message>
+        <source>Delete from drawing</source>
+        <translation>Apagar do desenho</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <source>File name and path:</source>
+        <translation>Nome e pasta do arquivo:</translation>
+    </message>
+    <message>
+        <source>new block</source>
+        <translation>novo bloco</translation>
+    </message>
+    <message>
+        <source>Drawing (*.dxf)</source>
+        <translation>Desenho (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Select the objects in the drawing before running WBLOCK.</source>
+        <translation>Selecione os objetos no desenho antes de usar o WBLOCK.</translation>
     </message>
 </context>
 <context>

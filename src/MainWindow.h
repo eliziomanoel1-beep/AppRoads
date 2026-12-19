@@ -85,6 +85,7 @@ private:
     void startTextEditor(const WorldPoint& position, quint64 editId);
     void editEntity(quint64 id);
     void editAttributes(quint64 id);
+    void writeBlock(); // WBLOCK
     void showCompassMenu(const QPoint& globalPos);
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();

@@ -805,6 +805,117 @@ std::optional<quint64> Document::defineBlock(const BlockDefinition& def, const s
     return refId;
 }
 
+namespace {
+
+std::vector<AttributeValue> syncedAttributes(const BlockReference& ref, const BlockDefinition& def,
+                                             const std::map<QString, QString>& renames)
+{
+    std::vector<AttributeValue> out;
+    for (const AttributeDefinition* a : def.attributeDefinitions()) {
+        if (a->constant)
+            continue;
+        QString oldTag = a->tag;
+        for (const auto& [from, to] : renames)
+            if (to.compare(a->tag, Qt::CaseInsensitive) == 0)
+                oldTag = from;
+        QString value = a->defaultValue;
+        for (const AttributeValue& v : ref.attributes)
+            if (v.tag.compare(oldTag, Qt::CaseInsensitive) == 0)
+                value = v.value;
+        out.push_back({a->tag, value});
+    }
+    return out;
+}
+
+bool sameAttributes(const std::vector<AttributeValue>& a, const std::vector<AttributeValue>& b)
+{
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].tag != b[i].tag || a[i].value != b[i].value)
+            return false;
+    return true;
+}
+
+} // namespace
+
+bool Document::setBlockAttributes(const BlockDefinition& def, const std::map<QString, QString>& renames, bool sync,
+                                  const QString& description)
+{
+    const QString key = def.name.toUpper();
+    if (!m_tables.blocks.count(key))
+        return false;
+    DocTables tables = m_tables;
+    auto newDef = std::make_shared<BlockDefinition>(def);
+    tables.blocks[key] = newDef;
+    std::vector<EntityChange> changes;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (!sync || e.type() != EntityType::BlockReference)
+                       return nullptr;
+                   const auto& ref = static_cast<const BlockReference&>(e);
+                   if (!ref.block || !sameName(ref.block->name, def.name))
+                       return nullptr;
+                   auto copy = std::static_pointer_cast<BlockReference>(ref.clone());
+                   copy->attributes = syncedAttributes(ref, *newDef, renames);
+                   return copy;
+               },
+               changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
+int Document::syncAttributes(const QString& blockName, const QString& description)
+{
+    const BlockDefPtr def = block(blockName);
+    if (!def)
+        return 0;
+    DocTables tables = m_tables;
+    std::vector<EntityChange> changes;
+    int count = 0;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (e.type() != EntityType::BlockReference)
+                       return nullptr;
+                   const auto& ref = static_cast<const BlockReference&>(e);
+                   if (!ref.block || !sameName(ref.block->name, blockName))
+                       return nullptr;
+                   std::vector<AttributeValue> attrs = syncedAttributes(ref, *def, {});
+                   if (sameAttributes(attrs, ref.attributes))
+                       return nullptr;
+                   auto copy = std::static_pointer_cast<BlockReference>(ref.clone());
+                   copy->attributes = std::move(attrs);
+                   ++count;
+                   return copy;
+               },
+               changes);
+    if (count > 0)
+        commit(std::move(changes), tables, description);
+    return count;
+}
+
+std::pair<int, int> Document::countReferences(const QString& blockName) const
+{
+    int all = 0, model = 0;
+    for (const auto& [id, e] : m_entities)
+        if (e->type() == EntityType::BlockReference) {
+            const auto& ref = static_cast<const BlockReference&>(*e);
+            if (ref.block && sameName(ref.block->name, blockName)) {
+                ++all;
+                if (e->space == 0)
+                    ++model;
+            }
+        }
+    for (const auto& [key, d] : m_tables.blocks)
+        for (const EntityPtr& e : d->entities)
+            if (e->type() == EntityType::BlockReference) {
+                const auto& ref = static_cast<const BlockReference&>(*e);
+                if (ref.block && sameName(ref.block->name, blockName))
+                    ++all;
+            }
+    return {all, model};
+}
+
 bool Document::isBlockUsed(const QString& name) const
 {
     for (const auto& [id, e] : m_entities) {

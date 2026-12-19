@@ -14,6 +14,7 @@
 #include "Icons.h"
 #include "LayerDialog.h"
 #include "LayerStatesDialog.h"
+#include "BlockDialogs.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -1150,7 +1151,7 @@ void MainWindow::runCommand(const QString& text)
     } else if (isOneOf(name, {"COMPASS", "BUSSOLA", "ROSA", "VIEWTWIST", "GIRARVISTA"})) {
         if (!rotateViewTo(args))
             m_commandLine->print(tr("Invalid direction. Use N, S, E, W or an angle in degrees."));
-    } else if (isOneOf(name, {"ED", "DDEDIT", "TEXTEDIT", "EATTEDIT"})) {
+    } else if (isOneOf(name, {"ED", "DDEDIT", "TEXTEDIT"})) {
         quint64 target = 0;
         for (quint64 id : m_doc->selection()) {
             const EntityPtr e = m_doc->entity(id);
@@ -1527,6 +1528,10 @@ void MainWindow::createRibbon()
     block->addSmall(icon("blockcreate"), tr("Create"), tr("Create a block from objects (B)"), run("BLOCK"));
     block->addSmall(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     block->addSmall(icon("bedit"), tr("Edit"), tr("Block Editor: edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
+    block->addSmall(icon("attdef"), tr("Edit Attributes"), tr("Edit the attribute values of a block (EATTEDIT)"), run("EATTEDIT"));
+    block->addSmall(icon("properties"), tr("Manage Attributes"), tr("Block Attribute Manager (BATTMAN)"), run("BATTMAN"));
+    block->addSmall(icon("reverse"), tr("Synchronize"), tr("Update the attributes of the block references (ATTSYNC)"), run("ATTSYNC"));
+    block->addSmall(icon("blockcreate"), tr("Write Block"), tr("Save objects or a block as a new DXF file (WBLOCK)"), run("WBLOCK"));
 
     RibbonPanel* props = m_ribbon->addPanel(home, tr("Properties"));
     props->addLarge(icon("matchprop"), tr("Match Properties"), tr("Match Properties (MA)"), run("MATCHPROP"));
@@ -1822,6 +1827,7 @@ void MainWindow::createRibbon()
     connect(m_tools, &ToolManager::previewChanged, this, &MainWindow::refreshHatchUi);
     connect(m_tools, &ToolManager::message, this, &MainWindow::refreshHatchUi);
     connect(m_tools, &ToolManager::listRequested, this, &MainWindow::listSelection);
+    connect(m_tools, &ToolManager::attributeEditRequested, this, &MainWindow::editAttributes);
 }
 
 void MainWindow::pickGradientColor(int which)
@@ -2391,32 +2397,11 @@ void MainWindow::editEntity(quint64 id)
 void MainWindow::editAttributes(quint64 id)
 {
     const EntityPtr e = m_doc->entity(id);
-    if (!e || e->type() != EntityType::BlockReference)
+    if (!e || e->type() != EntityType::BlockReference || !static_cast<const BlockReference&>(*e).block)
         return;
-    const auto& ref = static_cast<const BlockReference&>(*e);
-    if (!ref.block)
-        return;
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("Edit Attributes - %1").arg(ref.block->name));
-    auto* layout = new QFormLayout(&dialog);
-    std::vector<std::pair<QString, QLineEdit*>> fields;
-    for (const AttributeDefinition* def : ref.block->attributeDefinitions()) {
-        if (def->constant)
-            continue;
-        auto* edit = new QLineEdit(ref.attributeValue(*def), &dialog);
-        layout->addRow(def->prompt.isEmpty() ? def->tag : def->prompt, edit);
-        fields.emplace_back(def->tag, edit);
-    }
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addRow(buttons);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    auto copy = std::static_pointer_cast<BlockReference>(ref.clone());
-    for (const auto& [tag, edit] : fields)
-        copy->setAttributeValue(tag, edit->text());
-    m_doc->replaceEntities({{id, copy}}, tr("Edit Attributes"));
+    AttributeEditor editor(m_doc, id, this);
+    editor.exec();
+    m_commandLine->focusInput();
 }
 
 // ---------------------------------------------------------------- bússola (girar a vista)

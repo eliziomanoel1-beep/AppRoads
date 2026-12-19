@@ -6,7 +6,9 @@
 #include "ClipboardData.h"
 #include "CommandLine.h"
 #include "Document.h"
+#include "BlockDialogs.h"
 #include "DrawingView.h"
+#include "Dxf.h"
 #include "Icons.h"
 #include "ToolManager.h"
 
@@ -19,6 +21,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QCoreApplication>
 #include <QDir>
@@ -34,6 +37,7 @@
 #include <windows.h>
 #endif
 
+#include <functional>
 #include <map>
 #include <set>
 
@@ -203,6 +207,26 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
 {
     if (isAny(name, {"LAYISO", "LAYUNISO", "LAYOFF", "LAYFRZ", "LAYLCK", "LAYULK", "LAYON", "LAYTHW"})) {
         layerTool(name);
+        return true;
+    }
+    if (isAny(name, {"BATTMAN", "GERATRIB"})) {
+        QString block;
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::BlockReference)
+                if (const auto& r = static_cast<const BlockReference&>(*e); r.block)
+                    block = r.block->name;
+        bool any = false;
+        for (const auto& [key, def] : m_doc->blocks())
+            any |= !def->attributeDefinitions().empty();
+        if (!any) {
+            m_commandLine->print(tr("This drawing has no blocks with attributes."));
+            return true;
+        }
+        BlockAttributeManager(m_doc, block, this).exec();
+        return true;
+    }
+    if (isAny(name, {"WBLOCK", "W", "GRAVARBLOCO"})) {
+        writeBlock();
         return true;
     }
     if (isAny(name, {"LAYERSTATE", "LAS", "ESTADOLAYER"})) {
@@ -687,4 +711,89 @@ void MainWindow::layerTool(const QString& name)
     m_doc->clearSelection();
     apply(description);
     m_commandLine->print(tr("%1: %2 layer(s).").arg(description).arg(count));
+}
+
+// WBLOCK: grava um bloco, o desenho inteiro ou os objetos selecionados num DXF novo.
+void MainWindow::writeBlock()
+{
+    static WblockDialog::Settings last;
+    WblockDialog::Settings initial = last;
+    std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
+    initial.source = !ids.empty() ? WblockDialog::Source::Objects
+                     : initial.source == WblockDialog::Source::Objects ? WblockDialog::Source::Drawing
+                                                                       : initial.source;
+    auto run = std::make_shared<std::function<void(WblockDialog::Settings)>>();
+    *run = [this, ids, weak = std::weak_ptr<std::function<void(WblockDialog::Settings)>>(run)](WblockDialog::Settings s) {
+        WblockDialog dialog(m_doc, s, int(ids.size()), this);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        s = dialog.settings();
+        last = s;
+        if (dialog.pickRequested()) {
+            auto self = weak.lock();
+            m_tools->startPickPoints({tr("Specify insertion base point:")}, [this, s, self, ids](const std::vector<WorldPoint>& pts) mutable {
+                s.base = pts.front();
+                m_doc->select(ids);
+                (*self)(s);
+            });
+            return;
+        }
+        if (QFileInfo::exists(s.path)
+            && QMessageBox::question(this, tr("Write Block"), tr("%1 already exists. Replace it?").arg(QDir::toNativeSeparators(s.path)))
+                   != QMessageBox::Yes)
+            return;
+        QString err;
+        bool ok = false;
+        int count = 0;
+        if (s.source == WblockDialog::Source::Drawing) {
+            ok = writeDxfFile(s.path, *m_doc, &err);
+            count = int(m_doc->entities().size());
+        } else {
+            std::vector<EntityPtr> list;
+            if (s.source == WblockDialog::Source::Block) {
+                const BlockDefPtr def = m_doc->block(s.block);
+                if (!def)
+                    return;
+                for (const EntityPtr& e : def->entities) {
+                    std::shared_ptr<Entity> c = e->clone();
+                    c->move(-def->base.x, -def->base.y);
+                    list.push_back(c);
+                }
+            } else {
+                for (quint64 id : ids)
+                    if (const EntityPtr e = m_doc->entity(id)) {
+                        std::shared_ptr<Entity> c = e->clone();
+                        c->move(-s.base.x, -s.base.y);
+                        list.push_back(c);
+                    }
+            }
+            count = int(list.size());
+            ok = writeEntitiesDxfFile(s.path, *m_doc, list, &err);
+            if (ok && s.source == WblockDialog::Source::Objects) {
+                if (s.keep == WblockDialog::Keep::Delete) {
+                    std::vector<std::pair<quint64, EntityPtr>> del;
+                    for (quint64 id : ids)
+                        del.push_back({id, nullptr});
+                    m_doc->modifyEntities(del, {}, tr("Write Block"));
+                } else if (s.keep == WblockDialog::Keep::Convert) {
+                    BlockDefinition def;
+                    def.name = QFileInfo(s.path).completeBaseName();
+                    def.base = s.base;
+                    for (quint64 id : ids)
+                        if (const EntityPtr e = m_doc->entity(id))
+                            def.entities.push_back(e->clone());
+                    if (isValidName(def.name) && !m_doc->block(def.name)) {
+                        m_doc->defineBlock(def, ids, true, tr("Write Block"));
+                    } else {
+                        m_commandLine->print(tr("The objects were kept: a block named \"%1\" already exists.").arg(def.name));
+                    }
+                }
+            }
+        }
+        if (ok)
+            m_commandLine->print(tr("Block written: %1 (%n object(s)).", nullptr, count).arg(QDir::toNativeSeparators(s.path)));
+        else
+            m_commandLine->print(tr("Could not write the file: %1").arg(err));
+    };
+    (*run)(initial);
 }

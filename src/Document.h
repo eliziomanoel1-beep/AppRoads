@@ -217,6 +217,14 @@ public:
     std::optional<quint64> defineBlock(const BlockDefinition& def, const std::vector<quint64>& sourceIds,
                                        bool convertToReference, const QString& description);
     bool isBlockUsed(const QString& name) const;
+    // BATTMAN: nova definição do bloco (atributos mudados). renames: tag antigo -> novo.
+    // sync: as inserções acompanham (valores mantidos pelo tag, novos com o padrão).
+    bool setBlockAttributes(const BlockDefinition& def, const std::map<QString, QString>& renames, bool sync,
+                            const QString& description);
+    // ATTSYNC: atualiza os atributos das inserções do bloco. Retorna quantas mudaram.
+    int syncAttributes(const QString& blockName, const QString& description);
+    // Quantas inserções do bloco existem (no desenho todo e no Model).
+    std::pair<int, int> countReferences(const QString& blockName) const;
     // Remove blocos e layers sem uso. Retorna quantos foram removidos.
     std::pair<int, int> purge();
 

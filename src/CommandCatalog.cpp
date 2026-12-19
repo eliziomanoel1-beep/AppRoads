@@ -75,6 +75,10 @@ const std::vector<CommandInfo>& commandCatalog()
         // Blocos
         {QStringLiteral("BLOCK"), L({"B", "BLOCO"}), QCoreApplication::translate("CommandCatalog", "Creates a block from the selected objects"), QStringLiteral("blockcreate")},
         {QStringLiteral("INSERT"), L({"I", "INSERIR"}), QCoreApplication::translate("CommandCatalog", "Inserts a block"), QStringLiteral("insert")},
+        {QStringLiteral("BATTMAN"), L({"GERATRIB"}), QCoreApplication::translate("CommandCatalog", "Block Attribute Manager: edit, order and remove the attributes of a block"), QStringLiteral("properties")},
+        {QStringLiteral("ATTSYNC"), L({"SINCATRIB"}), QCoreApplication::translate("CommandCatalog", "Updates the attributes of the block references to match the block definition"), QStringLiteral("reverse")},
+        {QStringLiteral("EATTEDIT"), L({"ATTEDIT", "ATE", "EDITARATRIB"}), QCoreApplication::translate("CommandCatalog", "Edits the attribute values of a block reference"), QStringLiteral("attdef")},
+        {QStringLiteral("WBLOCK"), L({"W", "GRAVARBLOCO"}), QCoreApplication::translate("CommandCatalog", "Writes a block, the drawing or selected objects to a new DXF file"), QStringLiteral("blockcreate")},
         {QStringLiteral("ATTDEF"), L({"ATT", "ATRIBUTO"}), QCoreApplication::translate("CommandCatalog", "Defines a block attribute"), QStringLiteral("attdef")},
         {QStringLiteral("BEDIT"), L({"BE", "EDITARBLOCO"}), QCoreApplication::translate("CommandCatalog", "Opens the block editor"), QStringLiteral("bedit")},
         // Layers e propriedades

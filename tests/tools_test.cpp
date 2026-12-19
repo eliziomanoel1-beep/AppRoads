@@ -2059,6 +2059,69 @@ int main(int argc, char* argv[])
         CHECK(d.layer(QStringLiteral("Eixo")) != nullptr);
     }
 
+    // BATTMAN (renomear tag, novo atributo), ATTSYNC, WBLOCK
+    {
+        Document d;
+        BlockDefinition def;
+        def.name = QStringLiteral("ESTACA");
+        def.entities.push_back(std::make_shared<CircleEntity>(WorldPoint{0, 0}, 1.0));
+        def.entities.push_back(std::make_shared<AttributeDefinition>(QStringLiteral("NUM"), QStringLiteral("Numero"), QStringLiteral("0"), WorldPoint{2, 0}, 1.0, 0.0));
+        d.defineBlock(def, {}, false, "b");
+        auto ref = std::make_shared<BlockReference>(d.block(QStringLiteral("ESTACA")), WorldPoint{100, 100});
+        ref->attributes.push_back({QStringLiteral("NUM"), QStringLiteral("E-12")});
+        const quint64 refId = d.addEntities({ref}, "i").front();
+        CHECK(d.countReferences(QStringLiteral("ESTACA")).first == 1);
+        // Renomeia NUM -> ESTACA_NUM e cria COTA: o valor fica, o novo vem com o padrão.
+        BlockDefinition nd = *d.block(QStringLiteral("ESTACA"));
+        nd.entities.clear();
+        nd.entities.push_back(std::make_shared<CircleEntity>(WorldPoint{0, 0}, 1.0));
+        nd.entities.push_back(std::make_shared<AttributeDefinition>(QStringLiteral("ESTACA_NUM"), QStringLiteral("Numero"), QStringLiteral("0"), WorldPoint{2, 0}, 1.0, 0.0));
+        nd.entities.push_back(std::make_shared<AttributeDefinition>(QStringLiteral("COTA"), QStringLiteral("Cota"), QStringLiteral("100.00"), WorldPoint{2, -2}, 1.0, 0.0));
+        CHECK(d.setBlockAttributes(nd, {{QStringLiteral("NUM"), QStringLiteral("ESTACA_NUM")}}, true, "battman"));
+        const auto* r2 = static_cast<const BlockReference*>(d.entity(refId).get());
+        CHECK(r2->attributes.size() == 2 && r2->attributes[0].tag == QLatin1String("ESTACA_NUM")
+              && r2->attributes[0].value == QLatin1String("E-12") && r2->attributes[1].value == QLatin1String("100.00"));
+        // Sem sincronizar, depois ATTSYNC pela linha de comando.
+        BlockDefinition nd2 = *d.block(QStringLiteral("ESTACA"));
+        nd2.entities.pop_back(); // tira COTA
+        CHECK(d.setBlockAttributes(nd2, {}, false, "battman"));
+        CHECK(static_cast<const BlockReference*>(d.entity(refId).get())->attributes.size() == 2);
+        ToolManager t(&d);
+        CHECK(t.start("ATTSYNC"));
+        t.input("N");
+        t.input("estaca");
+        t.input("S");
+        CHECK(!t.isActive());
+        CHECK(static_cast<const BlockReference*>(d.entity(refId).get())->attributes.size() == 1);
+        // WBLOCK de um objeto: só o layer usado vai junto, base em 0,0.
+        std::vector<Layer> layers = d.layers();
+        Layer extra; extra.name = QStringLiteral("Sobra");
+        Layer used; used.name = QStringLiteral("Usado");
+        layers.push_back(extra);
+        layers.push_back(used);
+        d.setLayers(layers, QStringLiteral("0"), {}, "l");
+        auto line = std::make_shared<LineEntity>(WorldPoint{10, 10}, WorldPoint{20, 10});
+        line->props.layer = QStringLiteral("Usado");
+        std::shared_ptr<Entity> moved = line->clone();
+        moved->move(-10, -10);
+        const QString file = QDir::temp().filePath(QStringLiteral("approads_wblock_test.dxf"));
+        QString err;
+        CHECK(writeEntitiesDxfFile(file, d, {moved}, &err));
+        DxfDrawing back;
+        CHECK(readDxfFile(file, back, &err));
+        bool hasUsed = false, hasExtra = false;
+        for (const Layer& l : back.tables.layers) {
+            hasUsed |= l.name == QLatin1String("Usado");
+            hasExtra |= l.name == QLatin1String("Sobra");
+        }
+        CHECK(hasUsed && !hasExtra && back.entities.size() == 1 && back.tables.blocks.empty());
+        if (!back.entities.empty()) {
+            const auto* bl = dynamic_cast<const LineEntity*>(back.entities.front().get());
+            CHECK(bl && near(bl->start.x, 0.0) && near(bl->end.x, 10.0));
+        }
+        QFile::remove(file);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }
