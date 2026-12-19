@@ -291,6 +291,30 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         layerTool(name);
         return true;
     }
+    if (isAny(name, {"REFEDIT", "EDITARREF"})) {
+        refEdit();
+        return true;
+    }
+    if (isAny(name, {"REFCLOSE"})) {
+        const QString a = args.trimmed().toUpper();
+        if (a.startsWith(QLatin1Char('S')))
+            refClose(true);
+        else if (a.startsWith(QLatin1Char('D')))
+            refClose(false);
+        else
+            refClose(true);
+        return true;
+    }
+    if (isAny(name, {"REFSET"})) {
+        const QString a = args.trimmed().toUpper();
+        if (a.startsWith(QLatin1Char('R')))
+            refSet(false);
+        else if (a.startsWith(QLatin1Char('A')))
+            refSet(true);
+        else
+            refSet(true);
+        return true;
+    }
     if (isAny(name, {"FRAME", "IMAGEFRAME", "MOLDURA"})) {
         // Moldura das imagens: 0 = escondida, 1 = mostra e imprime, 2 = mostra e não imprime.
         int& frame = BlockDefinition::imageFrame();
@@ -880,7 +904,10 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
         if (m_doc->selection().size() == 1)
             if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(*m_doc->selection().begin()));
                 ref && ref->block)
-                menu.addAction(Icons::get(QStringLiteral("bedit")), tr("Block Editor"), this, [this] { blockEditor(); });
+            {
+                menu.addAction(Icons::get(QStringLiteral("bedit")), tr("Block Editor"), this, [this] { blockEditor(QString(), false); });
+                menu.addAction(Icons::get(QStringLiteral("bedit")), tr("Edit Block In-place"), this, [this] { refEdit(); });
+            }
         menu.addSeparator();
         menu.addAction(tr("Deselect All"), this, [this] { m_doc->clearSelection(); });
         menu.addAction(tr("Select Similar"), this, run("SELECTSIMILAR"));

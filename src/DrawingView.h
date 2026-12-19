@@ -291,6 +291,7 @@ private:
     void shiftCenter(double sx, double sy);
     double m_tilt = 0.0, m_tcos = 1.0, m_tsin = 0.0;
     double m_centerZ = 0.0;
+    mutable int m_extraFade = 0; // REFEDIT: % a mais de apagado no objeto sendo desenhado
     mutable const Entity* m_zEntity = nullptr; // objeto sendo desenhado (Z de cada ponto)
     mutable double m_zBase = 0.0;              // Z da inserção do bloco
     bool m_orbiting = false;                   // Shift + botão do meio, ou 3DORBIT

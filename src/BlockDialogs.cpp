@@ -3,6 +3,8 @@
 #include "Document.h"
 
 #include <QButtonGroup>
+#include <QLocale>
+#include <QPainter>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -476,4 +478,252 @@ WblockDialog::Settings WblockDialog::settings() const
     if (!s.path.endsWith(QStringLiteral(".dxf"), Qt::CaseInsensitive))
         s.path += QStringLiteral(".dxf");
     return s;
+}
+
+// ------------------------------------------------------------------ prévia e Block Definition
+
+QPixmap entitiesPreview(const std::vector<EntityPtr>& entities, const QSize& size)
+{
+    QPixmap pix(size);
+    pix.fill(QColor(0x0d, 0x13, 0x20));
+    std::vector<Segment> segs;
+    for (const EntityPtr& e : entities)
+        if (e)
+            e->segments(segs, 50.0);
+    Box box;
+    for (const Segment& s : segs) {
+        box.add(s.a);
+        box.add(s.b);
+    }
+    if (segs.empty() || !box.valid())
+        return pix;
+    const double w = std::max(box.maxX - box.minX, 1e-9), h = std::max(box.maxY - box.minY, 1e-9);
+    const double margin = 8.0;
+    const double scale = std::min((size.width() - 2 * margin) / w, (size.height() - 2 * margin) / h);
+    const double ox = (size.width() - w * scale) / 2.0, oy = (size.height() - h * scale) / 2.0;
+    QPainter painter(&pix);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(QColor(0xe6, 0xed, 0xf7), 1.0));
+    auto map = [&](const WorldPoint& p) { return QPointF(ox + (p.x - box.minX) * scale, size.height() - (oy + (p.y - box.minY) * scale)); };
+    for (const Segment& s : segs)
+        painter.drawLine(map(s.a), map(s.b));
+    return pix;
+}
+
+BlockDefinitionDialog::BlockDefinitionDialog(Document* doc, BlockDefinitionState& state, QWidget* parent)
+    : QDialog(parent), m_doc(doc), m_state(state)
+{
+    setWindowTitle(tr("Block Definition"));
+    auto* root = new QVBoxLayout(this);
+
+    // Nome (com os blocos que já existem) e a prévia.
+    auto* top = new QHBoxLayout;
+    auto* nameBox = new QVBoxLayout;
+    nameBox->addWidget(new QLabel(tr("Name:"), this));
+    m_name = new QComboBox(this);
+    m_name->setEditable(true);
+    m_name->setMinimumWidth(260);
+    for (const auto& [key, def] : doc->blocks())
+        if (!def->isXref() && !def->name.startsWith(QLatin1Char('*')))
+            m_name->addItem(def->name);
+    m_name->setEditText(state.name);
+    nameBox->addWidget(m_name);
+    top->addLayout(nameBox, 1);
+    m_preview = new QLabel(this);
+    m_preview->setFixedSize(64, 64);
+    top->addWidget(m_preview);
+    root->addLayout(top);
+    auto showPreview = [this, doc](const QString& n) {
+        std::vector<EntityPtr> ents;
+        if (const BlockDefPtr def = doc->block(n.trimmed()))
+            ents = def->entities;
+        else
+            for (quint64 id : m_state.objects)
+                if (const EntityPtr e = doc->entity(id))
+                    ents.push_back(e);
+        m_preview->setPixmap(entitiesPreview(ents, m_preview->size()));
+    };
+    connect(m_name, &QComboBox::currentTextChanged, this, showPreview);
+    showPreview(state.name);
+
+    auto* columns = new QHBoxLayout;
+    // Base point
+    auto* baseGroup = new QGroupBox(tr("Base point"), this);
+    auto* baseLayout = new QVBoxLayout(baseGroup);
+    auto* baseScreen = new QCheckBox(tr("Specify On-screen"), baseGroup);
+    baseScreen->setChecked(state.baseOnScreen);
+    auto* pick = new QPushButton(tr("Pick point"), baseGroup);
+    auto* baseForm = new QFormLayout;
+    m_x = new QLineEdit(QString::number(state.base.x, 'f', 4), baseGroup);
+    m_y = new QLineEdit(QString::number(state.base.y, 'f', 4), baseGroup);
+    m_z = new QLineEdit(QString::number(state.baseZ, 'f', 4), baseGroup);
+    baseForm->addRow(QStringLiteral("X:"), m_x);
+    baseForm->addRow(QStringLiteral("Y:"), m_y);
+    baseForm->addRow(QStringLiteral("Z:"), m_z);
+    baseLayout->addWidget(baseScreen);
+    baseLayout->addWidget(pick);
+    baseLayout->addLayout(baseForm);
+    baseLayout->addStretch();
+    auto baseEnable = [=](bool on) {
+        pick->setEnabled(!on);
+        m_x->setEnabled(!on);
+        m_y->setEnabled(!on);
+        m_z->setEnabled(!on);
+    };
+    connect(baseScreen, &QCheckBox::toggled, this, baseEnable);
+    baseEnable(state.baseOnScreen);
+    connect(pick, &QPushButton::clicked, this, [this, baseScreen] {
+        m_state.baseOnScreen = baseScreen->isChecked();
+        read();
+        done(PickPoint);
+    });
+    columns->addWidget(baseGroup);
+
+    // Objects
+    auto* objGroup = new QGroupBox(tr("Objects"), this);
+    auto* objLayout = new QVBoxLayout(objGroup);
+    auto* objScreen = new QCheckBox(tr("Specify On-screen"), objGroup);
+    objScreen->setChecked(state.objectsOnScreen);
+    auto* selectRow = new QHBoxLayout;
+    auto* select = new QPushButton(tr("Select objects"), objGroup);
+    auto* qselect = new QPushButton(tr("Quick Select..."), objGroup);
+    selectRow->addWidget(select);
+    selectRow->addWidget(qselect);
+    auto* retain = new QRadioButton(tr("Retain"), objGroup);
+    auto* convert = new QRadioButton(tr("Convert to block"), objGroup);
+    auto* remove = new QRadioButton(tr("Delete"), objGroup);
+    (state.objectMode == 0 ? retain : state.objectMode == 2 ? remove : convert)->setChecked(true);
+    auto* count = new QLabel(state.objects.empty() ? tr("⚠ No objects selected") : tr("%n objects selected", nullptr, int(state.objects.size())), objGroup);
+    objLayout->addWidget(objScreen);
+    objLayout->addLayout(selectRow);
+    objLayout->addWidget(retain);
+    objLayout->addWidget(convert);
+    objLayout->addWidget(remove);
+    objLayout->addWidget(count);
+    objLayout->addStretch();
+    auto objEnable = [=](bool on) {
+        select->setEnabled(!on);
+        qselect->setEnabled(!on);
+    };
+    connect(objScreen, &QCheckBox::toggled, this, objEnable);
+    objEnable(state.objectsOnScreen);
+    auto mode = [=] { return retain->isChecked() ? 0 : remove->isChecked() ? 2 : 1; };
+    connect(select, &QPushButton::clicked, this, [this, objScreen, mode] {
+        m_state.objectsOnScreen = objScreen->isChecked();
+        m_state.objectMode = mode();
+        read();
+        done(SelectObjects);
+    });
+    connect(qselect, &QPushButton::clicked, this, [this, objScreen, mode] {
+        m_state.objectsOnScreen = objScreen->isChecked();
+        m_state.objectMode = mode();
+        read();
+        done(QuickSelect);
+    });
+    columns->addWidget(objGroup);
+
+    // Behavior
+    auto* behGroup = new QGroupBox(tr("Behavior"), this);
+    auto* behLayout = new QVBoxLayout(behGroup);
+    auto* annotative = new QCheckBox(tr("Annotative"), behGroup);
+    annotative->setChecked(state.annotative);
+    auto* orient = new QCheckBox(tr("Match block orientation to layout"), behGroup);
+    orient->setChecked(state.matchOrientation);
+    orient->setEnabled(state.annotative);
+    connect(annotative, &QCheckBox::toggled, orient, &QWidget::setEnabled);
+    auto* uniform = new QCheckBox(tr("Scale uniformly"), behGroup);
+    uniform->setChecked(state.scaleUniformly);
+    auto* explode = new QCheckBox(tr("Allow exploding"), behGroup);
+    explode->setChecked(state.allowExploding);
+    behLayout->addWidget(annotative);
+    behLayout->addWidget(orient);
+    behLayout->addWidget(uniform);
+    behLayout->addWidget(explode);
+    behLayout->addStretch();
+    columns->addWidget(behGroup);
+    root->addLayout(columns);
+
+    // Settings e descrição
+    auto* bottom = new QHBoxLayout;
+    auto* setGroup = new QGroupBox(tr("Settings"), this);
+    auto* setForm = new QFormLayout(setGroup);
+    auto* units = new QComboBox(setGroup);
+    const std::vector<std::pair<int, QString>> unitList = {
+        {0, tr("Unitless")}, {1, tr("Inches")}, {2, tr("Feet")}, {4, tr("Millimeters")}, {5, tr("Centimeters")},
+        {6, tr("Meters")}, {7, tr("Kilometers")}, {14, tr("Decimeters")}};
+    for (const auto& [code, label] : unitList) {
+        units->addItem(label, code);
+        if (code == state.units)
+            units->setCurrentIndex(units->count() - 1);
+    }
+    setForm->addRow(tr("Block unit:"), units);
+    bottom->addWidget(setGroup);
+    auto* descGroup = new QGroupBox(tr("Description"), this);
+    auto* descLayout = new QVBoxLayout(descGroup);
+    auto* desc = new QLineEdit(state.description, descGroup);
+    descLayout->addWidget(desc);
+    bottom->addWidget(descGroup, 1);
+    root->addLayout(bottom);
+
+    auto* last = new QHBoxLayout;
+    auto* openEditor = new QCheckBox(tr("Open in block editor"), this);
+    openEditor->setChecked(state.openEditor);
+    last->addWidget(openEditor);
+    last->addStretch();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    last->addWidget(buttons);
+    root->addLayout(last);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, this, [=] {
+        read();
+        const QString n = m_state.name;
+        if (n.isEmpty()) {
+            QMessageBox::warning(this, tr("Block Definition"), tr("Enter a block name."));
+            return;
+        }
+        if (!isValidName(n)) {
+            QMessageBox::warning(this, tr("Block Definition"), tr("Invalid name. Do not use < > / \\ \" : ; ? * | , = `"));
+            return;
+        }
+        m_state.baseOnScreen = baseScreen->isChecked();
+        m_state.objectsOnScreen = objScreen->isChecked();
+        m_state.objectMode = mode();
+        m_state.annotative = annotative->isChecked();
+        m_state.matchOrientation = orient->isChecked();
+        m_state.scaleUniformly = uniform->isChecked();
+        m_state.allowExploding = explode->isChecked();
+        m_state.units = units->currentData().toInt();
+        m_state.description = desc->text();
+        m_state.openEditor = openEditor->isChecked();
+        if (m_doc->block(n)
+            && QMessageBox::question(this, tr("Block - Redefine Block"),
+                                     tr("\"%1\" is already defined. Do you want to redefine it?").arg(n))
+                   != QMessageBox::Yes)
+            return;
+        if (!m_state.objectsOnScreen && m_state.objects.empty()
+            && QMessageBox::question(this, tr("Block - Empty Block"),
+                                     tr("You have not selected any objects. Do you want to continue?"))
+                   != QMessageBox::Yes)
+            return;
+        accept();
+    });
+    // Os textos digitados ficam guardados também quando a janela sai para pegar algo no desenho.
+    connect(desc, &QLineEdit::textChanged, this, [this](const QString& t) { m_state.description = t; });
+    connect(explode, &QCheckBox::toggled, this, [this](bool on) { m_state.allowExploding = on; });
+    connect(uniform, &QCheckBox::toggled, this, [this](bool on) { m_state.scaleUniformly = on; });
+    connect(annotative, &QCheckBox::toggled, this, [this](bool on) { m_state.annotative = on; });
+    connect(openEditor, &QCheckBox::toggled, this, [this](bool on) { m_state.openEditor = on; });
+    connect(units, &QComboBox::currentIndexChanged, this, [this, units](int) { m_state.units = units->currentData().toInt(); });
+}
+
+void BlockDefinitionDialog::read()
+{
+    m_state.name = m_name->currentText().trimmed();
+    auto value = [](QLineEdit* e, double def) {
+        bool ok = false;
+        const double v = QLocale::c().toDouble(e->text().trimmed(), &ok);
+        return ok ? v : def;
+    };
+    m_state.base = {value(m_x, m_state.base.x), value(m_y, m_state.base.y)};
+    m_state.baseZ = value(m_z, m_state.baseZ);
 }

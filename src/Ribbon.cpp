@@ -307,11 +307,12 @@ void Ribbon::setTabShown(const QString& tab, bool shown, bool makeCurrent)
     if (it == m_pages.end())
         return;
     const int index = indexOf(it->second);
+    // Ao esconder a aba atual, volta para a primeira (Home), não para a vizinha.
+    if (!shown && currentIndex() == index)
+        setCurrentIndex(0);
     setTabVisible(index, shown);
     if (shown && makeCurrent)
         setCurrentIndex(index);
-    else if (!shown && currentIndex() == index)
-        setCurrentIndex(0);
 }
 
 RibbonPanel* Ribbon::addPanel(const QString& tab, const QString& title)

@@ -1369,6 +1369,10 @@ void MainWindow::runCommand(const QString& text)
                 m_view->zoomExtents();
             else if (pending == QLatin1String("SNAP"))
                 m_snapAction->toggle();
+            else if (pending == QLatin1String("REFCLOSE"))
+                refClose(true); // <Save>
+            else if (pending == QLatin1String("REFSET"))
+                refSet(true); // <Add>
             return;
         }
         m_commandLine->print(QStringLiteral("> ") + text);
@@ -1386,6 +1390,11 @@ void MainWindow::runCommand(const QString& text)
     const QString args = command.section(QLatin1Char(' '), 1).trimmed();
     const QString argsUpper = args.toUpper();
 
+    // BLOCK abre a janela Block Definition (o -BLOCK continua na linha de comando).
+    if (isOneOf(name, {"BLOCK", "B", "BMAKE", "BLOCO"})) {
+        blockDefinition(true);
+        return;
+    }
     if (m_tools->start(name))
         return;
     // Comandos com opção: sem a opção na mesma linha, perguntam (o espaço vira Enter).
@@ -1408,6 +1417,10 @@ void MainWindow::runCommand(const QString& text)
             question = tr("Enter new value for XDWGFADECTL <%1>:").arg(DrawingView::xrefFade());
         else if (name == QLatin1String("LAYLOCKFADECTL"))
             question = tr("Enter new value for LAYLOCKFADECTL <%1>:").arg(DrawingView::lockFade());
+        else if (name == QLatin1String("REFCLOSE") && m_refEdit.active)
+            question = tr("Enter option [Save/Discard reference changes] <Save>:");
+        else if (name == QLatin1String("REFSET") && m_refEdit.active)
+            question = tr("Transfer objects between the RefEdit working set and host drawing...\nEnter an option [Add/Remove] <Add>:");
         else if (name == QLatin1String("CETRANSPARENCY"))
             question = tr("Enter new value for CETRANSPARENCY <\"%1\">:").arg(transparencyName(m_doc->currentProps().transparency));
         if (!question.isEmpty()) {
@@ -2239,6 +2252,15 @@ void MainWindow::createRibbon()
         });
         connect(this, &MainWindow::xrefFadeChanged, this, show);
     }
+
+    // Aba de contexto: Edit Reference (REFEDIT, editar bloco no próprio desenho)
+    m_refEditTab = tr("Edit Reference");
+    RibbonPanel* refPanel = m_ribbon->addPanel(m_refEditTab, tr("Edit Reference"));
+    refPanel->addLarge(icon("save"), tr("Save Changes"), tr("Save the changes to the block (REFCLOSE Save)"), [this] { refClose(true); });
+    refPanel->addLarge(icon("bclose"), tr("Discard Changes"), tr("Discard the changes (REFCLOSE Discard)"), [this] { refClose(false); });
+    refPanel->addSmall(icon("laycur"), tr("Add to Working Set"), tr("Objects you pick go into the block (REFSET Add)"), [this] { refSet(true); });
+    refPanel->addSmall(icon("laydel"), tr("Remove from Working Set"), tr("Objects you pick leave the block (REFSET Remove)"), [this] { refSet(false); });
+    m_ribbon->setTabShown(m_refEditTab, false);
 
     // Aba de contexto: Editor de blocos (só aparece com o BEDIT aberto)
     m_blockEditorTab = tr("Block Editor");
@@ -3323,6 +3345,11 @@ void MainWindow::editEntity(quint64 id)
     } else if (e->type() == EntityType::BlockReference
                && !static_cast<const BlockReference&>(*e).attributes.empty()) {
         editAttributes(id);
+    } else if (e->type() == EntityType::BlockReference && static_cast<const BlockReference&>(*e).block
+               && !static_cast<const BlockReference&>(*e).block->isXref()) {
+        // Como no AutoCAD: duplo clique num bloco pergunta qual bloco editar (Edit Block Definition).
+        m_doc->select({id});
+        blockEditor(QString(), true);
     } else {
         m_doc->select({id});
         showProperties();
@@ -4317,7 +4344,7 @@ void MainWindow::showQuickCalc()
 
 // ---------------------------------------------------------------- Editor de blocos (BEDIT)
 
-void MainWindow::blockEditor(const QString& requested)
+void MainWindow::blockEditor(const QString& requested, bool ask)
 {
     if (m_tools->isActive())
         m_tools->cancel();
@@ -4331,35 +4358,63 @@ void MainWindow::blockEditor(const QString& requested)
         if (!blockClose())
             return;
     }
+    QString selected;
+    for (quint64 id : m_doc->selection())
+        if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id)); ref && ref->block)
+            selected = ref->block->name;
+    if (name.isEmpty() && !ask)
+        name = selected;
     if (name.isEmpty()) {
-        // Bloco selecionado vai direto, como no AutoCAD (duplo clique ou BEDIT com seleção).
-        for (quint64 id : m_doc->selection())
-            if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id)); ref && ref->block)
-                name = ref->block->name;
-    }
-    if (name.isEmpty()) {
+        // Janela Edit Block Definition: lista com prévia e descrição; o bloco selecionado já vem marcado.
         QDialog dialog(this);
         dialog.setWindowTitle(tr("Edit Block Definition"));
         auto* layout = new QVBoxLayout(&dialog);
         layout->addWidget(new QLabel(tr("Block to create or edit:"), &dialog));
         auto* nameEdit = new QLineEdit(&dialog);
         layout->addWidget(nameEdit);
+        auto* row = new QHBoxLayout;
         auto* list = new QListWidget(&dialog);
         for (const auto& [key, def] : m_doc->blocks()) {
+            if (def->isXref() || def->name.startsWith(QLatin1Char('*')))
+                continue;
             auto* item = new QListWidgetItem(Icons::get(def->isDynamic() ? QStringLiteral("bedit") : QStringLiteral("insert")),
                                              def->name, list);
             item->setToolTip(def->isDynamic() ? tr("Dynamic block") : def->description);
         }
-        layout->addWidget(list, 1);
-        connect(list, &QListWidget::currentTextChanged, nameEdit, &QLineEdit::setText);
+        row->addWidget(list, 1);
+        auto* side = new QVBoxLayout;
+        side->addWidget(new QLabel(tr("Preview"), &dialog));
+        auto* preview = new QLabel(&dialog);
+        preview->setFixedSize(180, 180);
+        preview->setFrameShape(QFrame::StyledPanel);
+        side->addWidget(preview);
+        side->addWidget(new QLabel(tr("Description"), &dialog));
+        auto* description = new QLabel(&dialog);
+        description->setWordWrap(true);
+        description->setMinimumHeight(48);
+        description->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+        side->addWidget(description);
+        side->addStretch();
+        row->addLayout(side);
+        layout->addLayout(row, 1);
+        connect(list, &QListWidget::currentTextChanged, &dialog, [this, nameEdit, preview, description](const QString& n) {
+            nameEdit->setText(n);
+            const BlockDefPtr def = m_doc->block(n);
+            preview->setPixmap(entitiesPreview(def ? def->entities : std::vector<EntityPtr>(), preview->size()));
+            description->setText(def ? def->description : QString());
+        });
         connect(list, &QListWidget::itemDoubleClicked, &dialog, &QDialog::accept);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         layout->addWidget(buttons);
+        int pre = 0;
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->text().compare(selected, Qt::CaseInsensitive) == 0)
+                pre = i;
         if (list->count() > 0)
-            list->setCurrentRow(0);
-        dialog.resize(360, 420);
+            list->setCurrentRow(pre);
+        dialog.resize(520, 420);
         if (dialog.exec() != QDialog::Accepted)
             return;
         name = nameEdit->text().trimmed();

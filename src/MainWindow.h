@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BlockDialogs.h"
 #include "Document.h"
 #include "DrawingView.h"
 #include "Geometry.h"
@@ -166,7 +167,7 @@ private:
     class FindReplaceDialog* m_findDialog = nullptr;
     void showDesignCenter(); // ADCENTER / Ctrl+2
     // Editor de blocos (BEDIT)
-    void blockEditor(const QString& name = QString()); // sem nome: pergunta (ou usa o bloco selecionado)
+    void blockEditor(const QString& name = QString(), bool ask = true); // sem nome: janela Edit Block Definition (com o selecionado marcado)
     bool blockSave(const QString& saveAsName = QString());
     bool blockClose(bool askToSave = true);
     void blockVisibilityStates();
@@ -186,6 +187,26 @@ private:
     void applyHatchOptions();
     std::vector<quint64> selectedHatches() const;
     QString m_blockEditorTab;
+    // BLOCK (janela Block Definition) e REFEDIT (editar bloco no próprio desenho).
+    BlockDefinitionState m_blockState;
+    void blockDefinition(bool fresh);
+    void finishBlockDefinition();
+    struct RefEditState
+    {
+        bool active = false;
+        quint64 refId = 0;
+        EntityPtr ref;
+        QString block;
+        Affine transform;
+        double elevation = 0.0;
+        int space = 0;
+        std::set<quint64> pieces;
+    };
+    RefEditState m_refEdit;
+    QString m_refEditTab;
+    void refEdit();
+    void refSet(bool add);
+    void refClose(bool save);
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;

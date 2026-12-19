@@ -3,6 +3,7 @@
 #include "Entity.h"
 
 #include <QDialog>
+#include <QPixmap>
 
 #include <map>
 #include <vector>
@@ -94,4 +95,46 @@ private:
     QLineEdit* m_path = nullptr;
     QLabel* m_count = nullptr;
     bool m_pick = false;
+};
+
+// Desenho pequeno de uns objetos (prévia do bloco nas janelas Block Definition e Edit Block Definition).
+QPixmap entitiesPreview(const std::vector<EntityPtr>& entities, const QSize& size);
+
+// Janela Block Definition do AutoCAD (BLOCK): nome, ponto base, objetos e comportamento.
+// Pick point e Select objects fecham a janela, pedem no desenho e ela volta (done(Pick...)).
+struct BlockDefinitionState
+{
+    QString name;
+    WorldPoint base;
+    double baseZ = 0.0;
+    bool baseOnScreen = false;
+    bool objectsOnScreen = false;
+    int objectMode = 1; // 0 = manter, 1 = converter em bloco, 2 = apagar
+    std::vector<quint64> objects;
+    bool annotative = false;
+    bool matchOrientation = false;
+    bool scaleUniformly = false;
+    bool allowExploding = true;
+    int units = 0;
+    QString description;
+    bool openEditor = false;
+};
+
+class BlockDefinitionDialog : public QDialog
+{
+    Q_OBJECT
+
+public:
+    enum Result { PickPoint = 10, SelectObjects = 11, QuickSelect = 12 };
+    BlockDefinitionDialog(Document* doc, BlockDefinitionState& state, QWidget* parent = nullptr);
+
+private:
+    void read();
+    Document* m_doc;
+    BlockDefinitionState& m_state;
+    QComboBox* m_name = nullptr;
+    QLabel* m_preview = nullptr;
+    QLineEdit* m_x = nullptr;
+    QLineEdit* m_y = nullptr;
+    QLineEdit* m_z = nullptr;
 };

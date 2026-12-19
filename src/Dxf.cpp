@@ -4,6 +4,8 @@
 #include "Xref.h"
 
 #include <QDir>
+
+#include <array>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -632,6 +634,7 @@ private:
                 const QString dyn = xdataText(r, kDynApp);
                 if (!dyn.isEmpty())
                     m_dynJson[decodeDxfText(r.str(2).trimmed()).toUpper()] = dyn;
+                m_recordBehavior[decodeDxfText(r.str(2).trimmed()).toUpper()] = {r.integer(70), r.integer(280, 1), r.integer(281, 0)};
                 continue;
             }
             if (atZero(QStringLiteral("STYLE"))) {
@@ -835,6 +838,11 @@ private:
             convert(r, def->entities);
         if (const auto dyn = m_dynJson.find(key); dyn != m_dynJson.end())
             dynamicBlockFromJson(*def, dyn->second);
+        if (const auto b = m_recordBehavior.find(key); b != m_recordBehavior.end()) {
+            def->units = b->second[0];
+            def->allowExploding = b->second[1] != 0;
+            def->scaleUniformly = b->second[2] != 0;
+        }
         m_building.erase(key);
         m_blocks[key] = def;
         return def;
@@ -1746,6 +1754,7 @@ private:
     std::vector<PendingHatch> m_pendingHatches;
     std::map<QString, QString> m_imageDefs; // handle do IMAGEDEF -> arquivo
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
+    std::map<QString, std::array<int, 3>> m_recordBehavior; // bloco -> unidade, pode explodir, escala uniforme
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
     std::set<QString> m_dimAnon; // *D das cotas (somem: a cota se desenha sozinha)
@@ -2986,6 +2995,9 @@ private:
             record(QStringLiteral("BLOCK_RECORD"), m_hBlockRecord[key], m_hBrTable, QStringLiteral("AcDbBlockTableRecord"));
             p(2, encodeDxfText(def->name));
             p(340, QStringLiteral("0"));
+            pi(70, def->units);
+            pi(280, def->allowExploding ? 1 : 0);
+            pi(281, def->scaleUniformly ? 1 : 0);
             if (def->isDynamic())
                 xdata(dynamicBlockToJson(*def));
         }

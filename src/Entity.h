@@ -443,6 +443,11 @@ struct BlockDefinition
     WorldPoint base;
     std::vector<EntityPtr> entities;
     QString description;
+    // Comportamento (janela Block Definition do AutoCAD; BLOCK_RECORD 70/280/281 no DXF).
+    bool allowExploding = true;
+    bool scaleUniformly = false;
+    bool annotative = false;
+    int units = 0; // INSUNITS: 0 sem unidade, 4 mm, 5 cm, 6 m...
     // Bloco dinâmico: parâmetros e ações (vazio = bloco comum).
     std::vector<BlockParameter> parameters;
     std::vector<BlockAction> actions;

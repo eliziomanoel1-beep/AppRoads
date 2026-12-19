@@ -147,6 +147,153 @@
     </message>
 </context>
 <context>
+    <name>BlockDefinitionDialog</name>
+    <message>
+        <source>Block Definition</source>
+        <translation>Definição de bloco</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Base point</source>
+        <translation>Ponto base</translation>
+    </message>
+    <message>
+        <source>Specify On-screen</source>
+        <translation>Indicar na tela</translation>
+    </message>
+    <message>
+        <source>Pick point</source>
+        <translation>Indicar ponto</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objetos</translation>
+    </message>
+    <message>
+        <source>Select objects</source>
+        <translation>Selecionar objetos</translation>
+    </message>
+    <message>
+        <source>Quick Select...</source>
+        <translation>Seleção rápida...</translation>
+    </message>
+    <message>
+        <source>Retain</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <source>Convert to block</source>
+        <translation>Converter em bloco</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>⚠ No objects selected</source>
+        <translation>⚠ Nenhum objeto selecionado</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n objects selected</source>
+        <translation><numerusform>%n objetos selecionados</numerusform><numerusform>%n objetos selecionados</numerusform></translation>
+    </message>
+    <message>
+        <source>Behavior</source>
+        <translation>Comportamento</translation>
+    </message>
+    <message>
+        <source>Annotative</source>
+        <translation>Anotativo</translation>
+    </message>
+    <message>
+        <source>Match block orientation to layout</source>
+        <translation>Orientar o bloco conforme o layout</translation>
+    </message>
+    <message>
+        <source>Scale uniformly</source>
+        <translation>Escala uniforme</translation>
+    </message>
+    <message>
+        <source>Allow exploding</source>
+        <translation>Permitir explodir</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <source>Unitless</source>
+        <translation>Sem unidade</translation>
+    </message>
+    <message>
+        <source>Inches</source>
+        <translation>Polegadas</translation>
+    </message>
+    <message>
+        <source>Feet</source>
+        <translation>Pés</translation>
+    </message>
+    <message>
+        <source>Millimeters</source>
+        <translation>Milímetros</translation>
+    </message>
+    <message>
+        <source>Centimeters</source>
+        <translation>Centímetros</translation>
+    </message>
+    <message>
+        <source>Meters</source>
+        <translation>Metros</translation>
+    </message>
+    <message>
+        <source>Kilometers</source>
+        <translation>Quilômetros</translation>
+    </message>
+    <message>
+        <source>Decimeters</source>
+        <translation>Decímetros</translation>
+    </message>
+    <message>
+        <source>Block unit:</source>
+        <translation>Unidade do bloco:</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Open in block editor</source>
+        <translation>Abrir no editor de blocos</translation>
+    </message>
+    <message>
+        <source>Enter a block name.</source>
+        <translation>Digite um nome para o bloco.</translation>
+    </message>
+    <message>
+        <source>Invalid name. Do not use &lt; &gt; / \ " : ; ? * | , = `</source>
+        <translation>Nome inválido. Não use &lt; &gt; / \ " : ; ? * | , = `</translation>
+    </message>
+    <message>
+        <source>Block - Redefine Block</source>
+        <translation>Bloco - Redefinir bloco</translation>
+    </message>
+    <message>
+        <source>"%1" is already defined. Do you want to redefine it?</source>
+        <translation>"%1" já existe. Deseja redefinir?</translation>
+    </message>
+    <message>
+        <source>Block - Empty Block</source>
+        <translation>Bloco - Bloco vazio</translation>
+    </message>
+    <message>
+        <source>You have not selected any objects. Do you want to continue?</source>
+        <translation>Nenhum objeto foi selecionado. Deseja continuar?</translation>
+    </message>
+</context>
+<context>
     <name>Calc</name>
     <message>
         <source>Unexpected "%1".</source>
@@ -935,6 +1082,18 @@
     <message>
         <source>Transparency of new objects (ByLayer, ByBlock or 0 to 90)</source>
         <translation>Transparência dos objetos novos (ByLayer, ByBlock ou 0 a 90)</translation>
+    </message>
+    <message>
+        <source>Edits a block right in the drawing (Edit Block In-place)</source>
+        <translation>Edita o bloco no próprio desenho (Editar bloco no local)</translation>
+    </message>
+    <message>
+        <source>Saves or discards the changes made with REFEDIT</source>
+        <translation>Salva ou descarta as alterações feitas com o REFEDIT</translation>
+    </message>
+    <message>
+        <source>Adds or removes objects from the REFEDIT working set</source>
+        <translation>Adiciona ou remove objetos do conjunto de trabalho do REFEDIT</translation>
     </message>
 </context>
 <context>
@@ -7067,6 +7226,130 @@ Deseja continuar? [Sim/Não] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Click a layer to show only it; Ctrl or Shift + click to show several.</source>
         <translation>Clique num layer para mostrar só ele; Ctrl ou Shift + clique para mostrar vários.</translation>
+    </message>
+    <message>
+        <source>Enter option [Save/Discard reference changes] &lt;Save&gt;:</source>
+        <translation>Indique a opção [Save (salvar)/Discard (descartar) alterações] &lt;Save&gt;:</translation>
+    </message>
+    <message>
+        <source>Transfer objects between the RefEdit working set and host drawing...
+Enter an option [Add/Remove] &lt;Add&gt;:</source>
+        <translation>Transferir objetos entre o conjunto de trabalho do RefEdit e o desenho...
+Indique a opção [Add (adicionar)/Remove (remover)] &lt;Add&gt;:</translation>
+    </message>
+    <message>
+        <source>Edit Reference</source>
+        <translation>Editar referência</translation>
+    </message>
+    <message>
+        <source>Save Changes</source>
+        <translation>Salvar alterações</translation>
+    </message>
+    <message>
+        <source>Save the changes to the block (REFCLOSE Save)</source>
+        <translation>Salva as alterações no bloco (REFCLOSE Save)</translation>
+    </message>
+    <message>
+        <source>Discard Changes</source>
+        <translation>Descartar alterações</translation>
+    </message>
+    <message>
+        <source>Discard the changes (REFCLOSE Discard)</source>
+        <translation>Descarta as alterações (REFCLOSE Discard)</translation>
+    </message>
+    <message>
+        <source>Add to Working Set</source>
+        <translation>Adicionar ao conjunto</translation>
+    </message>
+    <message>
+        <source>Objects you pick go into the block (REFSET Add)</source>
+        <translation>Os objetos escolhidos entram no bloco (REFSET Add)</translation>
+    </message>
+    <message>
+        <source>Remove from Working Set</source>
+        <translation>Remover do conjunto</translation>
+    </message>
+    <message>
+        <source>Objects you pick leave the block (REFSET Remove)</source>
+        <translation>Os objetos escolhidos saem do bloco (REFSET Remove)</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Edit Block In-place</source>
+        <translation>Editar bloco no local</translation>
+    </message>
+    <message>
+        <source>A block cannot contain itself.</source>
+        <translation>Um bloco não pode conter ele mesmo.</translation>
+    </message>
+    <message>
+        <source>Redefine block</source>
+        <translation>Redefinir bloco</translation>
+    </message>
+    <message numerus="yes">
+        <source>Block "%1" redefined (%n object(s)).</source>
+        <translation><numerusform>Bloco "%1" redefinido (%n objeto).</numerusform><numerusform>Bloco "%1" redefinido (%n objetos).</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Block "%1" created (%n object(s)).</source>
+        <translation><numerusform>Bloco "%1" criado (%n objeto).</numerusform><numerusform>Bloco "%1" criado (%n objetos).</numerusform></translation>
+    </message>
+    <message>
+        <source>** A reference is already being edited. Use REFCLOSE first. **</source>
+        <translation>** Já existe uma referência em edição. Use REFCLOSE antes. **</translation>
+    </message>
+    <message>
+        <source>REFEDIT does not work inside the Block Editor.</source>
+        <translation>O REFEDIT não funciona dentro do Editor de blocos.</translation>
+    </message>
+    <message>
+        <source>Select reference:</source>
+        <translation>Selecione a referência:</translation>
+    </message>
+    <message>
+        <source>Selected object is not a block reference.</source>
+        <translation>O objeto selecionado não é uma referência de bloco.</translation>
+    </message>
+    <message>
+        <source>External references are edited in their own file (open it with XOPEN).</source>
+        <translation>Referências externas são editadas no próprio arquivo (abra com XOPEN).</translation>
+    </message>
+    <message>
+        <source>Editing block "%1" in place. Draw or change the objects; objects you draw now go into the block.
+Use REFCLOSE (or the Edit Reference tab) to save or discard reference changes.</source>
+        <translation>Editando o bloco "%1" no local. Desenhe ou altere os objetos; o que você desenhar agora entra no bloco.
+Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alterações.</translation>
+    </message>
+    <message>
+        <source>** Command not allowed unless a reference is checked out with REFEDIT command **</source>
+        <translation>** Comando só funciona com uma referência aberta pelo REFEDIT **</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entity(ies) added to the working set.</source>
+        <translation><numerusform>%n objeto(s) adicionado(s) ao conjunto de trabalho.</numerusform><numerusform>%n objeto(s) adicionado(s) ao conjunto de trabalho.</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n entity(ies) removed from the working set.</source>
+        <translation><numerusform>%n objeto(s) removido(s) do conjunto de trabalho.</numerusform><numerusform>%n objeto(s) removido(s) do conjunto de trabalho.</numerusform></translation>
+    </message>
+    <message>
+        <source>Save Reference Edits</source>
+        <translation>Salvar edição da referência</translation>
+    </message>
+    <message>
+        <source>Discard Reference Edits</source>
+        <translation>Descartar edição da referência</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reference edits saved to "%1" (%n object(s)).</source>
+        <translation><numerusform>Alterações salvas no bloco "%1" (%n objeto(s)).</numerusform><numerusform>Alterações salvas no bloco "%1" (%n objeto(s)).</numerusform></translation>
+    </message>
+    <message>
+        <source>Reference edits to "%1" discarded.</source>
+        <translation>Alterações no bloco "%1" descartadas.</translation>
     </message>
 </context>
 <context>

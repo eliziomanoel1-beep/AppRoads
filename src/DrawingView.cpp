@@ -873,10 +873,13 @@ void DrawingView::paintGL()
         const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
         static const QColor dimmed(95, 100, 110);
         for (const auto& [id, e] : m_doc->entities())
-            if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get()))
+            if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get())) {
+                m_extraFade = m_doc->isRefEditFaded(id) ? 50 : 0; // XFADECTL do REFEDIT
                 addEntity(vertices, *e, top,
                           id == m_cycleHighlight ? &kCycleColor
                           : m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
+            }
+        m_extraFade = 0;
         if (m_doc->inBlockEditor()) {
             // Ponto base do bloco: cruz e quadrado.
             const WorldPoint b = m_doc->blockEditorBase();
@@ -1337,6 +1340,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
             drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - transparency / 100.0));
         if (ctx.xref && s_xrefFade > 0)
             drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - std::min(s_xrefFade, 90) / 100.0));
+        if (m_extraFade > 0)
+            drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - m_extraFade / 100.0));
     }
 
     // Espessura (LWT na tela).

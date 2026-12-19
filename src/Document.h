@@ -215,6 +215,11 @@ public:
     // Isolar / esconder objetos (HIDEOBJECTS, ISOLATEOBJECTS): só na tela, não vai para o arquivo.
     void setTempHidden(const std::vector<EntityPtr>& hidden);
     bool isTempHidden(const Entity* e) const { return m_tempHidden.count(e) > 0; }
+    // REFEDIT (editar bloco no próprio desenho): os objetos fora do conjunto de trabalho ficam apagados.
+    void setRefEditFaded(std::set<quint64> faded) { m_refEditFaded = std::move(faded); emit changed(); }
+    bool isRefEditFaded(quint64 id) const { return m_refEditFaded.count(id) > 0; }
+    bool refEditActive() const { return !m_refEditFaded.empty() || m_refEditOn; }
+    void setRefEditOn(bool on) { m_refEditOn = on; }
     bool hasTempHidden() const { return !m_tempHidden.empty(); }
 
     // ---- espaços: Model (0) e layouts (folhas)
@@ -381,6 +386,8 @@ private:
     quint64 m_nextId = 1;
     DocTables m_tables;
     EntityProps m_currentProps;
+    std::set<quint64> m_refEditFaded;
+    bool m_refEditOn = false;
     double m_ltscale = 1.0;
     int m_space = 0;
     quint64 m_activeViewport = 0;
