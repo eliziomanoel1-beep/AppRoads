@@ -9,6 +9,10 @@
 class Document;
 class QTableWidget;
 class QLabel;
+class QTreeWidget;
+class QTreeWidgetItem;
+class QLineEdit;
+class QCheckBox;
 
 // Gerenciador de layers (LA), como o "Layer Properties Manager" do AutoCAD:
 // criar, renomear, apagar, layer atual, ligar/desligar, congelar, travar,
@@ -42,11 +46,22 @@ private:
     void importSheet();
     bool apply();
     int selectedRow() const;
+    // Filtros (painel da esquerda): Todos, Usados, por referência externa e os do usuário.
+    void rebuildFilters();
+    void applyFilter();
+    void editFilter(int index); // -1 = novo
+    void deleteFilter();
+    static bool editFilterDialog(LayerFilter& filter, const std::vector<Layer>& layers, QWidget* parent);
 
     Document* m_doc;
     std::vector<Row> m_rows;
     QString m_current;
     QTableWidget* m_table = nullptr;
     QLabel* m_info = nullptr;
+    QTreeWidget* m_filterTree = nullptr;
+    QLineEdit* m_search = nullptr;
+    QCheckBox* m_invert = nullptr;
+    std::vector<LayerFilter> m_filters;
+    QString m_activeFilter = QStringLiteral("*ALL");
     bool m_updating = false;
 };

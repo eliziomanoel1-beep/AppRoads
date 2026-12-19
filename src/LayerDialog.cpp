@@ -22,6 +22,12 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
+#include <QSignalBlocker>
+#include <QFormLayout>
+#include <QCheckBox>
+#include <QLineEdit>
+#include <QTreeWidget>
+#include <QSplitter>
 #include <QVBoxLayout>
 
 #include <map>
@@ -83,10 +89,55 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     m_table->setColumnWidth(ColorCol, 110);
     m_table->setColumnWidth(Linetype, 120);
     m_table->setColumnWidth(Lineweight, 110);
-    layout->addWidget(m_table, 1);
+    // Filtros à esquerda, layers à direita.
+    m_filterTree = new QTreeWidget(this);
+    m_filterTree->setHeaderLabel(tr("Filters"));
+    m_filterTree->setMinimumWidth(190);
+    auto* filterPanel = new QWidget(this);
+    auto* filterLayout = new QVBoxLayout(filterPanel);
+    filterLayout->setContentsMargins(0, 0, 0, 0);
+    filterLayout->addWidget(m_filterTree, 1);
+    auto* filterButtons = new QHBoxLayout;
+    auto* newFilter = new QPushButton(tr("New Filter..."), filterPanel);
+    newFilter->setToolTip(tr("New property filter: name with * and ?, on/off, frozen, locked, plot, color, linetype"));
+    auto* removeFilter = new QPushButton(tr("Delete"), filterPanel);
+    filterButtons->addWidget(newFilter);
+    filterButtons->addWidget(removeFilter);
+    filterLayout->addLayout(filterButtons);
+    m_invert = new QCheckBox(tr("Invert filter"), filterPanel);
+    filterLayout->addWidget(m_invert);
+    auto* splitter = new QSplitter(this);
+    splitter->addWidget(filterPanel);
+    splitter->addWidget(m_table);
+    splitter->setStretchFactor(1, 1);
+    splitter->setSizes({200, 900});
+    layout->addWidget(splitter, 1);
 
+    auto* bottom = new QHBoxLayout;
+    m_search = new QLineEdit(this);
+    m_search->setPlaceholderText(tr("Search for layer"));
+    m_search->setClearButtonEnabled(true);
+    m_search->setMaximumWidth(260);
+    bottom->addWidget(m_search);
     m_info = new QLabel(this);
-    layout->addWidget(m_info);
+    bottom->addWidget(m_info, 1);
+    layout->addLayout(bottom);
+    connect(m_search, &QLineEdit::textChanged, this, &LayerDialog::applyFilter);
+    connect(m_invert, &QCheckBox::toggled, this, &LayerDialog::applyFilter);
+    connect(m_filterTree, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* item) {
+        if (!item)
+            return;
+        m_activeFilter = item->data(0, Qt::UserRole).toString();
+        applyFilter();
+    });
+    connect(m_filterTree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
+        const QString key = item->data(0, Qt::UserRole).toString();
+        if (key.startsWith(QLatin1String("F:")))
+            editFilter(key.mid(2).toInt());
+    });
+    connect(newFilter, &QPushButton::clicked, this, [this] { editFilter(-1); });
+    connect(removeFilter, &QPushButton::clicked, this, &LayerDialog::deleteFilter);
+    m_filters = m_doc->layerFilters();
 
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
     layout->addWidget(box);
@@ -182,8 +233,187 @@ void LayerDialog::rebuild()
     }
     if (selected >= 0 && selected < int(m_rows.size()))
         m_table->selectRow(selected);
-    m_info->setText(tr("Current layer: %1     %n layer(s)", nullptr, int(m_rows.size())).arg(m_current));
     m_updating = false;
+    rebuildFilters();
+}
+
+void LayerDialog::rebuildFilters()
+{
+    const QString active = m_activeFilter;
+    const QSignalBlocker block(m_filterTree);
+    m_filterTree->clear();
+    QTreeWidgetItem* select = nullptr;
+    auto add = [&](QTreeWidgetItem* parent, const QString& text, const QString& key, const QString& tip = QString()) {
+        auto* item = parent ? new QTreeWidgetItem(parent, {text}) : new QTreeWidgetItem(m_filterTree, {text});
+        item->setData(0, Qt::UserRole, key);
+        item->setToolTip(0, tip);
+        if (key == active)
+            select = item;
+        return item;
+    };
+    QTreeWidgetItem* all = add(nullptr, tr("All"), QStringLiteral("*ALL"));
+    add(all, tr("All Used Layers"), QStringLiteral("*USED"), tr("Layers with objects (also inside blocks)"));
+    QStringList xrefs;
+    for (const auto& [key, def] : m_doc->blocks())
+        if (def->isXref())
+            xrefs << def->name;
+    if (!xrefs.isEmpty()) {
+        QTreeWidgetItem* x = add(all, tr("Xref"), QStringLiteral("*XREF"), tr("Layers that come from external references"));
+        for (const QString& n : xrefs)
+            add(x, n, QStringLiteral("X:") + n);
+    }
+    for (int i = 0; i < int(m_filters.size()); ++i)
+        add(all, m_filters[size_t(i)].name, QStringLiteral("F:%1").arg(i), tr("Double click to edit"));
+    m_filterTree->expandAll();
+    m_filterTree->setCurrentItem(select ? select : all);
+    m_activeFilter = m_filterTree->currentItem()->data(0, Qt::UserRole).toString();
+    applyFilter();
+}
+
+void LayerDialog::applyFilter()
+{
+    const QString key = m_activeFilter;
+    const QString search = m_search ? m_search->text().trimmed() : QString();
+    LayerFilter searchFilter;
+    searchFilter.namePattern = search.contains(QLatin1Char('*')) || search.contains(QLatin1Char('?'))
+                                   ? search
+                                   : QStringLiteral("*%1*").arg(search);
+    int shown = 0;
+    for (int r = 0; r < int(m_rows.size()); ++r) {
+        const Layer& l = m_rows[size_t(r)].layer;
+        bool match = true;
+        if (key == QLatin1String("*USED"))
+            match = m_rows[size_t(r)].originalName.isEmpty() ? false : m_doc->isLayerUsed(m_rows[size_t(r)].originalName);
+        else if (key == QLatin1String("*XREF"))
+            match = l.name.contains(QLatin1Char('|'));
+        else if (key.startsWith(QLatin1String("X:")))
+            match = l.name.startsWith(key.mid(2) + QLatin1Char('|'), Qt::CaseInsensitive);
+        else if (key.startsWith(QLatin1String("F:"))) {
+            const int i = key.mid(2).toInt();
+            match = i >= 0 && i < int(m_filters.size()) && m_filters[size_t(i)].matches(l);
+        }
+        if (m_invert && m_invert->isChecked() && key != QLatin1String("*ALL"))
+            match = !match;
+        if (!search.isEmpty() && !searchFilter.matches(l))
+            match = false;
+        m_table->setRowHidden(r, !match);
+        shown += match ? 1 : 0;
+    }
+    const QString filterName = m_filterTree && m_filterTree->currentItem() ? m_filterTree->currentItem()->text(0) : tr("All");
+    m_info->setText(tr("Current layer: %1     %2 of %n layer(s) shown (filter: %3)", nullptr, int(m_rows.size()))
+                        .arg(m_current).arg(shown).arg(filterName));
+}
+
+bool LayerDialog::editFilterDialog(LayerFilter& f, const std::vector<Layer>& layers, QWidget* parent)
+{
+    QDialog dialog(parent);
+    dialog.setWindowTitle(tr("Layer Filter Properties"));
+    auto* form = new QFormLayout(&dialog);
+    auto* name = new QLineEdit(f.name);
+    auto* pattern = new QLineEdit(f.namePattern);
+    pattern->setToolTip(tr("Use * for any text and ? for one character; several names separated by commas; ~ excludes (e.g. EIXO*,BORDO*,~*AUX)"));
+    auto tri = [](int value) {
+        auto* c = new QComboBox;
+        c->addItems({tr("Any"), tr("Yes"), tr("No")});
+        c->setCurrentIndex(value < 0 ? 0 : value == 1 ? 1 : 2);
+        return c;
+    };
+    QComboBox* on = tri(f.on);
+    QComboBox* frozen = tri(f.frozen);
+    QComboBox* locked = tri(f.locked);
+    QComboBox* plot = tri(f.plot);
+    auto* color = new QLineEdit(f.color);
+    color->setPlaceholderText(tr("Any (or ACI number, e.g. 1)"));
+    auto* linetype = new QLineEdit(f.linetype);
+    linetype->setPlaceholderText(tr("Any (accepts * and ?)"));
+    auto* preview = new QLabel;
+    form->addRow(tr("Filter name:"), name);
+    form->addRow(tr("Layer name:"), pattern);
+    form->addRow(tr("On:"), on);
+    form->addRow(tr("Frozen:"), frozen);
+    form->addRow(tr("Locked:"), locked);
+    form->addRow(tr("Plot:"), plot);
+    form->addRow(tr("Color:"), color);
+    form->addRow(tr("Linetype:"), linetype);
+    form->addRow(preview);
+    auto value = [](QComboBox* c) { return c->currentIndex() == 0 ? -1 : c->currentIndex() == 1 ? 1 : 0; };
+    auto read = [&] {
+        LayerFilter r;
+        r.name = name->text().trimmed();
+        r.namePattern = pattern->text().trimmed().isEmpty() ? QStringLiteral("*") : pattern->text().trimmed();
+        r.on = value(on);
+        r.frozen = value(frozen);
+        r.locked = value(locked);
+        r.plot = value(plot);
+        r.color = color->text().trimmed();
+        r.linetype = linetype->text().trimmed();
+        return r;
+    };
+    auto update = [&] {
+        const LayerFilter r = read();
+        QStringList names;
+        for (const Layer& l : layers)
+            if (r.matches(l))
+                names << l.name;
+        preview->setText(tr("%n layer(s): %1", nullptr, int(names.size())).arg(names.mid(0, 8).join(QStringLiteral(", "))
+                                                                               + (names.size() > 8 ? QStringLiteral("...") : QString())));
+    };
+    for (QLineEdit* e : {pattern, color, linetype})
+        connect(e, &QLineEdit::textChanged, &dialog, update);
+    for (QComboBox* c : {on, frozen, locked, plot})
+        connect(c, &QComboBox::currentIndexChanged, &dialog, update);
+    update();
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(box, &QDialogButtonBox::accepted, &dialog, [&] {
+        if (name->text().trimmed().isEmpty()) {
+            QMessageBox::warning(&dialog, dialog.windowTitle(), tr("Enter a name for the filter."));
+            return;
+        }
+        dialog.accept();
+    });
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(box);
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    f = read();
+    return true;
+}
+
+void LayerDialog::editFilter(int index)
+{
+    std::vector<Layer> layers;
+    for (const Row& r : m_rows)
+        layers.push_back(r.layer);
+    LayerFilter f;
+    if (index >= 0 && index < int(m_filters.size()))
+        f = m_filters[size_t(index)];
+    else
+        f.name = tr("Filter %1").arg(m_filters.size() + 1);
+    if (!editFilterDialog(f, layers, this))
+        return;
+    if (index >= 0 && index < int(m_filters.size())) {
+        m_filters[size_t(index)] = f;
+    } else {
+        m_filters.push_back(f);
+        index = int(m_filters.size()) - 1;
+    }
+    m_activeFilter = QStringLiteral("F:%1").arg(index);
+    rebuildFilters();
+}
+
+void LayerDialog::deleteFilter()
+{
+    const QString key = m_activeFilter;
+    if (!key.startsWith(QLatin1String("F:"))) {
+        QMessageBox::information(this, windowTitle(), tr("Only the filters you created can be deleted."));
+        return;
+    }
+    const int i = key.mid(2).toInt();
+    if (i < 0 || i >= int(m_filters.size()))
+        return;
+    m_filters.erase(m_filters.begin() + i);
+    m_activeFilter = QStringLiteral("*ALL");
+    rebuildFilters();
 }
 
 int LayerDialog::selectedRow() const
@@ -350,6 +580,7 @@ bool LayerDialog::apply()
         if (!r.originalName.isEmpty() && r.originalName != r.layer.name)
             renames[r.originalName] = r.layer.name;
     }
+    m_doc->setLayerFilters(m_filters, tr("Layer Filters"));
     if (layers == m_doc->layers() && m_current == m_doc->currentLayer())
         return true;
     if (!m_doc->setLayers(layers, m_current, renames, tr("Layer changes"))) {

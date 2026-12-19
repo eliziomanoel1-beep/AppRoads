@@ -144,6 +144,7 @@ QString xdataText(const Raw& r, const QString& app)
 
 const QString kDynApp = QStringLiteral("APPROADS_DYN");
 const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
+const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
 
 // Estados de layer em JSON (guardados num XRECORD do dicionário principal).
 QString colorText(const Color& c)
@@ -170,6 +171,38 @@ QString layerStatesJson(const std::vector<LayerState>& states)
         list.append(o);
     }
     return QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact));
+}
+
+QString layerFiltersJson(const std::vector<LayerFilter>& filters)
+{
+    QJsonArray list;
+    for (const LayerFilter& f : filters)
+        list.append(QJsonObject{{QStringLiteral("name"), f.name}, {QStringLiteral("pattern"), f.namePattern},
+                                {QStringLiteral("on"), f.on}, {QStringLiteral("frozen"), f.frozen},
+                                {QStringLiteral("locked"), f.locked}, {QStringLiteral("plot"), f.plot},
+                                {QStringLiteral("color"), f.color}, {QStringLiteral("linetype"), f.linetype}});
+    return QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact));
+}
+
+std::vector<LayerFilter> layerFiltersFromJson(const QString& text)
+{
+    std::vector<LayerFilter> out;
+    for (const QJsonValue& v : QJsonDocument::fromJson(text.toUtf8()).array()) {
+        const QJsonObject o = v.toObject();
+        LayerFilter f;
+        f.name = o.value(QStringLiteral("name")).toString();
+        if (f.name.isEmpty())
+            continue;
+        f.namePattern = o.value(QStringLiteral("pattern")).toString(QStringLiteral("*"));
+        f.on = o.value(QStringLiteral("on")).toInt(-1);
+        f.frozen = o.value(QStringLiteral("frozen")).toInt(-1);
+        f.locked = o.value(QStringLiteral("locked")).toInt(-1);
+        f.plot = o.value(QStringLiteral("plot")).toInt(-1);
+        f.color = o.value(QStringLiteral("color")).toString();
+        f.linetype = o.value(QStringLiteral("linetype")).toString();
+        out.push_back(f);
+    }
+    return out;
 }
 
 std::vector<LayerState> layerStatesFromJson(const QString& text)
@@ -370,6 +403,7 @@ public:
                     ensureLayer(e->props.layer);
         out.tables.layers = m_layers;
         out.tables.layerStates = m_layerStates;
+        out.tables.layerFilters = m_layerFilters;
         out.tables.currentLayer = m_currentLayer;
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
@@ -1218,21 +1252,23 @@ private:
             }
             if (atZero(QStringLiteral("XRECORD"))) {
                 const Raw r = readRecord();
-                QString json;
-                bool ours = false;
+                QString json, key;
                 for (const Group& x : r.g) {
                     if (x.first != 1)
                         continue;
-                    if (!ours) {
-                        ours = x.second.trimmed() == kLayerStatesKey;
-                        if (!ours)
+                    if (key.isEmpty()) {
+                        key = x.second.trimmed();
+                        if (key != kLayerStatesKey && key != kLayerFiltersKey)
                             break;
                         continue;
                     }
                     json += x.second.trimmed();
                 }
-                if (ours)
-                    m_layerStates = layerStatesFromJson(QString::fromUtf8(QByteArray::fromBase64(json.toLatin1())));
+                const QString decoded = QString::fromUtf8(QByteArray::fromBase64(json.toLatin1()));
+                if (key == kLayerStatesKey)
+                    m_layerStates = layerStatesFromJson(decoded);
+                else if (key == kLayerFiltersKey)
+                    m_layerFilters = layerFiltersFromJson(decoded);
                 continue;
             }
             if (!atZero(QStringLiteral("LAYOUT"))) {
@@ -1387,6 +1423,7 @@ private:
     std::map<QString, RawBlock> m_rawBlocks;
     std::map<QString, BlockDefPtr> m_blocks;
     std::vector<LayerState> m_layerStates;
+    std::vector<LayerFilter> m_layerFilters;
     std::map<QString, QString> m_imageDefs; // handle do IMAGEDEF -> arquivo
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
@@ -1463,6 +1500,7 @@ public:
             m_hBlockRecord[key] = h();
         m_hAppidDyn = h();
         m_hLayerStates = h();
+        m_hLayerFilters = h();
         // Imagens: um IMAGEDEF por arquivo.
         auto noteImage = [&](const Entity& e) {
             if (e.type() == EntityType::Image) {
@@ -2344,6 +2382,10 @@ private:
             p(3, kLayerStatesKey);
             p(350, m_hLayerStates);
         }
+        if (!m_doc.layerFilters().empty()) {
+            p(3, kLayerFiltersKey);
+            p(350, m_hLayerFilters);
+        }
         if (!m_hImageDef.empty()) {
             p(3, QStringLiteral("ACAD_IMAGE_DICT"));
             p(350, m_hImageDict);
@@ -2514,6 +2556,17 @@ private:
             for (int i = 0; i < json.size(); i += 200)
                 p(1, json.mid(i, 200));
         }
+        if (!m_doc.layerFilters().empty()) {
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hLayerFilters);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kLayerFiltersKey);
+            const QString json = QString::fromLatin1(layerFiltersJson(m_doc.layerFilters()).toUtf8().toBase64());
+            for (int i = 0; i < json.size(); i += 200)
+                p(1, json.mid(i, 200));
+        }
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -2525,7 +2578,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hLayerStates;
+    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters;
     std::map<QString, QString> m_hTextStyle;
     std::map<QString, QString> m_hImageDef; // arquivo -> handle do IMAGEDEF
     QString m_hImageDict;

@@ -370,7 +370,10 @@ bool Document::setLayers(const std::vector<Layer>& layers, const QString& curren
     // O layer "0" sempre existe e nomes não se repetem.
     bool hasZero = false;
     for (size_t i = 0; i < layers.size(); ++i) {
-        if (!isValidName(layers[i].name))
+        // Layers de referência externa ("REF|layer") já existem com a barra.
+        const bool xrefLayer = layers[i].name.contains(QLatin1Char('|')) && layer(layers[i].name)
+                               && !renames.count(layers[i].name);
+        if (!xrefLayer && !isValidName(layers[i].name))
             return false;
         hasZero |= layers[i].name == QLatin1String("0");
         for (size_t j = i + 1; j < layers.size(); ++j)
@@ -436,6 +439,15 @@ void Document::setLayerStates(const std::vector<LayerState>& states, const QStri
         return;
     DocTables tables = m_tables;
     tables.layerStates = states;
+    commit({}, tables, description);
+}
+
+void Document::setLayerFilters(const std::vector<LayerFilter>& filters, const QString& description)
+{
+    if (filters == m_tables.layerFilters)
+        return;
+    DocTables tables = m_tables;
+    tables.layerFilters = filters;
     commit({}, tables, description);
 }
 

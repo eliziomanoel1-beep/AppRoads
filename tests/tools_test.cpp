@@ -2216,6 +2216,32 @@ int main(int argc, char* argv[])
         QDir(dir).removeRecursively();
     }
 
+    // Filtros de layer: nome com curingas, estados, cor; gravados no DXF
+    {
+        Layer a; a.name = QStringLiteral("EIXO_PROJ"); a.color = Color::fromIndex(1);
+        Layer b; b.name = QStringLiteral("BORDO"); b.frozen = true;
+        Layer c; c.name = QStringLiteral("EIXO_AUX"); c.color = Color::fromIndex(3);
+        LayerFilter f;
+        f.name = QStringLiteral("Eixos");
+        f.namePattern = QStringLiteral("EIXO*,~*AUX");
+        CHECK(f.matches(a) && !f.matches(b));
+        f.namePattern = QStringLiteral("eixo*");
+        CHECK(f.matches(a) && f.matches(c));
+        f.color = QStringLiteral("1");
+        CHECK(f.matches(a) && !f.matches(c));
+        LayerFilter g;
+        g.name = QStringLiteral("Congelados");
+        g.frozen = 1;
+        CHECK(g.matches(b) && !g.matches(a));
+        Document d;
+        d.setLayerFilters({f, g}, QStringLiteral("t"));
+        const QByteArray data = writeDxfData(d);
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(data, back, &err));
+        CHECK(back.tables.layerFilters.size() == 2 && back.tables.layerFilters[0] == f && back.tables.layerFilters[1] == g);
+    }
+
     // Referências externas (XREF): anexar, gravar, reabrir, desanexar, unir (BIND)
     {
         const QString dir = QDir::temp().filePath(QStringLiteral("approads_xref_test"));

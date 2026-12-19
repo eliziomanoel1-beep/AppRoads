@@ -179,3 +179,46 @@ bool isValidName(const QString& name)
             return false;
     return true;
 }
+
+// ---------------------------------------------------------------- filtros de layer
+
+namespace {
+bool wildcardMatch(const QString& patterns, const QString& text)
+{
+    const QString list = patterns.trimmed();
+    if (list.isEmpty())
+        return true;
+    bool hasPositive = false, included = false;
+    for (const QString& part : list.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        QString p = part.trimmed();
+        const bool negate = p.startsWith(QLatin1Char('~')); // ~ = "menos estes", como no AutoCAD
+        if (negate)
+            p = p.mid(1);
+        const QRegularExpression re(QRegularExpression::wildcardToRegularExpression(p),
+                                    QRegularExpression::CaseInsensitiveOption);
+        const bool hit = re.match(text).hasMatch();
+        if (negate && hit)
+            return false;
+        if (!negate) {
+            hasPositive = true;
+            included |= hit;
+        }
+    }
+    return !hasPositive || included;
+}
+} // namespace
+
+bool LayerFilter::matches(const Layer& l) const
+{
+    auto state = [](int want, bool value) { return want < 0 || (want == 1) == value; };
+    if (!state(on, l.on) || !state(frozen, l.frozen) || !state(locked, l.locked) || !state(plot, l.plot))
+        return false;
+    if (!color.trimmed().isEmpty()) {
+        Color c;
+        if (Color::parse(color.trimmed(), c) && !(c == l.color))
+            return false;
+    }
+    if (!linetype.trimmed().isEmpty() && !wildcardMatch(linetype, l.linetype))
+        return false;
+    return wildcardMatch(namePattern, l.name);
+}

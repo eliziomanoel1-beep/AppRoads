@@ -62,6 +62,7 @@ struct DocTables
     std::vector<Layer> layers;
     QString currentLayer = QStringLiteral("0");
     std::vector<LayerState> layerStates;
+    std::vector<LayerFilter> layerFilters;
     std::vector<TextStyle> textStyles{TextStyle()};
     QString currentTextStyle = QStringLiteral("Standard");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
@@ -148,6 +149,8 @@ public:
     // Estados de layer (LAYERSTATE): ficam no DXF.
     const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }
     void setLayerStates(const std::vector<LayerState>& states, const QString& description);
+    const std::vector<LayerFilter>& layerFilters() const { return m_tables.layerFilters; }
+    void setLayerFilters(const std::vector<LayerFilter>& filters, const QString& description);
     // Volta os layers ao estado guardado (o que o "restore" dele manda).
     bool restoreLayerState(const QString& name);
     // Estado com a configuração atual dos layers.

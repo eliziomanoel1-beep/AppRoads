@@ -1227,10 +1227,6 @@
         <source>Click to choose the color</source>
         <translation>Clique para escolher a cor</translation>
     </message>
-    <message numerus="yes">
-        <source>Current layer: %1     %n layer(s)</source>
-        <translation><numerusform>Layer atual: %1     %n layer</numerusform><numerusform>Layer atual: %1     %n layers</numerusform></translation>
-    </message>
     <message>
         <source>There is already a layer named "%1".</source>
         <translation>Já existe um layer chamado "%1".</translation>
@@ -1338,6 +1334,138 @@
     <message>
         <source>Merge Layers</source>
         <translation>Juntar layers</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Filtros</translation>
+    </message>
+    <message>
+        <source>New Filter...</source>
+        <translation>Novo filtro...</translation>
+    </message>
+    <message>
+        <source>New property filter: name with * and ?, on/off, frozen, locked, plot, color, linetype</source>
+        <translation>Novo filtro de propriedades: nome com * e ?, ligado, congelado, travado, plotar, cor, tipo de linha</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Invert filter</source>
+        <translation>Inverter filtro</translation>
+    </message>
+    <message>
+        <source>Search for layer</source>
+        <translation>Procurar layer</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <source>All Used Layers</source>
+        <translation>Layers usados</translation>
+    </message>
+    <message>
+        <source>Layers with objects (also inside blocks)</source>
+        <translation>Layers com objetos (também dentro de blocos)</translation>
+    </message>
+    <message>
+        <source>Xref</source>
+        <translation>Xref</translation>
+    </message>
+    <message>
+        <source>Layers that come from external references</source>
+        <translation>Layers que vêm das referências externas</translation>
+    </message>
+    <message>
+        <source>Double click to edit</source>
+        <translation>Clique duas vezes para editar</translation>
+    </message>
+    <message numerus="yes">
+        <source>Current layer: %1     %2 of %n layer(s) shown (filter: %3)</source>
+        <translation><numerusform>Layer atual: %1     %2 de %n layer mostrado (filtro: %3)</numerusform><numerusform>Layer atual: %1     %2 de %n layers mostrados (filtro: %3)</numerusform></translation>
+    </message>
+    <message>
+        <source>Layer Filter Properties</source>
+        <translation>Propriedades do filtro de layer</translation>
+    </message>
+    <message>
+        <source>Use * for any text and ? for one character; several names separated by commas; ~ excludes (e.g. EIXO*,BORDO*,~*AUX)</source>
+        <translation>Use * para qualquer texto e ? para um caractere; vários nomes separados por vírgula; ~ exclui (ex.: EIXO*,BORDO*,~*AUX)</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>Qualquer</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Any (or ACI number, e.g. 1)</source>
+        <translation>Qualquer (ou número ACI, ex.: 1)</translation>
+    </message>
+    <message>
+        <source>Any (accepts * and ?)</source>
+        <translation>Qualquer (aceita * e ?)</translation>
+    </message>
+    <message>
+        <source>Filter name:</source>
+        <translation>Nome do filtro:</translation>
+    </message>
+    <message>
+        <source>Layer name:</source>
+        <translation>Nome do layer:</translation>
+    </message>
+    <message>
+        <source>On:</source>
+        <translation>Ligado:</translation>
+    </message>
+    <message>
+        <source>Frozen:</source>
+        <translation>Congelado:</translation>
+    </message>
+    <message>
+        <source>Locked:</source>
+        <translation>Travado:</translation>
+    </message>
+    <message>
+        <source>Plot:</source>
+        <translation>Plotar:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>Linetype:</source>
+        <translation>Tipo de linha:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n layer(s): %1</source>
+        <translation><numerusform>%n layer: %1</numerusform><numerusform>%n layers: %1</numerusform></translation>
+    </message>
+    <message>
+        <source>Enter a name for the filter.</source>
+        <translation>Digite um nome para o filtro.</translation>
+    </message>
+    <message>
+        <source>Filter %1</source>
+        <translation>Filtro %1</translation>
+    </message>
+    <message>
+        <source>Only the filters you created can be deleted.</source>
+        <translation>Só os filtros que você criou podem ser apagados.</translation>
+    </message>
+    <message>
+        <source>Layer Filters</source>
+        <translation>Filtros de layer</translation>
     </message>
 </context>
 <context>

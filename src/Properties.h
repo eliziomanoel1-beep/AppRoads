@@ -130,6 +130,24 @@ struct TextStyle
 
 // Estado de layer (LAYERSTATE): a configuração dos layers guardada com um nome,
 // para voltar a ela depois. restore diz quais propriedades voltam.
+// Filtro de propriedades do gerenciador de layers: nome (com * e ?, vários
+// separados por vírgula), estados (-1 = qualquer), cor e tipo de linha.
+struct LayerFilter
+{
+    QString name;
+    QString namePattern = QStringLiteral("*");
+    int on = -1, frozen = -1, locked = -1, plot = -1;
+    QString color;    // vazio = qualquer; número ACI ou R,G,B
+    QString linetype; // vazio = qualquer (aceita * e ?)
+
+    bool matches(const Layer& layer) const;
+    bool operator==(const LayerFilter& o) const
+    {
+        return name == o.name && namePattern == o.namePattern && on == o.on && frozen == o.frozen && locked == o.locked
+               && plot == o.plot && color == o.color && linetype == o.linetype;
+    }
+};
+
 struct LayerState
 {
     enum Restore {
