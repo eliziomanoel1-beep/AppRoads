@@ -1,5 +1,7 @@
 #include "Document.h"
 
+#include <set>
+
 #include "Boundary.h"
 
 #include <algorithm>
@@ -1075,4 +1077,73 @@ void Document::updateAssociativeHatches(std::vector<EntityChange>& changes) cons
     }
     for (EntityChange& c : extra)
         changes.push_back(std::move(c));
+}
+
+bool Document::deleteLayouts(const std::vector<int>& ids)
+{
+    std::set<int> gone;
+    for (int id : ids)
+        if (layoutDef(id))
+            gone.insert(id);
+    if (gone.empty() || gone.size() >= m_tables.layouts.size())
+        return false;
+    DocTables t = m_tables;
+    t.layouts.erase(std::remove_if(t.layouts.begin(), t.layouts.end(), [&](const LayoutDef& l) { return gone.count(l.id) > 0; }),
+                    t.layouts.end());
+    std::vector<EntityChange> changes;
+    for (const auto& [eid, e] : m_entities)
+        if (gone.count(e->space))
+            changes.push_back({eid, e, nullptr});
+    if (gone.count(m_space))
+        setCurrentSpace(0);
+    commit(std::move(changes), t, tr("Delete Layout"));
+    return true;
+}
+
+bool Document::moveLayout(int id, int index)
+{
+    DocTables t = m_tables;
+    const auto it = std::find_if(t.layouts.begin(), t.layouts.end(), [id](const LayoutDef& l) { return l.id == id; });
+    if (it == t.layouts.end())
+        return false;
+    const LayoutDef def = *it;
+    const int from = int(it - t.layouts.begin());
+    t.layouts.erase(it);
+    index = std::clamp(index, 0, int(t.layouts.size()));
+    if (index == from)
+        return true;
+    t.layouts.insert(t.layouts.begin() + index, def);
+    commit({}, t, tr("Move Layout"));
+    return true;
+}
+
+int Document::copyLayout(int id, int index)
+{
+    const LayoutDef* src = layoutDef(id);
+    if (!src)
+        return 0;
+    DocTables t = m_tables;
+    int newId = 1;
+    for (const LayoutDef& l : t.layouts)
+        newId = std::max(newId, l.id + 1);
+    LayoutDef def = *src;
+    def.id = newId;
+    // Nome: "Layout1 (2)", "Layout1 (3)"...
+    int n = 2;
+    while (layoutByName(QStringLiteral("%1 (%2)").arg(src->name).arg(n)))
+        ++n;
+    def.name = QStringLiteral("%1 (%2)").arg(src->name).arg(n);
+    def.initialized = true;
+    if (index < 0 || index > int(t.layouts.size()))
+        index = int(t.layouts.size());
+    t.layouts.insert(t.layouts.begin() + index, def);
+    std::vector<EntityChange> changes;
+    for (const auto& [eid, e] : m_entities)
+        if (e->space == id) {
+            auto copy = e->clone();
+            copy->space = newId;
+            changes.push_back({m_nextId++, nullptr, copy});
+        }
+    commit(std::move(changes), t, tr("Copy Layout"));
+    return newId;
 }

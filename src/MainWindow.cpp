@@ -20,6 +20,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
+#include <QStyle>
 #include <QSplitter>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
@@ -517,7 +518,16 @@ void MainWindow::createStatusBar()
     m_layoutTabs->setExpanding(false);
     m_layoutTabs->setElideMode(Qt::ElideNone);
     m_layoutTabs->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_layoutTabs, &QTabBar::currentChanged, this, [this](int index) {
+    m_layoutTabs->setMovable(true); // arrastar a aba muda a ordem
+    m_layoutTabs->installEventFilter(this);
+    connect(m_layoutTabs, &QTabBar::tabMoved, this, [this](int from, int to) {
+        if (m_updatingTabs)
+            return;
+        const int id = m_layoutTabs->tabData(to).toInt();
+        (void)from;
+        QTimer::singleShot(0, this, [this, id, to] { m_doc->moveLayout(id, to); });
+    });
+    connect(m_layoutTabs, &QTabBar::tabBarClicked, this, [this](int index) {
         if (m_updatingTabs || index < 0)
             return;
         switchToSpace(m_layoutTabs->tabData(index).toInt());
@@ -564,9 +574,19 @@ void MainWindow::createStatusBar()
     plusButton->setFocusPolicy(Qt::NoFocus);
     plusButton->setToolTip(tr("New layout"));
     connect(plusButton, &QToolButton::clicked, this, [this] { switchToSpace(m_doc->addLayout(QString(), tr("New Layout"))); });
-    tabsLayout->addWidget(listButton);
+    // Model fixo à esquerda; depois as folhas (rolam se não couberem), a lista ≡ e o +, colados.
+    m_modelTab = new QToolButton(tabsBox);
+    m_modelTab->setObjectName(QStringLiteral("ModelTab"));
+    m_modelTab->setText(tr("Model"));
+    m_modelTab->setCheckable(true);
+    m_modelTab->setFocusPolicy(Qt::NoFocus);
+    m_modelTab->setToolTip(tr("Model: where the project is drawn"));
+    connect(m_modelTab, &QToolButton::clicked, this, [this] { switchToSpace(0); });
+    tabsLayout->addWidget(m_modelTab);
     tabsLayout->addWidget(m_layoutTabs, 1);
+    tabsLayout->addWidget(listButton);
     tabsLayout->addWidget(plusButton);
+    tabsLayout->addStretch(100);
     statusBar()->addWidget(tabsBox, 1);
 
     // Escala da viewport (só nas folhas): da viewport ativa ou selecionada.
@@ -2041,28 +2061,50 @@ void MainWindow::refreshLayoutTabs()
     if (!m_layoutTabs)
         return;
     m_updatingTabs = true;
-    while (m_layoutTabs->count() > 0)
-        m_layoutTabs->removeTab(0);
-    m_layoutTabs->addTab(tr("Model"));
-    m_layoutTabs->setTabData(0, 0);
-    for (const LayoutDef& l : m_doc->layouts()) {
-        const int i = m_layoutTabs->addTab(l.name);
-        m_layoutTabs->setTabData(i, l.id);
+    for (auto it = m_selectedLayouts.begin(); it != m_selectedLayouts.end();)
+        it = m_doc->layoutDef(*it) ? std::next(it) : m_selectedLayouts.erase(it);
+    // Só refaz as abas se a lista mudou (refazer no meio de um arraste cancela o arraste).
+    bool same = m_layoutTabs->count() == int(m_doc->layouts().size());
+    for (int i = 0; same && i < m_layoutTabs->count(); ++i)
+        same = m_layoutTabs->tabData(i).toInt() == m_doc->layouts()[size_t(i)].id
+               && m_layoutTabs->tabText(i) == m_doc->layouts()[size_t(i)].name;
+    if (!same) {
+        while (m_layoutTabs->count() > 0)
+            m_layoutTabs->removeTab(0);
+        for (const LayoutDef& l : m_doc->layouts()) {
+            const int i = m_layoutTabs->addTab(l.name);
+            m_layoutTabs->setTabData(i, l.id);
+        }
+    }
+    for (int i = 0; i < m_layoutTabs->count(); ++i) {
+        const LayoutDef& l = m_doc->layouts()[size_t(i)];
+        m_layoutTabs->setTabTextColor(i, m_selectedLayouts.count(l.id) ? QColor(96, 165, 250) : QColor()); // Ctrl/Shift
         m_layoutTabs->setTabToolTip(i, tr("%1 - paper %2 (%3 x %4 mm). Right-click for options.")
                                            .arg(l.name, l.paper).arg(l.paperWidth).arg(l.paperHeight));
     }
     // Mostra todas as abas se couberem; se não, rola com as setas (mínimo: Model + uma folha).
     m_layoutTabs->setMinimumWidth(std::min(m_layoutTabs->sizeHint().width(), 220));
     m_layoutTabs->setMaximumWidth(m_layoutTabs->sizeHint().width() + 4);
+    const bool model = m_doc->currentSpace() == 0;
     for (int i = 0; i < m_layoutTabs->count(); ++i)
         if (m_layoutTabs->tabData(i).toInt() == m_doc->currentSpace())
             m_layoutTabs->setCurrentIndex(i);
+    if (m_modelTab)
+        m_modelTab->setChecked(model);
+    // No Model nenhuma folha aparece marcada.
+    if (m_layoutTabs->property("modelActive").toBool() != model) {
+        m_layoutTabs->setProperty("modelActive", model);
+        m_layoutTabs->style()->unpolish(m_layoutTabs);
+        m_layoutTabs->style()->polish(m_layoutTabs);
+    }
     m_updatingTabs = false;
 }
 
 void MainWindow::switchToSpace(int space)
 {
     m_tools->cancel();
+    if (space != m_doc->currentSpace())
+        m_previousSpace = m_doc->currentSpace();
     if (space != 0)
         m_doc->initializeLayout(space, m_view->pixelsPerMeter());
     m_doc->setCurrentSpace(space);
@@ -2087,16 +2129,114 @@ void MainWindow::fillLayoutListMenu(QMenu* menu)
         add(l.name, l.id);
 }
 
+std::vector<int> MainWindow::layoutsForAction(int clickedId) const
+{
+    // Clicou numa das selecionadas: vale para todas; senão, só para a clicada.
+    std::vector<int> ids;
+    if (clickedId > 0 && m_selectedLayouts.count(clickedId)) {
+        for (const LayoutDef& l : m_doc->layouts())
+            if (m_selectedLayouts.count(l.id))
+                ids.push_back(l.id);
+    } else if (clickedId > 0) {
+        ids.push_back(clickedId);
+    }
+    return ids;
+}
+
+void MainWindow::moveOrCopyLayouts(const std::vector<int>& ids)
+{
+    if (ids.empty())
+        return;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Move or Copy"));
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(new QLabel(tr("Before layout:"), &dialog));
+    auto* list = new QListWidget(&dialog);
+    for (const LayoutDef& l : m_doc->layouts())
+        list->addItem(l.name);
+    list->addItem(tr("(move to end)"));
+    list->setCurrentRow(list->count() - 1);
+    layout->addWidget(list);
+    auto* copy = new QCheckBox(tr("Create a copy"), &dialog);
+    layout->addWidget(copy);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const int row = list->currentRow();
+    const int beforeId = row >= 0 && row < int(m_doc->layouts().size()) ? m_doc->layouts()[size_t(row)].id : -1;
+    m_doc->beginUndoGroup();
+    for (int id : ids) {
+        int index = int(m_doc->layouts().size());
+        if (beforeId > 0)
+            for (size_t i = 0; i < m_doc->layouts().size(); ++i)
+                if (m_doc->layouts()[i].id == beforeId)
+                    index = int(i);
+        if (copy->isChecked()) {
+            m_doc->copyLayout(id, index);
+        } else {
+            int from = 0;
+            for (size_t i = 0; i < m_doc->layouts().size(); ++i)
+                if (m_doc->layouts()[i].id == id)
+                    from = int(i);
+            if (id != beforeId)
+                m_doc->moveLayout(id, from < index ? index - 1 : index);
+        }
+    }
+    m_doc->endUndoGroup();
+}
+
 void MainWindow::showLayoutTabMenu(const QPoint& pos)
 {
     const int index = m_layoutTabs->tabAt(pos);
     const int id = index >= 0 ? m_layoutTabs->tabData(index).toInt() : -1;
+    const std::vector<int> ids = layoutsForAction(id);
     QMenu menu(this);
     QMenu* all = menu.addMenu(tr("Go to layout"));
     fillLayoutListMenu(all);
     menu.addSeparator();
     menu.addAction(tr("New layout"), this, [this] { switchToSpace(m_doc->addLayout(QString(), tr("New Layout"))); });
-    if (id > 0) {
+    if (ids.size() > 1) {
+        // Várias selecionadas (Ctrl / Shift + clique).
+        menu.addSeparator();
+        QAction* del = menu.addAction(tr("Delete %1 Layouts").arg(int(ids.size())), this, [this, ids] {
+            if (QMessageBox::question(this, tr("Delete Layout"),
+                                      tr("Delete the %1 selected layouts and everything drawn on them?").arg(int(ids.size())))
+                == QMessageBox::Yes) {
+                m_doc->deleteLayouts(ids);
+                m_selectedLayouts.clear();
+                refreshLayoutTabs();
+            }
+        });
+        del->setEnabled(ids.size() < m_doc->layouts().size());
+        menu.addAction(tr("Move or Copy..."), this, [this, ids] { moveOrCopyLayouts(ids); });
+        menu.addAction(tr("Duplicate"), this, [this, ids] {
+            m_doc->beginUndoGroup();
+            for (int i : ids)
+                m_doc->copyLayout(i);
+            m_doc->endUndoGroup();
+        });
+        menu.addAction(tr("Move to End"), this, [this, ids] {
+            m_doc->beginUndoGroup();
+            for (int i : ids)
+                m_doc->moveLayout(i, int(m_doc->layouts().size()));
+            m_doc->endUndoGroup();
+        });
+        menu.addAction(tr("Publish Selected Layouts..."), this, [this, ids] {
+            const QString path = QFileDialog::getSaveFileName(this, tr("Save PDF"), suggestedPdfPath(tr("sheets")), tr("PDF file (*.pdf)"));
+            if (path.isEmpty())
+                return;
+            if (m_doc->activeViewport())
+                m_doc->setActiveViewport(0);
+            plotSpaces(ids, path, false);
+        });
+        menu.addAction(tr("Clear Layout Selection"), this, [this] {
+            m_selectedLayouts.clear();
+            refreshLayoutTabs();
+        });
+    } else if (id > 0) {
         menu.addAction(tr("Rename..."), this, [this, id] {
             bool ok = false;
             const QString name = QInputDialog::getText(this, tr("Rename Layout"), tr("New name:"), QLineEdit::Normal,
@@ -2111,9 +2251,34 @@ void MainWindow::showLayoutTabMenu(const QPoint& pos)
                 m_doc->deleteLayout(id);
         });
         del->setEnabled(m_doc->layouts().size() > 1);
+        menu.addAction(tr("Move or Copy..."), this, [this, id] { moveOrCopyLayouts({id}); });
+        menu.addAction(tr("Duplicate"), this, [this, id] {
+            int index = 0;
+            for (size_t i = 0; i < m_doc->layouts().size(); ++i)
+                if (m_doc->layouts()[i].id == id)
+                    index = int(i) + 1;
+            switchToSpace(m_doc->copyLayout(id, index));
+        });
+        menu.addAction(tr("Move to End"), this, [this, id] { m_doc->moveLayout(id, int(m_doc->layouts().size())); });
         menu.addSeparator();
         menu.addAction(tr("Page Setup..."), this, [this, id] { pageSetup(id); });
+        menu.addAction(tr("Plot..."), this, [this, id] {
+            switchToSpace(id);
+            runFromMenu(QStringLiteral("PLOT"));
+        });
     }
+    menu.addSeparator();
+    menu.addAction(tr("Select All Layouts"), this, [this] {
+        m_selectedLayouts.clear();
+        for (const LayoutDef& l : m_doc->layouts())
+            m_selectedLayouts.insert(l.id);
+        refreshLayoutTabs();
+    });
+    menu.addAction(tr("Activate Previous Layout"), this, [this] {
+        if (m_previousSpace == 0 || m_doc->layoutDef(m_previousSpace))
+            switchToSpace(m_previousSpace);
+    });
+    menu.addAction(tr("Activate Model Tab"), this, [this] { switchToSpace(0); });
     menu.exec(m_layoutTabs->mapToGlobal(pos));
 }
 
@@ -2778,6 +2943,41 @@ void MainWindow::blockVisibilityStates()
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    // Abas de layout: Ctrl + clique marca/desmarca; Shift + clique marca do último ao clicado.
+    if (watched == m_layoutTabs && event->type() == QEvent::MouseButtonPress) {
+        auto* me = static_cast<QMouseEvent*>(event);
+        const int index = m_layoutTabs->tabAt(me->position().toPoint());
+        const int id = index >= 0 ? m_layoutTabs->tabData(index).toInt() : -1;
+        if (me->button() == Qt::LeftButton && id > 0 && (me->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
+            if (m_selectedLayouts.empty() && m_doc->currentSpace() > 0)
+                m_selectedLayouts.insert(m_doc->currentSpace());
+            if (me->modifiers() & Qt::ShiftModifier) {
+                int anchor = m_layoutAnchor > 0 && m_doc->layoutDef(m_layoutAnchor) ? m_layoutAnchor
+                                                                                      : std::max(m_doc->currentSpace(), 0);
+                bool inside = false;
+                for (const LayoutDef& l : m_doc->layouts()) {
+                    const bool edge = l.id == anchor || l.id == id;
+                    if (edge || inside)
+                        m_selectedLayouts.insert(l.id);
+                    if (edge && anchor != id)
+                        inside = !inside;
+                }
+            } else {
+                if (!m_selectedLayouts.erase(id))
+                    m_selectedLayouts.insert(id);
+                m_layoutAnchor = id;
+            }
+            refreshLayoutTabs();
+            return true;
+        }
+        if (me->button() == Qt::LeftButton && !m_selectedLayouts.empty()) {
+            m_selectedLayouts.clear(); // clique simples: só a aba clicada
+            m_layoutAnchor = id;
+            QTimer::singleShot(0, this, &MainWindow::refreshLayoutTabs);
+        } else if (me->button() == Qt::LeftButton) {
+            m_layoutAnchor = id;
+        }
+    }
     // Como no AutoCAD: com o foco no desenho, na faixa de opções ou num painel,
     // o que se digita (números, comandos) vai para a linha de comando.
     if (event->type() == QEvent::KeyPress && isActiveWindow() && m_commandLine) {

@@ -187,11 +187,19 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 
 **Também fica de fora:** Colaborar (nuvem da Autodesk), Add-ins e Featured Apps (loja da Autodesk), Express Tools só os úteis entram aos poucos.
 
+## Painéis expandidos (prints de 19/12/2026, fazer tudo como no CAD)
+
+- **Desenho:** Círculo (Centro-Raio, Centro-Diâmetro, 2P, 3P, TTR, TTT), Arco (3P e as variantes Início/Centro/Fim, Continuar), Elipse (Centro, Eixo-Fim, Arco elíptico), Retângulo/Polígono, Hachura/Gradiente/Contorno; expandido: Spline, Linha de construção (XLINE), Raio (RAY), Vários pontos, Dividir/Medir, Região, Wipeout, Revcloud, Hélice, Rosca (DONUT), Contorno (BOUNDARY)
+- **Modificar:** Ordem de desenho, Texto para frente, Alongar, Editar polilinha, Editar spline, Editar hachura, Editar matriz, Explodir, Quebrar no ponto, Quebrar, Unir, Inverter, Mudar para ByLayer, Apagar duplicados (OVERKILL), Copiar aninhado
+- **Layers:** Estados de layer (salvar/restaurar), Tornar atual, Igualar layer, Anterior, Isolar/Desisolar, Congelar/Desligar, Travar/Destravar, Mesclar, Apagar, Mudar para o atual, Copiar objetos para novo layer, Percorrer (Walk), Congelar na viewport, esmaecer layer travado (%)
+- **Anotação:** listas de estilo atual de Texto, Cota, Multileader e Tabela, com o gerenciador de cada um
+
 ## Lotes na ordem
 
 1. Exportar PDF no Arquivo, Hatch Editor e "Selecionar objetos" na hachura
 2. Visual moderno do ribbon e painéis no lugar certo (Grupos, Utilitários, Área de transferência)
 3. Vista: dividir a tela, vistas prontas e orbitar 3D, elevação e Z
+3b. Painéis expandidos: Desenho, Modificar, Layers e estilos de Anotação (lista acima)
 4. Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão); depois, emendar fusos LTM (rodovia que cruza vários fusos aparece contínua, cada trecho com as coordenadas originais do seu fuso no cursor e na exportação)
 5. Abas de arquivo com página inicial, imagens, XREF, DesignCenter (Ctrl+2: pastas, desenhos abertos, histórico; trazer blocos, layers, layouts, estilos de outro DXF); filtros no gerenciador de layers (Todos, Layers usados, um filtro por XREF)
 6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos

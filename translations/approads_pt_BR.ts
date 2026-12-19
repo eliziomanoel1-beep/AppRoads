@@ -189,6 +189,14 @@
         <source>Save block %1</source>
         <translation>Salvar bloco %1</translation>
     </message>
+    <message>
+        <source>Move Layout</source>
+        <translation>Mover layout</translation>
+    </message>
+    <message>
+        <source>Copy Layout</source>
+        <translation>Copiar layout</translation>
+    </message>
 </context>
 <context>
     <name>DrawingView</name>
@@ -2945,6 +2953,70 @@ Restart now?</translation>
     <message>
         <source>Views: TOP, BOTTOM, LEFT, RIGHT, FRONT, BACK, SWISO, SEISO, NEISO, NWISO</source>
         <translation>Vistas: TOP, BOTTOM, LEFT, RIGHT, FRONT, BACK, SWISO, SEISO, NEISO, NWISO</translation>
+    </message>
+    <message>
+        <source>Model: where the project is drawn</source>
+        <translation>Model: onde o projeto é desenhado</translation>
+    </message>
+    <message>
+        <source>Move or Copy</source>
+        <translation>Mover ou copiar</translation>
+    </message>
+    <message>
+        <source>Before layout:</source>
+        <translation>Antes do layout:</translation>
+    </message>
+    <message>
+        <source>(move to end)</source>
+        <translation>(mover para o final)</translation>
+    </message>
+    <message>
+        <source>Create a copy</source>
+        <translation>Criar uma cópia</translation>
+    </message>
+    <message>
+        <source>Delete %1 Layouts</source>
+        <translation>Apagar %1 layouts</translation>
+    </message>
+    <message>
+        <source>Delete the %1 selected layouts and everything drawn on them?</source>
+        <translation>Apagar os %1 layouts selecionados e tudo o que está desenhado neles?</translation>
+    </message>
+    <message>
+        <source>Move or Copy...</source>
+        <translation>Mover ou copiar...</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>Move to End</source>
+        <translation>Mandar para o final</translation>
+    </message>
+    <message>
+        <source>Publish Selected Layouts...</source>
+        <translation>Publicar os layouts selecionados...</translation>
+    </message>
+    <message>
+        <source>Clear Layout Selection</source>
+        <translation>Limpar seleção de layouts</translation>
+    </message>
+    <message>
+        <source>Plot...</source>
+        <translation>Imprimir...</translation>
+    </message>
+    <message>
+        <source>Select All Layouts</source>
+        <translation>Selecionar todos os layouts</translation>
+    </message>
+    <message>
+        <source>Activate Previous Layout</source>
+        <translation>Voltar ao layout anterior</translation>
+    </message>
+    <message>
+        <source>Activate Model Tab</source>
+        <translation>Ir para o Model</translation>
     </message>
 </context>
 <context>

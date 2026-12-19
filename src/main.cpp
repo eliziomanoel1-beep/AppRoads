@@ -104,6 +104,10 @@ void applyDarkTheme(QApplication& app)
         QTabBar#ModelTabs::tab:hover { background: #2f363f; }
         QTabBar#ModelTabs::tab:selected { background: #3b82f6; color: white; }
         QTabBar#ModelTabs::tab:disabled { color: #6b7380; }
+        QTabBar#ModelTabs[modelActive="true"]::tab:selected { background: #262b32; color: #b3bcc8; }
+        QToolButton#ModelTab { background: #262b32; color: #b3bcc8; padding: 3px 12px; border-radius: 6px; border: none; margin-right: 3px; }
+        QToolButton#ModelTab:hover { background: #2f363f; }
+        QToolButton#ModelTab:checked { background: #3b82f6; color: white; }
 
         QDockWidget { titlebar-close-icon: none; }
         QDockWidget::title { background: #1f2329; padding: 6px 8px; }

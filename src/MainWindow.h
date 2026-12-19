@@ -4,6 +4,7 @@
 #include "Geometry.h"
 
 #include <QMainWindow>
+#include <set>
 
 class CommandLine;
 class Document;
@@ -147,6 +148,13 @@ private:
 
     QLabel* m_coordLabel = nullptr;
     QLabel* m_scaleLabel = nullptr;
+    // Abas de layout: várias selecionadas (Ctrl / Shift + clique), aba anterior.
+    std::set<int> m_selectedLayouts;
+    int m_layoutAnchor = -1;
+    int m_previousSpace = 0;
+    QToolButton* m_modelTab = nullptr; // aba Model, fixa à esquerda (não rola)
+    std::vector<int> layoutsForAction(int clickedId) const;
+    void moveOrCopyLayouts(const std::vector<int>& ids);
     // Barra de status personalizável (menu ☰ no canto direito).
     struct StatusItem
     {

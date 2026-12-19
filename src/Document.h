@@ -167,6 +167,12 @@ public:
     int addLayout(const QString& name, const QString& description);
     bool renameLayout(int id, const QString& name);
     bool deleteLayout(int id);
+    // Vários de uma vez (um só desfazer); sempre fica pelo menos um.
+    bool deleteLayouts(const std::vector<int>& ids);
+    // Muda a posição do layout nas abas (index = posição entre os layouts, 0 = primeiro).
+    bool moveLayout(int id, int index);
+    // Cópia do layout com tudo o que está nele, na posição index (-1 = no fim). Devolve o id novo.
+    int copyLayout(int id, int index = -1);
     bool setLayoutPaper(int id, const QString& paper, bool landscape);
     // Configuração de página de um espaço (0 = Model). O papel do layout vem do LayoutDef.
     PlotSettings plotSettings(int space) const;

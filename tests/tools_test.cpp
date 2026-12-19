@@ -1241,6 +1241,28 @@ int main(int argc, char* argv[])
         CHECK(ok == 3);
     }
 
+    // Layouts: copiar (com o que tem dentro), mover, apagar vários de uma vez.
+    {
+        Document ld;
+        const int a = ld.layouts().front().id;
+        const int b = ld.addLayout(QStringLiteral("B"), QStringLiteral("n"));
+        const int c = ld.addLayout(QStringLiteral("C"), QStringLiteral("n"));
+        ld.setCurrentSpace(a);
+        ld.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0})}, QStringLiteral("l"));
+        ld.setCurrentSpace(0);
+        const int copy = ld.copyLayout(a, 1);
+        CHECK(ld.layouts().size() == 4 && ld.layouts()[1].id == copy);
+        int inCopy = 0;
+        for (const auto& [id, e] : ld.entities())
+            inCopy += e->space == copy;
+        CHECK(inCopy == 1);
+        CHECK(ld.moveLayout(a, 3) && ld.layouts().back().id == a);
+        CHECK(ld.deleteLayouts({b, c}) && ld.layouts().size() == 2);
+        CHECK(!ld.deleteLayouts({a, copy})); // sempre fica um
+        ld.undoStack()->undo();
+        CHECK(ld.layouts().size() == 4);
+    }
+
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.
     {
         Document bd;
