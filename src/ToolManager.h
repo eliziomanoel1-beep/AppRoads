@@ -30,6 +30,7 @@ public:
     // Logo depois de começar o INSERT: escala e rotação já definidas (sem perguntar),
     // como no AutoCAD com "Specify On-screen" desmarcado nesses grupos.
     void presetInsert(bool askScale, double scaleX, double scaleY, bool askRotation, double rotationRad);
+    void presetInsertPlacement(bool explode, bool repeat); // paleta Blocks: Explode e Repeat Placement
     explicit ToolManager(Document* doc, QObject* parent = nullptr);
 
     // Tenta iniciar um comando pelo nome. Retorna falso se não for um comando de ferramenta.
@@ -291,6 +292,8 @@ private:
     double m_insertRotation = 0.0;
     bool m_insertAskScale = true;    // XATTACH/INSERT com "Specify on-screen" desmarcado: não pergunta
     bool m_insertAskRotation = true;
+    bool m_insertExplode = false; // paleta Blocks: Explode
+    bool m_insertRepeat = false;  // paleta Blocks: Repeat Placement (até o Esc)
     std::vector<const AttributeDefinition*> m_insertAttributes;
     std::vector<AttributeValue> m_insertValues;
     // ATTDEF

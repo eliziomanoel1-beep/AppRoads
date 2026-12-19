@@ -168,6 +168,10 @@ private:
     void showFindReplace(const QString& text = QString());
     class FindReplaceDialog* m_findDialog = nullptr;
     void showDesignCenter(); // ADCENTER / Ctrl+2
+    QDockWidget* m_blocksDock = nullptr;
+    class BlocksPalette* m_blocksPalette = nullptr;
+    void showBlocksPalette(int tab); // INSERT / BLOCKSPALETTE: 0 atual, 1 recentes, 2 favoritos, 3 bibliotecas
+    int m_scriptDepth = 0;            // rodando um script: INSERT fica na linha de comando (como no AutoCAD)
     // Editor de blocos (BEDIT)
     void blockEditor(const QString& name = QString(), bool ask = true); // sem nome: janela Edit Block Definition (com o selecionado marcado)
     bool blockSave(const QString& saveAsName = QString());

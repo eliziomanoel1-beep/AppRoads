@@ -294,6 +294,129 @@
     </message>
 </context>
 <context>
+    <name>BlocksPalette</name>
+    <message>
+        <source>Filter...</source>
+        <translation>Filtrar...</translation>
+    </message>
+    <message>
+        <source>Browse for a drawing or a folder of drawings to use as a block library</source>
+        <translation>Procurar um desenho ou uma pasta de desenhos para usar como biblioteca de blocos</translation>
+    </message>
+    <message>
+        <source>Current Drawing</source>
+        <translation>Desenho atual</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation>Recentes</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoritos</translation>
+    </message>
+    <message>
+        <source>Libraries</source>
+        <translation>Bibliotecas</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opções</translation>
+    </message>
+    <message>
+        <source>Insertion Point</source>
+        <translation>Ponto de inserção</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Repeat Placement</source>
+        <translation>Repetir a colocação</translation>
+    </message>
+    <message>
+        <source>Explode</source>
+        <translation>Explodir</translation>
+    </message>
+    <message>
+        <source>Block Name: %1</source>
+        <translation>Nome do bloco: %1</translation>
+    </message>
+    <message>
+        <source>Dynamic: %1</source>
+        <translation>Dinâmico: %1</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Click "..." to choose a drawing or a folder of drawings.</source>
+        <translation>Clique em "..." para escolher um desenho ou uma pasta de desenhos.</translation>
+    </message>
+    <message>
+        <source>Could not read %1: %2</source>
+        <translation>Não foi possível ler %1: %2</translation>
+    </message>
+    <message>
+        <source>Blocks</source>
+        <translation>Blocos</translation>
+    </message>
+    <message>
+        <source>Block "%1" not found.</source>
+        <translation>Bloco "%1" não encontrado.</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inserir</translation>
+    </message>
+    <message>
+        <source>Remove from Favorites</source>
+        <translation>Remover dos favoritos</translation>
+    </message>
+    <message>
+        <source>Copy to Favorites</source>
+        <translation>Copiar para os favoritos</translation>
+    </message>
+    <message>
+        <source>Remove from Recent</source>
+        <translation>Remover dos recentes</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>Drawing (blocks inside it)...</source>
+        <translation>Desenho (os blocos dentro dele)...</translation>
+    </message>
+    <message>
+        <source>Folder (each drawing is a block)...</source>
+        <translation>Pasta (cada desenho é um bloco)...</translation>
+    </message>
+    <message>
+        <source>Block library</source>
+        <translation>Biblioteca de blocos</translation>
+    </message>
+    <message>
+        <source>Drawings (*.dxf)</source>
+        <translation>Desenhos (*.dxf)</translation>
+    </message>
+</context>
+<context>
     <name>Calc</name>
     <message>
         <source>Unexpected "%1".</source>
@@ -1170,6 +1293,10 @@
     <message>
         <source>Clips a layout viewport with a closed object or a polygon</source>
         <translation>Recorta uma viewport da folha com um objeto fechado ou um polígono</translation>
+    </message>
+    <message>
+        <source>Blocks palette: current drawing, recent, favorite and library blocks</source>
+        <translation>Paleta Blocos: blocos do desenho atual, recentes, favoritos e de bibliotecas</translation>
     </message>
 </context>
 <context>
@@ -4005,10 +4132,6 @@
     <message>
         <source>More Colors...</source>
         <translation>Mais cores...</translation>
-    </message>
-    <message>
-        <source>No blocks defined yet. Use BLOCK to create one.</source>
-        <translation>Ainda não há blocos. Use BLOCO (B) para criar um.</translation>
     </message>
     <message>
         <source>Block name:</source>
@@ -7754,6 +7877,30 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Select viewport to clip:</source>
         <translation>Selecione a viewport para recortar:</translation>
+    </message>
+    <message>
+        <source>Blocks</source>
+        <translation>Blocos</translation>
+    </message>
+    <message>
+        <source>Current Drawing Blocks...</source>
+        <translation>Blocos do desenho atual...</translation>
+    </message>
+    <message>
+        <source>Recent Blocks...</source>
+        <translation>Blocos recentes...</translation>
+    </message>
+    <message>
+        <source>Favorite Blocks...</source>
+        <translation>Blocos favoritos...</translation>
+    </message>
+    <message>
+        <source>Blocks from Libraries...</source>
+        <translation>Blocos de bibliotecas...</translation>
+    </message>
+    <message>
+        <source>Insert a block from the Blocks palette</source>
+        <translation>Insira um bloco pela paleta Blocos</translation>
     </message>
 </context>
 <context>

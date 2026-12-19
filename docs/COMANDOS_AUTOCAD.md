@@ -5,6 +5,16 @@ do mais usado no dia a dia de projeto de rodovias para o menos usado.
 
 Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 
+
+## Feito em 19/12/2026
+
+- XCLIP: recorte de blocos e referências (retângulo, polígono, polilinha, recorte invertido, ON/OFF/Delete/gerar Polilinha, XCLIPFRAME); o AutoCAD abre o DXF com AUDIT limpo ✅
+- PASTESPEC (Colar Especial) e Ctrl+V de imagem copiada no Explorer ✅
+- MLEADERCOLLECT (juntar blocos de vários multileaders) e aba Annotate com Markup (Revision Cloud, Wipeout) ✅
+- Janela Select Color (Index Color, True Color, Color Books), cor pelo número (1-255), COLOR e -COLOR ✅
+- Abas Layout e Layout Tools na folha: viewports, VPCLIP, travar, Plot, Exportar PDF, norte (NORTHARROW), barra de escala (SCALEBAR) e legenda (LEGEND) ✅
+- Paleta Blocks do INSERT (igual ao AutoCAD 2023): abas Desenho atual, Recentes, Favoritos e Bibliotecas, filtro, opções de ponto, escala, rotação, Repetir a colocação e Explodir; -INSERT continua na linha de comando ✅
+
 ## Desenho
 
 | Comando | Atalho | Situação |
@@ -18,14 +28,14 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | POINT | PO | ✅ |
 | HATCH | H | ✅ |
 | TEXT / MTEXT | T, MT | ✅ caixa no desenho com fontes do Windows |
-| ELLIPSE | EL | ⏳ |
-| SPLINE | SPL | ⏳ |
-| XLINE / RAY | XL | ⏳ |
-| DONUT | DO | ⏳ |
-| REVCLOUD | | ⏳ |
-| WIPEOUT | | ⏳ |
-| BOUNDARY | BO | ⏳ |
-| REGION | REG | ⏳ |
+| ELLIPSE | EL | ✅ |
+| SPLINE | SPL | ✅ |
+| XLINE / RAY | XL | ✅ |
+| DONUT | DO | ✅ |
+| REVCLOUD | | ✅ |
+| WIPEOUT | | ✅ |
+| BOUNDARY | BO | ✅ |
+| REGION | REG | ✅ |
 | TABLE / -TABLE / TABLEDIT / TABLESTYLE / TABLEEXPORT | TB, TS | ✅ |
 | MLINE | ML | ⏳ |
 
@@ -48,12 +58,12 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | CHAMFER | CHA | ✅ |
 | ARRAY | AR | ✅ (retangular e polar, sem associação) |
 | STRETCH | S | ✅ |
-| BREAK | BR | ⏳ |
-| JOIN | J | ⏳ |
-| LENGTHEN | LEN | ⏳ |
-| PEDIT | PE | ⏳ |
+| BREAK | BR | ✅ |
+| JOIN | J | ✅ |
+| LENGTHEN | LEN | ✅ |
+| PEDIT | PE | ✅ |
 | ALIGN | AL | ⏳ |
-| DIVIDE / MEASURE | DIV, ME | ⏳ |
+| DIVIDE / MEASURE | DIV, ME | ✅ |
 | Grips (alças: vértices, pontas, meios, raio, cantos da viewport) | | ✅ |
 
 ## Anotação
@@ -63,7 +73,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Atributos de bloco (ATTDEF, editar com dois cliques) | ✅ |
 | Cotas: DIM, DIMLINEAR, DIMALIGNED, DIMANGULAR, DIMRADIUS, DIMDIAMETER, DIMORDINATE, DIMCONTINUE, DIMBASELINE (abrem iguais no AutoCAD) | ✅ |
 | Estilos de cota (DIMSTYLE): linhas, setas, texto, ajuste, unidades, com prévia | ✅ |
-| Estilos de texto (STYLE) | ⏳ |
+| Estilos de texto (STYLE) | ✅ |
 | MLEADER (seta, patamar ou conteúdo primeiro, texto antes, opções), MLEADEREDIT, MLEADERALIGN, MLEADERSTYLE; abre como multileader no AutoCAD (DXF 2013) | ✅ |
 | Tabelas: inserir (caixa ou linha de comando), escrever nas células com Tab, linhas, colunas, mesclar, estilos de tabela, exportar CSV; abre como tabela no AutoCAD (DXF 2013) | ✅ |
 
@@ -127,9 +137,9 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Desfazer por comando inteiro e histórico do Desfazer/Refazer (lista lá em cima) | ✅ |
 | Seleção: janela com dois cliques e laço ao arrastar (azul janela, verde cruzado) | ✅ |
 | DIST | ✅ |
-| AREA | ⏳ |
-| ID | ⏳ |
-| LIST | ⏳ |
+| AREA | ✅ |
+| ID | ✅ |
+| LIST | ✅ |
 
 ## Mapa das abas (prints do AutoCAD que o Elizio mandou, 19/12/2026)
 
@@ -144,13 +154,13 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Bloco: Inserir, Criar, Editar, Atributos ✅
 - Propriedades: Igualar propriedades, cor, tipo e espessura de linha ✅
 - Grupos: GROUP / UNGROUP 🔜
-- Utilitários: Medir (DIST ✅; AREA, ID, LIST 🔜), Calculadora ✅, Selecionar tudo ✅
+- Utilitários: Medir (DIST, AREA, ID, LIST, MEASUREGEOM ✅), Calculadora ✅, Selecionar tudo ✅
 - Área de transferência: Colar, Copiar, Recortar, Copiar com ponto base ✅
 
 **Inserir**
 - Bloco, Definição de bloco, Editor de blocos ✅
-- Referência: XREF (anexar, recarregar, desanexar, unir) ✅, DesignCenter ✅ (todas as categorias do AutoCAD: Blocos, Estilos de cota, Layers, Layouts, Tipos de linha, Estilos de multileader, de tabela e de texto, Xrefs; trazer com botão, clique direito, dois cliques ou arrastando para o desenho; o layout vem com tudo o que está nele e os layers, blocos e estilos que usa), filtros de layer ✅, VPORTS com janela ✅; recorte de XREF (XCLIP) 🔜; PDF/DWF underlay ❌ por enquanto (depois, se precisar)
-- Importar PDF ❌ (muito complexo para o ganho); imagens 🔜
+- Referência: XREF (anexar, recarregar, desanexar, unir) ✅, DesignCenter ✅ (todas as categorias do AutoCAD: Blocos, Estilos de cota, Layers, Layouts, Tipos de linha, Estilos de multileader, de tabela e de texto, Xrefs; trazer com botão, clique direito, dois cliques ou arrastando para o desenho; o layout vem com tudo o que está nele e os layers, blocos e estilos que usa), filtros de layer ✅, VPORTS com janela ✅; recorte de XREF e bloco (XCLIP, com recorte invertido e XCLIPFRAME) ✅; PDF/DWF underlay ❌ por enquanto (depois, se precisar)
+- Importar PDF ❌ (muito complexo para o ganho); imagens ✅ (IMAGEATTACH, Ctrl+V de imagem, Colar Especial)
 - Dados: Campo (FIELD) e Hiperlink 🔜; Objeto OLE ❌ (tecnologia antiga do Windows)
 - Vínculo e extração de dados: extrair dados para planilha 🔜 (já temos a planilha de layers); Data Link ❌
 
@@ -176,14 +186,14 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Navegar: Pan, Zoom ✅; Vista anterior/próxima 🔜
 - Vistas: Superior, Inferior, Esquerda, Direita, Frente, Trás e isométricas; orbitar; ViewCube 🔜
 - Estilos visuais (aramado 2D, sombreado) 🔜 junto com o 3D
-- Viewports do Model: dividir a tela em 2, 3 e 4 🔜
-- Paletas: Propriedades ✅, QuickCalc ✅, Blocos 🔜, Contagem ✅
-- Interface: abas de arquivo (Start + desenhos) 🔜, abas de layout ✅, ícone UCS ✅
+- Viewports do Model: dividir a tela em 2, 3 e 4 ✅ (VPORTS)
+- Paletas: Propriedades ✅, QuickCalc ✅, Blocos ✅ (INSERT: Desenho atual, Recentes, Favoritos, Bibliotecas; Repetir a colocação, Explodir), Contagem ✅
+- Interface: abas de arquivo (Start + desenhos) ✅, abas de layout ✅, ícone UCS ✅
 - Vistas salvas (VIEW) 🔜
 - DWG Compare / DWG History ❌ (o nosso formato é DXF; dá para fazer um "comparar DXF" no futuro)
 
 **Gerenciar**
-- Limpeza: Purge ✅; Overkill e Audit 🔜
+- Limpeza: Purge ✅, Overkill ✅; Audit 🔜
 - Rodar script ✅ (--script); Gravador de ações ❌ por enquanto
 - CUI, apelidos de comando (atalhos editáveis) 🔜
 - Padrões CAD (verificar layers e nomes) 🔜 mais tarde
@@ -191,7 +201,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 
 **Saída**
 - Plotar, Plotagem em lote (PUBLISH), Visualizar, Gerenciador de configuração de página ✅
-- Exportar PDF (todos os layouts / layout atual) no menu Arquivo 🔜; DWF ❌
+- Exportar PDF (todos os layouts / layout atual) ✅ (EXPORTPDF, também na aba Layout); DWF ❌
 
 **Também fica de fora:** Colaborar (nuvem da Autodesk), Add-ins e Featured Apps (loja da Autodesk), Express Tools só os úteis entram aos poucos.
 

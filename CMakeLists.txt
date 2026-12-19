@@ -83,6 +83,8 @@ qt_add_executable(AppRoads WIN32
     src/FindReplaceDialog.cpp
     src/FindText.cpp
     src/DesignCenter.cpp
+    src/BlocksPalette.h
+    src/BlocksPalette.cpp
     src/CoordSysDialogs.cpp
     src/DimStyleDialog.cpp
     src/StyleManagerDialog.cpp

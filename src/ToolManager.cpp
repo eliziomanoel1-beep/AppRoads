@@ -205,7 +205,7 @@ bool ToolManager::isCommandName(const QString& name)
         QStringLiteral("LTSCALE"), QStringLiteral("LTS"), QStringLiteral("COMPASS"), QStringLiteral("BUSSOLA"), QStringLiteral("ROSA"), QStringLiteral("VIEWTWIST"), QStringLiteral("GIRARVISTA"), QStringLiteral("PURGE"), QStringLiteral("PU"),
         QStringLiteral("GOTO"), QStringLiteral("HELP"), QStringLiteral("EXIT"), QStringLiteral("QUIT"),
         QStringLiteral("PARAMETERS"), QStringLiteral("PAR"), QStringLiteral("PARAMETROS"), QStringLiteral("DCDISPLAY"),
-        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("TABLE"), QStringLiteral("TB"), QStringLiteral("TABELA"), QStringLiteral("TABLESTYLE"), QStringLiteral("TS"), QStringLiteral("ESTILOTABELA"), QStringLiteral("TABLEEXPORT"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
+        QStringLiteral("-LAYER"), QStringLiteral("SELECTALL"), QStringLiteral("HATCHEDIT"), QStringLiteral("ED"), QStringLiteral("DDEDIT"), QStringLiteral("TEXTEDIT"), QStringLiteral("IMAGEATTACH"), QStringLiteral("IAT"), QStringLiteral("IMAGE"), QStringLiteral("IM"), QStringLiteral("INSERIRIMAGEM"), QStringLiteral("ATTACH"), QStringLiteral("XATTACH"), QStringLiteral("MLEADERSTYLE"), QStringLiteral("TABLE"), QStringLiteral("TB"), QStringLiteral("TABELA"), QStringLiteral("TABLESTYLE"), QStringLiteral("TS"), QStringLiteral("ESTILOTABELA"), QStringLiteral("TABLEEXPORT"), QStringLiteral("MLS"), QStringLiteral("ESTILOCHAMADA"), QStringLiteral("DIMSTYLE"), QStringLiteral("D"), QStringLiteral("DDIM"), QStringLiteral("DST"), QStringLiteral("ESTILOCOTA"), QStringLiteral("COORDSYS"), QStringLiteral("SISCOORD"), QStringLiteral("SISTEMACOORD"), QStringLiteral("CONVCOORD"), QStringLiteral("CONVERTCOORD"), QStringLiteral("CONVERTERCOORD"), QStringLiteral("ADCENTER"), QStringLiteral("ADC"), QStringLiteral("DC"), QStringLiteral("DCENTER"), QStringLiteral("CENTRODEPROJETO"), QStringLiteral("ADCCLOSE"), QStringLiteral("BLOCKSPALETTE"), QStringLiteral("PALETABLOCOS"), QStringLiteral("BLOCKSPALETTECLOSE"), QStringLiteral("XA"), QStringLiteral("ANEXARXREF"), QStringLiteral("XREF"), QStringLiteral("XR"), QStringLiteral("ER"), QStringLiteral("EXTERNALREFERENCES"), QStringLiteral("REFEXTERNA"), QStringLiteral("-XREF"), QStringLiteral("-XR"), QStringLiteral("STYLE"), QStringLiteral("ST"), QStringLiteral("ESTILOTEXTO"), QStringLiteral("BATTMAN"), QStringLiteral("GERATRIB"), QStringLiteral("WBLOCK"), QStringLiteral("W"), QStringLiteral("GRAVARBLOCO"), QStringLiteral("OS"), QStringLiteral("DDOSNAP"), QStringLiteral("-OSNAP"),
         QStringLiteral("NEW"), QStringLiteral("QNEW"), QStringLiteral("NOVO"), QStringLiteral("OPEN"), QStringLiteral("ABRIR"),
         QStringLiteral("SAVE"), QStringLiteral("QSAVE"), QStringLiteral("SALVAR"), QStringLiteral("SAVEAS"), QStringLiteral("SALVARCOMO"), QStringLiteral("AI_SELALL"),
         QStringLiteral("PLOT"), QStringLiteral("PRINT"), QStringLiteral("IMPRIMIR"), QStringLiteral("PLOTAR"), QStringLiteral("PUBLISH"), QStringLiteral("PUBLICAR"), QStringLiteral("EXPORTPDF"), QStringLiteral("-PLOT"), QStringLiteral("-PUBLISH"), QStringLiteral("LWT"), QStringLiteral("LWDISPLAY"), QStringLiteral("SELECTIONCYCLING"), QStringLiteral("START"), QStringLiteral("INICIO"), QStringLiteral("CLOSE"), QStringLiteral("FECHAR"), QStringLiteral("CICLO"), QStringLiteral("VPLOCK"), QStringLiteral("TRAVARVP"), QStringLiteral("CAL"), QStringLiteral("COPYCLIP"), QStringLiteral("3DORBIT"), QStringLiteral("3DO"), QStringLiteral("PLAN"), QStringLiteral("-VIEW"), QStringLiteral("VPORTS"), QStringLiteral("VIEWPORTS"), QStringLiteral("LAYERSTATE"), QStringLiteral("LAS"), QStringLiteral("ESTADOLAYER"), QStringLiteral("LAYLOCKFADECTL"), QStringLiteral("LAYISO"), QStringLiteral("LAYUNISO"), QStringLiteral("LAYOFF"), QStringLiteral("LAYFRZ"), QStringLiteral("LAYLCK"), QStringLiteral("LAYULK"), QStringLiteral("LAYON"), QStringLiteral("LAYTHW"), QStringLiteral("REGEN"), QStringLiteral("RE"), QStringLiteral("REGENALL"), QStringLiteral("REA"), QStringLiteral("REGERAR"), QStringLiteral("REGERARTUDO"), QStringLiteral("LAYMCH"), QStringLiteral("LAYCUR"), QStringLiteral("COPYTOLAYER"), QStringLiteral("LAYDEL"), QStringLiteral("LAYWALK"), QStringLiteral("LAYERP"), QStringLiteral("XDWGFADECTL"), QStringLiteral("XCLIPFRAME"), QStringLiteral("REFEDIT"), QStringLiteral("EDITARREF"), QStringLiteral("REFCLOSE"), QStringLiteral("REFSET"), QStringLiteral("FRAME"), QStringLiteral("IMAGEFRAME"), QStringLiteral("MOLDURA"), QStringLiteral("ADJUST"), QStringLiteral("IMAGEADJUST"), QStringLiteral("IAD"), QStringLiteral("AJUSTAR"), QStringLiteral("CETRANSPARENCY"), QStringLiteral("CUTCLIP"), QStringLiteral("COPYBASE"), QStringLiteral("PASTECLIP"), QStringLiteral("PASTEORIG"), QStringLiteral("PASTEBLOCK"), QStringLiteral("PASTESPEC"), QStringLiteral("PA"), QStringLiteral("NORTHARROW"), QStringLiteral("NORTE"), QStringLiteral("SCALEBAR"), QStringLiteral("BARRAESCALA"), QStringLiteral("LEGEND"), QStringLiteral("LEGENDA"), QStringLiteral("VPCLIP"), QStringLiteral("RECORTARVP"), QStringLiteral("COLOR"), QStringLiteral("COL"), QStringLiteral("COLOUR"), QStringLiteral("-COLOR"), QStringLiteral("COR"), QStringLiteral("COLARESPECIAL"), QStringLiteral("SELECTSIMILAR"), QStringLiteral("QSELECT"), QStringLiteral("COUNT"), QStringLiteral("ISOLATEOBJECTS"), QStringLiteral("HIDEOBJECTS"), QStringLiteral("UNISOLATEOBJECTS"), QStringLiteral("UNHIDEOBJECTS"), QStringLiteral("BEDIT"), QStringLiteral("BE"), QStringLiteral("EDITARBLOCO"), QStringLiteral("BSAVE"), QStringLiteral("BSALVAR"), QStringLiteral("BSAVEAS"), QStringLiteral("BCLOSE"), QStringLiteral("BFECHAR"), QStringLiteral("BVSTATE"), QStringLiteral("QUICKCALC"), QStringLiteral("QC"), QStringLiteral("CALCULADORA"),
@@ -407,6 +407,7 @@ void ToolManager::begin(Tool tool)
         m_insertScaleX = m_insertScaleY = 1.0;
         m_insertRotation = 0.0;
         m_insertAskScale = m_insertAskRotation = true;
+        m_insertExplode = m_insertRepeat = false;
         m_insertValues.clear();
     }
     if (tool == Tool::MatchProp) {
@@ -1984,8 +1985,28 @@ void ToolManager::nextInsertStep()
 void ToolManager::commitInsert()
 {
     auto ref = insertPreview(m_points.front(), m_insertRotation);
-    m_doc->addNewEntities({ref}, tr("Insert block"));
+    if (m_insertExplode && (!m_insertBlock || m_insertBlock->allowExploding)) {
+        const auto pieces = ref->explode();
+        m_doc->addNewEntities(std::vector<EntityPtr>(pieces.begin(), pieces.end()), tr("Insert block"));
+    } else {
+        m_doc->addNewEntities({ref}, tr("Insert block"));
+    }
+    if (m_insertRepeat) {
+        // Repeat Placement: o mesmo bloco de novo, até o Esc (como no AutoCAD).
+        m_points.clear();
+        m_insertValues.clear();
+        m_step = 1;
+        prompt();
+        emit previewChanged();
+        return;
+    }
     finish();
+}
+
+void ToolManager::presetInsertPlacement(bool explode, bool repeat)
+{
+    m_insertExplode = explode;
+    m_insertRepeat = repeat;
 }
 
 void ToolManager::explodeSelection()

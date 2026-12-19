@@ -1639,7 +1639,7 @@ void MainWindow::attachXref(const QString& givenFile, bool dialogWithFile)
     m_commandLine->print(tr("\"%1\" loaded.").arg(def.name));
     if (s.onScreen || s.scaleOnScreen || s.rotationOnScreen) {
         // Como no AutoCAD: só pergunta na tela o que ficou com "Specify On-screen" marcado.
-        runFromMenu(QStringLiteral("INSERT"));
+        runFromMenu(QStringLiteral("-INSERT"));
         m_tools->presetInsert(s.scaleOnScreen, s.scale, s.scaleY, s.rotationOnScreen, s.rotationDeg * kPi / 180.0);
         runCommand(def.name);
         if (!s.onScreen)

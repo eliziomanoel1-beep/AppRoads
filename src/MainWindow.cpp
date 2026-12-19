@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "FindReplaceDialog.h"
+#include "BlocksPalette.h"
 #include "DesignCenter.h"
 #include "CoordSysDialogs.h"
 #include "Geodesy.h"
@@ -239,13 +240,13 @@ MainWindow::MainWindow(QWidget* parent)
         return list;
     };
     dc.insertBlock = [this](const QString& block) {
-        runFromMenu(QStringLiteral("INSERT"));
+        runFromMenu(QStringLiteral("-INSERT"));
         runCommand(block);
         m_view->setFocus();
     };
     dc.insertBlockAt = [this](const QString& block, const WorldPoint& at) {
         // Soltar o bloco no desenho: INSERT no ponto, escala 1 e rotação 0 (como no AutoCAD).
-        runFromMenu(QStringLiteral("INSERT"));
+        runFromMenu(QStringLiteral("-INSERT"));
         runCommand(block);
         runCommand(QStringLiteral("%1,%2").arg(at.x, 0, 'f', 6).arg(at.y, 0, 'f', 6));
         for (int i = 0; i < 3 && m_tools->isActive(); ++i)
@@ -268,6 +269,36 @@ MainWindow::MainWindow(QWidget* parent)
     addDockWidget(Qt::RightDockWidgetArea, m_designCenterDock);
     tabifyDockWidget(m_propertiesDock, m_designCenterDock);
     m_designCenterDock->hide();
+
+    // Paleta Blocks (INSERT): miniaturas dos blocos e opções de inserção (como no AutoCAD).
+    BlocksPalette::Callbacks bp;
+    bp.target = [this] { return m_doc; };
+    bp.insert = [this](const QString& block, const BlocksPalette::Options& o) {
+        runFromMenu(QStringLiteral("-INSERT"));
+        if (!m_tools->isActive())
+            return;
+        m_tools->presetInsert(o.scaleOnScreen, o.scaleX, o.scaleY, o.rotationOnScreen, o.rotationDeg * kPi / 180.0);
+        m_tools->presetInsertPlacement(o.explode, o.repeat);
+        runCommand(block);
+        if (!o.pointOnScreen && m_tools->isActive())
+            runCommand(QStringLiteral("%1,%2").arg(o.point.x, 0, 'f', 6).arg(o.point.y, 0, 'f', 6));
+        m_view->setFocus();
+    };
+    bp.message = [this](const QString& text) { m_commandLine->print(text); };
+    m_blocksPalette = new BlocksPalette(bp, this);
+    m_blocksPalette->setObjectName(QStringLiteral("BlocksPalette"));
+    m_blocksDock = new QDockWidget(tr("Blocks"), this);
+    m_blocksDock->setObjectName(QStringLiteral("BlocksDock"));
+    m_blocksDock->setWidget(m_blocksPalette);
+    m_blocksDock->setMinimumWidth(330);
+    m_blocksDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    addDockWidget(Qt::RightDockWidgetArea, m_blocksDock);
+    tabifyDockWidget(m_propertiesDock, m_blocksDock);
+    m_blocksDock->hide();
+    connect(m_doc, &Document::tablesChanged, this, [this] {
+        if (m_blocksDock->isVisible())
+            m_blocksPalette->refresh();
+    });
     m_propertiesDock->raise();
     m_quickCalcDock->hide();
     m_quickCalc->setPointPicker([this](const QStringList& prompts, QuickCalc::PointsCallback done) {
@@ -1195,7 +1226,9 @@ bool MainWindow::runScript(const QString& path)
             }
             continue;
         }
+        ++m_scriptDepth;
         runCommand(line);
+        --m_scriptDepth;
     }
     return true;
 }
@@ -1393,6 +1426,20 @@ void MainWindow::runCommand(const QString& text)
     // BLOCK abre a janela Block Definition (o -BLOCK continua na linha de comando).
     if (isOneOf(name, {"BLOCK", "B", "BMAKE", "BLOCO"})) {
         blockDefinition(true);
+        return;
+    }
+    // INSERT abre a paleta Blocks (o -INSERT e os scripts continuam na linha de comando).
+    if ((isOneOf(name, {"INSERT", "I", "INSERIR", "DDINSERT"}) && args.isEmpty() && m_scriptDepth == 0)
+        || isOneOf(name, {"BLOCKSPALETTE", "PALETABLOCOS"})) {
+        // BLOCKSPALETTE 1/2/3: abre nos recentes, favoritos ou bibliotecas.
+        const bool tabArg = args.size() == 1 && args[0] >= QLatin1Char('0') && args[0] <= QLatin1Char('3');
+        showBlocksPalette(tabArg ? args.toInt() : args.isEmpty() ? 0 : -1); // com nome: na aba que está aberta
+        if (!args.isEmpty() && !tabArg && !m_blocksPalette->insertByName(args)) // BLOCKSPALETTE nome: clica no bloco
+            m_commandLine->print(tr("Block \"%1\" not found.").arg(args));
+        return;
+    }
+    if (isOneOf(name, {"BLOCKSPALETTECLOSE"})) {
+        m_blocksDock->hide();
         return;
     }
     if (m_tools->start(name))
@@ -2066,7 +2113,17 @@ void MainWindow::createRibbon()
     });
 
     RibbonPanel* block = m_ribbon->addPanel(home, tr("Block"));
-    block->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); });
+    auto insertMenu = [this](QToolButton* b) {
+        // Como no AutoCAD: a seta do Insert abre os blocos recentes, favoritos ou de bibliotecas.
+        auto* m = new QMenu(b);
+        m->addAction(tr("Current Drawing Blocks..."), this, [this] { showBlocksPalette(0); });
+        m->addAction(tr("Recent Blocks..."), this, [this] { showBlocksPalette(1); });
+        m->addAction(tr("Favorite Blocks..."), this, [this] { showBlocksPalette(2); });
+        m->addAction(tr("Blocks from Libraries..."), this, [this] { showBlocksPalette(3); });
+        b->setMenu(m);
+        b->setPopupMode(QToolButton::MenuButtonPopup);
+    };
+    insertMenu(block->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); }));
     block->addSmall(icon("blockcreate"), tr("Create"), tr("Create a block from objects (B)"), run("BLOCK"));
     block->addSmall(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     block->addSmall(icon("bedit"), tr("Edit"), tr("Block Editor: edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
@@ -2188,7 +2245,7 @@ void MainWindow::createRibbon()
     // Aba Insert
     const QString insertTab = tr("Insert");
     RibbonPanel* blockDef = m_ribbon->addPanel(insertTab, tr("Block"));
-    blockDef->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); });
+    insertMenu(blockDef->addLarge(icon("insert"), tr("Insert"), tr("Insert a block (I)"), [this] { insertBlockFromRibbon(); }));
     blockDef->addLarge(icon("blockcreate"), tr("Create Block"), tr("Create a block from objects (B)"), run("BLOCK"));
     blockDef->addLarge(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     blockDef->addLarge(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
@@ -3062,20 +3119,9 @@ void MainWindow::showProperties()
 
 void MainWindow::insertBlockFromRibbon()
 {
-    if (m_doc->blocks().empty()) {
-        m_commandLine->print(tr("No blocks defined yet. Use BLOCK to create one."));
-        return;
-    }
-    QStringList names;
-    for (const auto& [key, def] : m_doc->blocks())
-        names << def->name;
-    bool ok = false;
-    const QString name = QInputDialog::getItem(this, tr("Insert"), tr("Block name:"), names, 0, false, &ok);
-    m_commandLine->focusInput();
-    if (!ok || name.isEmpty())
-        return;
-    runFromMenu(QStringLiteral("INSERT"));
-    runCommand(name);
+    if (m_tools->isActive())
+        m_tools->cancel();
+    showBlocksPalette(0);
 }
 
 // ---------------------------------------------------------------- arquivos
@@ -4348,6 +4394,14 @@ bool MainWindow::runCal(const QString& expression)
     if (m_tools->isActive())
         runCommand(Calc::formatInput(*v));
     return true;
+}
+
+void MainWindow::showBlocksPalette(int tab)
+{
+    m_blocksDock->show();
+    m_blocksDock->raise();
+    m_blocksPalette->showTab(tab);
+    m_commandLine->print(tr("Insert a block from the Blocks palette"));
 }
 
 void MainWindow::showDesignCenter()
