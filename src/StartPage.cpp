@@ -29,7 +29,7 @@ constexpr int kMaxRecent = 30;
 constexpr int kThumbW = 220;
 constexpr int kThumbH = 140;
 
-enum Column { ColName, ColType, ColOpened, ColPinned, ColMore };
+enum Column { ColName, ColOpened, ColPinned, ColMore };
 
 QIcon modeIcon(bool grid)
 {
@@ -209,147 +209,143 @@ QString StartPage::thumbnailPath(const QString& drawingPath)
     return dir + QLatin1Char('/') + QString::fromLatin1(key) + QStringLiteral(".png");
 }
 
+namespace {
+// Ícone grande dos cartões de ação (desenhado aqui, sem marca de ninguém).
+QIcon actionIcon(int kind)
+{
+    QPixmap pm(64, 64);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(QColor(230, 238, 247), 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    if (kind == 0) { // novo: folha com +
+        p.drawPolygon(QPolygonF({QPointF(16, 8), QPointF(38, 8), QPointF(48, 18), QPointF(48, 56), QPointF(16, 56)}));
+        p.drawLine(QPointF(32, 26), QPointF(32, 44));
+        p.drawLine(QPointF(23, 35), QPointF(41, 35));
+    } else if (kind == 1) { // abrir: pasta
+        p.drawPolygon(QPolygonF({QPointF(8, 16), QPointF(24, 16), QPointF(29, 22), QPointF(56, 22), QPointF(56, 50), QPointF(8, 50)}));
+        p.drawLine(QPointF(8, 28), QPointF(56, 28));
+    } else { // modelo: folha com régua/estrada
+        p.drawRect(QRectF(12, 10, 40, 44));
+        p.drawLine(QPointF(18, 46), QPointF(30, 22));
+        p.drawLine(QPointF(30, 22), QPointF(46, 30));
+        p.setPen(QPen(QColor(96, 165, 250), 3, Qt::DashLine));
+        p.drawLine(QPointF(24, 48), QPointF(34, 28));
+    }
+    return QIcon(pm);
+}
+} // namespace
+
 StartPage::StartPage(QWidget* parent)
     : QWidget(parent)
 {
     setObjectName(QStringLiteral("StartPage"));
     setAttribute(Qt::WA_StyledBackground, true);
     setStyleSheet(QStringLiteral(
-        "#StartPage { background: #252d38; }"
-        "#StartSide { background: #1a2028; }"
-        "#StartTitle { color: #eef3f8; font-size: 20pt; font-weight: 700; }"
-        "#StartSubtitle { color: #8fa0b3; font-size: 10pt; }"
-        "#StartSection { color: #e6edf5; font-size: 16pt; }"
+        "#StartPage { background: #1e252e; }"
+        "#StartHero { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #1f3b63, stop:1 #172231); }"
+        "#StartTitle { color: #ffffff; font-size: 26pt; font-weight: 700; }"
+        "#StartSubtitle { color: #b9c8da; font-size: 11pt; }"
+        "#StartSection { color: #e6edf5; font-size: 13pt; font-weight: 600; }"
         "#StartEmpty { color: #8a98a8; font-size: 11pt; }"
-        "QToolButton#StartBtn, QToolButton#StartArrow { color: #e6edf5; background: transparent;"
-        "  border: 1px solid #5b6b7e; font-size: 10.5pt; padding: 7px 14px; }"
-        "QToolButton#StartBtn { text-align: left; }"
-        "QToolButton#StartArrow { border-left: none; padding: 7px 4px; }"
-        "QToolButton#StartBtn:hover, QToolButton#StartArrow:hover { background: #2f6fd6; border-color: #60a5fa; }"
-        "QToolButton#StartArrow::menu-indicator { image: none; width: 0px; }"
-        "QToolButton#StartNav { color: #dfe6ee; background: transparent; border: none; text-align: left;"
-        "  padding: 10px 30px; font-size: 10.5pt; }"
-        "QToolButton#StartNav:checked { background: #2c3644; font-weight: 600; border-left: 3px solid #2f6fd6; }"
-        "QToolButton#StartLink { color: #60a5fa; background: transparent; border: none; text-align: left;"
-        "  padding: 4px 30px; font-size: 10.5pt; }"
-        "QToolButton#StartLink:hover { color: #93c5fd; }"
+        "QToolButton#StartCard { color: #f1f5fa; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);"
+        "  border-radius: 12px; font-size: 11pt; font-weight: 600; padding: 14px 10px 10px 10px; }"
+        "QToolButton#StartCard:hover { background: #2f6fd6; border-color: #93c5fd; }"
+        "QToolButton#StartLink { color: #93c5fd; background: transparent; border: none; font-size: 10pt; }"
+        "QToolButton#StartLink:hover { color: #ffffff; }"
         "QToolButton#StartMode { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 2px; }"
         "QToolButton#StartMode:checked { background: #2a3a50; border-color: #4a78b8; }"
         "QTreeWidget#StartTable { background: transparent; border: none; color: #dfe6ee; font-size: 10.5pt; outline: none; }"
-        "QTreeWidget#StartTable::item { height: 46px; border-bottom: 1px solid #343f4d; padding-left: 6px; }"
-        "QTreeWidget#StartTable::item:hover { background: #2c3644; }"
-        "QTreeWidget#StartTable::item:selected { background: #2a3a50; }"
-        "QTreeWidget#StartTable QHeaderView::section { background: #2f3a48; color: #e6edf5; font-weight: 600;"
-        "  font-size: 10.5pt; border: none; padding: 12px 12px; }"
-        "QListWidget#StartGrid { background: transparent; border: none; color: #dfe6ee; font-size: 10pt; outline: none; }"
-        "QListWidget#StartGrid::item { border-radius: 6px; padding: 6px; }"
-        "QListWidget#StartGrid::item:hover { background: #2c3644; }"
-        "QListWidget#StartGrid::item:selected { background: #2a3a50; }"));
+        "QTreeWidget#StartTable::item { height: 54px; padding-left: 8px; }"
+        "QTreeWidget#StartTable::item:hover { background: #273140; }"
+        "QListWidget#StartGrid, QListWidget#StartPinned { background: transparent; border: none; color: #dfe6ee;"
+        "  font-size: 10pt; outline: none; }"
+        "QListWidget#StartGrid::item, QListWidget#StartPinned::item { border-radius: 8px; padding: 6px; }"
+        "QListWidget#StartGrid::item:hover, QListWidget#StartPinned::item:hover { background: #273140; }"));
 
-    auto* root = new QHBoxLayout(this);
+    auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    // ---- barra lateral: nome, Abrir e Novo (com setas), seções e links
-    auto* side = new QWidget(this);
-    side->setObjectName(QStringLiteral("StartSide"));
-    side->setAttribute(Qt::WA_StyledBackground, true);
-    side->setFixedWidth(300);
-    auto* sl = new QVBoxLayout(side);
-    sl->setContentsMargins(0, 56, 0, 24);
-    sl->setSpacing(0);
-    auto padded = [](QWidget* w) {
-        auto* row = new QHBoxLayout;
-        row->setContentsMargins(30, 0, 30, 0);
-        row->setSpacing(0);
-        row->addWidget(w);
-        return row;
-    };
-    m_title = new QLabel(QStringLiteral("InfoModel 3D"), side);
+    // ---- faixa de cima: nome do programa e os cartões de ação
+    auto* hero = new QWidget(this);
+    hero->setObjectName(QStringLiteral("StartHero"));
+    hero->setAttribute(Qt::WA_StyledBackground, true);
+    auto* hl = new QHBoxLayout(hero);
+    hl->setContentsMargins(48, 34, 48, 30);
+    hl->setSpacing(18);
+    auto* names = new QVBoxLayout;
+    names->setSpacing(4);
+    m_title = new QLabel(QStringLiteral("InfoModel 3D"), hero);
     m_title->setObjectName(QStringLiteral("StartTitle"));
-    sl->addLayout(padded(m_title));
-    m_subtitle = new QLabel(side);
+    m_subtitle = new QLabel(hero);
     m_subtitle->setObjectName(QStringLiteral("StartSubtitle"));
-    sl->addLayout(padded(m_subtitle));
-    sl->addSpacing(48);
-
-    auto splitButton = [&](QToolButton*& main, QToolButton*& arrow) {
-        auto* row = new QHBoxLayout;
-        row->setContentsMargins(30, 0, 30, 0);
-        row->setSpacing(0);
-        main = new QToolButton(side);
-        main->setObjectName(QStringLiteral("StartBtn"));
-        main->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        main->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        main->setCursor(Qt::PointingHandCursor);
-        arrow = new QToolButton(side);
-        arrow->setObjectName(QStringLiteral("StartArrow"));
-        arrow->setText(QStringLiteral("▾"));
-        arrow->setPopupMode(QToolButton::InstantPopup);
-        arrow->setFixedWidth(34);
-        arrow->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-        arrow->setCursor(Qt::PointingHandCursor);
-        row->addWidget(main, 1);
-        row->addWidget(arrow);
-        sl->addLayout(row);
-    };
-    splitButton(m_openButton, m_openArrow);
-    sl->addSpacing(12);
-    splitButton(m_newButton, m_newArrow);
-    connect(m_openButton, &QToolButton::clicked, this, &StartPage::openRequested);
-    connect(m_newButton, &QToolButton::clicked, this, &StartPage::newRequested);
-    auto* openMenu = new QMenu(m_openArrow);
-    m_openArrow->setMenu(openMenu);
-    connect(openMenu, &QMenu::aboutToShow, this, [this, openMenu] {
-        openMenu->clear();
-        openMenu->addAction(tr("Open..."), this, &StartPage::openRequested);
-        const QList<Recent> list = recentFiles();
-        if (!list.isEmpty()) {
-            openMenu->addSeparator();
-            for (int i = 0; i < std::min(int(list.size()), 8); ++i) {
-                const QString path = list[i].path;
-                openMenu->addAction(QFileInfo(path).fileName(), this, [this, path] { emit openRecentRequested(path); });
-            }
-        }
-    });
-    auto* newMenu = new QMenu(m_newArrow);
-    m_newArrow->setMenu(newMenu);
-    connect(newMenu, &QMenu::aboutToShow, this, [this, newMenu] {
-        newMenu->clear();
-        newMenu->addAction(tr("New drawing"), this, &StartPage::newRequested);
-        newMenu->addAction(tr("New from a template (DXF)..."), this, &StartPage::newFromTemplateRequested);
-    });
-
-    sl->addSpacing(36);
-    m_recentNav = new QToolButton(side);
-    m_recentNav->setObjectName(QStringLiteral("StartNav"));
-    m_recentNav->setCheckable(true);
-    m_recentNav->setChecked(true);
-    m_recentNav->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    connect(m_recentNav, &QToolButton::clicked, this, [this] { m_recentNav->setChecked(true); });
-    sl->addWidget(m_recentNav);
-    sl->addStretch();
-    auto* line = new QFrame(side);
-    line->setFrameShape(QFrame::HLine);
-    line->setStyleSheet(QStringLiteral("color: #3a4553;"));
-    sl->addLayout(padded(line));
-    sl->addSpacing(14);
-    m_helpLink = new QToolButton(side);
+    m_helpLink = new QToolButton(hero);
     m_helpLink->setObjectName(QStringLiteral("StartLink"));
     m_helpLink->setCursor(Qt::PointingHandCursor);
     connect(m_helpLink, &QToolButton::clicked, this, &StartPage::helpRequested);
-    sl->addWidget(m_helpLink);
-    root->addWidget(side);
+    names->addStretch();
+    names->addWidget(m_title);
+    names->addWidget(m_subtitle);
+    names->addSpacing(10);
+    names->addWidget(m_helpLink, 0, Qt::AlignLeft);
+    names->addStretch();
+    hl->addLayout(names, 1);
+    auto card = [hero](int kind) {
+        auto* b = new QToolButton(hero);
+        b->setObjectName(QStringLiteral("StartCard"));
+        b->setIcon(actionIcon(kind));
+        b->setIconSize(QSize(44, 44));
+        b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        b->setFixedSize(176, 116);
+        b->setCursor(Qt::PointingHandCursor);
+        return b;
+    };
+    m_newButton = card(0);
+    m_openButton = card(1);
+    m_templateButton = card(2);
+    connect(m_newButton, &QToolButton::clicked, this, &StartPage::newRequested);
+    connect(m_openButton, &QToolButton::clicked, this, &StartPage::openRequested);
+    connect(m_templateButton, &QToolButton::clicked, this, &StartPage::newFromTemplateRequested);
+    hl->addWidget(m_newButton);
+    hl->addWidget(m_openButton);
+    hl->addWidget(m_templateButton);
+    root->addWidget(hero);
 
-    // ---- centro: recentes
-    auto* center = new QVBoxLayout;
-    center->setContentsMargins(32, 56, 32, 24);
-    center->setSpacing(14);
+    // ---- corpo: fixados (cartões) e recentes (lista ou miniaturas)
+    auto* body = new QVBoxLayout;
+    body->setContentsMargins(48, 24, 48, 18);
+    body->setSpacing(10);
+
+    m_pinnedTitle = new QLabel(this);
+    m_pinnedTitle->setObjectName(QStringLiteral("StartSection"));
+    body->addWidget(m_pinnedTitle);
+    m_pinned = new QListWidget(this);
+    m_pinned->setObjectName(QStringLiteral("StartPinned"));
+    m_pinned->setViewMode(QListView::IconMode);
+    m_pinned->setFlow(QListView::LeftToRight);
+    m_pinned->setWrapping(false);
+    m_pinned->setIconSize(QSize(150, 96));
+    m_pinned->setGridSize(QSize(176, 150));
+    m_pinned->setFixedHeight(158);
+    m_pinned->setMovement(QListView::Static);
+    m_pinned->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_pinned->setCursor(Qt::PointingHandCursor);
+    m_pinned->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_pinned, &QListWidget::itemClicked, this,
+            [this](QListWidgetItem* it) { emit openRecentRequested(it->data(Qt::UserRole).toString()); });
+    connect(m_pinned, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        if (QListWidgetItem* it = m_pinned->itemAt(pos))
+            showItemMenu(it->data(Qt::UserRole).toString(), m_pinned->viewport()->mapToGlobal(pos));
+    });
+    body->addWidget(m_pinned);
+
+    auto* head = new QHBoxLayout;
     m_recentTitle = new QLabel(this);
     m_recentTitle->setObjectName(QStringLiteral("StartSection"));
-    center->addWidget(m_recentTitle);
-    center->addSpacing(18);
-    auto* modes = new QHBoxLayout;
+    head->addWidget(m_recentTitle);
+    head->addStretch();
     auto mode = [this](bool grid) {
         auto* b = new QToolButton(this);
         b->setObjectName(QStringLiteral("StartMode"));
@@ -362,24 +358,23 @@ StartPage::StartPage(QWidget* parent)
     };
     m_listButton = mode(false);
     m_gridButton = mode(true);
-    modes->addWidget(m_listButton);
-    modes->addWidget(m_gridButton);
-    modes->addStretch();
-    center->addLayout(modes);
+    head->addWidget(m_listButton);
+    head->addWidget(m_gridButton);
+    body->addLayout(head);
 
     m_empty = new QLabel(this);
     m_empty->setObjectName(QStringLiteral("StartEmpty"));
     m_empty->setWordWrap(true);
-    center->addWidget(m_empty);
+    body->addWidget(m_empty);
 
     m_views = new QStackedWidget(this);
     m_table = new QTreeWidget(m_views);
     m_table->setObjectName(QStringLiteral("StartTable"));
-    m_table->setColumnCount(5);
+    m_table->setColumnCount(4);
+    m_table->setHeaderHidden(true);
     m_table->setRootIsDecorated(false);
     m_table->setIndentation(0);
-    m_table->setUniformRowHeights(true);
-    m_table->setIconSize(QSize(24, 24));
+    m_table->setIconSize(QSize(64, 42));
     m_table->setMouseTracking(true);
     m_table->setSelectionMode(QAbstractItemView::NoSelection);
     m_table->setFocusPolicy(Qt::NoFocus);
@@ -387,16 +382,12 @@ StartPage::StartPage(QWidget* parent)
     QHeaderView* h = m_table->header();
     h->setStretchLastSection(false);
     h->setSectionResizeMode(ColName, QHeaderView::Stretch);
-    h->setSectionResizeMode(ColType, QHeaderView::Fixed);
-    h->setSectionResizeMode(ColOpened, QHeaderView::Interactive);
+    h->setSectionResizeMode(ColOpened, QHeaderView::Fixed);
     h->setSectionResizeMode(ColPinned, QHeaderView::Fixed);
     h->setSectionResizeMode(ColMore, QHeaderView::Fixed);
-    h->resizeSection(ColType, 110);
-    h->resizeSection(ColOpened, 340);
-    h->resizeSection(ColPinned, 90);
-    h->resizeSection(ColMore, 56);
-    h->setSectionsClickable(false);
-    h->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    h->resizeSection(ColOpened, 300);
+    h->resizeSection(ColPinned, 48);
+    h->resizeSection(ColMore, 48);
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_table, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* it, int column) {
         const QString path = it->data(ColName, Qt::UserRole).toString();
@@ -438,8 +429,8 @@ StartPage::StartPage(QWidget* parent)
             showItemMenu(it->data(Qt::UserRole).toString(), m_grid->viewport()->mapToGlobal(pos));
     });
     m_views->addWidget(m_grid);
-    center->addWidget(m_views, 1);
-    root->addLayout(center, 1);
+    body->addWidget(m_views, 1);
+    root->addLayout(body, 1);
 
     m_gridMode = QSettings().value(QStringLiteral("startGrid"), false).toBool();
     retranslate();
@@ -449,19 +440,18 @@ StartPage::StartPage(QWidget* parent)
 void StartPage::retranslate()
 {
     m_subtitle->setText(tr("Roads, streets and infrastructure"));
-    m_openButton->setText(tr("Open..."));
-    m_openButton->setToolTip(tr("Open a drawing (OPEN, Ctrl+O)"));
-    m_openArrow->setToolTip(tr("More ways to open"));
     m_newButton->setText(tr("New drawing"));
     m_newButton->setToolTip(tr("Start a new drawing (NEW, Ctrl+N)"));
-    m_newArrow->setToolTip(tr("New drawing or from a template"));
-    m_recentNav->setText(tr("Recent"));
+    m_openButton->setText(tr("Open..."));
+    m_openButton->setToolTip(tr("Open a drawing (OPEN, Ctrl+O)"));
+    m_templateButton->setText(tr("From a template"));
+    m_templateButton->setToolTip(tr("New drawing from a DXF used as a template"));
     m_helpLink->setText(tr("Commands and help"));
+    m_pinnedTitle->setText(tr("Pinned drawings"));
     m_recentTitle->setText(tr("Recent"));
     m_gridButton->setToolTip(tr("Show as thumbnails"));
     m_listButton->setToolTip(tr("Show as a list"));
     m_empty->setText(tr("No recent drawings yet. Open or save a drawing and it will show up here."));
-    m_table->setHeaderLabels({tr("Name"), tr("File Type"), tr("Last Opened Time"), tr("Pinned"), QString()});
 }
 
 void StartPage::changeEvent(QEvent* event)
@@ -493,33 +483,45 @@ void StartPage::refresh()
 {
     m_table->clear();
     m_grid->clear();
+    m_pinned->clear();
     const QList<Recent> list = recentFiles();
     const QLocale loc;
     const bool pt = loc.language() == QLocale::Portuguese;
-    const QIcon dxf = fileIcon();
+    int pinnedCount = 0;
     for (const Recent& r : list) {
         const QFileInfo fi(r.path);
         const bool exists = fi.exists();
         const QString name = fi.completeBaseName();
-        const QString when = loc.toString(r.opened, pt ? QStringLiteral("dddd, d 'de' MMMM 'de' yyyy, HH:mm")
-                                                       : QStringLiteral("dddd, MMMM d, yyyy, HH:mm"));
+        const QString folder = QDir::toNativeSeparators(fi.absolutePath());
+        const QString when = loc.toString(r.opened, pt ? QStringLiteral("ddd, dd/MM/yyyy 'às' HH:mm")
+                                                       : QStringLiteral("ddd, MM/dd/yyyy 'at' HH:mm"));
         const QString tip = QDir::toNativeSeparators(r.path) + (exists ? QString() : QLatin1Char('\n') + tr("(file not found)"));
+        const QPixmap thumb = framedThumb(r.path, false);
+
+        if (r.pinned) {
+            ++pinnedCount;
+            auto* card = new QListWidgetItem(QIcon(thumb), name + QLatin1Char('\n') + when, m_pinned);
+            card->setData(Qt::UserRole, r.path);
+            card->setToolTip(tip);
+            card->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
+            if (!exists)
+                card->setForeground(QColor(130, 140, 152));
+        }
 
         auto* row = new QTreeWidgetItem(m_table);
-        row->setIcon(ColName, dxf);
-        row->setText(ColName, name);
+        row->setIcon(ColName, QIcon(thumb));
+        row->setText(ColName, name + QLatin1Char('\n') + folder + (exists ? QString() : QStringLiteral("  ") + tr("(file not found)")));
         row->setData(ColName, Qt::UserRole, r.path);
         row->setToolTip(ColName, tip);
-        row->setText(ColType, QStringLiteral("DXF"));
-        row->setText(ColOpened, when);
+        row->setText(ColOpened, tr("Opened %1").arg(when));
+        row->setForeground(ColOpened, QColor(150, 165, 182));
         row->setIcon(ColPinned, pinIcon(r.pinned));
         row->setData(ColPinned, Qt::UserRole, r.pinned);
         row->setToolTip(ColPinned, r.pinned ? tr("Pinned: click to unpin") : tr("Click to pin to the top of the list"));
         row->setIcon(ColMore, moreIcon());
         row->setToolTip(ColMore, tr("More options"));
         if (!exists)
-            for (int c = 0; c < 3; ++c)
-                row->setForeground(c, QColor(130, 140, 152));
+            row->setForeground(ColName, QColor(130, 140, 152));
 
         auto* tile = new QListWidgetItem(QIcon(framedThumb(r.path, r.pinned)),
                                          name + QLatin1Char('\n') + loc.toString(r.opened, QStringLiteral("dd/MM/yyyy HH:mm")),
@@ -530,6 +532,8 @@ void StartPage::refresh()
         if (!exists)
             tile->setForeground(QColor(130, 140, 152));
     }
+    m_pinnedTitle->setVisible(pinnedCount > 0);
+    m_pinned->setVisible(pinnedCount > 0);
     m_empty->setVisible(list.isEmpty());
     m_views->setVisible(!list.isEmpty());
 }

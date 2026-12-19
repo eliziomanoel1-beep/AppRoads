@@ -5223,20 +5223,8 @@ Restart now?</translation>
         <translation>Tirar da lista</translation>
     </message>
     <message>
-        <source>New from a template (DXF)...</source>
-        <translation>Novo a partir de um modelo (DXF)...</translation>
-    </message>
-    <message>
         <source>Roads, streets and infrastructure</source>
         <translation>Rodovias, ruas e infraestrutura</translation>
-    </message>
-    <message>
-        <source>More ways to open</source>
-        <translation>Outras formas de abrir</translation>
-    </message>
-    <message>
-        <source>New drawing or from a template</source>
-        <translation>Desenho novo ou a partir de um modelo</translation>
     </message>
     <message>
         <source>Recent</source>
@@ -5245,22 +5233,6 @@ Restart now?</translation>
     <message>
         <source>Commands and help</source>
         <translation>Comandos e ajuda</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <source>File Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Last Opened Time</source>
-        <translation>Aberto por último</translation>
-    </message>
-    <message>
-        <source>Pinned</source>
-        <translation>Fixado</translation>
     </message>
     <message>
         <source>Pinned: click to unpin</source>
@@ -5281,6 +5253,22 @@ Restart now?</translation>
     <message>
         <source>Pin to the top</source>
         <translation>Fixar no topo</translation>
+    </message>
+    <message>
+        <source>From a template</source>
+        <translation>A partir de modelo</translation>
+    </message>
+    <message>
+        <source>New drawing from a DXF used as a template</source>
+        <translation>Desenho novo a partir de um DXF usado como modelo</translation>
+    </message>
+    <message>
+        <source>Opened %1</source>
+        <translation>Aberto %1</translation>
+    </message>
+    <message>
+        <source>Pinned drawings</source>
+        <translation>Fixados</translation>
     </message>
 </context>
 <context>

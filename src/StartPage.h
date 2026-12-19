@@ -51,6 +51,9 @@ private:
     void retranslate();
     void showItemMenu(const QString& path, const QPoint& globalPos);
 
+    QToolButton* m_templateButton = nullptr;
+    QLabel* m_pinnedTitle = nullptr;
+    QListWidget* m_pinned = nullptr;
     QLabel* m_title = nullptr;
     QLabel* m_subtitle = nullptr;
     QLabel* m_recentTitle = nullptr;
