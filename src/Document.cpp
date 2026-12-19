@@ -272,9 +272,24 @@ bool Document::isLayerUsed(const QString& name) const
     return false;
 }
 
+void Document::setTempHidden(const std::vector<EntityPtr>& hidden)
+{
+    m_tempHidden.clear();
+    m_tempHiddenRefs = hidden;
+    for (const EntityPtr& e : hidden)
+        m_tempHidden.insert(e.get());
+    std::vector<quint64> keep;
+    for (quint64 id : m_selection)
+        if (const EntityPtr e = entity(id); e && !m_tempHidden.count(e.get()))
+            keep.push_back(id);
+    clearSelection();
+    select(keep);
+    notifyChanged(false);
+}
+
 bool Document::isVisible(const Entity& e) const
 {
-    if (e.space != editSpace())
+    if (e.space != editSpace() || m_tempHidden.count(&e))
         return false;
     const Layer* l = layer(e.props.layer);
     return !l || l->visible();
@@ -282,7 +297,7 @@ bool Document::isVisible(const Entity& e) const
 
 bool Document::isSelectable(const Entity& e) const
 {
-    if (e.space != editSpace())
+    if (e.space != editSpace() || m_tempHidden.count(&e))
         return false;
     const Layer* l = layer(e.props.layer);
     return !l || (l->visible() && !l->locked);

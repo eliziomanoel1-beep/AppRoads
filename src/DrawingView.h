@@ -107,6 +107,7 @@ signals:
     void cursorMoved(double east, double north);
     void viewChanged(double pixelsPerMeter);
     void enterRequested();
+    void contextMenuRequested(const QPoint& globalPos);
     void snapMenuRequested(const QPoint& globalPos); // Shift + botão direito
     void entityDoubleClicked(quint64 id);
     void compassMenuRequested(const QPoint& globalPos);

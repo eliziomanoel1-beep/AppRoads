@@ -600,7 +600,7 @@ void DrawingView::paintGL()
         const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
         static const QColor dimmed(95, 100, 110);
         for (const auto& [id, e] : m_doc->entities())
-            if (id != m_hiddenEntity && e->space == space)
+            if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get()))
                 addEntity(vertices, *e, top,
                           m_doc->isSelected(id) ? &kSelectedColor : stateHidden.count(id) ? &dimmed : nullptr);
         if (m_doc->inBlockEditor()) {
@@ -1456,8 +1456,10 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     } else if (event->button() == Qt::RightButton) {
         if (event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))
             emit snapMenuRequested(event->globalPosition().toPoint());
-        else
+        else if (m_tools->isActive())
             emit enterRequested();
+        else
+            emit contextMenuRequested(event->globalPosition().toPoint()); // menu do botão direito
     } else if (event->button() == Qt::LeftButton) {
         updateCursorPoint();
         if (m_tools->isPanMode()) {

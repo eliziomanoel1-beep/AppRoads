@@ -64,6 +64,17 @@
     </message>
 </context>
 <context>
+    <name>Clipboard</name>
+    <message>
+        <source>Nothing to paste.</source>
+        <translation>Nada para colar.</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+</context>
+<context>
     <name>Color</name>
     <message>
         <source>Color %1</source>
@@ -2206,6 +2217,230 @@ Restart now?</translation>
     <message>
         <source>Rename State</source>
         <translation>Renomear estado</translation>
+    </message>
+    <message>
+        <source>All layouts: click to go to any of them</source>
+        <translation>Todos os layouts: clique para ir a qualquer um</translation>
+    </message>
+    <message>
+        <source>Go to layout</source>
+        <translation>Ir para o layout</translation>
+    </message>
+    <message>
+        <source>DRAWORDER: type DRAWORDER FRONT or DRAWORDER BACK (with objects selected).</source>
+        <translation>DRAWORDER: digite DRAWORDER FRENTE ou DRAWORDER TRAS (com objetos selecionados).</translation>
+    </message>
+    <message>
+        <source>Select the objects first, then copy.</source>
+        <translation>Selecione os objetos antes de copiar.</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Recortar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) cut to the clipboard.</source>
+        <translation><numerusform>%n objeto recortado.</numerusform><numerusform>%n objetos recortados.</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) copied (base point %1, %2).</source>
+        <translation><numerusform>%n objeto copiado (ponto base %1, %2).</numerusform><numerusform>%n objetos copiados (ponto base %1, %2).</numerusform></translation>
+    </message>
+    <message>
+        <source>Specify base point:</source>
+        <translation>Ponto base:</translation>
+    </message>
+    <message>
+        <source>The clipboard has no drawing objects. Copy objects with Ctrl+C first.</source>
+        <translation>A área de transferência não tem objetos de desenho. Copie com Ctrl+C antes.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) pasted.</source>
+        <translation><numerusform>%n objeto colado.</numerusform><numerusform>%n objetos colados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Specify insertion point:</source>
+        <translation>Indique o ponto de inserção:</translation>
+    </message>
+    <message>
+        <source>Select an object first: SELECTSIMILAR picks every object of the same type and layer.</source>
+        <translation>Selecione um objeto antes: o SELECTSIMILAR pega todos do mesmo tipo e layer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n similar object(s) selected.</source>
+        <translation><numerusform>%n objeto semelhante selecionado.</numerusform><numerusform>%n objetos semelhantes selecionados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Quick Select</source>
+        <translation>Seleção rápida</translation>
+    </message>
+    <message>
+        <source>Multiple (any type)</source>
+        <translation>Múltiplo (qualquer tipo)</translation>
+    </message>
+    <message>
+        <source>Any layer</source>
+        <translation>Qualquer layer</translation>
+    </message>
+    <message>
+        <source>Any color</source>
+        <translation>Qualquer cor</translation>
+    </message>
+    <message>
+        <source>Include in new selection set</source>
+        <translation>Incluir na nova seleção</translation>
+    </message>
+    <message>
+        <source>Exclude from new selection set</source>
+        <translation>Excluir da nova seleção</translation>
+    </message>
+    <message>
+        <source>Entire drawing (this space)</source>
+        <translation>Desenho inteiro (este espaço)</translation>
+    </message>
+    <message>
+        <source>Current selection</source>
+        <translation>Seleção atual</translation>
+    </message>
+    <message>
+        <source>Apply to:</source>
+        <translation>Aplicar a:</translation>
+    </message>
+    <message>
+        <source>Object type:</source>
+        <translation>Tipo de objeto:</translation>
+    </message>
+    <message>
+        <source>Layer:</source>
+        <translation>Layer:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>How to apply:</source>
+        <translation>Como aplicar:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) selected.</source>
+        <translation><numerusform>%n objeto selecionado.</numerusform><numerusform>%n objetos selecionados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Block %1</source>
+        <translation>Bloco %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Count (whole space): %n object(s)</source>
+        <translation><numerusform>Contagem (espaço inteiro): %n objeto</numerusform><numerusform>Contagem (espaço inteiro): %n objetos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Count (selection): %n object(s)</source>
+        <translation><numerusform>Contagem (seleção): %n objeto</numerusform><numerusform>Contagem (seleção): %n objetos</numerusform></translation>
+    </message>
+    <message>
+        <source>Object isolation ended: everything is visible again.</source>
+        <translation>Isolamento encerrado: tudo visível de novo.</translation>
+    </message>
+    <message>
+        <source>Select the objects first.</source>
+        <translation>Selecione os objetos antes.</translation>
+    </message>
+    <message>
+        <source>Objects isolated. Right-click &gt; Isolate &gt; End Object Isolation to show everything.</source>
+        <translation>Objetos isolados. Botão direito &gt; Isolar &gt; Encerrar isolamento para mostrar tudo.</translation>
+    </message>
+    <message>
+        <source>Objects hidden. Right-click &gt; Isolate &gt; End Object Isolation to show them.</source>
+        <translation>Objetos escondidos. Botão direito &gt; Isolar &gt; Encerrar isolamento para mostrá-los.</translation>
+    </message>
+    <message>
+        <source>Bring to Front</source>
+        <translation>Trazer para a frente</translation>
+    </message>
+    <message>
+        <source>Send to Back</source>
+        <translation>Enviar para trás</translation>
+    </message>
+    <message>
+        <source>Brought to front.</source>
+        <translation>Trazido para a frente.</translation>
+    </message>
+    <message>
+        <source>Sent to back.</source>
+        <translation>Enviado para trás.</translation>
+    </message>
+    <message>
+        <source>Repeat %1</source>
+        <translation>Repetir %1</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Área de transferência</translation>
+    </message>
+    <message>
+        <source>Copy with Base Point</source>
+        <translation>Copiar com ponto base</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <source>Paste as Block</source>
+        <translation>Colar como bloco</translation>
+    </message>
+    <message>
+        <source>Paste to Original Coordinates</source>
+        <translation>Colar nas coordenadas originais</translation>
+    </message>
+    <message>
+        <source>Isolate</source>
+        <translation>Isolar</translation>
+    </message>
+    <message>
+        <source>Isolate Objects</source>
+        <translation>Isolar objetos</translation>
+    </message>
+    <message>
+        <source>Hide Objects</source>
+        <translation>Esconder objetos</translation>
+    </message>
+    <message>
+        <source>End Object Isolation</source>
+        <translation>Encerrar isolamento</translation>
+    </message>
+    <message>
+        <source>Copy Selection</source>
+        <translation>Copiar seleção</translation>
+    </message>
+    <message>
+        <source>Draw Order</source>
+        <translation>Ordem de desenho</translation>
+    </message>
+    <message>
+        <source>Deselect All</source>
+        <translation>Desmarcar tudo</translation>
+    </message>
+    <message>
+        <source>Select Similar</source>
+        <translation>Selecionar semelhantes</translation>
+    </message>
+    <message>
+        <source>Zoom Extents</source>
+        <translation>Zoom extensão</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Marcar todos</translation>
+    </message>
+    <message>
+        <source>Quick Select...</source>
+        <translation>Seleção rápida...</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Contar</translation>
     </message>
 </context>
 <context>

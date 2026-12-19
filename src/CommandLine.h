@@ -33,6 +33,7 @@ public:
 signals:
     void commandEntered(const QString& text); // pode ser vazio (Enter sozinho)
     void escapePressed();
+    void shortcutCommand(const QString& command); // Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Shift+C...
     void deletePressed();
     void undoPressed();
     void redoPressed();

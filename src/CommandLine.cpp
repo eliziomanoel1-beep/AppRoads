@@ -1,5 +1,13 @@
 #include "CommandLine.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QMimeData>
+
+namespace {
+const char* clipboardMime() { return "application/x-approads-dxf"; }
+}
+
 #include <QFontDatabase>
 #include <QMouseEvent>
 #include <QSettings>
@@ -136,6 +144,36 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
         }
         if (key->key() == Qt::Key_Delete && m_input->text().isEmpty()) {
             emit deletePressed();
+            return true;
+        }
+        // Copiar/colar objetos (sem texto marcado na linha de comando), como no AutoCAD.
+        const bool noTextSelected = !m_input->hasSelectedText();
+        const auto mods = key->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier);
+        if (mods == (Qt::ControlModifier | Qt::ShiftModifier) && key->key() == Qt::Key_C) {
+            emit shortcutCommand(QStringLiteral("COPYBASE"));
+            return true;
+        }
+        if (mods == (Qt::ControlModifier | Qt::ShiftModifier) && key->key() == Qt::Key_V) {
+            emit shortcutCommand(QStringLiteral("PASTEBLOCK"));
+            return true;
+        }
+        if (mods == Qt::ControlModifier && noTextSelected && key->key() == Qt::Key_C) {
+            emit shortcutCommand(QStringLiteral("COPYCLIP"));
+            return true;
+        }
+        if (mods == Qt::ControlModifier && noTextSelected && key->key() == Qt::Key_X) {
+            emit shortcutCommand(QStringLiteral("CUTCLIP"));
+            return true;
+        }
+        if (mods == Qt::ControlModifier && key->key() == Qt::Key_V) {
+            const QMimeData* mime = QGuiApplication::clipboard()->mimeData();
+            if (mime && mime->hasFormat(QString::fromLatin1(clipboardMime()))) {
+                emit shortcutCommand(QStringLiteral("PASTECLIP"));
+                return true;
+            }
+        }
+        if (mods == Qt::ControlModifier && key->key() == Qt::Key_A && m_input->text().isEmpty()) {
+            emit shortcutCommand(QStringLiteral("SELECTALL"));
             return true;
         }
         if (key->matches(QKeySequence::Undo)) {

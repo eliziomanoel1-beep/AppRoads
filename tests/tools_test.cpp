@@ -12,6 +12,7 @@
 #include <QUndoStack>
 #include <QDir>
 #include <QFile>
+#include "../src/ClipboardData.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -1080,6 +1081,46 @@ int main(int argc, char* argv[])
             CHECK(end && mid);
         }
         dt.cancel();
+    }
+
+    // Copiar e colar entre desenhos: coordenadas originais, deslocado e como bloco.
+    {
+        Document src;
+        Layer roads;
+        roads.name = QStringLiteral("Ruas");
+        roads.color = Color::fromIndex(3);
+        std::vector<Layer> layers = src.layers();
+        layers.push_back(roads);
+        src.setLayers(layers, QStringLiteral("0"), {}, QStringLiteral("layers"));
+        auto line = std::make_shared<LineEntity>(WorldPoint{500000, 7500000}, WorldPoint{500100, 7500050});
+        line->props.layer = QStringLiteral("Ruas");
+        const auto ids = src.addEntities({line, std::make_shared<CircleEntity>(WorldPoint{500010, 7500010}, 5)}, QStringLiteral("x"));
+        const clipboard::Data data = clipboard::copy(src, ids);
+        CHECK(near(data.base.x, 500000) && near(data.base.y, 7500000));
+        Document dst;
+        CHECK(clipboard::paste(dst, data, data.base, false).size() == 2);
+        CHECK(dst.layer(QStringLiteral("Ruas")) != nullptr);
+        const auto* l2 = lastOf<LineEntity>(dst);
+        CHECK(l2 && near(l2->start.x, 500000) && near(l2->end.y, 7500050) && l2->props.layer == QStringLiteral("Ruas"));
+        CHECK(dst.undoStack()->count() == 1); // uma etapa de desfazer
+        clipboard::paste(dst, data, data.base + WorldPoint{10, 0}, false);
+        CHECK(lastOf<LineEntity>(dst) && near(lastOf<LineEntity>(dst)->start.x, 500010));
+        const auto blockIds = clipboard::paste(dst, data, {0, 0}, true);
+        CHECK(blockIds.size() == 1);
+        const auto* ref = lastOf<BlockReference>(dst);
+        CHECK(ref && ref->block && ref->block->entities.size() == 2 && ref->block->name.startsWith(QStringLiteral("A$C")));
+        if (ref) {
+            const auto content = ref->content();
+            Box b;
+            for (const auto& e : content)
+                b.add(e->bounds(1.0));
+            CHECK(near(ref->transform().apply({b.minX, b.minY}).x, 0.0));
+        }
+        // Isolar: escondidos não aparecem nem são selecionáveis.
+        dst.setTempHidden({dst.entity(*dst.selection().begin())});
+        CHECK(dst.hasTempHidden());
+        dst.setTempHidden({});
+        CHECK(!dst.hasTempHidden());
     }
 
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.

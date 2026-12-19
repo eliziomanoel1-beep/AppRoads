@@ -90,6 +90,16 @@ private:
     void refreshViewportScale();
     void applyViewportScale(const QString& text);
     bool runLayoutCommand(const QString& name, const QString& args);
+    // Área de transferência, seleção e menu do botão direito (MainWindowEdit.cpp)
+    bool runEditCommand(const QString& name, const QString& args);
+    void showDrawingContextMenu(const QPoint& globalPos);
+    void copyToClipboard(bool cut, bool askBase);
+    void pasteFromClipboard(int mode); // 0 = no ponto, 1 = coordenadas originais, 2 = como bloco
+    void selectSimilar();
+    void quickSelect();
+    void countSelection();
+    void isolateObjects(int mode);     // 0 = isolar, 1 = esconder, 2 = mostrar tudo
+    void drawOrder(bool front);
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;

@@ -127,6 +127,10 @@ public:
     bool isVisible(const Entity& e) const;
     // Pode ser selecionado (visível e layer destravado)?
     bool isSelectable(const Entity& e) const;
+    // Isolar / esconder objetos (HIDEOBJECTS, ISOLATEOBJECTS): só na tela, não vai para o arquivo.
+    void setTempHidden(const std::vector<EntityPtr>& hidden);
+    bool isTempHidden(const Entity* e) const { return m_tempHidden.count(e) > 0; }
+    bool hasTempHidden() const { return !m_tempHidden.empty(); }
 
     // ---- espaços: Model (0) e layouts (folhas)
     // Aba aberta: 0 = Model, outro = id do layout.
@@ -204,6 +208,8 @@ public:
     void apply(quint64 id, const EntityPtr& entity);
     void applyTables(const DocTables& tables);
     void notifyChanged(bool tablesChanged);
+    std::set<const Entity*> m_tempHidden;
+    std::vector<EntityPtr> m_tempHiddenRefs;
 
 signals:
     void changed();

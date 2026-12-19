@@ -237,6 +237,8 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_view, &DrawingView::cursorMoved, this, &MainWindow::updateCursorLabel);
     connect(m_view, &DrawingView::viewChanged, this, &MainWindow::updateScaleLabel);
     connect(m_view, &DrawingView::enterRequested, this, [this] { runCommand(QString()); });
+    connect(m_view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
+    connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
     m_commandLine->setSpaceAsEnter([this] {
         return !m_tools->spaceIsText() && m_pendingCommand != QLatin1String("-LAYER");
@@ -864,6 +866,8 @@ void MainWindow::runCommand(const QString& text)
     if (runModeCommand(name, args))
         return;
     if (runLayoutCommand(name, args))
+        return;
+    if (runEditCommand(name, args))
         return;
 
     if (isOneOf(name, {"HELP", "AJUDA", "?"})) {

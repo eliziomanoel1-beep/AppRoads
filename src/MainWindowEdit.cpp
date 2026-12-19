@@ -1,0 +1,416 @@
+// Área de transferência (Ctrl+C, Ctrl+X, Ctrl+Shift+C, Ctrl+V, colar nas
+// coordenadas originais, colar como bloco), seleção (similar, rápida, contar),
+// isolar/esconder objetos, ordem de desenho e o menu do botão direito.
+#include "MainWindow.h"
+
+#include "ClipboardData.h"
+#include "CommandLine.h"
+#include "Document.h"
+#include "DrawingView.h"
+#include "Icons.h"
+#include "ToolManager.h"
+
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMimeData>
+
+#include <map>
+
+namespace {
+
+bool isAny(const QString& name, std::initializer_list<const char*> names)
+{
+    for (const char* n : names)
+        if (name == QLatin1String(n))
+            return true;
+    return false;
+}
+
+std::optional<clipboard::Data> clipboardData()
+{
+    const QMimeData* mime = QApplication::clipboard()->mimeData();
+    if (!mime || !mime->hasFormat(QString::fromLatin1(clipboard::kMime)))
+        return std::nullopt;
+    clipboard::Data d;
+    d.dxf = mime->data(QString::fromLatin1(clipboard::kMime));
+    const QList<QByteArray> base = mime->data(QString::fromLatin1(clipboard::kBaseMime)).split(',');
+    if (base.size() == 2)
+        d.base = {base[0].toDouble(), base[1].toDouble()};
+    return d;
+}
+
+// Nome da camada para comparar (Selecionar semelhantes / Seleção rápida).
+QString typeKey(const Entity& e)
+{
+    if (e.type() == EntityType::BlockReference) {
+        const auto& r = static_cast<const BlockReference&>(e);
+        return QStringLiteral("INSERT:") + (r.block ? r.block->name.toUpper() : QString());
+    }
+    return QString::number(int(e.type()));
+}
+
+} // namespace
+
+bool MainWindow::runEditCommand(const QString& name, const QString& args)
+{
+    if (isAny(name, {"COPYCLIP", "CTRL+C"})) {
+        copyToClipboard(false, false);
+    } else if (isAny(name, {"CUTCLIP", "RECORTAR"})) {
+        copyToClipboard(true, false);
+    } else if (isAny(name, {"COPYBASE"})) {
+        copyToClipboard(false, true);
+    } else if (isAny(name, {"PASTECLIP", "COLAR"})) {
+        pasteFromClipboard(0);
+    } else if (isAny(name, {"PASTEORIG"})) {
+        pasteFromClipboard(1);
+    } else if (isAny(name, {"PASTEBLOCK"})) {
+        pasteFromClipboard(2);
+    } else if (isAny(name, {"SELECTSIMILAR", "SELECIONARSIMILAR"})) {
+        selectSimilar();
+    } else if (isAny(name, {"QSELECT", "SELECAORAPIDA"})) {
+        quickSelect();
+    } else if (isAny(name, {"COUNT", "CONTAR"})) {
+        countSelection();
+    } else if (isAny(name, {"ISOLATEOBJECTS", "ISOLAR"})) {
+        isolateObjects(0);
+    } else if (isAny(name, {"HIDEOBJECTS", "ESCONDER"})) {
+        isolateObjects(1);
+    } else if (isAny(name, {"UNISOLATEOBJECTS", "UNHIDEOBJECTS", "MOSTRARTUDO"})) {
+        isolateObjects(2);
+    } else if (isAny(name, {"DRAWORDER", "DR", "ORDEM"})) {
+        const QString a = args.toUpper();
+        if (a.startsWith(QLatin1Char('F')) || a.startsWith(QLatin1Char('A')) || a.startsWith(QLatin1Char('T')))
+            drawOrder(true);
+        else if (a.startsWith(QLatin1Char('B')) || a.startsWith(QLatin1Char('U')))
+            drawOrder(false);
+        else
+            m_commandLine->print(tr("DRAWORDER: type DRAWORDER FRONT or DRAWORDER BACK (with objects selected)."));
+    } else {
+        return false;
+    }
+    return true;
+}
+
+void MainWindow::copyToClipboard(bool cut, bool askBase)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
+    if (ids.empty()) {
+        m_commandLine->print(tr("Select the objects first, then copy."));
+        return;
+    }
+    auto put = [this, ids, cut](std::optional<WorldPoint> base) {
+        const clipboard::Data d = clipboard::copy(*m_doc, ids, base);
+        auto* mime = new QMimeData;
+        mime->setData(QString::fromLatin1(clipboard::kMime), d.dxf);
+        mime->setData(QString::fromLatin1(clipboard::kBaseMime),
+                      QByteArray::number(d.base.x, 'g', 17) + ',' + QByteArray::number(d.base.y, 'g', 17));
+        QApplication::clipboard()->setMimeData(mime);
+        if (cut)
+            m_doc->removeEntities(ids, tr("Cut"));
+        m_commandLine->print(cut ? tr("%n object(s) cut to the clipboard.", nullptr, int(ids.size()))
+                                 : tr("%n object(s) copied (base point %1, %2).", nullptr, int(ids.size()))
+                                       .arg(QLocale().toString(d.base.x, 'f', 3), QLocale().toString(d.base.y, 'f', 3)));
+    };
+    if (!askBase) {
+        put(std::nullopt);
+        return;
+    }
+    m_tools->startPickPoints({tr("Specify base point:")}, [put](const std::vector<WorldPoint>& pts) {
+        if (!pts.empty())
+            put(pts.front());
+    });
+}
+
+void MainWindow::pasteFromClipboard(int mode)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    const auto data = clipboardData();
+    if (!data) {
+        const QMimeData* mime = QApplication::clipboard()->mimeData();
+        if (mime && mime->hasText() && mode == 0) {
+            m_commandLine->insertText(mime->text().simplified());
+            return;
+        }
+        m_commandLine->print(tr("The clipboard has no drawing objects. Copy objects with Ctrl+C first."));
+        return;
+    }
+    auto doPaste = [this, data, mode](const WorldPoint& to) {
+        QString error;
+        const auto ids = clipboard::paste(*m_doc, *data, to, mode == 2, &error);
+        if (ids.empty())
+            m_commandLine->print(error);
+        else
+            m_commandLine->print(tr("%n object(s) pasted.", nullptr, int(ids.size())));
+    };
+    if (mode == 1) {
+        doPaste(data->base); // mesmas coordenadas
+        return;
+    }
+    m_tools->startPickPoints({tr("Specify insertion point:")}, [doPaste](const std::vector<WorldPoint>& pts) {
+        if (!pts.empty())
+            doPaste(pts.front());
+    });
+}
+
+void MainWindow::selectSimilar()
+{
+    std::set<std::pair<QString, QString>> keys; // (tipo, layer)
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id))
+            keys.insert({typeKey(*e), e->props.layer.toUpper()});
+    if (keys.empty()) {
+        m_commandLine->print(tr("Select an object first: SELECTSIMILAR picks every object of the same type and layer."));
+        return;
+    }
+    std::vector<quint64> ids;
+    for (const auto& [id, e] : m_doc->entities())
+        if (m_doc->isSelectable(*e) && keys.count({typeKey(*e), e->props.layer.toUpper()}))
+            ids.push_back(id);
+    m_doc->select(ids);
+    m_commandLine->print(tr("%n similar object(s) selected.", nullptr, int(m_doc->selection().size())));
+}
+
+void MainWindow::quickSelect()
+{
+    // Tipos e layers presentes no espaço atual.
+    std::map<QString, QString> types; // chave -> nome mostrado
+    QStringList layers;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        QString shown = e->typeName();
+        if (e->type() == EntityType::BlockReference) {
+            const auto& r = static_cast<const BlockReference&>(*e);
+            shown += QStringLiteral(" (") + (r.block ? r.block->name : QString()) + QLatin1Char(')');
+        }
+        types[typeKey(*e)] = shown;
+        if (!layers.contains(e->props.layer, Qt::CaseInsensitive))
+            layers << e->props.layer;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Quick Select"));
+    auto* form = new QFormLayout(&dialog);
+    auto* typeCombo = new QComboBox(&dialog);
+    typeCombo->addItem(tr("Multiple (any type)"), QString());
+    for (const auto& [key, shown] : types)
+        typeCombo->addItem(shown, key);
+    auto* layerCombo = new QComboBox(&dialog);
+    layerCombo->addItem(tr("Any layer"), QString());
+    layers.sort(Qt::CaseInsensitive);
+    for (const QString& l : layers)
+        layerCombo->addItem(l, l);
+    auto* colorCombo = new QComboBox(&dialog);
+    colorCombo->addItem(tr("Any color"), QString());
+    colorCombo->addItem(QStringLiteral("ByLayer"), QStringLiteral("BYLAYER"));
+    for (int i = 1; i <= 9; ++i)
+        colorCombo->addItem(Color::fromIndex(i).displayName(), Color::fromIndex(i).displayName());
+    auto* how = new QComboBox(&dialog);
+    how->addItem(tr("Include in new selection set"));
+    how->addItem(tr("Exclude from new selection set"));
+    auto* scope = new QComboBox(&dialog);
+    scope->addItem(tr("Entire drawing (this space)"));
+    scope->addItem(tr("Current selection"));
+    scope->setEnabled(!m_doc->selection().empty());
+    form->addRow(tr("Apply to:"), scope);
+    form->addRow(tr("Object type:"), typeCombo);
+    form->addRow(tr("Layer:"), layerCombo);
+    form->addRow(tr("Color:"), colorCombo);
+    form->addRow(tr("How to apply:"), how);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    form->addRow(buttons);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QString type = typeCombo->currentData().toString();
+    const QString layer = layerCombo->currentData().toString();
+    const QString color = colorCombo->currentData().toString();
+    const bool exclude = how->currentIndex() == 1;
+    const std::set<quint64> current = m_doc->selection();
+    std::vector<quint64> ids;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        if (scope->currentIndex() == 1 && !current.count(id))
+            continue;
+        bool match = (type.isEmpty() || typeKey(*e) == type)
+                     && (layer.isEmpty() || e->props.layer.compare(layer, Qt::CaseInsensitive) == 0)
+                     && (color.isEmpty() || (color == QLatin1String("BYLAYER") ? e->props.color.isByLayer()
+                                                                                : e->props.color.displayName() == color));
+        if (match != exclude)
+            ids.push_back(id);
+    }
+    m_doc->clearSelection();
+    m_doc->select(ids);
+    m_commandLine->print(tr("%n object(s) selected.", nullptr, int(ids.size())));
+}
+
+void MainWindow::countSelection()
+{
+    std::vector<EntityPtr> list;
+    if (m_doc->selection().empty()) {
+        for (const auto& [id, e] : m_doc->entities())
+            if (m_doc->isVisible(*e))
+                list.push_back(e);
+    } else {
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id))
+                list.push_back(e);
+    }
+    std::map<QString, int> counts;
+    for (const EntityPtr& e : list) {
+        QString shown = e->typeName();
+        if (e->type() == EntityType::BlockReference) {
+            const auto& r = static_cast<const BlockReference&>(*e);
+            shown = tr("Block %1").arg(r.block ? r.block->name : QString());
+        }
+        ++counts[shown];
+    }
+    m_commandLine->print(m_doc->selection().empty() ? tr("Count (whole space): %n object(s)", nullptr, int(list.size()))
+                                                    : tr("Count (selection): %n object(s)", nullptr, int(list.size())));
+    for (const auto& [shown, n] : counts)
+        m_commandLine->print(QStringLiteral("   %1: %2").arg(shown).arg(n));
+}
+
+void MainWindow::isolateObjects(int mode)
+{
+    if (mode == 2) {
+        m_doc->setTempHidden({});
+        m_commandLine->print(tr("Object isolation ended: everything is visible again."));
+        m_view->update();
+        return;
+    }
+    if (m_doc->selection().empty()) {
+        m_commandLine->print(tr("Select the objects first."));
+        return;
+    }
+    std::vector<EntityPtr> hidden;
+    if (mode == 1) {
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id))
+                hidden.push_back(e);
+    } else {
+        for (const auto& [id, e] : m_doc->entities())
+            if (!m_doc->isSelected(id) && e->space == m_doc->editSpace())
+                hidden.push_back(e);
+    }
+    // Junta com o que já estava escondido.
+    for (const auto& [id, e] : m_doc->entities())
+        if (m_doc->isTempHidden(e.get()))
+            hidden.push_back(e);
+    m_doc->setTempHidden(hidden);
+    m_commandLine->print(mode == 0 ? tr("Objects isolated. Right-click > Isolate > End Object Isolation to show everything.")
+                                   : tr("Objects hidden. Right-click > Isolate > End Object Isolation to show them."));
+    m_view->update();
+}
+
+void MainWindow::drawOrder(bool front)
+{
+    if (m_doc->selection().empty()) {
+        m_commandLine->print(tr("Select the objects first."));
+        return;
+    }
+    // A ordem de desenho é a ordem dos objetos: quem é recriado por último fica por cima.
+    std::vector<quint64> move;
+    if (front) {
+        move.assign(m_doc->selection().begin(), m_doc->selection().end());
+    } else {
+        for (const auto& [id, e] : m_doc->entities())
+            if (!m_doc->isSelected(id) && e->space == m_doc->editSpace())
+                move.push_back(id);
+    }
+    const std::set<quint64> selected = m_doc->selection();
+    std::vector<EntityPtr> copies;
+    for (quint64 id : move)
+        if (const EntityPtr e = m_doc->entity(id))
+            copies.push_back(e->clone());
+    m_doc->beginUndoGroup();
+    m_doc->removeEntities(move, front ? tr("Bring to Front") : tr("Send to Back"));
+    const auto ids = m_doc->addEntities(copies, front ? tr("Bring to Front") : tr("Send to Back"));
+    m_doc->endUndoGroup();
+    m_doc->clearSelection();
+    if (front)
+        m_doc->select(ids);
+    else
+        m_doc->select(std::vector<quint64>(selected.begin(), selected.end()));
+    m_commandLine->print(front ? tr("Brought to front.") : tr("Sent to back."));
+}
+
+void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
+{
+    const bool selected = !m_doc->selection().empty();
+    const bool canPaste = clipboardData().has_value();
+    QMenu menu(this);
+    auto run = [this](const char* c) { return [this, c] { runCommand(QString::fromLatin1(c)); }; };
+
+    if (!m_lastCommand.isEmpty())
+        menu.addAction(tr("Repeat %1").arg(m_lastCommand.section(QLatin1Char(' '), 0, 0).toUpper()), this,
+                       [this] { runCommand(QString()); });
+    menu.addSeparator();
+
+    QMenu* clip = menu.addMenu(Icons::get(QStringLiteral("copy")), tr("Clipboard"));
+    QAction* a = clip->addAction(tr("Cut") + QStringLiteral("\tCtrl+X"), this, run("CUTCLIP"));
+    a->setEnabled(selected);
+    a = clip->addAction(tr("Copy") + QStringLiteral("\tCtrl+C"), this, run("COPYCLIP"));
+    a->setEnabled(selected);
+    a = clip->addAction(tr("Copy with Base Point") + QStringLiteral("\tCtrl+Shift+C"), this, run("COPYBASE"));
+    a->setEnabled(selected);
+    clip->addSeparator();
+    a = clip->addAction(tr("Paste") + QStringLiteral("\tCtrl+V"), this, run("PASTECLIP"));
+    a->setEnabled(canPaste);
+    a = clip->addAction(tr("Paste as Block") + QStringLiteral("\tCtrl+Shift+V"), this, run("PASTEBLOCK"));
+    a->setEnabled(canPaste);
+    a = clip->addAction(tr("Paste to Original Coordinates"), this, run("PASTEORIG"));
+    a->setEnabled(canPaste);
+
+    QMenu* iso = menu.addMenu(tr("Isolate"));
+    a = iso->addAction(tr("Isolate Objects"), this, run("ISOLATEOBJECTS"));
+    a->setEnabled(selected);
+    a = iso->addAction(tr("Hide Objects"), this, run("HIDEOBJECTS"));
+    a->setEnabled(selected);
+    a = iso->addAction(tr("End Object Isolation"), this, run("UNISOLATEOBJECTS"));
+    a->setEnabled(m_doc->hasTempHidden());
+    menu.addSeparator();
+
+    if (selected) {
+        menu.addAction(Icons::get(QStringLiteral("erase")), tr("Erase"), this, run("ERASE"));
+        menu.addAction(Icons::get(QStringLiteral("move")), tr("Move"), this, run("MOVE"));
+        menu.addAction(Icons::get(QStringLiteral("copy")), tr("Copy Selection"), this, run("COPY"));
+        menu.addAction(Icons::get(QStringLiteral("scale")), tr("Scale"), this, run("SCALE"));
+        menu.addAction(Icons::get(QStringLiteral("rotate")), tr("Rotate"), this, run("ROTATE"));
+        menu.addAction(Icons::get(QStringLiteral("mirror")), tr("Mirror"), this, run("MIRROR"));
+        QMenu* order = menu.addMenu(tr("Draw Order"));
+        order->addAction(tr("Bring to Front"), this, [this] { drawOrder(true); });
+        order->addAction(tr("Send to Back"), this, [this] { drawOrder(false); });
+        // Bloco selecionado: abrir no Editor de blocos.
+        if (m_doc->selection().size() == 1)
+            if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(*m_doc->selection().begin()));
+                ref && ref->block)
+                menu.addAction(Icons::get(QStringLiteral("bedit")), tr("Block Editor"), this, [this] { blockEditor(); });
+        menu.addSeparator();
+        menu.addAction(tr("Deselect All"), this, [this] { m_doc->clearSelection(); });
+        menu.addAction(tr("Select Similar"), this, run("SELECTSIMILAR"));
+    } else {
+        menu.addAction(Icons::get(QStringLiteral("undo")), tr("Undo"), this, &MainWindow::undo)
+            ->setEnabled(m_doc->undoStack()->canUndo());
+        menu.addAction(Icons::get(QStringLiteral("redo")), tr("Redo"), this, &MainWindow::redo)
+            ->setEnabled(m_doc->undoStack()->canRedo());
+        menu.addAction(Icons::get(QStringLiteral("zoomext")), tr("Zoom Extents"), this, [this] { m_view->zoomExtents(); });
+        menu.addAction(tr("Select All") + QStringLiteral("\tCtrl+A"), this, run("SELECTALL"));
+        menu.addSeparator();
+    }
+    menu.addAction(tr("Quick Select..."), this, run("QSELECT"));
+    menu.addAction(tr("Count"), this, run("COUNT"));
+    menu.addSeparator();
+    menu.addAction(Icons::get(QStringLiteral("properties")), tr("Properties"), this, [this] { showProperties(); });
+    menu.exec(globalPos);
+}
