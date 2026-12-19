@@ -114,10 +114,18 @@ signals:
     void viewRotated(double upAzimuthDegrees);
     void message(const QString& text);
     void activated(); // clicou nesta janela (tela dividida: vira a ativa)
+    void orbitModeChanged(bool on);
 
 public:
     // Tela dividida (VPORTS): copia vista e ajustes de outra janela; moldura da ativa.
     void copySettingsFrom(const DrawingView& other);
+    // 3D: vistas prontas e órbita.
+    enum class Preset { Top, Bottom, Left, Right, Front, Back, SWIso, SEIso, NEIso, NWIso };
+    void setPresetView(Preset preset);
+    void setView3D(double angle, double tilt);
+    double tilt() const { return m_tilt; }
+    void setOrbitMode(bool on);
+    bool orbitMode() const { return m_orbitMode; }
     void setActiveFrame(bool shown) { m_activeFrame = shown; update(); }
 
 protected:
@@ -151,6 +159,7 @@ private:
         QString byBlockLinetype = QStringLiteral("Continuous");
         int byBlockLineweight = 25;
         bool paper = false; // desenhando numa folha (espessura em mm do papel)
+        double z = 0.0;     // Z da inserção (blocos)
         int depth = 0;
     };
     struct TextDraw
@@ -165,6 +174,8 @@ private:
         WorldPoint center;
         double pixelsPerMeter = 1.0;
         double angle = 0.0;
+        double tilt = 0.0;    // 3D: 0 = de cima (planta), 90° = de lado, 180° = de baixo
+        double centerZ = 0.0;
     };
 
     void addLine(std::vector<Vertex>& out, const WorldPoint& a, const WorldPoint& b,
@@ -205,7 +216,27 @@ private:
     QRectF activeViewportScreenRect() const;
     void onSpaceChanged();
     void syncActiveViewport();
-    ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle}; }
+    ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle, m_tilt, m_centerZ}; }
+    // 3D: projeta (x, y, z) na tela, em metros a partir do centro.
+    void project(double x, double y, double z, float& vx, float& vy) const
+    {
+        const double dx = x - m_center.x, dy = y - m_center.y;
+        vx = float(dx * m_cos + dy * m_sin);
+        vy = float((-dx * m_sin + dy * m_cos) * m_tcos + (z - m_centerZ) * m_tsin);
+    }
+    double zFor(const WorldPoint& p) const { return m_zEntity ? m_zEntity->zAt(p) + m_zBase : m_zBase; }
+    // Move o alvo da vista pelo deslocamento (sx, sy) em metros na tela.
+    void shiftCenter(double sx, double sy);
+    double m_tilt = 0.0, m_tcos = 1.0, m_tsin = 0.0;
+    double m_centerZ = 0.0;
+    mutable const Entity* m_zEntity = nullptr; // objeto sendo desenhado (Z de cada ponto)
+    mutable double m_zBase = 0.0;              // Z da inserção do bloco
+    bool m_orbiting = false;                   // Shift + botão do meio, ou 3DORBIT
+    bool m_orbitMode = false;
+    QPointF m_orbitLast;
+    void drawViewCube(QPainter& painter) const;
+    bool viewCubePress(const QPointF& pos);
+    std::vector<std::pair<QPolygonF, int>> viewCubeFaces() const;
     void applyView(const ViewState& v);
     bool viewportZoomExtents();
 

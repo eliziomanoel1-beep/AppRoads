@@ -380,6 +380,7 @@ void PropertiesPanel::addGeometry(const Entity& e)
         const auto& p = static_cast<const PointEntity&>(e);
         addNumber(geo, tr("Position X (E)"), p.position.x, d, edit([](Entity& x, double v) { static_cast<PointEntity&>(x).position.x = v; }));
         addNumber(geo, tr("Position Y (N)"), p.position.y, d, edit([](Entity& x, double v) { static_cast<PointEntity&>(x).position.y = v; }));
+        addNumber(geo, tr("Position Z"), p.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         break;
     }
     case EntityType::Line: {
@@ -388,6 +389,8 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(geo, tr("Start Y (N)"), l.start.y, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).start.y = v; }));
         addNumber(geo, tr("End X (E)"), l.end.x, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).end.x = v; }));
         addNumber(geo, tr("End Y (N)"), l.end.y, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).end.y = v; }));
+        addNumber(geo, tr("Start Z"), l.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
+        addNumber(geo, tr("End Z"), l.endZ, d, edit([](Entity& x, double v) { static_cast<LineEntity&>(x).endZ = v; }));
         addReadOnly(geo, tr("Delta X"), fmt(l.end.x - l.start.x, d));
         addReadOnly(geo, tr("Delta Y"), fmt(l.end.y - l.start.y, d));
         addNumber(geo, tr("Length"), distance(l.start, l.end), d, [this, l](double v) {
@@ -412,6 +415,7 @@ void PropertiesPanel::addGeometry(const Entity& e)
         QStringList vertices;
         for (int i = 1; i <= n; ++i)
             vertices << QString::number(i);
+        addNumber(geo, tr("Elevation"), pl.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         addCombo(geo, tr("Vertex"), vertices, m_vertex, [this](int index) { m_vertex = index; });
         const int v = m_vertex;
         addNumber(geo, tr("Vertex X (E)"), pl.points[size_t(v)].x, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].x = val; }));
@@ -438,6 +442,7 @@ void PropertiesPanel::addGeometry(const Entity& e)
         };
         addNumber(geo, tr("Center X (E)"), c.center.x, d, edit([](Entity& x, double v) { static_cast<CircleEntity&>(x).center.x = v; }));
         addNumber(geo, tr("Center Y (N)"), c.center.y, d, edit([](Entity& x, double v) { static_cast<CircleEntity&>(x).center.y = v; }));
+        addNumber(geo, tr("Center Z"), c.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         addNumber(geo, tr("Radius"), c.radius, d, setRadius);
         addNumber(geo, tr("Diameter"), 2.0 * c.radius, d, [setRadius](double v) { return setRadius(v / 2.0); });
         addNumber(geo, tr("Circumference"), 2.0 * kPi * c.radius, d, [setRadius](double v) { return setRadius(v / (2.0 * kPi)); });
@@ -448,6 +453,7 @@ void PropertiesPanel::addGeometry(const Entity& e)
         const auto& a = static_cast<const ArcEntity&>(e);
         addNumber(geo, tr("Center X (E)"), a.center.x, d, edit([](Entity& x, double v) { static_cast<ArcEntity&>(x).center.x = v; }));
         addNumber(geo, tr("Center Y (N)"), a.center.y, d, edit([](Entity& x, double v) { static_cast<ArcEntity&>(x).center.y = v; }));
+        addNumber(geo, tr("Center Z"), a.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         addNumber(geo, tr("Radius"), a.radius, d, [this](double r) {
             if (r <= 0.0)
                 return false;

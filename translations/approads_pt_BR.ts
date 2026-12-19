@@ -308,6 +308,34 @@
         <source>** STRETCH ** Specify stretch point (Esc to cancel):</source>
         <translation>** ESTICAR ** Indique o novo ponto (Esc cancela):</translation>
     </message>
+    <message>
+        <source>3DORBIT: drag with the left button to orbit. Esc or Enter to exit.</source>
+        <translation>3DORBIT: arraste com o botão esquerdo para girar. Esc para sair.</translation>
+    </message>
+    <message>
+        <source>TOP</source>
+        <translation>TOPO</translation>
+    </message>
+    <message>
+        <source>BOTTOM</source>
+        <translation>BAIXO</translation>
+    </message>
+    <message>
+        <source>FRONT</source>
+        <translation>FRENTE</translation>
+    </message>
+    <message>
+        <source>BACK</source>
+        <translation>TRÁS</translation>
+    </message>
+    <message>
+        <source>LEFT</source>
+        <translation>ESQ</translation>
+    </message>
+    <message>
+        <source>RIGHT</source>
+        <translation>DIR</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -2850,6 +2878,74 @@ Restart now?</translation>
         <source>Compact Icons</source>
         <translation>Ícones compactos</translation>
     </message>
+    <message>
+        <source>Views</source>
+        <translation>Vistas</translation>
+    </message>
+    <message>
+        <source>Ready views: top, sides and isometric</source>
+        <translation>Vistas prontas: de cima, dos lados e isométricas</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Superior</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Inferior</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Front</source>
+        <translation>Frente</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Trás</translation>
+    </message>
+    <message>
+        <source>SW Isometric</source>
+        <translation>Isométrica SO</translation>
+    </message>
+    <message>
+        <source>SE Isometric</source>
+        <translation>Isométrica SE</translation>
+    </message>
+    <message>
+        <source>NE Isometric</source>
+        <translation>Isométrica NE</translation>
+    </message>
+    <message>
+        <source>NW Isometric</source>
+        <translation>Isométrica NO</translation>
+    </message>
+    <message>
+        <source>Orbit</source>
+        <translation>Orbitar</translation>
+    </message>
+    <message>
+        <source>Orbit in 3D (3DORBIT). Also Shift + middle button</source>
+        <translation>Girar em 3D (3DORBIT). Também Shift + botão do meio</translation>
+    </message>
+    <message>
+        <source>Back to the plan view (PLAN)</source>
+        <translation>Volta para a vista de cima (PLAN)</translation>
+    </message>
+    <message>
+        <source>3D views work in the Model.</source>
+        <translation>As vistas 3D funcionam no Model.</translation>
+    </message>
+    <message>
+        <source>Views: TOP, BOTTOM, LEFT, RIGHT, FRONT, BACK, SWISO, SEISO, NEISO, NWISO</source>
+        <translation>Vistas: TOP, BOTTOM, LEFT, RIGHT, FRONT, BACK, SWISO, SEISO, NEISO, NWISO</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -3536,6 +3632,26 @@ Restart now?</translation>
     <message>
         <source>Row spacing</source>
         <translation>Distância entre linhas</translation>
+    </message>
+    <message>
+        <source>Position Z</source>
+        <translation>Posição Z</translation>
+    </message>
+    <message>
+        <source>Start Z</source>
+        <translation>Z inicial</translation>
+    </message>
+    <message>
+        <source>End Z</source>
+        <translation>Z final</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>Center Z</source>
+        <translation>Centro Z</translation>
     </message>
 </context>
 <context>

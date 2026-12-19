@@ -704,24 +704,38 @@ private:
             return;
         }
         if (t == QLatin1String("LINE")) {
-            add(out, std::make_shared<LineEntity>(r.point(10), r.point(11)), r, false);
+            auto line = std::make_shared<LineEntity>(r.point(10), r.point(11));
+            line->elevation = r.num(30);
+            line->endZ = r.num(31);
+            add(out, line, r, false);
         } else if (t == QLatin1String("POINT")) {
-            add(out, std::make_shared<PointEntity>(r.point(10)), r, false);
+            auto point = std::make_shared<PointEntity>(r.point(10));
+            point->elevation = r.num(30);
+            add(out, point, r, false);
         } else if (t == QLatin1String("CIRCLE")) {
-            if (r.num(40) > 0.0)
-                add(out, std::make_shared<CircleEntity>(r.point(10), r.num(40)), r, true);
+            if (r.num(40) > 0.0) {
+                auto circle = std::make_shared<CircleEntity>(r.point(10), r.num(40));
+                circle->elevation = r.num(30);
+                add(out, circle, r, true);
+            }
         } else if (t == QLatin1String("ARC")) {
             const double a0 = normalizeAngle(toRadians(r.num(50)));
             double sweep = normalizeAngle(toRadians(r.num(51)) - a0);
             if (sweep <= 0.0)
                 sweep = 2.0 * kPi;
-            if (r.num(40) > 0.0)
-                add(out, std::make_shared<ArcEntity>(r.point(10), r.num(40), a0, sweep), r, true);
+            if (r.num(40) > 0.0) {
+                auto arc = std::make_shared<ArcEntity>(r.point(10), r.num(40), a0, sweep);
+                arc->elevation = r.num(30);
+                add(out, arc, r, true);
+            }
         } else if (t == QLatin1String("LWPOLYLINE")) {
             const bool closed = r.integer(70) & 1;
             auto pts = lwPoints(r, closed);
-            if (pts.size() >= 2)
-                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, true);
+            if (pts.size() >= 2) {
+                auto pl = std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2);
+                pl->elevation = r.num(38);
+                add(out, pl, r, true);
+            }
         } else if (t == QLatin1String("POLYLINE")) {
             const int flags = r.integer(70);
             if (flags & (16 | 64)) {
@@ -1231,11 +1245,11 @@ private:
     }
     void p(int code, double value) { p(code, num(value)); }
     void pi(int code, int value) { p(code, QString::number(value)); }
-    void pt(int code, const WorldPoint& w)
+    void pt(int code, const WorldPoint& w, double z = 0.0)
     {
         p(code, w.x);
         p(code + 10, w.y);
-        p(code + 20, 0.0);
+        p(code + 20, z);
     }
 
     void writeHeader()
@@ -1640,15 +1654,15 @@ private:
             const auto& x = static_cast<const PointEntity&>(e);
             common(QStringLiteral("POINT"), e, owner);
             p(100, QStringLiteral("AcDbPoint"));
-            pt(10, x.position);
+            pt(10, x.position, e.elevation);
             break;
         }
         case EntityType::Line: {
             const auto& x = static_cast<const LineEntity&>(e);
             common(QStringLiteral("LINE"), e, owner);
             p(100, QStringLiteral("AcDbLine"));
-            pt(10, x.start);
-            pt(11, x.end);
+            pt(10, x.start, x.elevation);
+            pt(11, x.end, x.endZ);
             break;
         }
         case EntityType::Polyline: {
@@ -1658,6 +1672,8 @@ private:
             pi(90, int(x.points.size()));
             pi(70, x.closed ? 1 : 0);
             p(43, 0.0);
+            if (x.elevation != 0.0)
+                p(38, x.elevation);
             for (const WorldPoint& v : x.points) {
                 p(10, v.x);
                 p(20, v.y);
@@ -1668,7 +1684,7 @@ private:
             const auto& x = static_cast<const CircleEntity&>(e);
             common(QStringLiteral("CIRCLE"), e, owner);
             p(100, QStringLiteral("AcDbCircle"));
-            pt(10, x.center);
+            pt(10, x.center, x.elevation);
             p(40, x.radius);
             break;
         }
@@ -1676,7 +1692,7 @@ private:
             const auto& x = static_cast<const ArcEntity&>(e);
             common(QStringLiteral("ARC"), e, owner);
             p(100, QStringLiteral("AcDbCircle"));
-            pt(10, x.center);
+            pt(10, x.center, x.elevation);
             p(40, x.radius);
             p(100, QStringLiteral("AcDbArc"));
             p(50, toDegrees(normalizeAngle(x.startAngle)));

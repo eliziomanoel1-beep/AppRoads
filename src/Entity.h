@@ -103,6 +103,11 @@ public:
     EntityProps props;
     // Espaço: 0 = Model; outro número = id do layout (folha) onde o objeto está.
     int space = 0;
+    // Altura (Z): elevação da polilinha, Z do centro do círculo/arco, do ponto,
+    // do texto e do bloco; na linha, o Z do início.
+    double elevation = 0.0;
+    // Z num ponto do objeto (a linha tem Z diferente nas duas pontas).
+    virtual double zAt(const WorldPoint&) const { return elevation; }
 };
 
 class PointEntity : public Entity
@@ -141,8 +146,11 @@ public:
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
     void scale(const WorldPoint& center, double factor) override;
 
+    double zAt(const WorldPoint& p) const override;
+
     WorldPoint start;
     WorldPoint end;
+    double endZ = 0.0; // Z do fim (o do início é elevation)
 };
 
 class PolylineEntity : public Entity

@@ -1344,6 +1344,24 @@ void MainWindow::createRibbon()
     navigate->addSmall(icon("zoomin"), tr("Zoom In"), tr("Zoom in"), [this] { m_view->zoomIn(); });
     navigate->addSmall(icon("zoomout"), tr("Zoom Out"), tr("Zoom out"), [this] { m_view->zoomOut(); });
     navigate->addSmall(icon("home"), tr("Initial View"), tr("Initial view"), [this] { m_view->zoomHome(); });
+    RibbonPanel* views = m_ribbon->addPanel(viewTab, tr("Views"));
+    QToolButton* viewsButton = views->addLarge(icon("v3d_swiso"), tr("Views"), tr("Ready views: top, sides and isometric"), [] {});
+    auto* viewsMenu = new QMenu(viewsButton);
+    const std::pair<const char*, QString> viewList[] = {
+        {"TOP", tr("Top")},     {"BOTTOM", tr("Bottom")}, {"LEFT", tr("Left")},          {"RIGHT", tr("Right")},
+        {"FRONT", tr("Front")}, {"BACK", tr("Back")},     {"SWISO", tr("SW Isometric")}, {"SEISO", tr("SE Isometric")},
+        {"NEISO", tr("NE Isometric")}, {"NWISO", tr("NW Isometric")}};
+    for (const auto& [code, label] : viewList) {
+        const QString c = QString::fromLatin1(code);
+        if (c == QLatin1String("SWISO"))
+            viewsMenu->addSeparator();
+        viewsMenu->addAction(Icons::get(QStringLiteral("v3d_") + c.toLower()), label, this,
+                             [this, c] { runFromMenu(QStringLiteral("-VIEW ") + c); });
+    }
+    viewsButton->setMenu(viewsMenu);
+    viewsButton->setPopupMode(QToolButton::InstantPopup);
+    views->addLarge(icon("orbit"), tr("Orbit"), tr("Orbit in 3D (3DORBIT). Also Shift + middle button"), run("3DORBIT"));
+    views->addSmall(icon("v3d_top"), tr("Top"), tr("Back to the plan view (PLAN)"), run("PLAN"));
     RibbonPanel* modelVp = m_ribbon->addPanel(viewTab, tr("Model Viewports"));
     QToolButton* vpConfig = modelVp->addLarge(icon("vp_4"), tr("Viewport Configuration"),
                                               tr("Split the Model screen in 1, 2, 3 or 4 windows (VPORTS)"), [] {});
@@ -2324,6 +2342,39 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
                 m_doc->setActiveViewport(0);
             plotSpaces(spaces, path, false);
         }
+        return true;
+    }
+    if (isOneOf(name, {"3DORBIT", "3DO", "ORBIT", "ORBITA"})) {
+        m_view->setOrbitMode(!m_view->orbitMode());
+        return true;
+    }
+    if (isOneOf(name, {"PLAN", "PLANTA"})) {
+        m_view->setPresetView(DrawingView::Preset::Top);
+        return true;
+    }
+    if (isOneOf(name, {"-VIEW", "VIEW", "VISTA"}) && !args.trimmed().isEmpty()) {
+        static const std::pair<const char*, DrawingView::Preset> presets[] = {
+            {"TOP", DrawingView::Preset::Top},       {"BOTTOM", DrawingView::Preset::Bottom},
+            {"LEFT", DrawingView::Preset::Left},     {"RIGHT", DrawingView::Preset::Right},
+            {"FRONT", DrawingView::Preset::Front},   {"BACK", DrawingView::Preset::Back},
+            {"SWISO", DrawingView::Preset::SWIso},   {"SEISO", DrawingView::Preset::SEIso},
+            {"NEISO", DrawingView::Preset::NEIso},   {"NWISO", DrawingView::Preset::NWIso},
+            {"SUPERIOR", DrawingView::Preset::Top},  {"INFERIOR", DrawingView::Preset::Bottom},
+            {"ESQUERDA", DrawingView::Preset::Left}, {"DIREITA", DrawingView::Preset::Right},
+            {"FRENTE", DrawingView::Preset::Front},  {"TRAS", DrawingView::Preset::Back}};
+        QString a = args.trimmed().toUpper();
+        if (a.startsWith(QLatin1Char('_')))
+            a = a.mid(1);
+        for (const auto& [n, p] : presets)
+            if (a == QLatin1String(n)) {
+                if (m_doc->currentSpace() != 0 && !m_doc->activeViewport()) {
+                    m_commandLine->print(tr("3D views work in the Model."));
+                    return true;
+                }
+                m_view->setPresetView(p);
+                return true;
+            }
+        m_commandLine->print(tr("Views: TOP, BOTTOM, LEFT, RIGHT, FRONT, BACK, SWISO, SEISO, NEISO, NWISO"));
         return true;
     }
     if (isOneOf(name, {"VPORTS", "-VPORTS", "VIEWPORTS", "JANELAS"})) {

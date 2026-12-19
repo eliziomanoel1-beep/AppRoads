@@ -331,6 +331,26 @@ void paint(QPainter& p, const QString& name)
                 shackle.lineTo(b.x() + 6, b.y() - 2);
             p.drawPath(shackle);
         }
+    } else if (name.startsWith(QLatin1String("v3d_")) || name == QLatin1String("orbit")) {
+        // Cubo em isométrica; a face da vista fica azul.
+        const QString c = name.mid(4);
+        const QPointF top[4] = {{32, 8}, {54, 20}, {32, 32}, {10, 20}};
+        const QPointF left[4] = {{10, 20}, {32, 32}, {32, 56}, {10, 44}};
+        const QPointF right[4] = {{32, 32}, {54, 20}, {54, 44}, {32, 56}};
+        auto face = [&](const QPointF* f, bool on) {
+            p.setBrush(on ? QBrush(kAccent) : QBrush(QColor(70, 80, 95)));
+            p.drawPolygon(f, 4);
+        };
+        p.setPen(QPen(kStroke, 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        const bool iso = c.endsWith(QLatin1String("iso"));
+        face(top, c == QLatin1String("top") || c == QLatin1String("bottom") || iso);
+        face(left, c == QLatin1String("front") || c == QLatin1String("left") || iso);
+        face(right, c == QLatin1String("right") || c == QLatin1String("back") || iso);
+        if (name == QLatin1String("orbit")) {
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(kAccent2, 3.5));
+            p.drawArc(QRectF(2, 14, 60, 36), 200 * 16, 280 * 16);
+        }
     } else if (name.startsWith(QLatin1String("st_"))) {
         // Barra de status (ícones compactos).
         const QString c = name.mid(3);

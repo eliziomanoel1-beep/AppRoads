@@ -102,14 +102,29 @@ WorldPoint DrawingView::screenToWorld(const QPointF& screen) const
 {
     const double vx = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
     const double vy = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
-    return {m_center.x + vx * m_cos - vy * m_sin, m_center.y + vx * m_sin + vy * m_cos};
+    // Ponto na tela (no plano que passa pelo alvo), depois desce pelo raio da vista até Z = 0.
+    // Direita r = (cos, sin, 0); frente g = (-sin, cos, 0); cima u = g·tcos + Z·tsin; raio w = -g·tsin + Z·tcos.
+    const double px = m_center.x + vx * m_cos - vy * m_sin * m_tcos;
+    const double py = m_center.y + vx * m_sin + vy * m_cos * m_tcos;
+    const double pz = m_centerZ + vy * m_tsin;
+    if (std::abs(m_tcos) < 1e-3)
+        return {px, py};
+    const double t = -pz / m_tcos;
+    return {px + t * m_sin * m_tsin, py - t * m_cos * m_tsin};
 }
 
 QPointF DrawingView::worldToScreen(const WorldPoint& world) const
 {
-    const double dx = world.x - m_center.x, dy = world.y - m_center.y;
-    const double vx = dx * m_cos + dy * m_sin, vy = -dx * m_sin + dy * m_cos;
+    float vx = 0.0f, vy = 0.0f;
+    project(world.x, world.y, 0.0, vx, vy);
     return {width() / 2.0 + vx * m_pixelsPerMeter, height() / 2.0 - vy * m_pixelsPerMeter};
+}
+
+void DrawingView::shiftCenter(double sx, double sy)
+{
+    m_center.x += sx * m_cos - sy * m_sin * m_tcos;
+    m_center.y += sx * m_sin + sy * m_cos * m_tcos;
+    m_centerZ += sy * m_tsin;
 }
 
 void DrawingView::setViewAngle(double angle)
@@ -163,14 +178,13 @@ void DrawingView::animateToAzimuth(double azimuthDegrees)
 
 void DrawingView::zoomAt(const QPointF& screen, double factor)
 {
-    const WorldPoint anchor = screenToWorld(screen);
-    m_pixelsPerMeter = std::clamp(m_pixelsPerMeter * factor, kMinPixelsPerMeter, kMaxPixelsPerMeter);
-
     // Mantém o ponto sob o cursor parado na tela.
-    const double vx = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
-    const double vy = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
-    m_center.x = anchor.x - (vx * m_cos - vy * m_sin);
-    m_center.y = anchor.y - (vx * m_sin + vy * m_cos);
+    const double x0 = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
+    const double y0 = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    m_pixelsPerMeter = std::clamp(m_pixelsPerMeter * factor, kMinPixelsPerMeter, kMaxPixelsPerMeter);
+    const double x1 = (screen.x() - width() / 2.0) / m_pixelsPerMeter;
+    const double y1 = -(screen.y() - height() / 2.0) / m_pixelsPerMeter;
+    shiftCenter(x0 - x1, y0 - y1);
 
     emit viewChanged(m_pixelsPerMeter);
     updateCursorPoint();
@@ -460,6 +474,10 @@ void DrawingView::updateCursorPoint()
 
 bool DrawingView::cancelSelectionWindow()
 {
+    if (m_orbitMode) {
+        setOrbitMode(false);
+        return true;
+    }
     if (m_hotGrip || m_gripDrag) { // Esc solta a alça
         m_hotGrip.reset();
         m_gripDrag.reset();
@@ -602,7 +620,7 @@ void DrawingView::paintGL()
     if (paper) {
         buildPaper(vertices, triangles);
     } else {
-        if (m_gridVisible)
+        if (m_gridVisible && std::abs(m_tcos) > 0.35) // de lado, a grade vira uma linha: não desenha
             buildGrid(vertices);
         const int space = m_doc->editSpace();
         const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
@@ -663,9 +681,10 @@ void DrawingView::paintGL()
     painter.setRenderHint(QPainter::TextAntialiasing);
     drawTexts(painter);
     if (!paper) {
-        if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0)
+        if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0 && m_tilt == 0.0)
             drawGridLabels(painter);
         drawCompass(painter);
+        drawViewCube(painter);
         drawUcsIcon(painter);
     }
     if (paper)
@@ -698,11 +717,139 @@ void DrawingView::paintGL()
     }
 }
 
+void DrawingView::setView3D(double angle, double tilt)
+{
+    if (inPaper())
+        return;
+    tilt = std::clamp(tilt, 0.0, kPi);
+    m_tilt = tilt < 1e-9 ? 0.0 : tilt;
+    m_tcos = std::cos(m_tilt);
+    m_tsin = std::sin(m_tilt);
+    if (std::abs(m_tcos) < 1e-12)
+        m_tcos = 0.0;
+    if (std::abs(m_tsin) < 1e-12)
+        m_tsin = 0.0;
+    if (m_tilt == 0.0)
+        m_centerZ = 0.0;
+    setViewAngle(angle); // atualiza a tela e avisa
+}
+
+void DrawingView::setPresetView(Preset preset)
+{
+    const double iso = std::atan(std::sqrt(2.0)); // 54,74°: isométrica
+    const double h = kPi / 2.0;
+    switch (preset) {
+    case Preset::Top: setView3D(0.0, 0.0); break;
+    case Preset::Bottom: setView3D(0.0, kPi); break;
+    case Preset::Front: setView3D(0.0, h); break;
+    case Preset::Back: setView3D(kPi, h); break;
+    case Preset::Left: setView3D(-h, h); break;
+    case Preset::Right: setView3D(h, h); break;
+    case Preset::SWIso: setView3D(-kPi / 4.0, iso); break;
+    case Preset::SEIso: setView3D(kPi / 4.0, iso); break;
+    case Preset::NEIso: setView3D(3.0 * kPi / 4.0, iso); break;
+    case Preset::NWIso: setView3D(-3.0 * kPi / 4.0, iso); break;
+    }
+}
+
+void DrawingView::setOrbitMode(bool on)
+{
+    if (m_orbitMode == on)
+        return;
+    m_orbitMode = on;
+    m_orbiting = false;
+    setCursor(on ? Qt::SizeAllCursor : Qt::BlankCursor);
+    emit orbitModeChanged(on);
+    if (on)
+        emit message(tr("3DORBIT: drag with the left button to orbit. Esc or Enter to exit."));
+    update();
+}
+
+// ViewCube: cubo no centro da bússola que mostra para onde se olha; clicar numa face vai para aquela vista.
+std::vector<std::pair<QPolygonF, int>> DrawingView::viewCubeFaces() const
+{
+    const QPointF c = compassCenter();
+    const double s = 17.0;
+    auto proj = [&](double x, double y, double z) {
+        const double vx = x * m_cos + y * m_sin;
+        const double vy = (-x * m_sin + y * m_cos) * m_tcos + z * m_tsin;
+        return QPointF(c.x() + vx * s, c.y() - vy * s);
+    };
+    // Faces: 0 cima, 1 baixo, 2 frente (sul), 3 trás (norte), 4 esquerda (oeste), 5 direita (leste).
+    struct Face
+    {
+        double nx, ny, nz;
+        double pts[4][3];
+    };
+    static const Face faces[6] = {
+        {0, 0, 1, {{-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}}},
+        {0, 0, -1, {{-1, -1, -1}, {-1, 1, -1}, {1, 1, -1}, {1, -1, -1}}},
+        {0, -1, 0, {{-1, -1, -1}, {1, -1, -1}, {1, -1, 1}, {-1, -1, 1}}},
+        {0, 1, 0, {{1, 1, -1}, {-1, 1, -1}, {-1, 1, 1}, {1, 1, 1}}},
+        {-1, 0, 0, {{-1, 1, -1}, {-1, -1, -1}, {-1, -1, 1}, {-1, 1, 1}}},
+        {1, 0, 0, {{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}}},
+    };
+    // Direção para quem olha: w = (sin·tsin, -cos·tsin, tcos).
+    const double wx = m_sin * m_tsin, wy = -m_cos * m_tsin, wz = m_tcos;
+    std::vector<std::pair<QPolygonF, int>> out;
+    for (int i = 0; i < 6; ++i) {
+        const Face& f = faces[i];
+        if (f.nx * wx + f.ny * wy + f.nz * wz <= 1e-6)
+            continue;
+        QPolygonF poly;
+        for (const auto& p : f.pts)
+            poly << proj(p[0], p[1], p[2]);
+        out.push_back({poly, i});
+    }
+    return out;
+}
+
+void DrawingView::drawViewCube(QPainter& painter) const
+{
+    static const char* names[6] = {QT_TR_NOOP("TOP"), QT_TR_NOOP("BOTTOM"), QT_TR_NOOP("FRONT"),
+                                   QT_TR_NOOP("BACK"), QT_TR_NOOP("LEFT"), QT_TR_NOOP("RIGHT")};
+    painter.save();
+    QFont f = painter.font();
+    f.setPixelSize(8);
+    f.setBold(true);
+    painter.setFont(f);
+    for (const auto& [poly, face] : viewCubeFaces()) {
+        const bool hover = poly.containsPoint(m_mouse, Qt::OddEvenFill) && m_mouseInside;
+        painter.setPen(QPen(QColor(150, 162, 178), 1.2));
+        painter.setBrush(hover ? QColor(59, 130, 246, 200) : QColor(70, 80, 95, 215));
+        painter.drawPolygon(poly);
+        const QRectF r = poly.boundingRect();
+        if (r.width() > 18 && r.height() > 9) {
+            painter.setPen(QColor(230, 235, 242));
+            painter.drawText(r, Qt::AlignCenter, tr(names[face]));
+        }
+    }
+    painter.restore();
+}
+
+bool DrawingView::viewCubePress(const QPointF& pos)
+{
+    static const Preset presets[6] = {Preset::Top, Preset::Bottom, Preset::Front, Preset::Back, Preset::Left, Preset::Right};
+    const auto faces = viewCubeFaces();
+    for (auto it = faces.rbegin(); it != faces.rend(); ++it)
+        if (it->first.containsPoint(pos, Qt::OddEvenFill)) {
+            setPresetView(presets[it->second]);
+            return true;
+        }
+    return false;
+}
+
 void DrawingView::copySettingsFrom(const DrawingView& o)
 {
     m_center = o.m_center;
     m_pixelsPerMeter = o.m_pixelsPerMeter;
     m_viewAngle = o.m_viewAngle;
+    m_cos = o.m_cos;
+    m_sin = o.m_sin;
+    m_tilt = o.m_tilt;
+    m_tcos = o.m_tcos;
+    m_tsin = o.m_tsin;
+    m_centerZ = o.m_centerZ;
     m_gridVisible = o.m_gridVisible;
     m_gridLabelsVisible = o.m_gridLabelsVisible;
     m_snapEnabled = o.m_snapEnabled;
@@ -790,18 +937,20 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
             const WorldPoint n{-(pb.y - pa.y) / len * hw, (pb.x - pa.x) / len * hw};
             const WorldPoint q[4] = {pa + n, pb + n, pb - n, pa - n};
             auto v = [&](const WorldPoint& w) {
-                const double x = w.x - m_center.x, y = w.y - m_center.y;
-                m_thick->push_back({float(x * m_cos + y * m_sin), float(-x * m_sin + y * m_cos), r, g, bl, al});
+                float x = 0.0f, y = 0.0f;
+                project(w.x, w.y, zFor(w), x, y);
+                m_thick->push_back({x, y, r, g, bl, al});
             };
             v(q[0]), v(q[1]), v(q[2]), v(q[0]), v(q[2]), v(q[3]);
             return;
         }
     }
     // Subtração em double, depois conversão para float: números pequenos na GPU.
-    const double ax = pa.x - m_center.x, ay = pa.y - m_center.y;
-    const double bx = pb.x - m_center.x, by = pb.y - m_center.y;
-    out.push_back({float(ax * m_cos + ay * m_sin), float(-ax * m_sin + ay * m_cos), r, g, bl, al});
-    out.push_back({float(bx * m_cos + by * m_sin), float(-bx * m_sin + by * m_cos), r, g, bl, al});
+    float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+    project(pa.x, pa.y, zFor(pa), ax, ay);
+    project(pb.x, pb.y, zFor(pb), bx, by);
+    out.push_back({ax, ay, r, g, bl, al});
+    out.push_back({bx, by, r, g, bl, al});
 }
 
 void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs,
@@ -917,6 +1066,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.byBlockLineweight = lw;
         inner.transform = ctx.transform * ref.transform();
         inner.inBlock = true;
+        inner.z = ctx.z + ref.elevation;
         inner.insertLayer = layerName;
         inner.byBlockColor = color;
         inner.byBlockLinetype = linetypeName;
@@ -934,6 +1084,14 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     }
 
     const bool identity = ctx.transform.isIdentity();
+    // Z de cada ponto (3D); volta a zero no fim, para a grade e o resto.
+    struct ZGuard
+    {
+        const DrawingView* v;
+        ~ZGuard() { v->m_zEntity = nullptr, v->m_zBase = 0.0; }
+    } zGuard{this};
+    m_zEntity = identity ? &e : nullptr;
+    m_zBase = identity ? ctx.z : ctx.z + e.elevation;
     if (e.type() == EntityType::Hatch) {
         const auto& hatch = static_cast<const HatchEntity&>(e);
         m_lineWidthPx = 0.0;
@@ -1516,6 +1674,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     m_mouse = event->position();
     if (m_clickInterceptor && m_clickInterceptor())
         return;
+    if (event->button() == Qt::LeftButton && !inPaper() && viewCubePress(event->position()))
+        return;
     if (!m_dragging && !m_panning && !inPaper() && compassPress(event))
         return;
     // Cadeado da viewport ativa: trava/destrava a vista (escala e posição).
@@ -1561,6 +1721,14 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
                 return;
             }
         }
+    }
+    if ((event->button() == Qt::MiddleButton && (event->modifiers() & Qt::ShiftModifier))
+        || (event->button() == Qt::LeftButton && m_orbitMode)) {
+        if (!inPaper()) { // Shift + botão do meio (ou 3DORBIT): gira em 3D
+            m_orbiting = true;
+            m_orbitLast = m_mouse;
+        }
+        return;
     }
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
@@ -1612,11 +1780,16 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
         return;
     }
 
+    if (m_orbiting) {
+        const QPointF d = m_mouse - m_orbitLast;
+        m_orbitLast = m_mouse;
+        setView3D(m_viewAngle - d.x() * 0.008, m_tilt - d.y() * 0.008);
+        return;
+    }
     if (m_panning) {
         const QPointF delta = m_mouse - m_lastMouse;
         const double vx = delta.x() / m_pixelsPerMeter, vy = -delta.y() / m_pixelsPerMeter;
-        m_center.x -= vx * m_cos - vy * m_sin;
-        m_center.y -= vx * m_sin + vy * m_cos;
+        shiftCenter(-vx, -vy);
         m_lastMouse = m_mouse;
         emit viewChanged(m_pixelsPerMeter);
     }
@@ -1639,6 +1812,10 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
         m_compassDrag = false;
         // Arredonda para o grau inteiro mais próximo.
         setViewAngle(-std::round(upAzimuthDegrees()) * kPi / 180.0);
+        return;
+    }
+    if (m_orbiting && (event->button() == Qt::MiddleButton || event->button() == Qt::LeftButton)) {
+        m_orbiting = false;
         return;
     }
     if (event->button() == Qt::MiddleButton || (event->button() == Qt::LeftButton && m_panning))
@@ -1867,6 +2044,10 @@ void DrawingView::applyView(const ViewState& v)
         m_cos = 1.0;
         m_sin = 0.0;
     }
+    m_tilt = v.tilt;
+    m_centerZ = v.centerZ;
+    m_tcos = m_tilt == 0.0 ? 1.0 : std::cos(m_tilt);
+    m_tsin = m_tilt == 0.0 ? 0.0 : std::sin(m_tilt);
 }
 
 void DrawingView::onSpaceChanged()

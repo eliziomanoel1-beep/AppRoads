@@ -1297,3 +1297,12 @@ bool ViewportEntity::moveGrip(int index, const WorldPoint& to)
     setBox(b);
     return true;
 }
+
+double LineEntity::zAt(const WorldPoint& p) const
+{
+    const double dx = end.x - start.x, dy = end.y - start.y;
+    const double len2 = dx * dx + dy * dy;
+    double t = len2 > 0.0 ? ((p.x - start.x) * dx + (p.y - start.y) * dy) / len2 : 0.0;
+    t = std::clamp(t, 0.0, 1.0);
+    return elevation + (endZ - elevation) * t;
+}

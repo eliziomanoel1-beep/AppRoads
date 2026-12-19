@@ -1214,6 +1214,33 @@ int main(int argc, char* argv[])
         CHECK(found);
     }
 
+    // 3D: elevação da polilinha, Z das pontas da linha e do círculo vão e voltam no DXF.
+    {
+        Document zd;
+        auto pl = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{0, 0}, {10, 0}, {10, 10}}, false);
+        pl->elevation = 12.5;
+        auto ln = std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0});
+        ln->elevation = 2.0;
+        ln->endZ = 6.0;
+        auto ci = std::make_shared<CircleEntity>(WorldPoint{5, 5}, 2.0);
+        ci->elevation = -3.0;
+        zd.addEntities({pl, ln, ci}, QStringLiteral("z"));
+        CHECK(near(ln->zAt({5, 0}), 4.0));
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(zd), back, &err));
+        int ok = 0;
+        for (const EntityPtr& e : back.entities) {
+            if (e->type() == EntityType::Polyline && near(e->elevation, 12.5))
+                ++ok;
+            if (const auto* l = dynamic_cast<const LineEntity*>(e.get()); l && near(l->elevation, 2.0) && near(l->endZ, 6.0))
+                ++ok;
+            if (e->type() == EntityType::Circle && near(e->elevation, -3.0))
+                ++ok;
+        }
+        CHECK(ok == 3);
+    }
+
     // Editor de blocos (BEDIT) e bloco dinâmico: parâmetro linear + esticar, visibilidade.
     {
         Document bd;
