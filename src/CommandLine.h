@@ -44,6 +44,7 @@ signals:
     void deletePressed();
     void undoPressed();
     void redoPressed();
+    void clicked(); // clique na linha de comando (o desenho larga a janela de seleção pela metade)
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

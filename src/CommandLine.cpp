@@ -152,6 +152,8 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
             return true;
         }
     }
+    if (watched == m_input && event->type() == QEvent::MouseButtonPress)
+        emit clicked();
     if (watched == m_input && event->type() == QEvent::KeyPress) {
         auto* key = static_cast<QKeyEvent*>(event);
         if (m_suggest && m_suggest->isVisible()) {
@@ -307,6 +309,7 @@ int CommandLine::edgesAt(const QPoint& pos) const
 
 void CommandLine::mousePressEvent(QMouseEvent* event)
 {
+    emit clicked();
     if (event->button() == Qt::LeftButton) {
         m_dragEdges = edgesAt(event->position().toPoint());
         if (!m_dragEdges)
@@ -331,6 +334,12 @@ void CommandLine::mouseMoveEvent(QMouseEvent* event)
             setCursor(Qt::SizeVerCursor);
         else
             unsetCursor();
+        return;
+    }
+    if (!(event->buttons() & Qt::LeftButton)) {
+        // O "soltar" se perdeu: para de mover a linha de comando.
+        m_dragEdges = 0;
+        savePlacement();
         return;
     }
     QWidget* p = parentWidget();

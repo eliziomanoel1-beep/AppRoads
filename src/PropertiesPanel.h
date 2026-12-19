@@ -23,6 +23,19 @@ public:
     explicit PropertiesPanel(Document* doc, QWidget* parent = nullptr);
 
     void scheduleRefresh();
+    // Vista atual (para a categoria View sem seleção): centro, altura e largura em unidades do desenho.
+    struct ViewInfo
+    {
+        WorldPoint center;
+        double width = 0.0, height = 0.0;
+    };
+    void setViewInfo(std::function<ViewInfo()> info) { m_viewInfo = std::move(info); }
+    // Abrir a configuração de página (PAGESETUP) a partir do painel.
+    void setPageSetupAction(std::function<void()> action) { m_pageSetup = std::move(action); }
+
+signals:
+    // Vértice mostrado em Geometria (polilinha): marcado no desenho, como o X do AutoCAD.
+    void vertexMarker(bool show, const WorldPoint& at);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -35,6 +48,9 @@ private:
                  const std::function<bool(const QString&)>& onEdited);
     void addNumber(QTreeWidgetItem* category, const QString& label, double value, int decimals,
                    const std::function<bool(double)>& onEdited);
+    // Número com setas para subir/descer (o "Vertex" do AutoCAD); dá a volta no fim.
+    void addSpin(QTreeWidgetItem* category, const QString& label, int value, int min, int max,
+                 const std::function<void(int)>& onChanged);
     void addCombo(QTreeWidgetItem* category, const QString& label, const QStringList& items, int current,
                   const std::function<void(int)>& onPicked, const std::vector<QIcon>& icons = {});
 
@@ -48,4 +64,8 @@ private:
     QTreeWidget* m_tree = nullptr;
     bool m_pending = false;
     int m_vertex = 0; // vértice mostrado da polilinha
+    bool m_markerShown = false;
+    std::function<ViewInfo()> m_viewInfo;
+    std::function<void()> m_pageSetup;
+    void addNoSelection(); // Layout, Plot style e View, como no AutoCAD sem nada selecionado
 };

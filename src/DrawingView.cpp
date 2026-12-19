@@ -258,9 +258,14 @@ void DrawingView::zoomExtents()
     if (viewportZoomExtents())
         return;
     if (inPaper() && !m_doc->activeViewport()) {
-        // Folha inteira na tela.
+        // Folha inteira na tela; se há objetos fora da folha (ex.: XREF em UTM colocada na
+        // folha), mostra eles também, como o ZOOM Extents do AutoCAD.
         const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace());
-        if (def) {
+        const Box objects = m_doc->bounds(m_pixelsPerMeter);
+        const bool outside = def && objects.valid()
+                             && (objects.minX < -def->paperWidth || objects.minY < -def->paperHeight
+                                 || objects.maxX > 2 * def->paperWidth || objects.maxY > 2 * def->paperHeight);
+        if (def && !outside) {
             m_center = {def->paperWidth / 2.0, def->paperHeight / 2.0};
             m_pixelsPerMeter = std::min(width() / (def->paperWidth * 1.08), height() / (def->paperHeight * 1.12));
             emit viewChanged(m_pixelsPerMeter);
@@ -269,7 +274,10 @@ void DrawingView::zoomExtents()
             return;
         }
     }
-    const Box box = m_doc->bounds(m_pixelsPerMeter);
+    Box box = m_doc->bounds(m_pixelsPerMeter);
+    if (inPaper() && !m_doc->activeViewport())
+        if (const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace()))
+            box.add(Box::fromCorners({0, 0}, {def->paperWidth, def->paperHeight}));
     if (!box.valid()) {
         zoomHome();
         return;
@@ -884,6 +892,7 @@ void DrawingView::paintGL()
         painter.restore();
     }
     drawSelectionWindow(painter);
+    drawVertexMarker(painter);
     drawSnapMarker(painter);
     if (m_activeFrame) {
         painter.setPen(QPen(QColor(59, 130, 246), 3.0));
@@ -2149,6 +2158,17 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
         }
     }
 
+    // Botão já solto sem a área de desenho ter recebido o "soltar" (ex.: soltou em cima da
+    // linha de comando): não deixa o desenho/a janela grudados no mouse.
+    if (!(event->buttons() & (Qt::LeftButton | Qt::MiddleButton))) {
+        m_panning = false;
+        m_orbiting = false;
+        m_compassDrag = false;
+        if (m_dragging && !m_windowPending) {
+            m_dragging = false;
+            m_lasso.clear();
+        }
+    }
     if (m_compassDrag) {
         const QPointF d = m_mouse - compassCenter();
         const double a = std::atan2(-d.y(), d.x());
@@ -3411,4 +3431,36 @@ void DrawingView::dropEvent(QDropEvent* event)
     event->acceptProposedAction();
     emit activated();
     emit designCenterDropped(screenToWorld(event->position()));
+}
+
+void DrawingView::setVertexMarker(std::optional<WorldPoint> at)
+{
+    m_vertexMarker = at;
+    update();
+}
+
+void DrawingView::drawVertexMarker(QPainter& painter) const
+{
+    if (!m_vertexMarker)
+        return;
+    const QPointF c = worldToScreen(*m_vertexMarker);
+    const double r = 7.0;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(QColor(255, 80, 80), 2.0));
+    painter.drawLine(c + QPointF(-r, -r), c + QPointF(r, r));
+    painter.drawLine(c + QPointF(-r, r), c + QPointF(r, -r));
+    painter.setPen(QPen(QColor(255, 200, 60), 1.5));
+    painter.drawEllipse(c, r + 4, r + 4);
+    painter.restore();
+}
+
+void DrawingView::cancelPointerState()
+{
+    if (!m_dragging && !m_windowPending && !m_panning)
+        return;
+    m_dragging = m_windowPending = m_panning = false;
+    m_lasso.clear();
+    update();
 }

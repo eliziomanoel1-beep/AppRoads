@@ -88,7 +88,8 @@ private:
     void writeBlock(); // WBLOCK
     // Referências externas (XATTACH, XREF, -XREF).
     QString hostDir() const;
-    void attachXref(const QString& file = QString());
+    // dialog: mostra a janela Attach External Reference já com o arquivo (DesignCenter, XATTACH /D arquivo).
+    void attachXref(const QString& file = QString(), bool dialog = false);
     bool reloadXref(const QString& name);
     void xrefManager();
     void attachImageDialog();

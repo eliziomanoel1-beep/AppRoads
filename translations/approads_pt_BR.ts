@@ -6528,6 +6528,10 @@ Restart now?</translation>
         <source>Bring layouts, blocks, layers and styles from other drawings (ADCENTER, Ctrl+2)</source>
         <translation>Traz layouts, blocos, layers e estilos de outros desenhos (ADCENTER, Ctrl+2)</translation>
     </message>
+    <message>
+        <source>The reference was outside the view: zoomed to show it (ZOOM Extents).</source>
+        <translation>A referência estava fora da tela: dei zoom para mostrar (ZOOM Extents).</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -7426,6 +7430,58 @@ Restart now?</translation>
     <message>
         <source>Data text height</source>
         <translation>Altura do texto dos dados</translation>
+    </message>
+    <message>
+        <source>Next vertex</source>
+        <translation>Próximo vértice</translation>
+    </message>
+    <message>
+        <source>Previous vertex</source>
+        <translation>Vértice anterior</translation>
+    </message>
+    <message>
+        <source>Plot style</source>
+        <translation>Estilo de plotagem</translation>
+    </message>
+    <message>
+        <source>Plot style table</source>
+        <translation>Tabela de penas</translation>
+    </message>
+    <message>
+        <source>Plot device</source>
+        <translation>Impressora</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Vista</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <translation>Papel</translation>
+    </message>
+    <message>
+        <source>Plot scale</source>
+        <translation>Escala de impressão</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Page setup</source>
+        <translation>Configuração de página</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Atual</translation>
+    </message>
+    <message>
+        <source>Page Setup Manager...</source>
+        <translation>Gerenciador de configuração de página...</translation>
     </message>
 </context>
 <context>
@@ -10709,10 +10765,6 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
         <translation>Procurar...</translation>
     </message>
     <message>
-        <source>File:</source>
-        <translation>Arquivo:</translation>
-    </message>
-    <message>
         <source>Name:</source>
         <translation>Nome:</translation>
     </message>
@@ -10741,10 +10793,6 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
         <translation>Não aparece quando este desenho é referência de outro</translation>
     </message>
     <message>
-        <source>Path Type</source>
-        <translation>Tipo de caminho</translation>
-    </message>
-    <message>
         <source>Full path</source>
         <translation>Caminho completo</translation>
     </message>
@@ -10759,34 +10807,6 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Save the drawing first to use a relative path</source>
         <translation>Salve o desenho primeiro para usar caminho relativo</translation>
-    </message>
-    <message>
-        <source>Insertion Point</source>
-        <translation>Ponto de inserção</translation>
-    </message>
-    <message>
-        <source>Specify on-screen</source>
-        <translation>Indicar na tela</translation>
-    </message>
-    <message>
-        <source>E (X):</source>
-        <translation>E (X):</translation>
-    </message>
-    <message>
-        <source>N (Y):</source>
-        <translation>N (Y):</translation>
-    </message>
-    <message>
-        <source>Scale and Rotation</source>
-        <translation>Escala e rotação</translation>
-    </message>
-    <message>
-        <source>Scale:</source>
-        <translation>Escala:</translation>
-    </message>
-    <message>
-        <source>Rotation:</source>
-        <translation>Rotação:</translation>
     </message>
     <message>
         <source>(file not found)</source>
@@ -10811,6 +10831,94 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Drawings (*.dxf)</source>
         <translation>Desenhos (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Prévia</translation>
+    </message>
+    <message>
+        <source>Locate using Geographic Data</source>
+        <translation>Posicionar pelos dados geográficos</translation>
+    </message>
+    <message>
+        <source>Both drawings have a coordinate system: place the reference by its coordinates (insertion 0,0, scale 1, rotation 0)</source>
+        <translation>Os dois desenhos estão em coordenadas reais: a referência fica no lugar pelas coordenadas (inserção 0,0, escala 1, rotação 0)</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Specify On-screen</source>
+        <translation>Indicar na tela</translation>
+    </message>
+    <message>
+        <source>X:</source>
+        <translation>X:</translation>
+    </message>
+    <message>
+        <source>Y:</source>
+        <translation>Y:</translation>
+    </message>
+    <message>
+        <source>Z:</source>
+        <translation>Z:</translation>
+    </message>
+    <message>
+        <source>Uniform Scale</source>
+        <translation>Escala uniforme</translation>
+    </message>
+    <message>
+        <source>Insertion point</source>
+        <translation>Ponto de inserção</translation>
+    </message>
+    <message>
+        <source>Path type</source>
+        <translation>Tipo de caminho</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <source>Angle:</source>
+        <translation>Ângulo:</translation>
+    </message>
+    <message>
+        <source>Block Unit</source>
+        <translation>Unidade do bloco</translation>
+    </message>
+    <message>
+        <source>Meters</source>
+        <translation>Metros</translation>
+    </message>
+    <message>
+        <source>Unit:</source>
+        <translation>Unidade:</translation>
+    </message>
+    <message>
+        <source>Factor:</source>
+        <translation>Fator:</translation>
+    </message>
+    <message>
+        <source>Path:</source>
+        <translation>Caminho:</translation>
+    </message>
+    <message>
+        <source>Saved path:</source>
+        <translation>Caminho gravado:</translation>
+    </message>
+    <message>
+        <source>This drawing is in real coordinates (UTM). Insertion point 0,0, scale 1 and rotation 0 keep it in the right place.</source>
+        <translation>Este desenho está em coordenadas reais (UTM). Ponto de inserção 0,0, escala 1 e rotação 0 deixam ele no lugar certo.</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Mostrar detalhes</translation>
+    </message>
+    <message>
+        <source>Hide Details</source>
+        <translation>Esconder detalhes</translation>
     </message>
 </context>
 <context>

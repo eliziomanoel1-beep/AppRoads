@@ -156,6 +156,22 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Painel de propriedades à direita (PR / Ctrl+1)
     m_properties = new PropertiesPanel(m_doc, this);
+    m_properties->setViewInfo([this] {
+        PropertiesPanel::ViewInfo v;
+        if (!m_view)
+            return v;
+        const WorldPoint a = m_view->screenToWorld(QPointF(0, 0));
+        const WorldPoint b = m_view->screenToWorld(QPointF(m_view->width(), m_view->height()));
+        v.center = {(a.x + b.x) / 2.0, (a.y + b.y) / 2.0};
+        v.width = std::abs(b.x - a.x);
+        v.height = std::abs(b.y - a.y);
+        return v;
+    });
+    m_properties->setPageSetupAction([this] { runFromMenu(QStringLiteral("PAGESETUP")); });
+    connect(m_properties, &PropertiesPanel::vertexMarker, this, [this](bool show, const WorldPoint& at) {
+        for (DrawingView* v : findChildren<DrawingView*>())
+            v->setVertexMarker(show ? std::optional<WorldPoint>(at) : std::nullopt);
+    });
     m_propertiesDock = new QDockWidget(tr("Properties"), this);
     m_propertiesDock->setObjectName(QStringLiteral("PropertiesDock"));
     m_propertiesDock->setWidget(m_properties);
@@ -210,7 +226,7 @@ MainWindow::MainWindow(QWidget* parent)
             switchToSpace(l->id);
     };
     dc.open = [this](const QString& f) { openDrawing(f); };
-    dc.attachXref = [this](const QString& f) { attachXref(f); };
+    dc.attachXref = [this](const QString& f) { attachXref(f, true); };
     dc.message = [this](const QString& text) { m_commandLine->print(text); };
     m_designCenter = new DesignCenter(dc, this);
     m_designCenterDock = new QDockWidget(tr("DesignCenter"), this);
@@ -393,6 +409,10 @@ MainWindow::MainWindow(QWidget* parent)
     createStatusBar();
 
     connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
+    connect(m_commandLine, &CommandLine::clicked, this, [this] {
+        for (DrawingView* v : findChildren<DrawingView*>())
+            v->cancelPointerState();
+    });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
     // Linha inteligente: sugestões só fora de um comando; o pedido do comando com opções clicáveis.
     m_commandLine->setSuggestWhen([this] { return !m_tools->isActive() && !m_calPending; });
@@ -4418,6 +4438,10 @@ void MainWindow::connectView(DrawingView* view)
     connect(view, &DrawingView::contextMenuRequested, this, &MainWindow::showDrawingContextMenu);
     connect(view, &DrawingView::activated, this, [this, view] { setActiveView(view); });
     connect(view, &DrawingView::constraintDoubleClicked, this, &MainWindow::editConstraintValue);
+    connect(view, &DrawingView::viewChanged, this, [this] {
+        if (m_doc->selection().empty() && m_properties)
+            m_properties->scheduleRefresh(); // categoria View (centro, altura, largura)
+    });
     connect(view, &DrawingView::designCenterDropped, this, [this](const WorldPoint& at) { m_designCenter->dropAt(at); });
 }
 

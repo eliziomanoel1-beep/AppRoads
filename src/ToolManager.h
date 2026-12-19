@@ -24,6 +24,9 @@ class ToolManager : public QObject
     Q_OBJECT
 
 public:
+    // Logo depois de começar o INSERT: escala e rotação já definidas (sem perguntar),
+    // como no AutoCAD com "Specify On-screen" desmarcado nesses grupos.
+    void presetInsert(bool askScale, double scaleX, double scaleY, bool askRotation, double rotationRad);
     explicit ToolManager(Document* doc, QObject* parent = nullptr);
 
     // Tenta iniciar um comando pelo nome. Retorna falso se não for um comando de ferramenta.
@@ -265,6 +268,8 @@ private:
     double m_insertScaleX = 1.0;
     double m_insertScaleY = 1.0;
     double m_insertRotation = 0.0;
+    bool m_insertAskScale = true;    // XATTACH/INSERT com "Specify on-screen" desmarcado: não pergunta
+    bool m_insertAskRotation = true;
     std::vector<const AttributeDefinition*> m_insertAttributes;
     std::vector<AttributeValue> m_insertValues;
     // ATTDEF

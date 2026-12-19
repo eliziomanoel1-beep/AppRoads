@@ -80,6 +80,10 @@ public:
     double upAzimuthDegrees() const;
 
     double pixelsPerMeter() const { return m_pixelsPerMeter; }
+    // Vértice escolhido em Propriedades > Geometria (marcado com um X).
+    void setVertexMarker(std::optional<WorldPoint> at);
+    // Larga o que estava seguindo o mouse (janela de seleção começada, pan).
+    void cancelPointerState();
     // Uma folha (layout) aberta? Unidades da folha: milímetros.
     bool inPaper() const;
     // Viewport da folha que contém o ponto da folha (0 = nenhuma).
@@ -244,6 +248,7 @@ private:
     void drawCompass(QPainter& painter) const;
     void drawUcsIcon(QPainter& painter) const;
     void drawSnapMarker(QPainter& painter) const;
+    void drawVertexMarker(QPainter& painter) const;
     void drawSelectionWindow(QPainter& painter) const;
     void buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& triangles) const;
     void drawActiveViewport(QPainter& painter) const;
@@ -423,4 +428,5 @@ private:
     mutable bool m_paperColors = false;  // branco vira preto (papel branco)
     bool m_syncing = false;
     mutable QRectF m_lockRect; // cadeado da viewport ativa (clique troca travar/destravar)
+    std::optional<WorldPoint> m_vertexMarker;
 };

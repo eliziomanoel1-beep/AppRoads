@@ -15,6 +15,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QHBoxLayout>
+#include <QSpinBox>
+#include <QToolButton>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -143,6 +146,41 @@ void PropertiesPanel::addNumber(QTreeWidgetItem* category, const QString& label,
     });
 }
 
+void PropertiesPanel::addSpin(QTreeWidgetItem* category, const QString& label, int value, int min, int max,
+                              const std::function<void(int)>& onChanged)
+{
+    auto* item = new QTreeWidgetItem(category, {label});
+    auto* box = new QWidget(m_tree);
+    auto* row = new QHBoxLayout(box);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(2);
+    auto* spin = new QSpinBox(box);
+    spin->setRange(min, max);
+    spin->setValue(value);
+    spin->setWrapping(true); // depois do último volta ao primeiro, como no AutoCAD
+    spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    spin->setKeyboardTracking(false);
+    spin->setSuffix(QStringLiteral(" / %1").arg(max));
+    row->addWidget(spin, 1);
+    // Setas bem visíveis: ▲ próximo vértice, ▼ anterior.
+    auto arrow = [&](Qt::ArrowType type, const QString& tip, int step) {
+        auto* b = new QToolButton(box);
+        b->setArrowType(type);
+        b->setToolTip(tip);
+        b->setAutoRepeat(true);
+        b->setFixedSize(22, 20);
+        connect(b, &QToolButton::clicked, spin, [spin, step] { spin->stepBy(step); });
+        row->addWidget(b);
+    };
+    arrow(Qt::UpArrow, tr("Next vertex"), 1);
+    arrow(Qt::DownArrow, tr("Previous vertex"), -1);
+    connect(spin, &QSpinBox::valueChanged, this, [this, onChanged](int v) {
+        onChanged(v);
+        scheduleRefresh();
+    });
+    m_tree->setItemWidget(item, 1, box);
+}
+
 void PropertiesPanel::addCombo(QTreeWidgetItem* category, const QString& label, const QStringList& items,
                                int current, const std::function<void(int)>& onPicked,
                                const std::vector<QIcon>& icons)
@@ -214,9 +252,51 @@ void PropertiesPanel::refresh()
                                             : tr("All (%1)").arg(selected.size()));
     }
 
+    const bool hadMarker = m_markerShown;
+    m_markerShown = false;
     addGeneral(selected);
     if (selected.size() == 1)
         addGeometry(*selected.front());
+    if (selected.empty())
+        addNoSelection();
+    if (hadMarker && !m_markerShown)
+        emit vertexMarker(false, {});
+}
+
+void PropertiesPanel::addNoSelection()
+{
+    const int d = 3;
+    auto fmt = [](double v, int dec) { return QLocale().toString(v, 'f', dec); };
+    const int space = m_doc->currentSpace();
+    const LayoutDef* layout = space != 0 ? m_doc->layoutDef(space) : nullptr;
+    const PlotSettings plot = m_doc->plotSettings(space);
+    QTreeWidgetItem* ps = addCategory(tr("Plot style"));
+    addReadOnly(ps, tr("Plot style table"), plot.usePenTable ? plot.penTable : tr("None"));
+    addReadOnly(ps, tr("Plot device"), plot.device);
+    if (m_viewInfo) {
+        const ViewInfo v = m_viewInfo();
+        QTreeWidgetItem* view = addCategory(tr("View"));
+        addReadOnly(view, tr("Center X (E)"), fmt(v.center.x, d));
+        addReadOnly(view, tr("Center Y (N)"), fmt(v.center.y, d));
+        addReadOnly(view, tr("Center Z"), fmt(0.0, d));
+        addReadOnly(view, tr("Height"), fmt(v.height, d));
+        addReadOnly(view, tr("Width"), fmt(v.width, d));
+    }
+    if (layout) {
+        QTreeWidgetItem* lc = addCategory(tr("Layout"));
+        const int id = layout->id;
+        addEdit(lc, tr("Name"), layout->name, [this, id](const QString& text) { return m_doc->renameLayout(id, text); });
+        addReadOnly(lc, tr("Paper"), QStringLiteral("%1 (%2 x %3 mm)")
+                                         .arg(layout->paper)
+                                         .arg(layout->paperWidth, 0, 'f', 0)
+                                         .arg(layout->paperHeight, 0, 'f', 0));
+        addReadOnly(lc, tr("Plot scale"), plot.fit ? tr("Fit") : QStringLiteral("1:%1").arg(fmt(plot.scaleDenominator, 0)));
+        if (m_pageSetup)
+            addCombo(lc, tr("Page setup"), {tr("Current"), tr("Page Setup Manager...")}, 0, [this](int index) {
+                if (index == 1)
+                    QTimer::singleShot(0, this, [this] { m_pageSetup(); });
+            });
+    }
 }
 
 void PropertiesPanel::addGeneral(const std::vector<EntityPtr>& selected)
@@ -421,8 +501,10 @@ void PropertiesPanel::addGeometry(const Entity& e)
         for (int i = 1; i <= n; ++i)
             vertices << QString::number(i);
         addNumber(geo, tr("Elevation"), pl.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
-        addCombo(geo, tr("Vertex"), vertices, m_vertex, [this](int index) { m_vertex = index; });
+        addSpin(geo, tr("Vertex"), m_vertex + 1, 1, n, [this](int value) { m_vertex = value - 1; });
         const int v = m_vertex;
+        m_markerShown = true;
+        emit vertexMarker(true, pl.points[size_t(v)]);
         addNumber(geo, tr("Vertex X (E)"), pl.points[size_t(v)].x, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].x = val; }));
         addNumber(geo, tr("Vertex Y (N)"), pl.points[size_t(v)].y, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].y = val; }));
         addReadOnly(geo, tr("Length"), fmt(pl.length(), d));

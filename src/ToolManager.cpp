@@ -387,6 +387,7 @@ void ToolManager::begin(Tool tool)
         m_insertBlock.reset();
         m_insertScaleX = m_insertScaleY = 1.0;
         m_insertRotation = 0.0;
+        m_insertAskScale = m_insertAskRotation = true;
         m_insertValues.clear();
     }
     if (tool == Tool::MatchProp) {
@@ -805,7 +806,11 @@ void ToolManager::pointPicked(const WorldPoint& p)
     case Tool::Insert:
         if (m_step == 1) {
             m_points = {p};
-            m_step = 2;
+            m_step = m_insertAskScale ? 2 : 4;
+            if (m_step == 4 && !m_insertAskRotation) {
+                nextInsertStep();
+                return;
+            }
         } else if (m_step == 4) {
             if (distance(m_points.front(), p) > 0.0)
                 m_insertRotation = normalizeAngle(std::atan2(p.y - m_points.front().y, p.x - m_points.front().x));
@@ -1791,6 +1796,10 @@ bool ToolManager::textInput(const QString& text)
                 m_insertScaleY = value;
             }
             ++m_step;
+            if (m_step == 4 && !m_insertAskRotation) {
+                nextInsertStep();
+                return true;
+            }
             prompt();
             emit previewChanged();
             return true;
@@ -1875,6 +1884,15 @@ std::shared_ptr<BlockReference> ToolManager::insertPreview(const WorldPoint& at,
     ref->rotation = rotation;
     ref->attributes = m_insertValues;
     return ref;
+}
+
+void ToolManager::presetInsert(bool askScale, double scaleX, double scaleY, bool askRotation, double rotationRad)
+{
+    m_insertAskScale = askScale;
+    m_insertAskRotation = askRotation;
+    m_insertScaleX = scaleX;
+    m_insertScaleY = scaleY;
+    m_insertRotation = rotationRad;
 }
 
 void ToolManager::nextInsertStep()

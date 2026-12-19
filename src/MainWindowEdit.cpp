@@ -233,7 +233,11 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         return true;
     }
     if (isAny(name, {"XATTACH", "XA", "ANEXARXREF"})) {
-        attachXref(unquote(args));
+        QString a = args.trimmed();
+        const bool dialog = a.startsWith(QLatin1String("/D "), Qt::CaseInsensitive);
+        if (dialog)
+            a = a.mid(3).trimmed();
+        attachXref(unquote(a), dialog);
         return true;
     }
     if (isAny(name, {"XREF", "XR", "ER", "EXTERNALREFERENCES", "IMAGE", "IM", "REFEXTERNA"})) {
@@ -963,7 +967,7 @@ void MainWindow::attachImageDialog()
     m_tools->startImageAttach(path);
 }
 
-void MainWindow::attachXref(const QString& givenFile)
+void MainWindow::attachXref(const QString& givenFile, bool dialogWithFile)
 {
     if (m_tools->isActive())
         m_tools->cancel();
@@ -983,7 +987,7 @@ void MainWindow::attachXref(const QString& givenFile)
         return;
     }
     XattachDialog::Settings s;
-    if (givenFile.isEmpty()) {
+    if (givenFile.isEmpty() || dialogWithFile) {
         XattachDialog dialog(m_doc, file, hostDir(), this);
         if (dialog.exec() != QDialog::Accepted) {
             m_commandLine->focusInput();
@@ -1011,15 +1015,37 @@ void MainWindow::attachXref(const QString& givenFile)
     m_doc->setXref(def, layers, tr("Attach Reference"));
     m_commandLine->print(tr("Attach Xref \"%1\": %2").arg(def.name, QDir::toNativeSeparators(s.file)));
     m_commandLine->print(tr("\"%1\" loaded.").arg(def.name));
-    if (s.onScreen) {
+    if (s.onScreen || s.scaleOnScreen || s.rotationOnScreen) {
+        // Como no AutoCAD: só pergunta na tela o que ficou com "Specify On-screen" marcado.
         runFromMenu(QStringLiteral("INSERT"));
+        m_tools->presetInsert(s.scaleOnScreen, s.scale, s.scaleY, s.rotationOnScreen, s.rotationDeg * kPi / 180.0);
         runCommand(def.name);
+        if (!s.onScreen)
+            runCommand(QStringLiteral("%1,%2").arg(s.point.x, 0, 'f', 6).arg(s.point.y, 0, 'f', 6));
         return;
     }
     auto ref = std::make_shared<BlockReference>(m_doc->block(def.name), s.point);
-    ref->scaleX = ref->scaleY = s.scale;
+    ref->scaleX = s.scale;
+    ref->scaleY = s.scaleY;
     ref->rotation = s.rotationDeg * kPi / 180.0;
     m_doc->addNewEntities({ref}, tr("Attach Reference"));
+    // Se a referência ficou fora da tela (desenho em UTM), mostra ela: senão parece que nada entrou.
+    const Box box = ref->bounds(m_view->pixelsPerMeter());
+    if (box.valid()) {
+        double minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300;
+        for (const QPointF& c : {QPointF(0, 0), QPointF(m_view->width(), 0), QPointF(0, m_view->height()),
+                                 QPointF(m_view->width(), m_view->height())}) {
+            const WorldPoint w = m_view->screenToWorld(c);
+            minX = (std::min)(minX, w.x);
+            maxX = (std::max)(maxX, w.x);
+            minY = (std::min)(minY, w.y);
+            maxY = (std::max)(maxY, w.y);
+        }
+        if (box.maxX < minX || box.minX > maxX || box.maxY < minY || box.minY > maxY) {
+            m_view->zoomExtents();
+            m_commandLine->print(tr("The reference was outside the view: zoomed to show it (ZOOM Extents)."));
+        }
+    }
 }
 
 bool MainWindow::reloadXref(const QString& name)
