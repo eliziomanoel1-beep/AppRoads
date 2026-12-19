@@ -896,14 +896,20 @@ private:
             double a0 = r.num(41, 0.0), a1 = r.num(42, 2.0 * kPi);
             while (a1 <= a0)
                 a1 += 2.0 * kPi;
-            std::vector<WorldPoint> pts;
-            addArcPoints(pts, c, rx, ry, std::atan2(m.y, m.x), a0, a1, true);
-            const bool full = std::abs(a1 - a0 - 2.0 * kPi) < 1e-6;
-            if (full)
-                pts.pop_back();
-            add(out, std::make_shared<PolylineEntity>(std::move(pts), full), r, false);
-            if (r.num(230, 1.0) < 0.0)
-                out.back() = nullptr, out.pop_back(); // elipse espelhada: raro, ignora
+            (void)ry;
+            // Elipse de verdade (sem virar polilinha).
+            auto el = std::make_shared<EllipseEntity>(c, m, r.num(40, 1.0));
+            if (r.num(230, 1.0) < 0.0) { // extrusão para baixo: espelhada no eixo Y
+                el->center.x = -el->center.x;
+                el->majorAxis.x = -el->majorAxis.x;
+                const double s0 = -a1, s1 = -a0;
+                a0 = s0;
+                a1 = s1;
+            }
+            el->startParam = a0;
+            el->endParam = a1;
+            el->elevation = r.num(30, 0.0);
+            add(out, el, r, false);
         } else if (t == QLatin1String("SPLINE")) {
             std::vector<double> knots, weights;
             std::vector<WorldPoint> ctrl, fit;
@@ -1696,6 +1702,17 @@ private:
                 if (x.bulge(k) != 0.0)
                     p(42, x.bulge(k));
             }
+            break;
+        }
+        case EntityType::Ellipse: {
+            const auto& x = static_cast<const EllipseEntity&>(e);
+            common(QStringLiteral("ELLIPSE"), e, owner);
+            p(100, QStringLiteral("AcDbEllipse"));
+            pt(10, x.center, x.elevation);
+            pt(11, x.majorAxis, 0.0);
+            p(40, x.ratio);
+            p(41, x.startParam);
+            p(42, x.endParam);
             break;
         }
         case EntityType::Circle: {

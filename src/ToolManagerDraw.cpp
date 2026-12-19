@@ -331,6 +331,9 @@ void ToolManager::drawBegin()
     m_tanPicks.clear();
     m_arcDir = {};
     m_arcPlan.clear();
+    m_ellipseMode = 0;
+    m_ellipseRotation = false;
+    m_ellipseIncluded = false;
 }
 
 // Menu Arco: aplica a opção planejada no passo certo.
@@ -363,6 +366,8 @@ void ToolManager::applyArcPlan()
 
 bool ToolManager::drawPrompt(QString& text) const
 {
+    if (m_tool == Tool::Ellipse)
+        return ellipsePrompt(text);
     const QString r = formatNumber(m_lastCircleRadius, 4);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
@@ -450,6 +455,8 @@ void ToolManager::addDrawn(const EntityPtr& e, const QString& description)
 
 bool ToolManager::drawPointPicked(const WorldPoint& p)
 {
+    if (m_tool == Tool::Ellipse)
+        return ellipsePoint(p);
     if (m_tool == Tool::Circle) {
         switch (m_circleMode) {
         case CircleMode::CenterRadius:
@@ -616,6 +623,8 @@ bool ToolManager::drawInput(const QString& text, const QString& upper)
 {
     double value = 0;
     const bool number = parseNumber(text, value);
+    if (m_tool == Tool::Ellipse)
+        return ellipseInput(upper, value, number);
     if (m_tool == Tool::Circle) {
         if (m_step == 0 && m_circleMode == CircleMode::CenterRadius) {
             CircleMode mode = m_circleMode;
@@ -829,6 +838,10 @@ bool ToolManager::drawEnter()
 
 bool ToolManager::drawPreview(std::vector<EntityPtr>& out) const
 {
+    if (m_tool == Tool::Ellipse) {
+        ellipsePreview(out);
+        return true;
+    }
     if (m_tool != Tool::Circle && m_tool != Tool::Arc)
         return false;
     const WorldPoint& c = m_cursor;
@@ -906,4 +919,235 @@ bool ToolManager::drawPreview(std::vector<EntityPtr>& out) const
         break;
     }
     return true;
+}
+
+// ---------------------------------------------------------------- ELLIPSE
+// Passos: 0 = 1º ponto (fim do eixo ou centro), 1 = outro fim do eixo,
+// 2 = distância do outro eixo (ou rotação), 3 = ângulo inicial, 4 = ângulo final (arco).
+
+std::shared_ptr<EllipseEntity> ToolManager::ellipseFrom(const WorldPoint& c, const WorldPoint& axisEnd, double other) const
+{
+    const WorldPoint major = axisEnd - c;
+    const double a = std::hypot(major.x, major.y);
+    if (a <= 0.0 || other <= 0.0)
+        return nullptr;
+    if (other <= a)
+        return std::make_shared<EllipseEntity>(c, major, other / a);
+    // O "outro eixo" é o maior: ele vira o eixo maior (perpendicular).
+    const WorldPoint perp{-major.y / a * other, major.x / a * other};
+    return std::make_shared<EllipseEntity>(c, perp, a / other);
+}
+
+std::shared_ptr<EllipseEntity> ToolManager::ellipseBase() const
+{
+    if (m_points.size() < 3)
+        return nullptr;
+    // m_points: [centro, fim do eixo, (ponto/valor do outro eixo em .x)]
+    return ellipseFrom(m_points[0], m_points[1], m_points[2].x);
+}
+
+double ToolManager::ellipseParamAt(const EllipseEntity& e, const WorldPoint& p) const
+{
+    // Ângulo verdadeiro do ponto (a partir do eixo maior) -> parâmetro da elipse.
+    const double a = std::atan2(p.y - e.center.y, p.x - e.center.x) - e.rotation();
+    return std::atan2(std::sin(a), e.ratio * std::cos(a));
+}
+
+bool ToolManager::ellipsePrompt(QString& text) const
+{
+    switch (m_step) {
+    case 0:
+        text = m_ellipseMode == 1 ? tr("Specify center of ellipse:")
+               : m_ellipseMode == 2 ? tr("Specify axis endpoint of elliptical arc or [Center]:")
+                                    : tr("Specify axis endpoint of ellipse or [Arc/Center]:");
+        break;
+    case 1:
+        text = m_ellipseMode == 1 ? tr("Specify endpoint of axis:") : tr("Specify other endpoint of axis:");
+        break;
+    case 2:
+        text = m_ellipseRotation ? tr("Specify rotation around major axis (degrees):")
+                                 : tr("Specify distance to other axis or [Rotation]:");
+        break;
+    case 3:
+        text = tr("Specify start angle:");
+        break;
+    default:
+        text = m_ellipseIncluded ? tr("Specify included angle for arc:") : tr("Specify end angle or [Included angle]:");
+        break;
+    }
+    return true;
+}
+
+bool ToolManager::ellipsePoint(const WorldPoint& p)
+{
+    switch (m_step) {
+    case 0:
+        m_points = {p};
+        m_step = 1;
+        break;
+    case 1:
+        if (distance(m_points[0], p) <= 0)
+            return true;
+        if (m_ellipseMode == 1) {
+            m_points.push_back(p); // [centro, fim do eixo]
+        } else {
+            const WorldPoint c = midpoint(m_points[0], p);
+            m_points = {c, p};      // guarda como centro + fim do eixo
+        }
+        m_step = 2;
+        break;
+    case 2: {
+        if (m_ellipseRotation) {
+            // Rotação clicada: ângulo do ponto em relação ao centro.
+            const double ang = std::abs(std::atan2(p.y - m_points[0].y, p.x - m_points[0].x));
+            return ellipseInput(QString(), toDegrees(std::fmod(ang, kPi / 2)), true);
+        }
+        // Distância do ponto até a reta do eixo (como no CAD).
+        const WorldPoint u = m_points[1] - m_points[0];
+        const double len = std::hypot(u.x, u.y);
+        const double d = std::abs(cross(u, p - m_points[0])) / len;
+        return ellipseInput(QString(), d, true);
+    }
+    case 3: {
+        const auto e = ellipseBase();
+        if (!e)
+            return true;
+        m_ellipseStartParam = ellipseParamAt(*e, p);
+        m_step = 4;
+        break;
+    }
+    default: {
+        const auto e = ellipseBase();
+        if (!e)
+            return true;
+        e->startParam = m_ellipseStartParam;
+        double t1 = ellipseParamAt(*e, p);
+        while (t1 <= e->startParam)
+            t1 += 2 * kPi;
+        e->endParam = t1;
+        addDrawn(e, tr("Elliptical arc"));
+        return true;
+    }
+    }
+    prompt();
+    return true;
+}
+
+bool ToolManager::ellipseInput(const QString& upper, double value, bool number)
+{
+    if (m_step == 0 && m_ellipseMode != 1 && isOption(upper, {"C", "CENTER", "CENTRO"})) {
+        m_ellipseMode = 1;
+        prompt();
+        return true;
+    }
+    if (m_step == 0 && m_ellipseMode == 0 && isOption(upper, {"A", "ARC", "ARCO"})) {
+        m_ellipseMode = 2;
+        prompt();
+        return true;
+    }
+    if (m_step == 2 && isOption(upper, {"R", "ROTATION", "ROTACAO", "ROTAÇÃO"})) {
+        m_ellipseRotation = true;
+        prompt();
+        return true;
+    }
+    if (m_step == 4 && isOption(upper, {"I", "INCLUDED", "INCLUIDO"})) {
+        m_ellipseIncluded = true;
+        prompt();
+        return true;
+    }
+    if (!number)
+        return false;
+    if (m_step == 2) {
+        const WorldPoint u = m_points[1] - m_points[0];
+        const double a = std::hypot(u.x, u.y);
+        double other = value;
+        if (m_ellipseRotation) {
+            if (value < 0 || value >= 89.4) {
+                emit message(tr("The rotation must be between 0 and 89.4 degrees."));
+                return true;
+            }
+            other = a * std::cos(toRadians(value));
+        }
+        if (other <= 0) {
+            emit message(tr("The distance must be greater than zero."));
+            return true;
+        }
+        m_points.resize(2);
+        m_points.push_back({other, 0});
+        if (m_ellipseMode == 2) {
+            m_step = 3;
+            prompt();
+            return true;
+        }
+        if (const auto e = ellipseBase())
+            addDrawn(e, tr("Ellipse"));
+        return true;
+    }
+    if (m_step == 3 || m_step == 4) {
+        const auto e = ellipseBase();
+        if (!e)
+            return true;
+        // Ângulo digitado a partir do eixo maior.
+        auto paramOf = [&](double deg) {
+            const double a = toRadians(deg);
+            return std::atan2(std::sin(a), e->ratio * std::cos(a));
+        };
+        if (m_step == 3) {
+            m_ellipseStartParam = paramOf(value);
+            m_step = 4;
+            prompt();
+            return true;
+        }
+        const double startAngle = std::atan2(std::sin(m_ellipseStartParam) * e->ratio, std::cos(m_ellipseStartParam));
+        double t1 = m_ellipseIncluded ? paramOf(toDegrees(startAngle) + value) : paramOf(value);
+        e->startParam = m_ellipseStartParam;
+        while (t1 <= e->startParam)
+            t1 += 2 * kPi;
+        e->endParam = t1;
+        addDrawn(e, tr("Elliptical arc"));
+        return true;
+    }
+    return false;
+}
+
+void ToolManager::ellipsePreview(std::vector<EntityPtr>& out) const
+{
+    const WorldPoint& c = m_cursor;
+    if (m_points.empty())
+        return;
+    if (m_step == 1) {
+        out.push_back(std::make_shared<LineEntity>(m_points[0], c));
+        if (m_ellipseMode == 1) {
+            if (auto e = ellipseFrom(m_points[0], c, distance(m_points[0], c) * 0.5))
+                out.push_back(e);
+        } else if (auto e = ellipseFrom(midpoint(m_points[0], c), c, distance(m_points[0], c) * 0.25)) {
+            out.push_back(e);
+        }
+        return;
+    }
+    if (m_step == 2 && m_points.size() >= 2) {
+        out.push_back(std::make_shared<LineEntity>(m_points[0], c));
+        const WorldPoint u = m_points[1] - m_points[0];
+        const double a = std::hypot(u.x, u.y);
+        double other = std::abs(cross(u, c - m_points[0])) / std::max(1e-12, a);
+        if (m_ellipseRotation)
+            other = a * std::cos(std::fmod(std::abs(std::atan2(c.y - m_points[0].y, c.x - m_points[0].x)), kPi / 2));
+        if (auto e = ellipseFrom(m_points[0], m_points[1], other))
+            out.push_back(e);
+        return;
+    }
+    if (m_step >= 3) {
+        auto e = ellipseBase();
+        if (!e)
+            return;
+        out.push_back(std::make_shared<LineEntity>(e->center, c));
+        if (m_step == 4) {
+            e->startParam = m_ellipseStartParam;
+            double t1 = ellipseParamAt(*e, c);
+            while (t1 <= e->startParam)
+                t1 += 2 * kPi;
+            e->endParam = t1;
+        }
+        out.push_back(e);
+    }
 }

@@ -498,6 +498,10 @@
         <source>Selection cycling: pick among overlapping objects</source>
         <translation>Ciclo de seleção: escolhe entre objetos sobrepostos</translation>
     </message>
+    <message>
+        <source>Draws an ellipse or elliptical arc: axis, center, arc</source>
+        <translation>Desenha uma elipse ou arco elíptico: eixo, centro, arco</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -3829,6 +3833,26 @@ Restart now?</translation>
         <source>Reading the objects copied in AutoCAD...</source>
         <translation>Lendo os objetos copiados no AutoCAD...</translation>
     </message>
+    <message>
+        <source>Ellipse (EL)</source>
+        <translation>Elipse (EL)</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Axis, End</source>
+        <translation>Eixo, Fim</translation>
+    </message>
+    <message>
+        <source>Elliptical Arc</source>
+        <translation>Arco elíptico</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -4535,6 +4559,18 @@ Restart now?</translation>
     <message>
         <source>Center Z</source>
         <translation>Centro Z</translation>
+    </message>
+    <message>
+        <source>Major radius</source>
+        <translation>Raio maior</translation>
+    </message>
+    <message>
+        <source>Minor radius</source>
+        <translation>Raio menor</translation>
+    </message>
+    <message>
+        <source>Radius ratio</source>
+        <translation>Razão dos raios</translation>
     </message>
 </context>
 <context>
@@ -5898,6 +5934,58 @@ Restart now?</translation>
     <message>
         <source>There is no line or arc to continue from.</source>
         <translation>Não há linha nem arco para continuar.</translation>
+    </message>
+    <message>
+        <source>Specify center of ellipse:</source>
+        <translation>Indique o centro da elipse:</translation>
+    </message>
+    <message>
+        <source>Specify axis endpoint of elliptical arc or [Center]:</source>
+        <translation>Indique a ponta do eixo do arco elíptico ou [Centro (C)]:</translation>
+    </message>
+    <message>
+        <source>Specify axis endpoint of ellipse or [Arc/Center]:</source>
+        <translation>Indique a ponta do eixo da elipse ou [Arco (A)/Centro (C)]:</translation>
+    </message>
+    <message>
+        <source>Specify endpoint of axis:</source>
+        <translation>Indique a ponta do eixo:</translation>
+    </message>
+    <message>
+        <source>Specify other endpoint of axis:</source>
+        <translation>Indique a outra ponta do eixo:</translation>
+    </message>
+    <message>
+        <source>Specify rotation around major axis (degrees):</source>
+        <translation>Indique a rotação em volta do eixo maior (graus):</translation>
+    </message>
+    <message>
+        <source>Specify distance to other axis or [Rotation]:</source>
+        <translation>Indique a distância do outro eixo ou [Rotação (R)]:</translation>
+    </message>
+    <message>
+        <source>Specify start angle:</source>
+        <translation>Indique o ângulo inicial:</translation>
+    </message>
+    <message>
+        <source>Specify included angle for arc:</source>
+        <translation>Indique o ângulo incluído do arco:</translation>
+    </message>
+    <message>
+        <source>Specify end angle or [Included angle]:</source>
+        <translation>Indique o ângulo final ou [ângulo Incluído (I)]:</translation>
+    </message>
+    <message>
+        <source>Elliptical arc</source>
+        <translation>Arco elíptico</translation>
+    </message>
+    <message>
+        <source>The rotation must be between 0 and 89.4 degrees.</source>
+        <translation>A rotação precisa estar entre 0 e 89,4 graus.</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipse</translation>
     </message>
 </context>
 <context>

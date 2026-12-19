@@ -80,7 +80,7 @@ private:
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
-        List
+        List, Ellipse
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -126,6 +126,8 @@ private:
     QString m_arcPlan; // escolha do menu: C, CA, CL, EA, ED, ER, CSA, CSL
 public:
     // Itens do menu Arco: depois dos pontos, já entra na opção certa.
+    // Menu Elipse: "C" = centro, "A" = arco de elipse (padrão: eixo, fim).
+    void setEllipseMode(const QString& mode) { m_ellipseMode = mode == QLatin1String("C") ? 1 : mode == QLatin1String("A") ? 2 : 0; prompt(); }
     void setArcStartMode(const QString& plan) { m_arcPlan = plan; if (plan.startsWith(QLatin1Char('C')) && plan.size() == 3) { m_arcMode = ArcMode::CenterStart; prompt(); } }
 private:
     bool drawPrompt(QString& text) const;
@@ -137,6 +139,18 @@ private:
     bool drawIsValueStep() const;
     void addDrawn(const EntityPtr& e, const QString& description);
     void applyArcPlan();
+    // Elipse (ToolManagerDraw.cpp): 0 = eixo e fim, 1 = centro, 2 = arco de elipse.
+    int m_ellipseMode = 0;
+    bool m_ellipseRotation = false;   // "Rotação" em vez da distância do outro eixo
+    bool m_ellipseIncluded = false;   // ângulo final como ângulo incluído
+    double m_ellipseStartParam = 0.0;
+    std::shared_ptr<EllipseEntity> ellipseFrom(const WorldPoint& c, const WorldPoint& axisEnd, double other) const;
+    std::shared_ptr<EllipseEntity> ellipseBase() const; // elipse já definida (arco: antes dos ângulos)
+    double ellipseParamAt(const EllipseEntity& e, const WorldPoint& p) const;
+    bool ellipsePrompt(QString& text) const;
+    bool ellipsePoint(const WorldPoint& p);
+    bool ellipseInput(const QString& upper, double value, bool number);
+    void ellipsePreview(std::vector<EntityPtr>& out) const;
 
     // TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY, STRETCH (ToolManagerModify.cpp)
     void modifyBegin();

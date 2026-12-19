@@ -24,6 +24,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("ARC"), L({"A", "ARCO"}), QCoreApplication::translate("CommandCatalog", "Draws an arc: 3 points, start/center/end, continue"), QStringLiteral("arc")},
         {QStringLiteral("RECTANG"), L({"REC", "RECTANGLE", "RETANGULO"}), QCoreApplication::translate("CommandCatalog", "Draws a rectangle by two corners"), QStringLiteral("rect")},
         {QStringLiteral("POLYGON"), L({"POL", "POLIGONO"}), QCoreApplication::translate("CommandCatalog", "Draws a regular polygon"), QStringLiteral("polygon")},
+        {QStringLiteral("ELLIPSE"), L({"EL", "ELIPSE"}), QCoreApplication::translate("CommandCatalog", "Draws an ellipse or elliptical arc: axis, center, arc"), QStringLiteral("ellipse")},
         {QStringLiteral("POINT"), L({"PO", "PONTO"}), QCoreApplication::translate("CommandCatalog", "Places points"), QStringLiteral("point")},
         {QStringLiteral("TEXT"), L({"T", "DTEXT", "MTEXT", "MT", "TEXTO"}), QCoreApplication::translate("CommandCatalog", "Writes a text"), QStringLiteral("text")},
         {QStringLiteral("HATCH"), L({"H", "BH", "HACHURA"}), QCoreApplication::translate("CommandCatalog", "Fills a closed area with a pattern"), QStringLiteral("hatch")},

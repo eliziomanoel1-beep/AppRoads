@@ -71,6 +71,12 @@ void paint(QPainter& p, const QString& name)
         dot(p, {10, 36});
         dot(p, {32, 14});
         dot(p, {54, 36});
+    } else if (name == QLatin1String("ellipse")) {
+        p.drawEllipse(QPointF(32, 32), 26, 15);
+        dot(p, {32, 32});
+    } else if (name == QLatin1String("ellipsearc")) {
+        p.drawArc(QRectF(6, 17, 52, 30), 0, 200 * 16);
+        dot(p, {32, 32});
     } else if (name == QLatin1String("circle")) {
         p.drawEllipse(QPointF(32, 32), 22, 22);
         dot(p, {32, 32});

@@ -1283,6 +1283,57 @@ int main(int argc, char* argv[])
         CHECK(lastOf<ArcEntity>(bd) && lastOf<LineEntity>(bd));
     }
 
+    // Elipse: eixo e fim, centro, rotação, arco; DXF; espelho.
+    {
+        Document ed;
+        ToolManager et(&ed);
+        et.start("EL");
+        et.pointPicked({0, 0});
+        et.pointPicked({20, 0});
+        et.input("5");
+        auto el = lastOf<EllipseEntity>(ed);
+        CHECK(el && near(el->center.x, 10.0) && near(el->majorRadius(), 10.0) && near(el->minorRadius(), 5.0) && el->isFull());
+        CHECK(near(el->area(), kPi * 50.0) && el->length() > 48.4 && el->length() < 48.5); // perímetro ≈ 48,442
+        et.start("EL");
+        et.input("C");
+        et.pointPicked({100, 100});
+        et.pointPicked({100, 104});   // eixo de 4 para cima
+        et.pointPicked({112, 100});   // outro eixo maior (12): troca
+        el = lastOf<EllipseEntity>(ed);
+        CHECK(el && near(el->majorRadius(), 12.0) && near(el->minorRadius(), 4.0));
+        et.start("EL");
+        et.input("C");
+        et.pointPicked({0, 0});
+        et.pointPicked({10, 0});
+        et.input("R");
+        et.input("60");
+        CHECK(near(lastOf<EllipseEntity>(ed)->minorRadius(), 5.0));
+        // Arco de elipse de 0° a 90°.
+        et.start("EL");
+        et.input("A");
+        et.pointPicked({-10, 0});
+        et.pointPicked({10, 0});
+        et.input("5");
+        et.input("0");
+        et.input("90");
+        el = lastOf<EllipseEntity>(ed);
+        CHECK(el && !el->isFull() && near(el->pointAt(el->startParam).x, 10.0) && near(el->pointAt(el->endParam).y, 5.0));
+        // DXF ida e volta.
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(ed), back, &err));
+        int ellipses = 0;
+        for (const auto& e : back.entities)
+            if (dynamic_cast<const EllipseEntity*>(e.get()))
+                ++ellipses;
+        CHECK(ellipses == 4);
+        // Espelho do arco no eixo X: o fim (0,5) vai para (0,-5).
+        auto m = std::static_pointer_cast<EllipseEntity>(el->clone());
+        m->mirror({0, 0}, {1, 0});
+        const WorldPoint a0 = m->pointAt(m->startParam), a1 = m->pointAt(m->endParam);
+        CHECK((near(a0.y, -5.0) && near(a1.x, 10.0)) || (near(a1.y, -5.0) && near(a0.x, 10.0)));
+    }
+
     // Variantes de círculo e arco (como no CAD).
     {
         Document cd;

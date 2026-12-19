@@ -442,6 +442,7 @@ void MainWindow::createMenus()
         {tr("Polygon (POL)"), QStringLiteral("POLYGON")},
         {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
         {tr("Circle (C)"), QStringLiteral("CIRCLE")},
+        {tr("Ellipse (EL)"), QStringLiteral("ELLIPSE")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
         {tr("Hatch (H)"), QStringLiteral("HATCH")},
     };
@@ -1280,6 +1281,16 @@ void MainWindow::createRibbon()
     arcButton->setPopupMode(QToolButton::MenuButtonPopup);
     draw->addSmall(icon("rect"), tr("Rectangle"), tr("Rectangle (REC)"), run("RECTANG"));
     draw->addSmall(icon("polygon"), tr("Polygon"), tr("Polygon (POL)"), run("POLYGON"));
+    {
+        // Elipse: Centro / Eixo, Fim / Arco elíptico.
+        QToolButton* el = draw->addSmall(icon("ellipse"), tr("Ellipse"), tr("Ellipse (EL)"), run("ELLIPSE"));
+        auto* menu = new QMenu(el);
+        menu->addAction(icon("ellipse"), tr("Center"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("C")); });
+        menu->addAction(icon("ellipse"), tr("Axis, End"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); });
+        menu->addAction(icon("ellipsearc"), tr("Elliptical Arc"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("A")); });
+        el->setMenu(menu);
+        el->setPopupMode(QToolButton::MenuButtonPopup);
+    }
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
     draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
 

@@ -277,6 +277,11 @@ std::vector<WorldPoint> closedLoopOf(const Entity& e)
             const double a = 2.0 * kPi * i / n;
             loop.push_back({c.center.x + c.radius * std::cos(a), c.center.y + c.radius * std::sin(a)});
         }
+    } else if (e.type() == EntityType::Ellipse) {
+        const auto& el = static_cast<const EllipseEntity&>(e);
+        if (el.isFull())
+            for (int i = 0; i < 128; ++i)
+                loop.push_back(el.pointAt(2.0 * kPi * i / 128));
     }
     return loop;
 }

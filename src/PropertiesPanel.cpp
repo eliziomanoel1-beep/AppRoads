@@ -432,6 +432,53 @@ void PropertiesPanel::addGeometry(const Entity& e)
         });
         break;
     }
+    case EntityType::Ellipse: {
+        const auto& el = static_cast<const EllipseEntity&>(e);
+        addNumber(geo, tr("Center X (E)"), el.center.x, d, edit([](Entity& x, double v) { static_cast<EllipseEntity&>(x).center.x = v; }));
+        addNumber(geo, tr("Center Y (N)"), el.center.y, d, edit([](Entity& x, double v) { static_cast<EllipseEntity&>(x).center.y = v; }));
+        addNumber(geo, tr("Center Z"), el.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
+        addNumber(geo, tr("Major radius"), el.majorRadius(), d, [this](double r) {
+            if (r <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [r](Entity& x) {
+                auto& q = static_cast<EllipseEntity&>(x);
+                const double minor = q.minorRadius(), f = r / q.majorRadius();
+                if (r < minor)
+                    return;
+                q.majorAxis = q.majorAxis * f;
+                q.ratio = minor / r;
+            });
+            return true;
+        });
+        addNumber(geo, tr("Minor radius"), el.minorRadius(), d, [this](double r) {
+            if (r <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [r](Entity& x) {
+                auto& q = static_cast<EllipseEntity&>(x);
+                if (r <= q.majorRadius())
+                    q.ratio = r / q.majorRadius();
+            });
+            return true;
+        });
+        addReadOnly(geo, tr("Radius ratio"), fmt(el.ratio, 4));
+        addNumber(geo, tr("Rotation"), toDegrees(normalizeAngle(el.rotation())), 4, [this](double deg) {
+            modifySelection(tr("Properties"), [deg](Entity& x) {
+                auto& q = static_cast<EllipseEntity&>(x);
+                const double r = q.majorRadius();
+                q.majorAxis = {r * std::cos(toRadians(deg)), r * std::sin(toRadians(deg))};
+            });
+            return true;
+        });
+        if (!el.isFull()) {
+            auto angleOf = [&](double t) { return toDegrees(normalizeAngle(std::atan2(std::sin(t) * el.ratio, std::cos(t)))); };
+            addReadOnly(geo, tr("Start angle"), fmt(angleOf(el.startParam), 4) + QStringLiteral("°"));
+            addReadOnly(geo, tr("End angle"), fmt(angleOf(el.endParam), 4) + QStringLiteral("°"));
+        } else {
+            addReadOnly(geo, tr("Area"), fmt(el.area(), d));
+        }
+        addReadOnly(geo, tr("Length"), fmt(el.length(), d));
+        break;
+    }
     case EntityType::Circle: {
         const auto& c = static_cast<const CircleEntity&>(e);
         auto setRadius = [this](double r) {
