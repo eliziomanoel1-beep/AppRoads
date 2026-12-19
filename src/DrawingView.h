@@ -315,8 +315,23 @@ private:
         quint64 id = 0;
         int index = 0;
         WorldPoint world;
+        // Polilinha: vértice (-1 = não é polilinha) ou meio de trecho (segment >= 0).
+        int vertex = -1;
+        int segment = -1;
+        double dirAngle = 0.0; // direção do trecho na tela (alça retangular do meio)
+        // O que a alça quente faz: 0 = esticar, 1 = adicionar vértice depois de "vertex",
+        // 2 = transformar o trecho "segment" num arco pelo cursor.
+        int mode = 0;
     };
     std::vector<ObjGrip> objectGrips() const;
+    std::optional<ObjGrip> gripUnderMouse() const;
+    // Menu da alça da polilinha (como o menu multifuncional do CAD).
+    QWidget* m_gripMenu = nullptr;
+    std::optional<ObjGrip> m_gripMenuFor;
+    QTimer* m_gripHoverTimer = nullptr;
+    void showGripMenu();
+    void hideGripMenu();
+    void startHotGrip(ObjGrip g, int mode);
     std::optional<ObjGrip> m_hotGrip; // alça "quente": segue o cursor até o próximo clique
     EntityPtr hotGripPreview(const WorldPoint& cursor) const;
     double m_viewAngle = 0.0;

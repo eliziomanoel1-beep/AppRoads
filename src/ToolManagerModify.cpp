@@ -313,7 +313,7 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             const EntityPtr e = id ? m_doc->entity(id) : nullptr;
             std::vector<WorldPoint> loop;
             if (e && e->type() == EntityType::Polyline) {
-                const auto& pl = static_cast<const PolylineEntity&>(*e);
+                const PolylineEntity pl = static_cast<const PolylineEntity&>(*e).flattened();
                 if (pl.closed || (pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9))
                     loop = pl.points;
             } else if (e && e->type() == EntityType::Circle) {

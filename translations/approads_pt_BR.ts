@@ -352,6 +352,38 @@
         <source>Distance: %1   Angle: %2°</source>
         <translation>Distância: %1   Ângulo: %2°</translation>
     </message>
+    <message>
+        <source>** ADD VERTEX ** Specify new vertex point (Esc to cancel):</source>
+        <translation>** ADICIONAR VÉRTICE ** Indique o novo vértice (Esc cancela):</translation>
+    </message>
+    <message>
+        <source>** CONVERT TO ARC ** Specify arc midpoint (Esc to cancel):</source>
+        <translation>** CONVERTER EM ARCO ** Indique o meio do arco (Esc cancela):</translation>
+    </message>
+    <message>
+        <source>Stretch Vertex</source>
+        <translation>Esticar vértice</translation>
+    </message>
+    <message>
+        <source>Add Vertex</source>
+        <translation>Adicionar vértice</translation>
+    </message>
+    <message>
+        <source>Remove Vertex</source>
+        <translation>Remover vértice</translation>
+    </message>
+    <message>
+        <source>Stretch</source>
+        <translation>Esticar</translation>
+    </message>
+    <message>
+        <source>Convert to Line</source>
+        <translation>Converter em linha</translation>
+    </message>
+    <message>
+        <source>Convert to Arc</source>
+        <translation>Converter em arco</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>

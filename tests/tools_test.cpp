@@ -685,7 +685,7 @@ int main(int argc, char* argv[])
         CHECK(a.entities.size() == 2);
         if (a.entities.size() == 2) {
             const auto* pl = dynamic_cast<const PolylineEntity*>(a.entities[0].get());
-            CHECK(pl && pl->points.size() > 4 && near(pl->length(), 5 * kPi, 0.05) && pl->props.layer == "PISTA");
+            CHECK(pl && pl->points.size() == 2 && near(pl->bulge(0), 1.0) && near(pl->length(), 5 * kPi, 1e-9) && pl->props.layer == "PISTA");
             const auto* t1 = dynamic_cast<const TextEntity*>(a.entities[1].get());
             CHECK(t1 && t1->text == "Linha 1\nLinha 2" && t1->fontFamily == "Arial" && near(t1->position.y, 4.0));
         }
@@ -1239,6 +1239,48 @@ int main(int argc, char* argv[])
                 ++ok;
         }
         CHECK(ok == 3);
+    }
+
+    // Polilinha com arcos (bulge): comprimento, área, arco por um ponto, vértices.
+    {
+        PolylineEntity q({{0, 0}, {10, 0}, {10, 10}, {0, 10}}, true);
+        CHECK(near(q.area(), 100.0));
+        // Trecho de baixo vira meia-volta para fora (passa por (5,-5)): área + meio círculo.
+        q.setSegmentThrough(0, {5, -5});
+        CHECK(near(q.bulge(0), -1.0, 1e-9) || near(q.bulge(0), 1.0, 1e-9));
+        CHECK(near(q.area(), 100.0 + kPi * 25 / 2, 1e-6));
+        CHECK(near(q.length(), 30.0 + 5 * kPi, 1e-6));
+        CHECK(near(q.segmentMid(0).y, -5.0, 1e-9));
+        // Para dentro: tira o meio círculo.
+        q.setSegmentThrough(0, {5, 5});
+        CHECK(near(q.area(), 100.0 - kPi * 25 / 2, 1e-6));
+        // Espelhar troca o sentido; a área continua.
+        q.mirror({0, 20}, {10, 20});
+        CHECK(near(q.area(), 100.0 - kPi * 25 / 2, 1e-6));
+        // Adicionar e remover vértice.
+        PolylineEntity w({{0, 0}, {10, 0}, {20, 0}}, false);
+        w.insertVertex(0, {5, 3});
+        CHECK(w.points.size() == 4 && near(w.points[1].y, 3.0));
+        CHECK(w.removeVertex(1) && w.points.size() == 3 && near(w.length(), 20.0));
+        // DXF: o arco volta igual.
+        Document bd;
+        auto arcPl = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{0, 0}, {10, 0}, {10, 5}}, false);
+        arcPl->setBulge(0, 0.5);
+        bd.addEntities({arcPl}, QStringLiteral("p"));
+        const QByteArray bdata = writeDxfData(bd);
+        DxfDrawing br;
+        QString berr;
+        CHECK(readDxfData(bdata, br, &berr));
+        const PolylineEntity* back = nullptr;
+        for (const auto& e : br.entities)
+            if (auto* x = dynamic_cast<const PolylineEntity*>(e.get()))
+                back = x;
+        CHECK(back && near(back->bulge(0), 0.5) && near(back->bulge(1), 0.0) && near(back->length(), arcPl->length(), 1e-9));
+        // EXPLODE: o trecho em arco vira arco.
+        ToolManager bt(&bd);
+        bd.select({lastIdOf<PolylineEntity>(bd)}, false);
+        bt.start("X");
+        CHECK(lastOf<ArcEntity>(bd) && lastOf<LineEntity>(bd));
     }
 
     // Variantes de círculo e arco (como no CAD).

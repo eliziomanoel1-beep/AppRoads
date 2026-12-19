@@ -263,7 +263,7 @@ std::vector<WorldPoint> closedLoopOf(const Entity& e)
 {
     std::vector<WorldPoint> loop;
     if (e.type() == EntityType::Polyline) {
-        const auto& pl = static_cast<const PolylineEntity&>(e);
+        const PolylineEntity pl = static_cast<const PolylineEntity&>(e).flattened();
         const bool closedByPoints = pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9;
         if ((pl.closed || closedByPoints) && pl.points.size() >= 3) {
             loop = pl.points;

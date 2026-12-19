@@ -1248,7 +1248,7 @@ void ToolManager::addHatchLoopsFromSelection()
         if (!e)
             continue;
         if (e->type() == EntityType::Polyline) {
-            const auto& pl = static_cast<const PolylineEntity&>(*e);
+            const PolylineEntity pl = static_cast<const PolylineEntity&>(*e).flattened();
             const bool closedByPoints = pl.points.size() > 3 && distance(pl.points.front(), pl.points.back()) < 1e-9;
             if ((pl.closed || closedByPoints) && pl.points.size() >= 3) {
                 std::vector<WorldPoint> loop = pl.points;
@@ -1657,12 +1657,21 @@ void ToolManager::explodeSelection()
             parts.insert(parts.end(), pieces.begin(), pieces.end());
             exploded.push_back(id);
         } else if (e->type() == EntityType::Polyline) {
-            std::vector<Segment> segs;
-            e->segments(segs, 1.0);
-            for (const Segment& s : segs) {
-                auto line = std::make_shared<LineEntity>(s.a, s.b);
-                line->props = e->props;
-                parts.push_back(line);
+            // Trechos retos viram linhas; trechos em arco viram arcos (como no CAD).
+            const auto& pl = static_cast<const PolylineEntity&>(*e);
+            for (size_t s = 0; s < pl.segmentCount(); ++s) {
+                WorldPoint c;
+                double r = 0, a0 = 0, sw = 0;
+                std::shared_ptr<Entity> part;
+                if (pl.segmentArc(s, c, r, a0, sw))
+                    part = sw > 0 ? std::make_shared<ArcEntity>(c, r, a0, sw) : std::make_shared<ArcEntity>(c, r, a0 + sw, -sw);
+                else
+                    part = std::make_shared<LineEntity>(pl.segmentStart(s), pl.segmentEnd(s));
+                part->props = e->props;
+                part->elevation = e->elevation;
+                if (auto* ln = dynamic_cast<LineEntity*>(part.get()))
+                    ln->endZ = e->elevation;
+                parts.push_back(part);
             }
             exploded.push_back(id);
         } else {

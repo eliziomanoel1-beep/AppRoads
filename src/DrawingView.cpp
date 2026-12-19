@@ -4,6 +4,10 @@
 #include "ToolManager.h"
 
 #include <QDateTime>
+#include <QFrame>
+#include <QPushButton>
+#include <QTimer>
+#include <QVBoxLayout>
 #include <QDebug>
 #include <QPolygonF>
 #include <QEnterEvent>
@@ -492,6 +496,10 @@ void DrawingView::updateCursorPoint()
         }
     }
 
+    // Alças: o cursor gruda na alça embaixo dele (qualquer objeto), como no CAD.
+    if (!m_tools->isActive() && !m_hotGrip && !m_gripDrag)
+        if (const std::optional<ObjGrip> g = gripUnderMouse())
+            p = g->world;
     m_cursorPoint = p;
     m_tools->setViewScale(m_pixelsPerMeter);
     m_tools->setCursor(p);
@@ -505,6 +513,10 @@ bool DrawingView::cancelSelectionWindow()
 {
     if (m_orbitMode) {
         setOrbitMode(false);
+        return true;
+    }
+    if (m_gripMenu && m_gripMenu->isVisible()) {
+        hideGripMenu();
         return true;
     }
     if (m_hotGrip || m_gripDrag) { // Esc solta a alça
@@ -709,6 +721,18 @@ void DrawingView::paintGL()
             addLine(vertices, {b.x - q, b.y + q}, {b.x - q, b.y - q}, baseColor);
         }
     }
+    // O que está sendo desenhado já aparece com a cor, o tipo de linha e a espessura
+    // atuais (do layer atual ou ByLayer), como no CAD. Cópias de objetos mantêm as suas.
+    for (const EntityPtr& e : m_tools->preview()) {
+        if (e->props == EntityProps()) {
+            auto stamped = e->clone();
+            stamped->props = m_doc->currentProps();
+            stamped->props.layer = m_doc->currentLayer();
+            addEntity(vertices, *stamped, top, nullptr);
+        } else {
+            addEntity(vertices, *e, top, nullptr);
+        }
+    }
     m_paperColors = false;
     m_thick = nullptr;
     m_lineWidthPx = 0.0;
@@ -718,8 +742,6 @@ void DrawingView::paintGL()
     if (m_hotGrip)
         if (const EntityPtr g = hotGripPreview(m_cursorPoint))
             addEntity(vertices, *g, top, &kPreviewColor);
-    for (const EntityPtr& e : m_tools->preview())
-        addEntity(vertices, *e, top, &kPreviewColor);
     if (m_mouseInside)
         buildCursor(vertices);
 
@@ -1811,16 +1833,9 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         return;
     }
     if (event->button() == Qt::LeftButton && !m_windowPending && !m_tools->isActive()) {
-        for (const ObjGrip& g : objectGrips()) {
-            const QPointF s = worldToScreen(g.world);
-            if (std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y()) <= 7.0) {
-                m_hotGrip = g;
-                m_hiddenEntity = g.id;
-                emit message(tr("** STRETCH ** Specify stretch point (Esc to cancel):"));
-                updateCursorPoint();
-                update();
-                return;
-            }
+        if (const std::optional<ObjGrip> g = gripUnderMouse()) {
+            startHotGrip(*g, 0);
+            return;
         }
     }
     if ((event->button() == Qt::MiddleButton && (event->modifiers() & Qt::ShiftModifier))
@@ -1873,6 +1888,30 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
 {
     m_mouse = event->position();
     m_mouseInside = true;
+
+    // Menu da alça: aparece parado em cima de uma alça de polilinha; some ao sair.
+    if (!m_gripHoverTimer) {
+        m_gripHoverTimer = new QTimer(this);
+        m_gripHoverTimer->setSingleShot(true);
+        m_gripHoverTimer->setInterval(350);
+        connect(m_gripHoverTimer, &QTimer::timeout, this, &DrawingView::showGripMenu);
+    }
+    if (event->buttons() == Qt::NoButton && !m_hotGrip && !m_tools->isActive()) {
+        const std::optional<ObjGrip> g = gripUnderMouse();
+        const bool same = g && m_gripMenuFor && g->id == m_gripMenuFor->id && g->index == m_gripMenuFor->index;
+        if (!same) {
+            if (m_gripMenu && m_gripMenu->isVisible()) {
+                const QRectF zone = QRectF(m_gripMenu->geometry()).adjusted(-30, -30, 30, 30)
+                                        .united(QRectF(worldToScreen(m_gripMenuFor->world) - QPointF(12, 12), QSizeF(24, 24)));
+                if (!zone.contains(m_mouse))
+                    hideGripMenu();
+            }
+            if (g && g->vertex + g->segment > -2 && !(m_gripMenu && m_gripMenu->isVisible()))
+                m_gripHoverTimer->start();
+            else if (!g)
+                m_gripHoverTimer->stop();
+        }
+    }
 
     if (m_compassDrag) {
         const QPointF d = m_mouse - compassCenter();
@@ -2459,10 +2498,138 @@ std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
             continue;
         std::vector<WorldPoint> pts;
         e->grips(pts);
-        for (size_t i = 0; i < pts.size(); ++i)
-            out.push_back({id, int(i), pts[i]});
+        const auto* pl = e->type() == EntityType::Polyline ? static_cast<const PolylineEntity*>(e.get()) : nullptr;
+        for (size_t i = 0; i < pts.size(); ++i) {
+            ObjGrip g{id, int(i), pts[i]};
+            if (pl) {
+                const int n = int(pl->points.size());
+                if (int(i) < n) {
+                    g.vertex = int(i);
+                } else {
+                    g.segment = int(i) - n;
+                    // Direção do trecho no meio (tangente, se for arco), já na tela.
+                    WorldPoint c;
+                    double r = 0, a0 = 0, sw = 0;
+                    WorldPoint d = pl->segmentEnd(size_t(g.segment)) - pl->segmentStart(size_t(g.segment));
+                    if (pl->segmentArc(size_t(g.segment), c, r, a0, sw)) {
+                        const double t = a0 + sw / 2;
+                        d = {-std::sin(t), std::cos(t)};
+                    }
+                    const QPointF sd = worldToScreen(pts[i] + d * (1.0 / std::max(1e-9, std::hypot(d.x, d.y)) / m_pixelsPerMeter * 10))
+                                       - worldToScreen(pts[i]);
+                    g.dirAngle = std::atan2(sd.y(), sd.x());
+                }
+            }
+            out.push_back(g);
+        }
     }
     return out;
+}
+
+std::optional<DrawingView::ObjGrip> DrawingView::gripUnderMouse() const
+{
+    std::optional<ObjGrip> best;
+    double bestD = 8.0;
+    for (const ObjGrip& g : objectGrips()) {
+        const QPointF s = worldToScreen(g.world);
+        const double d = std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y());
+        if (d <= bestD) {
+            bestD = d;
+            best = g;
+        }
+    }
+    return best;
+}
+
+void DrawingView::startHotGrip(ObjGrip g, int mode)
+{
+    hideGripMenu();
+    g.mode = mode;
+    m_hotGrip = g;
+    m_hiddenEntity = g.id;
+    emit message(mode == 1   ? tr("** ADD VERTEX ** Specify new vertex point (Esc to cancel):")
+                 : mode == 2 ? tr("** CONVERT TO ARC ** Specify arc midpoint (Esc to cancel):")
+                             : tr("** STRETCH ** Specify stretch point (Esc to cancel):"));
+    updateCursorPoint();
+    update();
+}
+
+void DrawingView::hideGripMenu()
+{
+    if (m_gripMenu)
+        m_gripMenu->hide();
+    m_gripMenuFor.reset();
+}
+
+void DrawingView::showGripMenu()
+{
+    if (m_hotGrip || m_tools->isActive() || m_gripDrag)
+        return;
+    const std::optional<ObjGrip> g = gripUnderMouse();
+    if (!g || (g->vertex < 0 && g->segment < 0))
+        return;
+    const auto pl = std::dynamic_pointer_cast<const PolylineEntity>(m_doc->entity(g->id));
+    if (!pl)
+        return;
+    delete m_gripMenu;
+    auto* frame = new QFrame(this);
+    frame->setObjectName(QStringLiteral("GripMenu"));
+    frame->setStyleSheet(QStringLiteral(
+        "#GripMenu { background: #262b32; border: 1px solid #3b82f6; border-radius: 6px; }"
+        "#GripMenu QPushButton { text-align: left; padding: 4px 12px; border: none; color: #e2e8f0; background: transparent; }"
+        "#GripMenu QPushButton:hover { background: #3b82f6; border-radius: 4px; }"));
+    auto* layout = new QVBoxLayout(frame);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(1);
+    auto add = [&](const QString& text, std::function<void()> f) {
+        auto* b = new QPushButton(text, frame);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setCursor(Qt::PointingHandCursor);
+        connect(b, &QPushButton::clicked, this, [this, f] { hideGripMenu(); f(); });
+        layout->addWidget(b);
+    };
+    const ObjGrip grip = *g;
+    if (grip.vertex >= 0) {
+        add(tr("Stretch Vertex"), [this, grip] { startHotGrip(grip, 0); });
+        add(tr("Add Vertex"), [this, grip] { startHotGrip(grip, 1); });
+        if (pl->points.size() > 2)
+            add(tr("Remove Vertex"), [this, grip] {
+                const auto e = std::dynamic_pointer_cast<const PolylineEntity>(m_doc->entity(grip.id));
+                if (!e)
+                    return;
+                auto copy = std::static_pointer_cast<PolylineEntity>(e->clone());
+                if (copy->removeVertex(size_t(grip.vertex)))
+                    m_doc->replaceEntities({{grip.id, copy}}, tr("Remove Vertex"));
+            });
+    } else {
+        add(tr("Stretch"), [this, grip] { startHotGrip(grip, 0); });
+        add(tr("Add Vertex"), [this, grip] {
+            ObjGrip gg = grip;
+            gg.vertex = grip.segment;
+            startHotGrip(gg, 1);
+        });
+        if (pl->bulge(size_t(grip.segment)) != 0.0)
+            add(tr("Convert to Line"), [this, grip] {
+                const auto e = std::dynamic_pointer_cast<const PolylineEntity>(m_doc->entity(grip.id));
+                if (!e)
+                    return;
+                auto copy = std::static_pointer_cast<PolylineEntity>(e->clone());
+                copy->setBulge(size_t(grip.segment), 0.0);
+                m_doc->replaceEntities({{grip.id, copy}}, tr("Convert to Line"));
+            });
+        else
+            add(tr("Convert to Arc"), [this, grip] { startHotGrip(grip, 2); });
+    }
+    frame->adjustSize();
+    const QPointF s = worldToScreen(grip.world);
+    QPoint at(int(s.x()) + 12, int(s.y()) + 12);
+    at.setX(std::min(at.x(), width() - frame->width() - 4));
+    at.setY(std::min(at.y(), height() - frame->height() - 4));
+    frame->move(at);
+    frame->show();
+    frame->raise();
+    m_gripMenu = frame;
+    m_gripMenuFor = grip;
 }
 
 EntityPtr DrawingView::hotGripPreview(const WorldPoint& cursor) const
@@ -2473,6 +2640,16 @@ EntityPtr DrawingView::hotGripPreview(const WorldPoint& cursor) const
     if (!e)
         return nullptr;
     auto copy = e->clone();
+    if (m_hotGrip->mode == 1 || m_hotGrip->mode == 2) {
+        auto* pl = dynamic_cast<PolylineEntity*>(copy.get());
+        if (!pl)
+            return nullptr;
+        if (m_hotGrip->mode == 1)
+            pl->insertVertex(size_t(m_hotGrip->vertex), cursor);
+        else
+            pl->setSegmentThrough(size_t(m_hotGrip->segment), cursor);
+        return copy;
+    }
     return copy->moveGrip(m_hotGrip->index, cursor) ? copy : nullptr;
 }
 
@@ -2486,9 +2663,18 @@ void DrawingView::drawDynGrips(QPainter& painter) const
         for (const ObjGrip& g : grips) {
             const QPointF c = worldToScreen(g.world);
             const bool hot = m_hotGrip && m_hotGrip->id == g.id && m_hotGrip->index == g.index;
-            const bool hover = std::hypot(c.x() - m_mouse.x(), c.y() - m_mouse.y()) <= 7.0;
+            const bool hover = std::hypot(c.x() - m_mouse.x(), c.y() - m_mouse.y()) <= 8.0;
             painter.setBrush(hot ? QColor(230, 60, 50) : hover ? QColor(240, 120, 110) : QColor(60, 130, 240));
-            painter.drawRect(QRectF(c.x() - 4.5, c.y() - 4.5, 9, 9));
+            if (g.segment >= 0) {
+                // Meio de trecho de polilinha: retângulo deitado na direção do trecho.
+                painter.save();
+                painter.translate(c);
+                painter.rotate(g.dirAngle * 180.0 / kPi);
+                painter.drawRect(QRectF(-7, -3, 14, 6));
+                painter.restore();
+            } else {
+                painter.drawRect(QRectF(c.x() - 4.5, c.y() - 4.5, 9, 9));
+            }
         }
         if (m_hotGrip) {
             painter.setPen(QPen(QColor(230, 60, 50), 1.0, Qt::DashLine));

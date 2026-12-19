@@ -172,7 +172,27 @@ public:
     double length() const;
     double area() const; // só faz sentido se fechada
 
+    // Trechos em arco (bulge do DXF, código 42): tan(ângulo do arco / 4),
+    // positivo = anti-horário. Um valor por trecho; vazio = todos retos.
+    double bulge(size_t segment) const { return segment < bulges.size() ? bulges[segment] : 0.0; }
+    void setBulge(size_t segment, double b);
+    bool hasArcs() const;
+    size_t segmentCount() const { return points.size() < 2 ? 0 : (closed && points.size() > 2 ? points.size() : points.size() - 1); }
+    WorldPoint segmentStart(size_t s) const { return points[s]; }
+    WorldPoint segmentEnd(size_t s) const { return points[(s + 1) % points.size()]; }
+    // Centro, raio, ângulo inicial e varredura (com sinal) de um trecho em arco.
+    bool segmentArc(size_t s, WorldPoint& c, double& r, double& start, double& sweep) const;
+    WorldPoint segmentMid(size_t s) const;
+    // Faz o trecho virar um arco que passa pelo ponto (reta se alinhado).
+    void setSegmentThrough(size_t s, const WorldPoint& p);
+    void insertVertex(size_t afterVertex, const WorldPoint& p);
+    bool removeVertex(size_t vertex);
+    // Cópia só com trechos retos (arcos viram pequenos trechos, erro de ~5 mm),
+    // para os comandos que ainda só trabalham com retas.
+    PolylineEntity flattened() const;
+
     std::vector<WorldPoint> points;
+    std::vector<double> bulges;
     bool closed = false;
 };
 

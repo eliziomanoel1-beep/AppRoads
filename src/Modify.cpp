@@ -231,7 +231,7 @@ std::optional<Linear> linearAt(const Entity& e, const WorldPoint& pick)
         return Linear{l.start, l.end, -1};
     }
     if (e.type() == EntityType::Polyline) {
-        const auto& p = static_cast<const PolylineEntity&>(e);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(e).flattened();
         const size_t n = p.points.size();
         const size_t segs = p.closed ? n : n - 1;
         double best = 1e300;
@@ -263,14 +263,14 @@ std::shared_ptr<Entity> adjustLinear(const Entity& e, const Linear& lin, const W
             copy->start = t;
         return copy;
     }
-    const auto& p = static_cast<const PolylineEntity&>(e);
+    const PolylineEntity p = static_cast<const PolylineEntity&>(e).flattened();
     const size_t n = p.points.size();
     const size_t loose = keepIsA ? (size_t(lin.segment) + 1) % n : size_t(lin.segment);
     if (p.closed || (loose != 0 && loose != n - 1)) {
         error = tr("Only an end segment of an open polyline can be changed. Use EXPLODE (X) first.");
         return nullptr;
     }
-    auto copy = std::static_pointer_cast<PolylineEntity>(e.clone());
+    auto copy = std::make_shared<PolylineEntity>(p);
     copy->points[loose] = t;
     return copy;
 }
@@ -359,7 +359,7 @@ CornerResult cornerOp(const Entity& e1, const WorldPoint& pick1, const Entity& e
 
     if (sameEntity) {
         // Dois segmentos vizinhos da mesma polilinha: troca o vértice comum.
-        const auto& p = static_cast<const PolylineEntity&>(e1);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(e1).flattened();
         const int n = int(p.points.size());
         const int s1 = l1->segment, s2 = l2->segment;
         int vertex = -1, before = -1;
@@ -379,7 +379,7 @@ CornerResult cornerOp(const Entity& e1, const WorldPoint& pick1, const Entity& e
             r.joint.reset();
             return r;
         }
-        auto copy = std::static_pointer_cast<PolylineEntity>(p.clone());
+        auto copy = std::make_shared<PolylineEntity>(p);
         std::vector<WorldPoint> pts;
         for (int i = 0; i < n; ++i) {
             if (i != vertex) {
@@ -422,7 +422,7 @@ void primitives(const Entity& e, std::vector<Prim>& out, double pixelsPerMeter)
         break;
     }
     case EntityType::Polyline: {
-        const auto& p = static_cast<const PolylineEntity&>(e);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(e).flattened();
         const size_t n = p.points.size();
         for (size_t i = 0; i + 1 < n; ++i)
             out.push_back(segPrim(p.points[i], p.points[i + 1]));
@@ -557,7 +557,7 @@ TrimResult trim(const Entity& target, const WorldPoint& pick, const std::vector<
         return r;
     }
     case EntityType::Polyline: {
-        const auto& p = static_cast<const PolylineEntity&>(target);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(target).flattened();
         const Path path(p);
         const double L = path.total();
         if (path.pts.size() < 2 || L <= 0.0)
@@ -679,12 +679,12 @@ std::shared_ptr<Entity> extend(const Entity& target, const WorldPoint& pick, con
         return copy;
     }
     case EntityType::Polyline: {
-        const auto& p = static_cast<const PolylineEntity&>(target);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(target).flattened();
         if (p.closed || p.points.size() < 2)
             return nullptr;
         const Path path(p);
         const bool atEnd = path.project(pick) >= path.total() / 2.0;
-        auto copy = std::static_pointer_cast<PolylineEntity>(target.clone());
+        auto copy = std::make_shared<PolylineEntity>(p);
         const size_t n = p.points.size();
         if (atEnd) {
             const auto x = rayHit(p.points[n - 1], p.points[n - 1] - p.points[n - 2]);
@@ -747,7 +747,7 @@ double offsetDistance(const Entity& e, const WorldPoint& through)
         return std::abs(distance(a.center, through) - a.radius);
     }
     case EntityType::Polyline: {
-        const auto& p = static_cast<const PolylineEntity&>(e);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(e).flattened();
         double best = 1e300;
         const size_t n = p.points.size();
         for (size_t i = 0; i + 1 < n; ++i)
@@ -797,7 +797,7 @@ std::shared_ptr<Entity> offset(const Entity& e, double dist, const WorldPoint& s
         return copy;
     }
     case EntityType::Polyline: {
-        const auto& p = static_cast<const PolylineEntity&>(e);
+        const PolylineEntity p = static_cast<const PolylineEntity&>(e).flattened();
         std::vector<WorldPoint> pts;
         for (const WorldPoint& q : p.points)
             if (pts.empty() || distance(pts.back(), q) > kDistEps)
@@ -847,7 +847,7 @@ std::shared_ptr<Entity> offset(const Entity& e, double dist, const WorldPoint& s
             else
                 out.push_back(join((j + segs - 1) % segs, j % segs, pts[j]));
         }
-        auto copy = std::static_pointer_cast<PolylineEntity>(e.clone());
+        auto copy = std::make_shared<PolylineEntity>(p);
         copy->points = std::move(out);
         copy->closed = closed;
         return copy;

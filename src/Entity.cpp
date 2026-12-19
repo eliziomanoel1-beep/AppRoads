@@ -15,7 +15,7 @@ void tessellateArc(std::vector<Segment>& out, const WorldPoint& c, double r, dou
     if (radiusPx > 0.5) {
         const double step = 2.0 * std::acos(std::clamp(1.0 - 0.25 / radiusPx, -1.0, 1.0));
         if (step > 0.0)
-            n = int(std::ceil(sweep / step));
+            n = int(std::ceil(std::abs(sweep) / step));
     }
     n = std::clamp(n, 8, 4096);
 
@@ -129,22 +129,163 @@ void LineEntity::rotate(const WorldPoint& center, double angle)
 
 // ---------------------------------------------------------------- Polilinha
 
-void PolylineEntity::segments(std::vector<Segment>& out, double) const
+void PolylineEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
 {
-    for (size_t i = 1; i < points.size(); ++i)
-        out.push_back({points[i - 1], points[i]});
-    if (closed && points.size() > 2)
-        out.push_back({points.back(), points.front()});
+    const size_t n = segmentCount();
+    for (size_t s = 0; s < n; ++s) {
+        WorldPoint c;
+        double r = 0, a0 = 0, sw = 0;
+        if (segmentArc(s, c, r, a0, sw)) {
+            const size_t first = out.size();
+            tessellateArc(out, c, r, a0, sw, pixelsPerMeter);
+            // As pontas exatas (sem erro de arredondamento).
+            if (out.size() > first) {
+                out[first].a = segmentStart(s);
+                out.back().b = segmentEnd(s);
+            }
+        } else {
+            out.push_back({segmentStart(s), segmentEnd(s)});
+        }
+    }
+}
+
+void PolylineEntity::setBulge(size_t segment, double b)
+{
+    if (bulges.size() < segmentCount())
+        bulges.resize(segmentCount(), 0.0);
+    if (segment < bulges.size())
+        bulges[segment] = b;
+}
+
+PolylineEntity PolylineEntity::flattened() const
+{
+    PolylineEntity out = *this;
+    out.bulges.clear();
+    if (!hasArcs())
+        return out;
+    out.points.clear();
+    for (size_t s = 0; s < segmentCount(); ++s) {
+        std::vector<Segment> segs;
+        WorldPoint c;
+        double r = 0, a0 = 0, sw = 0;
+        if (segmentArc(s, c, r, a0, sw))
+            tessellateArc(segs, c, r, a0, sw, 50.0);
+        else
+            segs.push_back({segmentStart(s), segmentEnd(s)});
+        for (const Segment& g : segs)
+            out.points.push_back(g.a);
+    }
+    if (!closed)
+        out.points.push_back(points.back());
+    return out;
+}
+
+bool PolylineEntity::hasArcs() const
+{
+    for (double b : bulges)
+        if (b != 0.0)
+            return true;
+    return false;
+}
+
+bool PolylineEntity::segmentArc(size_t s, WorldPoint& c, double& r, double& start, double& sweep) const
+{
+    const double b = bulge(s);
+    if (std::abs(b) < 1e-12 || s >= segmentCount())
+        return false;
+    const WorldPoint p1 = segmentStart(s), p2 = segmentEnd(s);
+    const double chord = distance(p1, p2);
+    if (chord <= 0)
+        return false;
+    const WorldPoint d = p2 - p1;
+    const double k = (1.0 - b * b) / (4.0 * b);
+    c = midpoint(p1, p2) + WorldPoint{-d.y, d.x} * k;
+    r = distance(c, p1);
+    start = std::atan2(p1.y - c.y, p1.x - c.x);
+    sweep = 4.0 * std::atan(b);
+    return true;
+}
+
+WorldPoint PolylineEntity::segmentMid(size_t s) const
+{
+    WorldPoint c;
+    double r = 0, a0 = 0, sw = 0;
+    if (segmentArc(s, c, r, a0, sw))
+        return {c.x + r * std::cos(a0 + sw / 2), c.y + r * std::sin(a0 + sw / 2)};
+    return midpoint(segmentStart(s), segmentEnd(s));
+}
+
+void PolylineEntity::setSegmentThrough(size_t s, const WorldPoint& p)
+{
+    const WorldPoint p1 = segmentStart(s), p2 = segmentEnd(s);
+    const WorldPoint d = p2 - p1;
+    const double chord = std::hypot(d.x, d.y);
+    if (chord <= 0)
+        return;
+    // Flecha (sagitta) com sinal: o lado do ponto em relação à corda.
+    const WorldPoint m = midpoint(p1, p2);
+    WorldPoint c;
+    double r = 0;
+    if (!circleFrom3Points(p1, p, p2, c, r)) {
+        setBulge(s, 0.0);
+        return;
+    }
+    const double cross = d.x * (p.y - p1.y) - d.y * (p.x - p1.x); // >0: ponto à esquerda
+    // Ângulo do arco: maior que 180 se o centro está do mesmo lado do ponto.
+    const double crossC = d.x * (c.y - p1.y) - d.y * (c.x - p1.x);
+    const double half = std::asin(std::clamp(chord / (2 * r), -1.0, 1.0));
+    double theta = (cross * crossC > 0) ? 2 * kPi - 2 * half : 2 * half;
+    (void)m;
+    // Ponto à esquerda da direção p1→p2 = arco horário (bulge negativo).
+    if (cross > 0)
+        theta = -theta;
+    setBulge(s, std::tan(theta / 4));
+}
+
+void PolylineEntity::insertVertex(size_t afterVertex, const WorldPoint& p)
+{
+    if (afterVertex >= points.size())
+        return;
+    if (bulges.size() < segmentCount())
+        bulges.resize(segmentCount(), 0.0);
+    points.insert(points.begin() + long(afterVertex) + 1, p);
+    if (afterVertex < bulges.size()) {
+        bulges[afterVertex] = 0.0; // os dois trechos novos ficam retos
+        bulges.insert(bulges.begin() + long(afterVertex) + 1, 0.0);
+    }
+    bulges.resize(segmentCount(), 0.0);
+}
+
+bool PolylineEntity::removeVertex(size_t vertex)
+{
+    if (points.size() <= 2 || vertex >= points.size())
+        return false;
+    if (bulges.size() < segmentCount())
+        bulges.resize(segmentCount(), 0.0);
+    points.erase(points.begin() + long(vertex));
+    if (!bulges.empty()) {
+        if (vertex < bulges.size())
+            bulges.erase(bulges.begin() + long(vertex));
+        if (vertex > 0 && vertex - 1 < bulges.size())
+            bulges[vertex - 1] = 0.0;
+    }
+    if (closed && points.size() < 3)
+        closed = false;
+    bulges.resize(segmentCount(), 0.0);
+    return true;
 }
 
 void PolylineEntity::snapPoints(std::vector<SnapPoint>& out) const
 {
     for (const WorldPoint& p : points)
         out.push_back({SnapType::Endpoint, p});
-    std::vector<Segment> segs;
-    segments(segs, 1.0);
-    for (const Segment& s : segs)
-        out.push_back({SnapType::Midpoint, midpoint(s.a, s.b)});
+    for (size_t s = 0; s < segmentCount(); ++s) {
+        out.push_back({SnapType::Midpoint, segmentMid(s)});
+        WorldPoint c;
+        double r = 0, a0 = 0, sw = 0;
+        if (segmentArc(s, c, r, a0, sw))
+            out.push_back({SnapType::Center, c});
+    }
     // Centro geométrico (centroide) da polilinha fechada.
     if (closed && points.size() >= 3) {
         const WorldPoint o = points.front();
@@ -175,11 +316,12 @@ void PolylineEntity::rotate(const WorldPoint& center, double angle)
 
 double PolylineEntity::length() const
 {
-    std::vector<Segment> segs;
-    segments(segs, 1.0);
     double total = 0.0;
-    for (const Segment& sg : segs)
-        total += distance(sg.a, sg.b);
+    for (size_t s = 0; s < segmentCount(); ++s) {
+        WorldPoint c;
+        double r = 0, a0 = 0, sw = 0;
+        total += segmentArc(s, c, r, a0, sw) ? r * std::abs(sw) : distance(segmentStart(s), segmentEnd(s));
+    }
     return total;
 }
 
@@ -194,7 +336,15 @@ double PolylineEntity::area() const
         const WorldPoint a = points[i] - o, b = points[i + 1] - o;
         twice += a.x * b.y - b.x * a.y;
     }
-    return std::abs(twice) / 2.0;
+    // Trechos em arco: soma (ou tira) o segmento circular de cada um.
+    double arcs = 0.0;
+    for (size_t s = 0; s < segmentCount(); ++s) {
+        WorldPoint c;
+        double r = 0, a0 = 0, sw = 0;
+        if (segmentArc(s, c, r, a0, sw))
+            arcs += 0.5 * r * r * (sw - std::sin(sw));
+    }
+    return std::abs(twice / 2.0 + arcs);
 }
 
 // ---------------------------------------------------------------- Círculo
@@ -404,6 +554,8 @@ void PolylineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
 {
     for (WorldPoint& p : points)
         p = reflectPoint(p, a, b);
+    for (double& v : bulges)
+        v = -v; // espelhar troca o sentido dos arcos
 }
 void PolylineEntity::scale(const WorldPoint& c, double f)
 {
@@ -1141,12 +1293,9 @@ void PolylineEntity::grips(std::vector<WorldPoint>& out) const
 {
     for (const WorldPoint& p : points)
         out.push_back(p);
-    // Meio de cada trecho: estica o trecho (os dois vértices juntos).
-    const size_t n = points.size();
-    for (size_t i = 0; i + 1 < n; ++i)
-        out.push_back((points[i] + points[i + 1]) * 0.5);
-    if (closed && n > 2)
-        out.push_back((points[n - 1] + points[0]) * 0.5);
+    // Meio de cada trecho: estica o trecho (reto) ou muda a curva (arco).
+    for (size_t s = 0; s < segmentCount(); ++s)
+        out.push_back(segmentMid(s));
 }
 bool PolylineEntity::moveGrip(int index, const WorldPoint& to)
 {
@@ -1161,6 +1310,10 @@ bool PolylineEntity::moveGrip(int index, const WorldPoint& to)
     const int a = seg, b = (seg + 1) % n;
     if (seg >= n || (!closed && seg >= n - 1))
         return false;
+    if (bulge(size_t(seg)) != 0.0) { // arco: passa a curva pelo ponto (como no CAD)
+        setSegmentThrough(size_t(seg), to);
+        return true;
+    }
     const WorldPoint d = to - (points[size_t(a)] + points[size_t(b)]) * 0.5;
     points[size_t(a)] = points[size_t(a)] + d;
     points[size_t(b)] = points[size_t(b)] + d;

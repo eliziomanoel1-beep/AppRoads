@@ -730,9 +730,25 @@ private:
             }
         } else if (t == QLatin1String("LWPOLYLINE")) {
             const bool closed = r.integer(70) & 1;
-            auto pts = lwPoints(r, closed);
+            // Vértices e bulges guardados como estão (arcos de verdade na polilinha).
+            std::vector<WorldPoint> pts;
+            std::vector<double> bulges;
+            for (const Group& x : r.g) {
+                if (x.first == 10) {
+                    pts.push_back({toNum(x.second), 0.0});
+                    bulges.push_back(0.0);
+                } else if (x.first == 20 && !pts.empty()) {
+                    pts.back().y = toNum(x.second);
+                } else if (x.first == 42 && !bulges.empty()) {
+                    bulges.back() = toNum(x.second);
+                }
+            }
             if (pts.size() >= 2) {
                 auto pl = std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2);
+                pl->bulges = std::move(bulges);
+                pl->bulges.resize(pl->segmentCount(), 0.0);
+                if (!pl->hasArcs())
+                    pl->bulges.clear();
                 pl->elevation = r.num(38);
                 add(out, pl, r, true);
             }
@@ -1674,9 +1690,11 @@ private:
             p(43, 0.0);
             if (x.elevation != 0.0)
                 p(38, x.elevation);
-            for (const WorldPoint& v : x.points) {
-                p(10, v.x);
-                p(20, v.y);
+            for (size_t k = 0; k < x.points.size(); ++k) {
+                p(10, x.points[k].x);
+                p(20, x.points[k].y);
+                if (x.bulge(k) != 0.0)
+                    p(42, x.bulge(k));
             }
             break;
         }
