@@ -121,7 +121,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_view = new DrawingView(m_doc, m_tools, this);
     m_mainView = m_view;
     m_views = {m_view};
-    setWindowIcon(Icons::get(QStringLiteral("app")));
+    setWindowIcon(QIcon(QStringLiteral(":/brand/icone-256.png"))); // ícone novo da identidade visual
 
     // Área de desenho com a linha de comando flutuando por cima, embaixo.
     auto* canvas = new QWidget(this);

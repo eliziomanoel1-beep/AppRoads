@@ -1169,6 +1169,18 @@ void ToolManager::enter()
             emit previewChanged();
             return;
         }
+        if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && m_trimChoosingEdges) {
+            // Arestas escolhidas; Enter sem nada = <select all> (todos os objetos).
+            m_selecting = false;
+            m_trimChoosingEdges = false;
+            m_trimEdges = m_doc->selection();
+            m_doc->clearSelection();
+            if (!m_trimEdges.empty())
+                emit message(tr("%n found", nullptr, int(m_trimEdges.size())));
+            prompt();
+            emit previewChanged();
+            return;
+        }
         if (m_doc->selection().empty()) {
             emit message(tr("Nothing selected."));
             finish();

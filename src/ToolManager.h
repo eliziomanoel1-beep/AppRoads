@@ -1,10 +1,13 @@
 #pragma once
 
+#include <set>
+
 #include "MLeader.h"
 #include "Table.h"
 #include "Document.h"
 #include "Entity.h"
 #include "Dimension.h"
+#include "Modify.h"
 
 #include <QObject>
 
@@ -325,6 +328,26 @@ private:
     bool m_cornerTrim = true;      // FILLET/CHAMFER: Aparar (TRIMMODE)
     bool m_cornerMultiple = false; // FILLET/CHAMFER: Múltiplo
     bool m_trimErase = false;      // TRIM/EXTEND: opção Apagar (clicar apaga)
+    // TRIM/EXTEND como no AutoCAD 2021+: modo Quick (tudo corta) ou Standard (arestas escolhidas),
+    // Shift troca aparar/estender, cerca (clicar no vazio), Crossing, Project, Edge.
+    std::set<quint64> m_trimEdges;        // arestas escolhidas (vazio = todos os objetos)
+    static inline bool s_trimStandard = false; // mOde (fica para a próxima vez, como no AutoCAD)
+    static inline bool s_trimEdgeExtend = false; // Edge = Extend (só Standard)
+    static inline int s_trimProjection = 1;      // 0 None, 1 UCS, 2 View
+    bool m_trimChoosingEdges = false;     // selecionando arestas (cuTting edges / Boundary edges)
+    int m_trimSub = 0;                    // 0 objeto; 1 opção mOde; 2 Project; 3 Edge; 10 cerca; 20/21 Crossing
+    void trimBeginEdges();
+    void trimApplyAt(quint64 id, const WorldPoint& p, bool extend, std::vector<quint64>* touched = nullptr);
+    std::vector<modify::Prim> trimEdgesFor(quint64 target, const Box& near, bool extend) const;
+    void trimFence(const std::vector<WorldPoint>& fence);
+    void trimCrossing(const Box& box);
+    QString trimSettingsText() const;
+    void trimHoverPreview(std::vector<EntityPtr>& out) const;
+    mutable quint64 m_trimCacheId = 0;
+    mutable bool m_trimCacheExtend = false;
+    mutable EntityPtr m_trimCacheTarget;
+    mutable WorldPoint m_trimCachePoint;
+    mutable std::vector<EntityPtr> m_trimCache;
 
     // BREAK, JOIN, LENGTHEN, REVERSE, PEDIT, OVERKILL, DRAWORDER... (ToolManagerEdit.cpp)
     bool editTool() const;

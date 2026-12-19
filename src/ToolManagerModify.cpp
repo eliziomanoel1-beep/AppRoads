@@ -1,6 +1,8 @@
 // Comandos de edição do AutoCAD: TRIM, EXTEND, OFFSET, FILLET, CHAMFER, ARRAY e STRETCH.
 #include "ToolManager.h"
 
+#include <QGuiApplication>
+
 #include "Document.h"
 #include "Modify.h"
 
@@ -40,7 +42,7 @@ bool ToolManager::wantsObjectPick() const
     switch (m_tool) {
     case Tool::BAction: return m_actionKindSet && m_step == 1;
     case Tool::Trim:
-    case Tool::Extend: return m_step == 0;
+    case Tool::Extend: return m_step == 0 && m_trimSub == 0 && !m_trimChoosingEdges;
     case Tool::Offset: return m_step == 1;
     case Tool::Fillet:
     case Tool::Chamfer: return m_step == 0 || m_step == 1;
@@ -97,8 +99,21 @@ void ToolManager::modifyBegin()
     m_stepUndo.clear();
     m_cornerMultiple = false;
     m_trimErase = false;
-    if (m_tool == Tool::Trim || m_tool == Tool::Extend)
-        emit message(tr("Current settings: Projection=UCS, Edge=None, Mode=Quick"));
+    m_trimEdges.clear();
+    m_trimSub = 0;
+    m_trimChoosingEdges = false;
+    if (m_tool == Tool::Trim || m_tool == Tool::Extend) {
+        emit message(trimSettingsText());
+        // Objetos já selecionados viram as arestas de corte/limite (como no AutoCAD).
+        if (!m_doc->selection().empty()) {
+            m_trimEdges = m_doc->selection();
+            m_doc->clearSelection();
+            emit message((m_tool == Tool::Trim ? tr("Select cutting edges ...%n found", nullptr, int(m_trimEdges.size()))
+                                               : tr("Select boundary edges ...%n found", nullptr, int(m_trimEdges.size()))));
+        } else if (s_trimStandard) {
+            trimBeginEdges();
+        }
+    }
     if (m_tool == Tool::Fillet)
         emit message(tr("Current settings: Mode = %1, Radius = %2")
                          .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_filletRadius)));
@@ -160,13 +175,41 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     switch (m_tool) {
     case Tool::Trim:
-        text = m_trimErase ? tr("Select objects to erase (Enter = back to trim):")
-                           : tr("Select object to trim or [eRase/Undo]:");
+    case Tool::Extend: {
+        const bool trim = m_tool == Tool::Trim;
+        const bool undo = !m_stepUndo.empty();
+        if (m_trimChoosingEdges)
+            text = trim ? tr("Select cutting edges ...\nSelect objects or <select all>:")
+                        : tr("Select boundary edges ...\nSelect objects or <select all>:");
+        else if (m_trimErase)
+            text = tr("Select objects to erase or <exit>:");
+        else if (m_trimSub == 1)
+            text = tr("Enter a trim mode option [Quick/Standard] <%1>:").arg(s_trimStandard ? tr("Standard") : tr("Quick"));
+        else if (m_trimSub == 2)
+            text = tr("Enter a projection option [None/Ucs/View] <%1>:")
+                       .arg(s_trimProjection == 0 ? tr("None") : s_trimProjection == 2 ? tr("View") : tr("Ucs"));
+        else if (m_trimSub == 3)
+            text = tr("Enter an implied edge extension mode [Extend/No extend] <%1>:")
+                       .arg(s_trimEdgeExtend ? tr("Extend") : tr("No extend"));
+        else if (m_trimSub == 10)
+            text = m_points.size() < 2 ? tr("Specify next fence point or [Undo]:")
+                                       : tr("Specify next fence point or [Undo] (Enter = done):");
+        else if (m_trimSub == 20)
+            text = tr("Specify first corner:");
+        else if (m_trimSub == 21)
+            text = tr("Specify opposite corner:");
+        else if (!s_trimStandard)
+            text = trim ? (undo ? tr("Select object to trim or shift-select to extend or [cuTting edges/Crossing/mOde/Project/eRase/Undo]:")
+                                : tr("Select object to trim or shift-select to extend or [cuTting edges/Crossing/mOde/Project/eRase]:"))
+                        : (undo ? tr("Select object to extend or shift-select to trim or [Boundary edges/Crossing/mOde/Project/Undo]:")
+                                : tr("Select object to extend or shift-select to trim or [Boundary edges/Crossing/mOde/Project]:"));
+        else
+            text = trim ? (undo ? tr("Select object to trim or shift-select to extend or [cuTting edges/Fence/Crossing/mOde/Project/Edge/eRase/Undo]:")
+                                : tr("Select object to trim or shift-select to extend or [cuTting edges/Fence/Crossing/mOde/Project/Edge/eRase]:"))
+                        : (undo ? tr("Select object to extend or shift-select to trim or [Boundary edges/Fence/Crossing/mOde/Project/Edge/Undo]:")
+                                : tr("Select object to extend or shift-select to trim or [Boundary edges/Fence/Crossing/mOde/Project/Edge]:"));
         return true;
-    case Tool::Extend:
-        text = m_trimErase ? tr("Select objects to erase (Enter = back to extend):")
-                           : tr("Select object to extend or [eRase/Undo]:");
-        return true;
+    }
     case Tool::Offset:
         if (m_step == 0)
             text = tr("Specify offset distance or [Through/Erase/Layer] <%1>:")
@@ -259,6 +302,27 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
     switch (m_tool) {
     case Tool::Trim:
     case Tool::Extend:
+        if (m_trimSub == 10) { // cerca
+            m_points.push_back(p);
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        if (m_trimSub == 20) {
+            m_points = {p};
+            m_trimSub = 21;
+            prompt();
+            return true;
+        }
+        if (m_trimSub == 21) {
+            const Box box = Box::fromCorners(m_points.front(), p);
+            m_points.clear();
+            m_trimSub = 0;
+            trimCrossing(box);
+            prompt();
+            emit previewChanged();
+            return true;
+        }
         trimOrExtendAt(p);
         prompt();
         return true;
@@ -453,38 +517,80 @@ bool ToolManager::undoStep()
     return true;
 }
 
-void ToolManager::trimOrExtendAt(const WorldPoint& p)
+QString ToolManager::trimSettingsText() const
 {
-    const quint64 id = pickAt(p);
-    const EntityPtr target = id ? m_doc->entity(id) : nullptr;
-    if (!target) {
-        emit message(tr("No object found there."));
-        return;
-    }
-    const auto before = snapshot({id});
-    if (m_trimErase) {
-        m_doc->removeEntities({id}, tr("Erase"));
-        recordStep(before, {});
-        return;
-    }
-    // Todos os outros objetos visíveis servem de aresta (modo rápido do AutoCAD).
-    std::vector<modify::Prim> edges;
-    for (const auto& [otherId, e] : m_doc->entities())
-        if (otherId != id && m_doc->isVisible(*e))
-            modify::primitives(*e, edges, m_viewScale);
+    return tr("Current settings: Projection=%1, Edge=%2, Mode=%3")
+        .arg(s_trimProjection == 0 ? QStringLiteral("None") : s_trimProjection == 2 ? QStringLiteral("View") : QStringLiteral("UCS"),
+             s_trimEdgeExtend && s_trimStandard ? QStringLiteral("Extend") : QStringLiteral("None"),
+             s_trimStandard ? QStringLiteral("Standard") : QStringLiteral("Quick"));
+}
 
-    if (m_tool == Tool::Extend) {
-        auto result = modify::extend(*target, p, edges);
+void ToolManager::trimBeginEdges()
+{
+    m_trimChoosingEdges = true;
+    m_selecting = true;
+    m_doc->clearSelection();
+}
+
+std::vector<modify::Prim> ToolManager::trimEdgesFor(quint64 target, const Box& near, bool extend) const
+{
+    // Arestas: as escolhidas ou (modo Quick) todos os objetos visíveis. Para aparar só
+    // interessam as que passam perto do objeto; para estender, todas.
+    std::vector<modify::Prim> edges;
+    auto use = [&](quint64 id, const Entity& e) {
+        if (id == target || !m_doc->isVisible(e))
+            return;
+        if (!extend && near.valid()) {
+            const Box b = e.bounds(m_viewScale);
+            if (b.maxX < near.minX || b.minX > near.maxX || b.maxY < near.minY || b.minY > near.maxY)
+                return;
+        }
+        const size_t first = edges.size();
+        modify::primitives(e, edges, m_viewScale);
+        // Edge = Extend: as arestas retas valem como se fossem prolongadas (aresta imaginária).
+        if (s_trimEdgeExtend && s_trimStandard)
+            for (size_t i = first; i < edges.size(); ++i)
+                if (!edges[i].isArc) {
+                    const WorldPoint d = edges[i].b - edges[i].a;
+                    const double len = std::hypot(d.x, d.y);
+                    if (len > 0.0) {
+                        const WorldPoint u = d * (1e6 / len);
+                        edges[i].a = edges[i].a - u;
+                        edges[i].b = edges[i].b + u;
+                    }
+                }
+    };
+    if (!m_trimEdges.empty()) {
+        for (quint64 id : m_trimEdges)
+            if (const EntityPtr e = m_doc->entity(id))
+                use(id, *e);
+    } else {
+        for (const auto& [id, e] : m_doc->entities())
+            use(id, *e);
+    }
+    return edges;
+}
+
+void ToolManager::trimApplyAt(quint64 id, const WorldPoint& p, bool extend, std::vector<quint64>* touched)
+{
+    const EntityPtr target = m_doc->entity(id);
+    if (!target)
+        return;
+    const auto before = snapshot({id});
+    Box near = target->bounds(m_viewScale);
+    if (extend) {
+        auto result = modify::extend(*target, p, trimEdgesFor(id, near, true));
         if (!result) {
             emit message(tr("No boundary found in that direction."));
             return;
         }
         m_doc->replaceEntities({{id, result}}, tr("Extend"));
         recordStep(before, {});
+        if (touched)
+            touched->push_back(id);
         return;
     }
-
-    const modify::TrimResult r = modify::trim(*target, p, edges);
+    const modify::TrimResult r = modify::trim(*target, p, trimEdgesFor(id, near, false));
     if (!r.ok) {
         emit message(r.error);
         return;
@@ -495,8 +601,143 @@ void ToolManager::trimOrExtendAt(const WorldPoint& p)
     const auto added =
         m_doc->modifyEntities({{id, r.pieces.empty() ? nullptr : EntityPtr(r.pieces.front())}}, extra, tr("Trim"));
     recordStep(before, added);
-    if (r.pieces.empty())
-        emit message(tr("No cutting edge crosses it: object erased."));
+    if (touched) {
+        if (!r.pieces.empty())
+            touched->push_back(id);
+        touched->insert(touched->end(), added.begin(), added.end());
+    }
+}
+
+void ToolManager::trimOrExtendAt(const WorldPoint& p)
+{
+    const quint64 id = pickAt(p);
+    const EntityPtr target = id ? m_doc->entity(id) : nullptr;
+    if (!target) {
+        // Clique no vazio: começa uma cerca (como no AutoCAD); cada clique é um ponto, Enter aplica.
+        if (!m_trimErase) {
+            m_points = {p};
+            m_trimSub = 10;
+        }
+        return;
+    }
+    if (m_trimErase) {
+        const auto before = snapshot({id});
+        m_doc->removeEntities({id}, tr("Erase"));
+        recordStep(before, {});
+        return;
+    }
+    // Shift troca: no TRIM, Shift+clique estende; no EXTEND, Shift+clique apara.
+    const bool shift = QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier;
+    const bool extend = (m_tool == Tool::Extend) != shift;
+    trimApplyAt(id, p, extend);
+}
+
+// Pontos onde a cerca (ou a borda da janela) cruza cada objeto.
+static void fenceHits(const Entity& e, const std::vector<WorldPoint>& fence, double scale, std::vector<WorldPoint>& out)
+{
+    std::vector<Segment> segs;
+    e.segments(segs, scale);
+    for (size_t i = 0; i + 1 < fence.size(); ++i) {
+        const WorldPoint a = fence[i], b = fence[i + 1];
+        for (const Segment& s : segs) {
+            const WorldPoint r = b - a, q = s.b - s.a;
+            const double den = r.x * q.y - r.y * q.x;
+            if (std::abs(den) < 1e-15)
+                continue;
+            const WorldPoint w = s.a - a;
+            const double t = (w.x * q.y - w.y * q.x) / den;
+            const double u = (w.x * r.y - w.y * r.x) / den;
+            if (t >= 0.0 && t <= 1.0 && u >= 0.0 && u <= 1.0)
+                out.push_back(a + r * t);
+        }
+    }
+}
+
+void ToolManager::trimFence(const std::vector<WorldPoint>& fence)
+{
+    if (fence.size() < 2)
+        return;
+    // Primeiro acha todos os cruzamentos; depois apara/estende um a um (o objeto já cortado
+    // é procurado de novo no ponto).
+    std::vector<std::pair<quint64, WorldPoint>> hits;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e))
+            continue;
+        std::vector<WorldPoint> pts;
+        fenceHits(*e, fence, m_viewScale, pts);
+        for (const WorldPoint& p : pts)
+            hits.emplace_back(id, p);
+    }
+    const bool extend = m_tool == Tool::Extend;
+    int done = 0;
+    for (const auto& [id, p] : hits) {
+        quint64 target = m_doc->entity(id) ? id : 0;
+        if (target) {
+            // O pedaço deste objeto que passa pelo ponto (depois de cortes anteriores).
+            if (m_doc->entity(id)->distanceTo(p, m_viewScale) > 1e-6)
+                target = 0;
+        }
+        if (!target) {
+            double best = 1e-6;
+            for (const auto& [oid, oe] : m_doc->entities())
+                if (m_doc->isSelectable(*oe))
+                    if (const double d = oe->distanceTo(p, m_viewScale); d <= best) {
+                        best = d;
+                        target = oid;
+                    }
+        }
+        if (!target)
+            continue;
+        const size_t before = m_stepUndo.size();
+        trimApplyAt(target, p, extend);
+        done += m_stepUndo.size() > before;
+    }
+    if (!done)
+        emit message(tr("Nothing to trim or extend along the fence."));
+}
+
+void ToolManager::trimCrossing(const Box& box)
+{
+    // Crossing: cada objeto que cruza a janela é aparado/estendido no pedaço que está dentro dela.
+    const std::vector<WorldPoint> sides = {{box.minX, box.minY}, {box.maxX, box.minY}, {box.maxX, box.maxY},
+                                           {box.minX, box.maxY}, {box.minX, box.minY}};
+    std::vector<std::pair<quint64, WorldPoint>> picks;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (!m_doc->isSelectable(*e) || !e->crossesBox(box, m_viewScale))
+            continue;
+        std::vector<Segment> segs;
+        e->segments(segs, m_viewScale);
+        for (const Segment& sg : segs) {
+            // Recorta o trecho com a janela (Liang-Barsky) e usa o meio do que ficou dentro.
+            double t0 = 0.0, t1 = 1.0;
+            const WorldPoint d = sg.b - sg.a;
+            const double p[4] = {-d.x, d.x, -d.y, d.y};
+            const double q[4] = {sg.a.x - box.minX, box.maxX - sg.a.x, sg.a.y - box.minY, box.maxY - sg.a.y};
+            bool inside = true;
+            for (int k = 0; k < 4 && inside; ++k) {
+                if (std::abs(p[k]) < 1e-15) {
+                    inside = q[k] >= 0.0;
+                } else {
+                    const double r = q[k] / p[k];
+                    if (p[k] < 0.0)
+                        t0 = std::max(t0, r);
+                    else
+                        t1 = std::min(t1, r);
+                    inside = t0 <= t1;
+                }
+            }
+            if (inside) {
+                picks.emplace_back(id, sg.a + d * ((t0 + t1) / 2.0));
+                break;
+            }
+        }
+    }
+    (void)sides;
+    for (const auto& [id, p] : picks)
+        if (m_doc->entity(id))
+            trimApplyAt(id, p, m_tool == Tool::Extend);
+    if (picks.empty())
+        emit message(tr("No objects cross the window."));
 }
 
 void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
@@ -638,18 +879,105 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         return false;
 
     case Tool::Trim:
-    case Tool::Extend:
-        if (isOption(upper, {"R", "ERASE", "APAGAR"})) {
+    case Tool::Extend: {
+        if (m_trimSub == 1) {
+            if (isOption(upper, {"Q", "QUICK", "RAPIDO", "RÁPIDO"}))
+                s_trimStandard = false;
+            else if (isOption(upper, {"S", "STANDARD", "PADRAO", "PADRÃO"}))
+                s_trimStandard = true;
+            else
+                return false;
+            m_trimSub = 0;
+            m_trimEdges.clear();
+            emit message(trimSettingsText());
+            if (s_trimStandard)
+                trimBeginEdges();
+            prompt();
+            return true;
+        }
+        if (m_trimSub == 2) {
+            if (isOption(upper, {"N", "NONE", "NENHUMA"}))
+                s_trimProjection = 0;
+            else if (isOption(upper, {"U", "UCS"}))
+                s_trimProjection = 1;
+            else if (isOption(upper, {"V", "VIEW", "VISTA"}))
+                s_trimProjection = 2;
+            else
+                return false;
+            m_trimSub = 0;
+            prompt();
+            return true;
+        }
+        if (m_trimSub == 3) {
+            if (isOption(upper, {"E", "EXTEND", "ESTENDER"}))
+                s_trimEdgeExtend = true;
+            else if (isOption(upper, {"N", "NO", "NO EXTEND", "NAO", "NÃO"}))
+                s_trimEdgeExtend = false;
+            else
+                return false;
+            m_trimSub = 0;
+            prompt();
+            return true;
+        }
+        if (m_trimSub == 10) {
+            if (isOption(upper, {"U", "UNDO", "DESFAZER"}) && !m_points.empty()) {
+                m_points.pop_back();
+                if (m_points.empty())
+                    m_trimSub = 0;
+                prompt();
+                emit previewChanged();
+                return true;
+            }
+            return false;
+        }
+        if (m_trimSub != 0)
+            return false;
+        const bool trim = m_tool == Tool::Trim;
+        if ((trim && isOption(upper, {"T", "CUTTING EDGES", "CUTTING", "ARESTAS"}))
+            || (!trim && isOption(upper, {"B", "BOUNDARY EDGES", "BOUNDARY", "LIMITES"}))) {
+            trimBeginEdges();
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"C", "CROSSING", "CRUZANDO"})) {
+            m_trimSub = 20;
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"O", "MODE", "MODO"})) {
+            m_trimSub = 1;
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"P", "PROJECT", "PROJETAR"})) {
+            m_trimSub = 2;
+            prompt();
+            return true;
+        }
+        if (s_trimStandard && isOption(upper, {"E", "EDGE", "ARESTA"})) {
+            m_trimSub = 3;
+            prompt();
+            return true;
+        }
+        if (s_trimStandard && isOption(upper, {"F", "FENCE", "CERCA"})) {
+            m_points.clear();
+            m_trimSub = 10;
+            emit message(tr("Specify first fence point:"));
+            return true;
+        }
+        if (trim && isOption(upper, {"R", "ERASE", "APAGAR"})) {
             m_trimErase = true;
             prompt();
             return true;
         }
         if (isOption(upper, {"U", "UNDO", "DESFAZER"})) {
-            undoStep();
+            if (!undoStep())
+                emit message(tr("Everything has been undone."));
             prompt();
             return true;
         }
         return false;
+    }
 
     case Tool::Fillet:
     case Tool::Chamfer:
@@ -822,6 +1150,21 @@ bool ToolManager::modifyEnter()
         prompt();
         return true;
     }
+    if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && m_trimSub == 10) {
+        const std::vector<WorldPoint> fence = m_points;
+        m_points.clear();
+        m_trimSub = 0;
+        trimFence(fence);
+        prompt();
+        emit previewChanged();
+        return true;
+    }
+    if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && m_trimSub != 0) {
+        m_trimSub = 0; // Enter numa opção: fica o valor entre < >
+        m_points.clear();
+        prompt();
+        return true;
+    }
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
@@ -972,6 +1315,24 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
     blockPreview(out);
     if (!isActive())
         return;
+    if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && !m_selecting) {
+        if (m_trimSub == 10 && !m_points.empty()) { // cerca
+            std::vector<WorldPoint> pts = m_points;
+            pts.push_back(m_cursor);
+            auto f = std::make_shared<PolylineEntity>(pts, false);
+            f->props.color = Color::fromIndex(3);
+            out.push_back(f);
+        } else if (m_trimSub == 21 && !m_points.empty()) {
+            const WorldPoint a = m_points.front(), b = m_cursor;
+            auto w = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{a, {b.x, a.y}, b, {a.x, b.y}}, true);
+            w->props.color = Color::fromIndex(3);
+            w->props.linetype = QStringLiteral("DASHED");
+            out.push_back(w);
+        } else if (m_trimSub == 0 && !m_trimErase) {
+            trimHoverPreview(out);
+        }
+        return;
+    }
     if (m_tool == Tool::Offset && m_step == 2) {
         if (const EntityPtr e = m_doc->entity(m_offsetSource)) {
             const double d = m_offsetDistance < 0.0 ? modify::offsetDistance(*e, m_cursor) : m_offsetDistance;
@@ -1035,4 +1396,77 @@ void ToolManager::createViewport(const std::vector<WorldPoint>& outline, bool po
     emit message(tr("Viewport created at 1:%1. Double-click inside it to adjust the view.")
                      .arg(QLocale().toString(vp->scaleDenominator(), 'g', 8)));
     finish();
+}
+
+void ToolManager::trimHoverPreview(std::vector<EntityPtr>& out) const
+{
+    // Como no AutoCAD: passando o mouse, o pedaço que vai sair fica apagado (cinza) e aparece
+    // um X vermelho; no EXTEND (ou com Shift), aparece a extensão.
+    const quint64 id = pickAt(m_cursor);
+    const EntityPtr target = id ? m_doc->entity(id) : nullptr;
+    if (!target)
+        return;
+    const bool shift = QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier;
+    const bool extend = (m_tool == Tool::Extend) != shift;
+    // Guarda o último cálculo: o mesmo objeto e quase o mesmo ponto não recalculam.
+    const double px = 3.0 / std::max(m_viewScale, 1e-12);
+    const bool same = id == m_trimCacheId && extend == m_trimCacheExtend && m_doc->entity(id) == m_trimCacheTarget
+                      && distance(m_cursor, m_trimCachePoint) < px;
+    if (!same) {
+        m_trimCacheId = id;
+        m_trimCacheExtend = extend;
+        m_trimCacheTarget = target;
+        m_trimCachePoint = m_cursor;
+        m_trimCache.clear();
+        const Box near = target->bounds(m_viewScale);
+        if (extend) {
+            if (auto r = modify::extend(*target, m_cursor, trimEdgesFor(id, near, true)))
+                m_trimCache.push_back(r);
+        } else {
+            const modify::TrimResult r = modify::trim(*target, m_cursor, trimEdgesFor(id, near, false));
+            if (r.ok) {
+                // O que sai = segmentos do objeto que não estão em nenhum pedaço que fica.
+                std::vector<Segment> all, kept;
+                target->segments(all, m_viewScale);
+                for (const auto& piece : r.pieces)
+                    piece->segments(kept, m_viewScale);
+                const double tol = 0.5 / std::max(m_viewScale, 1e-12);
+                std::vector<WorldPoint> run;
+                auto flush = [&] {
+                    if (run.size() >= 2) {
+                        auto pl = std::make_shared<PolylineEntity>(run, false);
+                        pl->props.color = Color::fromRgb(QColor(90, 90, 90));
+                        m_trimCache.push_back(pl);
+                    }
+                    run.clear();
+                };
+                for (const Segment& sg : all) {
+                    const WorldPoint mid = (sg.a + sg.b) * 0.5;
+                    bool keep = false;
+                    for (const Segment& k : kept)
+                        if (distanceToSegment(mid, k.a, k.b) < tol) {
+                            keep = true;
+                            break;
+                        }
+                    if (keep) {
+                        flush();
+                        continue;
+                    }
+                    if (run.empty())
+                        run.push_back(sg.a);
+                    run.push_back(sg.b);
+                }
+                flush();
+            }
+        }
+    }
+    out.insert(out.end(), m_trimCache.begin(), m_trimCache.end());
+    if (!extend && !m_trimCache.empty()) {
+        const double r = 5.0 / std::max(m_viewScale, 1e-12);
+        auto x1 = std::make_shared<LineEntity>(m_cursor + WorldPoint{-r, -r}, m_cursor + WorldPoint{r, r});
+        auto x2 = std::make_shared<LineEntity>(m_cursor + WorldPoint{-r, r}, m_cursor + WorldPoint{r, -r});
+        x1->props.color = x2->props.color = Color::fromIndex(1);
+        out.push_back(x1);
+        out.push_back(x2);
+    }
 }

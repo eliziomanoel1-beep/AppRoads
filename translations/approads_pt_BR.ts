@@ -8889,10 +8889,6 @@ Restart now?</translation>
         <translation>Aparar</translation>
     </message>
     <message>
-        <source>No cutting edge crosses it: object erased.</source>
-        <translation>Nada corta esse objeto: ele foi apagado.</translation>
-    </message>
-    <message>
         <source>Select two different objects.</source>
         <translation>Selecione dois objetos diferentes.</translation>
     </message>
@@ -9693,10 +9689,6 @@ Restart now?</translation>
         <translation>Apagar os objetos originais? [Sim (S)/Não (N)] &lt;Não&gt;:</translation>
     </message>
     <message>
-        <source>Current settings: Projection=UCS, Edge=None, Mode=Quick</source>
-        <translation>Configurações atuais: Projeção=UCS, Aresta=Nenhuma, Modo=Rápido</translation>
-    </message>
-    <message>
         <source>Current settings: Mode = %1, Radius = %2</source>
         <translation>Configurações atuais: Modo = %1, Raio = %2</translation>
     </message>
@@ -9711,22 +9703,6 @@ Restart now?</translation>
     <message>
         <source>(%1 mode) Current chamfer Dist1 = %2, Dist2 = %3</source>
         <translation>(modo %1) Chanfro atual Dist1 = %2, Dist2 = %3</translation>
-    </message>
-    <message>
-        <source>Select objects to erase (Enter = back to trim):</source>
-        <translation>Selecione os objetos para apagar (Enter = volta a aparar):</translation>
-    </message>
-    <message>
-        <source>Select object to trim or [eRase/Undo]:</source>
-        <translation>Selecione o objeto para aparar ou [Apagar (R)/Desfazer (U)]:</translation>
-    </message>
-    <message>
-        <source>Select objects to erase (Enter = back to extend):</source>
-        <translation>Selecione os objetos para apagar (Enter = volta a estender):</translation>
-    </message>
-    <message>
-        <source>Select object to extend or [eRase/Undo]:</source>
-        <translation>Selecione o objeto para estender ou [Apagar (R)/Desfazer (U)]:</translation>
     </message>
     <message>
         <source>Select first object or [Undo/Radius/Trim/Multiple]:</source>
@@ -10677,6 +10653,122 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>The name %1 is already used.</source>
         <translation>O nome %1 já está em uso.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Select cutting edges ...%n found</source>
+        <translation><numerusform>Selecione as arestas de corte ...%n encontrado</numerusform><numerusform>Selecione as arestas de corte ...%n encontrados</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Select boundary edges ...%n found</source>
+        <translation><numerusform>Selecione as arestas de limite ...%n encontrado</numerusform><numerusform>Selecione as arestas de limite ...%n encontrados</numerusform></translation>
+    </message>
+    <message>
+        <source>Select cutting edges ...
+Select objects or &lt;select all&gt;:</source>
+        <translation>Selecione as arestas de corte ...
+Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
+    </message>
+    <message>
+        <source>Select boundary edges ...
+Select objects or &lt;select all&gt;:</source>
+        <translation>Selecione as arestas de limite ...
+Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
+    </message>
+    <message>
+        <source>Select objects to erase or &lt;exit&gt;:</source>
+        <translation>Selecione os objetos para apagar ou &lt;sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter a trim mode option [Quick/Standard] &lt;%1&gt;:</source>
+        <translation>Digite uma opção de modo [Rápido/Padrão] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Quick</source>
+        <translation>Rápido</translation>
+    </message>
+    <message>
+        <source>Enter a projection option [None/Ucs/View] &lt;%1&gt;:</source>
+        <translation>Digite uma opção de projeção [Nenhuma/Ucs/Vista] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Vista</translation>
+    </message>
+    <message>
+        <source>Ucs</source>
+        <translation>Ucs</translation>
+    </message>
+    <message>
+        <source>Enter an implied edge extension mode [Extend/No extend] &lt;%1&gt;:</source>
+        <translation>Digite o modo de extensão da aresta implícita [Estender/Não estender] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>No extend</source>
+        <translation>Não estender</translation>
+    </message>
+    <message>
+        <source>Specify next fence point or [Undo]:</source>
+        <translation>Indique o próximo ponto da cerca ou [Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify next fence point or [Undo] (Enter = done):</source>
+        <translation>Indique o próximo ponto da cerca ou [Desfazer] (Enter = aplica):</translation>
+    </message>
+    <message>
+        <source>Specify first corner:</source>
+        <translation>Indique o primeiro canto:</translation>
+    </message>
+    <message>
+        <source>Select object to trim or shift-select to extend or [cuTting edges/Crossing/mOde/Project/eRase/Undo]:</source>
+        <translation>Selecione o objeto para aparar ou Shift+clique para estender ou [arestas de cOrte/Cruzando/mOdo/Projetar/apAgar/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Select object to trim or shift-select to extend or [cuTting edges/Crossing/mOde/Project/eRase]:</source>
+        <translation>Selecione o objeto para aparar ou Shift+clique para estender ou [arestas de cOrte/Cruzando/mOdo/Projetar/apAgar]:</translation>
+    </message>
+    <message>
+        <source>Select object to extend or shift-select to trim or [Boundary edges/Crossing/mOde/Project/Undo]:</source>
+        <translation>Selecione o objeto para estender ou Shift+clique para aparar ou [arestas de Limite/Cruzando/mOdo/Projetar/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Select object to extend or shift-select to trim or [Boundary edges/Crossing/mOde/Project]:</source>
+        <translation>Selecione o objeto para estender ou Shift+clique para aparar ou [arestas de Limite/Cruzando/mOdo/Projetar]:</translation>
+    </message>
+    <message>
+        <source>Select object to trim or shift-select to extend or [cuTting edges/Fence/Crossing/mOde/Project/Edge/eRase/Undo]:</source>
+        <translation>Selecione o objeto para aparar ou Shift+clique para estender ou [arestas de cOrte/cErca/Cruzando/mOdo/Projetar/Aresta/apAgar/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Select object to trim or shift-select to extend or [cuTting edges/Fence/Crossing/mOde/Project/Edge/eRase]:</source>
+        <translation>Selecione o objeto para aparar ou Shift+clique para estender ou [arestas de cOrte/cErca/Cruzando/mOdo/Projetar/Aresta/apAgar]:</translation>
+    </message>
+    <message>
+        <source>Select object to extend or shift-select to trim or [Boundary edges/Fence/Crossing/mOde/Project/Edge/Undo]:</source>
+        <translation>Selecione o objeto para estender ou Shift+clique para aparar ou [arestas de Limite/cErca/Cruzando/mOdo/Projetar/Aresta/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Select object to extend or shift-select to trim or [Boundary edges/Fence/Crossing/mOde/Project/Edge]:</source>
+        <translation>Selecione o objeto para estender ou Shift+clique para aparar ou [arestas de Limite/cErca/Cruzando/mOdo/Projetar/Aresta]:</translation>
+    </message>
+    <message>
+        <source>Current settings: Projection=%1, Edge=%2, Mode=%3</source>
+        <translation>Configuração atual: Projeção=%1, Aresta=%2, Modo=%3</translation>
+    </message>
+    <message>
+        <source>Nothing to trim or extend along the fence.</source>
+        <translation>Nada para aparar ou estender ao longo da cerca.</translation>
+    </message>
+    <message>
+        <source>No objects cross the window.</source>
+        <translation>Nenhum objeto cruza a janela.</translation>
+    </message>
+    <message>
+        <source>Specify first fence point:</source>
+        <translation>Indique o primeiro ponto da cerca:</translation>
     </message>
 </context>
 <context>

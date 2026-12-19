@@ -3011,6 +3011,57 @@ int main(int argc, char* argv[])
         CHECK(near(L(3)->start.x, L(3)->end.x, 1e-6));
     }
 
+    // TRIM como no AutoCAD: cerca (clique no vazio), Crossing, arestas pré-selecionadas, modo Standard.
+    {
+        QUndoStack st;
+        Document d(&st);
+        ToolManager t(&d);
+        t.setViewScale(100.0); // 1 pixel = 1 cm: o clique só pega objetos bem perto
+        auto add = [&](std::shared_ptr<Entity> e) { return d.addEntities({e}, "add").front(); };
+        auto count = [&] { return int(d.entities().size()); };
+        // Pente: 3 linhas verticais cruzando uma horizontal.
+        add(std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{40, 0}));
+        for (double x : {10.0, 20.0, 30.0})
+            add(std::make_shared<LineEntity>(WorldPoint{x, -10}, WorldPoint{x, 10}));
+        CHECK(t.start("TRIM"));
+        t.pointPicked({5, 8});    // vazio: começa a cerca
+        t.pointPicked({35, 3});   // cruza as três verticais acima da horizontal
+        t.enter();                // aplica a cerca
+        int shortened = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto l = dynamic_cast<const LineEntity*>(e.get()); l && near(l->start.x, l->end.x))
+                shortened += std::max(l->start.y, l->end.y) <= 1e-6;
+        CHECK(shortened == 3);
+        t.input(QStringLiteral("U")); // Desfazer dentro do comando
+        t.enter();
+        d.undoStack()->undo(); // o TRIM inteiro sai de uma vez
+        CHECK(count() == 4);
+        // Crossing: janela em volta da parte de baixo corta as três verticais embaixo.
+        CHECK(t.start("TRIM"));
+        t.input(QStringLiteral("C"));
+        t.pointPicked({5, -8});
+        t.pointPicked({35, -2});
+        t.enter();
+        int cutBelow = 0;
+        for (const auto& [id, e] : d.entities())
+            if (auto l = dynamic_cast<const LineEntity*>(e.get()); l && near(l->start.x, l->end.x))
+                cutBelow += std::min(l->start.y, l->end.y) >= -1e-6;
+        CHECK(cutBelow == 3);
+        // Arestas pré-selecionadas: só a vertical do meio corta a horizontal.
+        Document d2(&st);
+        ToolManager t2(&d2);
+        t2.setViewScale(100.0);
+        const quint64 h = d2.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{40, 0})}, "a").front();
+        d2.addEntities({std::make_shared<LineEntity>(WorldPoint{10, -10}, WorldPoint{10, 10})}, "a");
+        const quint64 mid = d2.addEntities({std::make_shared<LineEntity>(WorldPoint{20, -10}, WorldPoint{20, 10})}, "a").front();
+        d2.select({mid});
+        CHECK(t2.start("TRIM"));
+        t2.pointPicked({5, 0}); // à esquerda: a linha x=10 não é aresta, corta até x=20
+        t2.enter();
+        auto hl = dynamic_cast<const LineEntity*>(d2.entity(h).get());
+        CHECK(hl && near(std::min(hl->start.x, hl->end.x), 20.0));
+    }
+
     // Geodésia: UTM/LTM, datums, conversão do desenho
     {
         using namespace geo;
