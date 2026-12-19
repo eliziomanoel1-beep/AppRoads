@@ -253,6 +253,117 @@ void Document::setCurrentLayer(const QString& name)
     emit tablesChanged();
 }
 
+const TextStyle* Document::textStyle(const QString& name) const
+{
+    for (const TextStyle& t : m_tables.textStyles)
+        if (sameName(t.name, name))
+            return &t;
+    return nullptr;
+}
+
+void Document::setCurrentTextStyle(const QString& name)
+{
+    const TextStyle* t = textStyle(name);
+    if (!t || t->name == m_tables.currentTextStyle)
+        return;
+    m_tables.currentTextStyle = t->name;
+    emit tablesChanged();
+}
+
+void Document::applyCurrentTextStyle(TextEntity& text) const
+{
+    const TextStyle* st = textStyle(m_tables.currentTextStyle);
+    if (!st)
+        st = &m_tables.textStyles.front();
+    text.style = st->name;
+    text.fontFamily = st->font;
+    text.bold = st->bold;
+    text.italic = st->italic;
+    text.widthFactor = st->widthFactor;
+    text.oblique = st->oblique;
+    if (st->height > 0.0)
+        text.height = st->height;
+}
+
+bool Document::isTextStyleUsed(const QString& name) const
+{
+    auto uses = [&](const Entity& e) {
+        return e.type() == EntityType::Text && sameName(static_cast<const TextEntity&>(e).style, name);
+    };
+    for (const auto& [id, e] : m_entities)
+        if (uses(*e))
+            return true;
+    for (const auto& [key, def] : m_tables.blocks)
+        for (const EntityPtr& e : def->entities)
+            if (uses(*e))
+                return true;
+    return false;
+}
+
+bool Document::setTextStyles(const std::vector<TextStyle>& styles, const QString& current,
+                             const std::map<QString, QString>& renames, const QString& description)
+{
+    bool hasStandard = false;
+    for (size_t i = 0; i < styles.size(); ++i) {
+        if (!isValidName(styles[i].name))
+            return false;
+        hasStandard |= sameName(styles[i].name, QStringLiteral("Standard"));
+        for (size_t j = i + 1; j < styles.size(); ++j)
+            if (sameName(styles[i].name, styles[j].name))
+                return false;
+    }
+    if (!hasStandard)
+        return false;
+    DocTables tables = m_tables;
+    tables.textStyles = styles;
+    tables.currentTextStyle = QStringLiteral("Standard");
+    for (const TextStyle& t : styles)
+        if (sameName(t.name, current))
+            tables.currentTextStyle = t.name;
+    // Os textos acompanham o estilo (nome novo, fonte, largura, inclinação).
+    std::map<QString, const TextStyle*> byOld; // nome antigo (maiúsculas) -> estilo novo
+    for (const TextStyle& old : m_tables.textStyles) {
+        QString newName = old.name;
+        for (const auto& [from, to] : renames)
+            if (sameName(from, old.name))
+                newName = to;
+        for (const TextStyle& t : tables.textStyles)
+            if (sameName(t.name, newName))
+                byOld[old.name.toUpper()] = &t;
+    }
+    std::vector<EntityChange> changes;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (e.type() != EntityType::Text)
+                       return nullptr;
+                   const auto& t = static_cast<const TextEntity&>(e);
+                   const auto it = byOld.find(t.style.toUpper());
+                   const TextStyle* st = it != byOld.end() ? it->second : &tables.textStyles.front();
+                   const TextStyle* old = textStyle(t.style);
+                   // Só muda o que vinha do estilo antigo (a fonte trocada à mão no texto fica).
+                   const bool fontFromStyle = !old || (old->font == t.fontFamily && old->bold == t.bold && old->italic == t.italic);
+                   auto copy = std::static_pointer_cast<TextEntity>(t.clone());
+                   copy->style = st->name;
+                   if (fontFromStyle) {
+                       copy->fontFamily = st->font;
+                       copy->bold = st->bold;
+                       copy->italic = st->italic;
+                   }
+                   copy->widthFactor = st->widthFactor;
+                   copy->oblique = st->oblique;
+                   if (st->height > 0.0)
+                       copy->height = st->height;
+                   if (copy->style == t.style && copy->fontFamily == t.fontFamily && copy->bold == t.bold
+                       && copy->italic == t.italic && copy->widthFactor == t.widthFactor && copy->oblique == t.oblique
+                       && copy->height == t.height)
+                       return nullptr;
+                   return copy;
+               },
+               changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
 bool Document::setLayers(const std::vector<Layer>& layers, const QString& current,
                          const std::map<QString, QString>& renames, const QString& description)
 {
@@ -1063,6 +1174,12 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
     if (!std::any_of(tables.layers.begin(), tables.layers.end(),
                      [&](const Layer& l) { return l.name.compare(tables.currentLayer, Qt::CaseInsensitive) == 0; }))
         tables.currentLayer = QStringLiteral("0");
+    if (!std::any_of(tables.textStyles.begin(), tables.textStyles.end(),
+                     [](const TextStyle& t) { return t.name.compare(QLatin1String("Standard"), Qt::CaseInsensitive) == 0; }))
+        tables.textStyles.insert(tables.textStyles.begin(), TextStyle());
+    if (!std::any_of(tables.textStyles.begin(), tables.textStyles.end(),
+                     [&](const TextStyle& t) { return t.name.compare(tables.currentTextStyle, Qt::CaseInsensitive) == 0; }))
+        tables.currentTextStyle = tables.textStyles.front().name;
     m_tables = std::move(tables);
     for (const EntityPtr& e : entities)
         if (e)

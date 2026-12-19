@@ -111,6 +111,23 @@ struct Layer
     }
 };
 
+// Estilo de texto (STYLE): fonte, altura fixa (0 = pergunta), largura e inclinação.
+struct TextStyle
+{
+    QString name = QStringLiteral("Standard");
+    QString font = QStringLiteral("Arial");
+    bool bold = false;
+    bool italic = false;
+    double height = 0.0;
+    double widthFactor = 1.0;
+    double oblique = 0.0; // radianos
+    bool operator==(const TextStyle& o) const
+    {
+        return name == o.name && font == o.font && bold == o.bold && italic == o.italic && height == o.height
+               && widthFactor == o.widthFactor && oblique == o.oblique;
+    }
+};
+
 // Estado de layer (LAYERSTATE): a configuração dos layers guardada com um nome,
 // para voltar a ela depois. restore diz quais propriedades voltam.
 struct LayerState

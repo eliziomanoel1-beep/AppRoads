@@ -68,6 +68,8 @@ qt_add_executable(AppRoads WIN32
     src/LayerStatesDialog.cpp
     src/BlockDialogs.h
     src/BlockDialogs.cpp
+    src/TextStyleDialog.h
+    src/TextStyleDialog.cpp
     src/PropertiesPanel.h
     src/PropertiesPanel.cpp
     src/Ribbon.h

@@ -62,6 +62,8 @@ struct DocTables
     std::vector<Layer> layers;
     QString currentLayer = QStringLiteral("0");
     std::vector<LayerState> layerStates;
+    std::vector<TextStyle> textStyles{TextStyle()};
+    QString currentTextStyle = QStringLiteral("Standard");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -132,6 +134,17 @@ public:
     // LAYMRG: os objetos dos layers "from" (também dentro de blocos) passam para "to"
     // e os layers "from" deixam de existir.
     bool mergeLayers(const QStringList& from, const QString& to, const QString& description);
+    // Estilos de texto (STYLE). setTextStyles troca a lista (renames: nome antigo -> novo)
+    // e os textos desses estilos acompanham a fonte, largura e inclinação.
+    const std::vector<TextStyle>& textStyles() const { return m_tables.textStyles; }
+    const TextStyle* textStyle(const QString& name) const;
+    QString currentTextStyle() const { return m_tables.currentTextStyle; }
+    void setCurrentTextStyle(const QString& name);
+    bool setTextStyles(const std::vector<TextStyle>& styles, const QString& current,
+                       const std::map<QString, QString>& renames, const QString& description);
+    // Põe no texto o estilo atual (fonte, negrito, itálico, largura, inclinação).
+    void applyCurrentTextStyle(TextEntity& text) const;
+    bool isTextStyleUsed(const QString& name) const;
     // Estados de layer (LAYERSTATE): ficam no DXF.
     const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }
     void setLayerStates(const std::vector<LayerState>& states, const QString& description);

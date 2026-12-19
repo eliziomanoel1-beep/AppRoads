@@ -367,6 +367,9 @@ public:
         out.tables.layers = m_layers;
         out.tables.layerStates = m_layerStates;
         out.tables.currentLayer = m_currentLayer;
+        if (!m_textStyles.empty())
+            out.tables.textStyles = m_textStyles;
+        out.tables.currentTextStyle = m_currentTextStyle;
         out.ltscale = m_ltscale;
         for (const auto& [type, count] : m_skipped)
             out.warnings << QObject::tr("%1 object(s) of type %2 not imported yet.").arg(count).arg(type);
@@ -398,6 +401,8 @@ private:
                     m_ltscale = toNum(m_g[m_i].second);
                 else if (var == QLatin1String("$CLAYER"))
                     m_currentLayer = decodeDxfText(m_g[m_i].second.trimmed());
+                else if (var == QLatin1String("$TEXTSTYLE"))
+                    m_currentTextStyle = decodeDxfText(m_g[m_i].second.trimmed());
                 continue;
             }
             ++m_i;
@@ -429,6 +434,50 @@ private:
                 const QString dyn = xdataText(r, kDynApp);
                 if (!dyn.isEmpty())
                     m_dynJson[decodeDxfText(r.str(2).trimmed()).toUpper()] = dyn;
+                continue;
+            }
+            if (atZero(QStringLiteral("STYLE"))) {
+                const Raw r = readRecord();
+                TextStyle st;
+                st.name = decodeDxfText(r.str(2).trimmed());
+                if (st.name.isEmpty() || (r.integer(70) & 1)) // sem nome ou arquivo de símbolos (shape)
+                    continue;
+                st.height = r.num(40);
+                st.widthFactor = r.num(41, 1.0) > 0.0 ? r.num(41, 1.0) : 1.0;
+                st.oblique = toRadians(r.num(50));
+                // Fonte: XDATA ACAD (nome da família e negrito/itálico) ou o nome do arquivo.
+                QString family;
+                int fontFlags = 0;
+                bool inAcad = false;
+                for (const Group& x : r.g) {
+                    if (x.first == 1001)
+                        inAcad = x.second.trimmed() == QLatin1String("ACAD");
+                    else if (inAcad && x.first == 1000 && family.isEmpty())
+                        family = x.second.trimmed();
+                    else if (inAcad && x.first == 1071)
+                        fontFlags = int(x.second.trimmed().toLongLong());
+                }
+                if (family.isEmpty()) {
+                    static const std::map<QString, QString> files = {
+                        {QStringLiteral("arial"), QStringLiteral("Arial")}, {QStringLiteral("arialbd"), QStringLiteral("Arial")},
+                        {QStringLiteral("times"), QStringLiteral("Times New Roman")}, {QStringLiteral("calibri"), QStringLiteral("Calibri")},
+                        {QStringLiteral("verdana"), QStringLiteral("Verdana")}, {QStringLiteral("tahoma"), QStringLiteral("Tahoma")},
+                        {QStringLiteral("cour"), QStringLiteral("Courier New")}, {QStringLiteral("consola"), QStringLiteral("Consolas")},
+                        {QStringLiteral("segoeui"), QStringLiteral("Segoe UI")}, {QStringLiteral("isocpeur"), QStringLiteral("ISOCPEUR")}};
+                    const QString file = r.str(3).trimmed().toLower();
+                    const QString base = file.section(QLatin1Char('.'), 0, 0);
+                    const auto it = files.find(base);
+                    family = it != files.end() ? it->second : QStringLiteral("Arial"); // .shx: Arial
+                    if (base == QLatin1String("arialbd"))
+                        st.bold = true;
+                }
+                st.font = family;
+                if (fontFlags & 0x2000000)
+                    st.bold = true;
+                if (fontFlags & 0x1000000)
+                    st.italic = true;
+                if (!styleOf(st.name))
+                    m_textStyles.push_back(st);
                 continue;
             }
             if (atZero(QStringLiteral("LAYER"))) {
@@ -868,6 +917,7 @@ private:
                 return;
             const double h = r.num(40, 2.5) > 0.0 ? r.num(40, 2.5) : 2.5;
             auto e = std::make_shared<TextEntity>(r.point(10), h, toRadians(r.num(50)), text);
+            applyStyle(*e, r, true);
             const int ha = r.integer(72), va = r.integer(73);
             if ((ha != 0 || va != 0) && ha != 3 && ha != 5 && r.has(11))
                 e->position = alignText(*e, ha, va, r.point(11));
@@ -896,6 +946,9 @@ private:
             const WorldPoint up{-dir.y, dir.x};
             // Um texto só, com as linhas (alinhado pela linha mais larga).
             auto e = std::make_shared<TextEntity>(ins, h, angle, lines.join(QLatin1Char('\n')));
+            applyStyle(*e, r, true);
+            e->widthFactor = styleOf(e->style) ? styleOf(e->style)->widthFactor : 1.0; // 41 no MTEXT é a largura da caixa
+            e->oblique = styleOf(e->style) ? styleOf(e->style)->oblique : 0.0;
             if (fm.hasMatch() && !fm.captured(1).trimmed().isEmpty()) {
                 e->fontFamily = fm.captured(1).trimmed();
                 e->bold = fm.captured(2) == QLatin1String("1");
@@ -1091,6 +1144,33 @@ private:
     size_t m_i = 0;
     std::vector<Layer> m_layers;
     QString m_currentLayer = QStringLiteral("0");
+    QString m_currentTextStyle = QStringLiteral("Standard");
+    std::vector<TextStyle> m_textStyles;
+    const TextStyle* styleOf(const QString& name) const
+    {
+        for (const TextStyle& t : m_textStyles)
+            if (t.name.compare(name, Qt::CaseInsensitive) == 0)
+                return &t;
+        return nullptr;
+    }
+    // Texto com o estilo do arquivo: fonte do estilo, largura (41) e inclinação (51).
+    void applyStyle(TextEntity& e, const Raw& r, bool fontFromStyle) const
+    {
+        e.style = decodeDxfText(r.str(7, QStringLiteral("Standard")).trimmed());
+        const TextStyle* st = styleOf(e.style);
+        if (st) {
+            e.style = st->name;
+            if (fontFromStyle) {
+                e.fontFamily = st->font;
+                e.bold = st->bold;
+                e.italic = st->italic;
+            }
+        } else {
+            e.style = QStringLiteral("Standard");
+        }
+        e.widthFactor = r.has(41) && r.num(41) > 0.0 ? r.num(41) : (st ? st->widthFactor : 1.0);
+        e.oblique = r.has(51) ? toRadians(r.num(51)) : (st ? st->oblique : 0.0);
+    }
     double m_ltscale = 1.0;
     std::vector<Raw> m_paperEntities;                     // da folha ativa
     std::map<QString, std::vector<Raw>> m_paperBlocks;    // *PAPER_SPACE0, 1...
@@ -1358,6 +1438,9 @@ public:
             m_hBlockRecord[key] = h();
         m_hAppidDyn = h();
         m_hLayerStates = h();
+        for (const TextStyle& st : m_doc.textStyles())
+            if (st.name.compare(QLatin1String("Standard"), Qt::CaseInsensitive) != 0)
+                m_hTextStyle[st.name.toUpper()] = h();
         // Blocos dinâmicos mudados: um bloco anônimo (*U) com a forma pronta,
         // para o AutoCAD (e outros programas) mostrarem certo.
         int anon = 1;
@@ -1458,7 +1541,7 @@ private:
         p(9, QStringLiteral("$CECOLOR"));
         pi(62, 256);
         p(9, QStringLiteral("$TEXTSTYLE"));
-        p(7, QStringLiteral("Standard"));
+        p(7, encodeDxfText(m_doc.currentTextStyle()));
         p(9, QStringLiteral("$LUNITS"));
         pi(70, 2);
         p(9, QStringLiteral("$LUPREC"));
@@ -1597,17 +1680,30 @@ private:
         p(0, QStringLiteral("ENDTAB"));
 
         // STYLE
-        tableStart(QStringLiteral("STYLE"), m_hStyleTable, 1);
-        record(QStringLiteral("STYLE"), m_hStyle, m_hStyleTable, QStringLiteral("AcDbTextStyleTableRecord"));
-        p(2, QStringLiteral("Standard"));
-        pi(70, 0);
-        p(40, 0.0);
-        p(41, 1.0);
-        p(50, 0.0);
-        pi(71, 0);
-        p(42, 2.5);
-        p(3, QStringLiteral("arial.ttf"));
-        p(4, QString());
+        tableStart(QStringLiteral("STYLE"), m_hStyleTable, int(m_doc.textStyles().size()));
+        for (const TextStyle& st : m_doc.textStyles()) {
+            const bool standard = st.name.compare(QLatin1String("Standard"), Qt::CaseInsensitive) == 0;
+            record(QStringLiteral("STYLE"), standard ? m_hStyle : m_hTextStyle[st.name.toUpper()], m_hStyleTable, QStringLiteral("AcDbTextStyleTableRecord"));
+            p(2, encodeDxfText(st.name));
+            pi(70, 0);
+            p(40, st.height);
+            p(41, st.widthFactor);
+            p(50, toDegrees(st.oblique));
+            pi(71, 0);
+            p(42, st.height > 0.0 ? st.height : 2.5);
+            static const std::map<QString, QString> files = {
+                {QStringLiteral("Arial"), QStringLiteral("arial.ttf")}, {QStringLiteral("Times New Roman"), QStringLiteral("times.ttf")},
+                {QStringLiteral("Calibri"), QStringLiteral("calibri.ttf")}, {QStringLiteral("Verdana"), QStringLiteral("verdana.ttf")},
+                {QStringLiteral("Tahoma"), QStringLiteral("tahoma.ttf")}, {QStringLiteral("Courier New"), QStringLiteral("cour.ttf")},
+                {QStringLiteral("Consolas"), QStringLiteral("consola.ttf")}, {QStringLiteral("Segoe UI"), QStringLiteral("segoeui.ttf")}};
+            const auto file = files.find(st.font);
+            p(3, file != files.end() ? file->second : st.font + QStringLiteral(".ttf"));
+            p(4, QString());
+            // Família e negrito/itálico, como o AutoCAD grava.
+            p(1001, QStringLiteral("ACAD"));
+            p(1000, encodeDxfText(st.font));
+            pi(1071, (st.italic ? 0x1000000 : 0) | (st.bold ? 0x2000000 : 0) | 34);
+        }
         p(0, QStringLiteral("ENDTAB"));
 
         tableStart(QStringLiteral("VIEW"), m_hViewTable, 0);
@@ -1825,7 +1921,8 @@ private:
         return handle;
     }
 
-    void textBody(const WorldPoint& pos, double height, double angle, const QString& text)
+    void textBody(const WorldPoint& pos, double height, double angle, const QString& text,
+                  const QString& style = QStringLiteral("Standard"), double width = 1.0, double oblique = 0.0)
     {
         p(100, QStringLiteral("AcDbText"));
         pt(10, pos);
@@ -1833,7 +1930,11 @@ private:
         p(1, encodeDxfText(text));
         if (angle != 0.0)
             p(50, toDegrees(normalizeAngle(angle)));
-        p(7, QStringLiteral("Standard"));
+        if (width != 1.0)
+            p(41, width);
+        if (oblique != 0.0)
+            p(51, toDegrees(oblique));
+        p(7, encodeDxfText(style));
     }
 
     void writeEntity(const Entity& e, const QString& owner)
@@ -1936,8 +2037,12 @@ private:
         }
         case EntityType::Text: {
             const auto& x = static_cast<const TextEntity&>(e);
-            const bool plain = !x.text.contains(QLatin1Char('\n')) && !x.bold && !x.italic
-                               && (x.fontFamily.isEmpty() || x.fontFamily == QLatin1String("Arial"));
+            const TextStyle* st = m_doc.textStyle(x.style);
+            const QString styleName = st ? st->name : QStringLiteral("Standard");
+            const bool plain = !x.text.contains(QLatin1Char('\n'))
+                               && (st ? st->font.compare(x.fontFamily.isEmpty() ? QStringLiteral("Arial") : x.fontFamily, Qt::CaseInsensitive) == 0
+                                            && st->bold == x.bold && st->italic == x.italic
+                                      : !x.bold && !x.italic && (x.fontFamily.isEmpty() || x.fontFamily == QLatin1String("Arial")));
             if (!plain) {
                 // Várias linhas ou outra fonte: MTEXT com o código da fonte.
                 common(QStringLiteral("MTEXT"), e, owner);
@@ -1962,7 +2067,7 @@ private:
                     body.remove(0, 250);
                 }
                 p(1, body);
-                p(7, QStringLiteral("Standard"));
+                p(7, encodeDxfText(styleName));
                 p(11, std::cos(x.angle));
                 p(21, std::sin(x.angle));
                 p(31, 0.0);
@@ -1971,7 +2076,7 @@ private:
                 break;
             }
             common(QStringLiteral("TEXT"), e, owner);
-            textBody(x.position, x.height, x.angle, x.text);
+            textBody(x.position, x.height, x.angle, x.text, styleName, x.widthFactor, x.oblique);
             p(100, QStringLiteral("AcDbText"));
             break;
         }
@@ -2308,6 +2413,7 @@ private:
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
     QString m_hAppidDyn, m_hLayerStates;
+    std::map<QString, QString> m_hTextStyle;
     std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
     std::map<const Entity*, size_t> m_anonOf;
     std::vector<PaperSpace> m_papers;

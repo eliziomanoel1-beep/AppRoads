@@ -197,6 +197,9 @@ private:
     bool m_updatingTabs = false;
     QComboBox* m_layerCombo = nullptr;
     QComboBox* m_layerStateCombo = nullptr;
+    QComboBox* m_textStyleCombo = nullptr;
+    void refreshTextStyleCombo();
+    void openTextStyles();
     class QSlider* m_fadeSlider = nullptr;
     QToolButton* m_fadeButton = nullptr;
     void refreshLayerStateCombo();

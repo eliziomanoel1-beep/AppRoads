@@ -209,6 +209,10 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         layerTool(name);
         return true;
     }
+    if (isAny(name, {"STYLE", "ST", "ESTILOTEXTO"})) {
+        openTextStyles();
+        return true;
+    }
     if (isAny(name, {"BATTMAN", "GERATRIB"})) {
         QString block;
         for (quint64 id : m_doc->selection())

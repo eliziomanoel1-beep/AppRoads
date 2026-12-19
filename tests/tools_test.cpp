@@ -2122,6 +2122,48 @@ int main(int argc, char* argv[])
         QFile::remove(file);
     }
 
+    // Estilos de texto (STYLE)
+    {
+        Document d;
+        std::vector<TextStyle> styles = d.textStyles();
+        TextStyle ts;
+        ts.name = QStringLiteral("Cotas");
+        ts.font = QStringLiteral("Times New Roman");
+        ts.italic = true;
+        ts.widthFactor = 0.8;
+        styles.push_back(ts);
+        CHECK(d.setTextStyles(styles, QStringLiteral("Cotas"), {}, "s"));
+        CHECK(d.currentTextStyle() == QLatin1String("Cotas"));
+        auto text = std::make_shared<TextEntity>(WorldPoint{0, 0}, 2.0, 0.0, QStringLiteral("km 12"));
+        d.applyCurrentTextStyle(*text);
+        CHECK(text->fontFamily == QLatin1String("Times New Roman") && text->italic && near(text->widthFactor, 0.8));
+        const quint64 tid = d.addEntities({text}, "t").front();
+        // Renomeia e muda a largura: o texto acompanha.
+        styles = d.textStyles();
+        styles[1].name = QStringLiteral("Estacas");
+        styles[1].widthFactor = 1.2;
+        CHECK(d.setTextStyles(styles, QStringLiteral("Estacas"), {{QStringLiteral("Cotas"), QStringLiteral("Estacas")}}, "s"));
+        const auto* t2 = static_cast<const TextEntity*>(d.entity(tid).get());
+        CHECK(t2->style == QLatin1String("Estacas") && near(t2->widthFactor, 1.2) && d.isTextStyleUsed(QStringLiteral("Estacas")));
+        // DXF ida e volta.
+        const QString file = QDir::temp().filePath(QStringLiteral("approads_style_test.dxf"));
+        QString err;
+        CHECK(writeDxfFile(file, d, &err));
+        DxfDrawing back;
+        CHECK(readDxfFile(file, back, &err));
+        bool found = false;
+        for (const TextStyle& st : back.tables.textStyles)
+            if (st.name == QLatin1String("Estacas"))
+                found = st.font == QLatin1String("Times New Roman") && st.italic && near(st.widthFactor, 1.2);
+        CHECK(found && back.tables.currentTextStyle == QLatin1String("Estacas"));
+        const TextEntity* bt = nullptr;
+        for (const auto& e : back.entities)
+            if (e->type() == EntityType::Text)
+                bt = static_cast<const TextEntity*>(e.get());
+        CHECK(bt && bt->style == QLatin1String("Estacas") && bt->fontFamily == QLatin1String("Times New Roman") && near(bt->widthFactor, 1.2));
+        QFile::remove(file);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

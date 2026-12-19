@@ -15,6 +15,7 @@
 #include "LayerDialog.h"
 #include "LayerStatesDialog.h"
 #include "BlockDialogs.h"
+#include "TextStyleDialog.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -233,6 +234,8 @@ MainWindow::MainWindow(QWidget* parent)
             }
         } else if (!r.text.trimmed().isEmpty()) {
             auto text = std::make_shared<TextEntity>(m_textPosition, r.height, 0.0, r.text);
+            m_doc->applyCurrentTextStyle(*text);
+            text->height = r.height;
             text->fontFamily = r.family;
             text->bold = r.bold;
             text->italic = r.italic;
@@ -1409,6 +1412,42 @@ void MainWindow::createRibbon()
 
     RibbonPanel* annotation = m_ribbon->addPanel(home, tr("Annotation"));
     annotation->addLarge(icon("text"), tr("Text"), tr("Text (T)"), run("TEXT"));
+    // Estilo de texto atual (STYLE).
+    m_textStyleCombo = new QComboBox(this);
+    m_textStyleCombo->setMinimumWidth(150);
+    m_textStyleCombo->setToolTip(tr("Current text style. With texts selected, changes their style."));
+    annotation->addWidget(m_textStyleCombo, 2);
+    annotation->addSmall(icon("text"), tr("Text Style"), tr("Text Style manager (STYLE)"), [this] { openTextStyles(); });
+    connect(m_textStyleCombo, &QComboBox::activated, this, [this](int index) {
+        const QString name = m_textStyleCombo->itemData(index).toString();
+        if (name == QLatin1String("#manage")) {
+            openTextStyles();
+            return;
+        }
+        std::vector<std::pair<quint64, EntityPtr>> list;
+        const TextStyle* st = m_doc->textStyle(name);
+        for (quint64 id : m_doc->selection())
+            if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Text && st) {
+                auto copy = std::static_pointer_cast<TextEntity>(e->clone());
+                copy->style = st->name;
+                copy->fontFamily = st->font;
+                copy->bold = st->bold;
+                copy->italic = st->italic;
+                copy->widthFactor = st->widthFactor;
+                copy->oblique = st->oblique;
+                if (st->height > 0.0)
+                    copy->height = st->height;
+                list.emplace_back(id, copy);
+            }
+        if (!list.empty())
+            m_doc->replaceEntities(list, tr("Text Style"));
+        else
+            m_doc->setCurrentTextStyle(name);
+        refreshTextStyleCombo();
+    });
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshTextStyleCombo);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshTextStyleCombo);
+    refreshTextStyleCombo();
 
     RibbonPanel* layers = m_ribbon->addPanel(home, tr("Layers"));
     layers->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
@@ -2070,6 +2109,38 @@ void MainWindow::refreshLayerStateCombo()
     m_layerStateCombo->addItem(tr("Manage Layer States..."), QStringLiteral("#manage"));
 }
 
+void MainWindow::refreshTextStyleCombo()
+{
+    if (!m_textStyleCombo)
+        return;
+    QSignalBlocker block(m_textStyleCombo);
+    m_textStyleCombo->clear();
+    // Com textos selecionados mostra o estilo deles; senão, o atual.
+    QString shown = m_doc->currentTextStyle();
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Text) {
+            shown = static_cast<const TextEntity&>(*e).style;
+            break;
+        }
+    for (const TextStyle& s : m_doc->textStyles()) {
+        m_textStyleCombo->addItem(Icons::get(QStringLiteral("text")), s.name, s.name);
+        if (s.name.compare(shown, Qt::CaseInsensitive) == 0)
+            m_textStyleCombo->setCurrentIndex(m_textStyleCombo->count() - 1);
+    }
+    m_textStyleCombo->insertSeparator(m_textStyleCombo->count());
+    m_textStyleCombo->addItem(tr("Manage Text Styles..."), QStringLiteral("#manage"));
+}
+
+void MainWindow::openTextStyles()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    TextStyleDialog dialog(m_doc, this);
+    dialog.exec();
+    refreshTextStyleCombo();
+    m_commandLine->focusInput();
+}
+
 void MainWindow::openLayerStates()
 {
     if (m_tools->isActive())
@@ -2359,6 +2430,14 @@ void MainWindow::startTextEditor(const WorldPoint& position, quint64 editId)
     initial.height = m_lastTextHeight;
     initial.bold = m_lastBold;
     initial.italic = m_lastItalic;
+    if (const TextStyle* st = m_doc->textStyle(m_doc->currentTextStyle())) {
+        // Texto novo: fonte do estilo atual (STYLE).
+        initial.family = st->font;
+        initial.bold = st->bold;
+        initial.italic = st->italic;
+        if (st->height > 0.0)
+            initial.height = st->height;
+    }
     if (editId) {
         if (const EntityPtr e = m_doc->entity(editId); e && e->type() == EntityType::Text) {
             const auto& t = static_cast<const TextEntity&>(*e);

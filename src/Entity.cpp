@@ -482,6 +482,15 @@ void TextEntity::texts(std::vector<TextPlacement>& out) const
     const WorldPoint down{std::sin(angle) * lineSpacing(), -std::cos(angle) * lineSpacing()};
     for (int k = 0; k < list.size(); ++k)
         out.push_back(placement(position + down * double(k), height, angle, list[k], fontFamily, bold, italic));
+    if (widthFactor != 1.0 || oblique != 0.0) {
+        const double shear = std::tan(std::clamp(oblique, -1.48, 1.48));
+        for (size_t k = out.size() - size_t(list.size()); k < out.size(); ++k) {
+            TextPlacement& t = out[k];
+            const WorldPoint x = t.xAxis;
+            t.xAxis = x * widthFactor;
+            t.yAxis = t.yAxis + x * shear; // a letra inclina para a direita
+        }
+    }
 }
 
 double TextEntity::width() const
@@ -490,7 +499,7 @@ double TextEntity::width() const
     double w = 0.0;
     for (const QString& line : lines())
         w = std::max(w, fm.horizontalAdvance(line));
-    return w * metersPerFontPixel();
+    return w * metersPerFontPixel() * widthFactor;
 }
 
 void TextEntity::hitSegments(std::vector<Segment>& out, double) const

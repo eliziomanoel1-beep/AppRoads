@@ -760,6 +760,10 @@
         <source>Writes a block, the drawing or selected objects to a new DXF file</source>
         <translation>Grava um bloco, o desenho ou os objetos selecionados num DXF novo</translation>
     </message>
+    <message>
+        <source>Text styles: font, height, width factor and oblique angle</source>
+        <translation>Estilos de texto: fonte, altura, fator de largura e inclinação</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -4652,6 +4656,22 @@ Restart now?</translation>
         <source>Could not write the file: %1</source>
         <translation>Não foi possível gravar o arquivo: %1</translation>
     </message>
+    <message>
+        <source>Current text style. With texts selected, changes their style.</source>
+        <translation>Estilo de texto atual. Com textos selecionados, muda o estilo deles.</translation>
+    </message>
+    <message>
+        <source>Text Style</source>
+        <translation>Estilo de texto</translation>
+    </message>
+    <message>
+        <source>Text Style manager (STYLE)</source>
+        <translation>Gerenciador de estilos de texto (STYLE)</translation>
+    </message>
+    <message>
+        <source>Manage Text Styles...</source>
+        <translation>Gerenciar estilos de texto...</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5937,6 +5957,129 @@ Restart now?</translation>
     <message>
         <source>Height:</source>
         <translation>Altura:</translation>
+    </message>
+</context>
+<context>
+    <name>TextStyleDialog</name>
+    <message>
+        <source>Text Style</source>
+        <translation>Estilo de texto</translation>
+    </message>
+    <message>
+        <source>Styles:</source>
+        <translation>Estilos:</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrito</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Itálico</translation>
+    </message>
+    <message>
+        <source>Bold Italic</source>
+        <translation>Negrito itálico</translation>
+    </message>
+    <message>
+        <source>Font Name:</source>
+        <translation>Fonte:</translation>
+    </message>
+    <message>
+        <source>Font Style:</source>
+        <translation>Estilo da fonte:</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <source>0 = the TEXT command asks for the height</source>
+        <translation>0 = o comando TEXT pergunta a altura</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Altura:</translation>
+    </message>
+    <message>
+        <source>Effects</source>
+        <translation>Efeitos</translation>
+    </message>
+    <message>
+        <source>Width Factor:</source>
+        <translation>Fator de largura:</translation>
+    </message>
+    <message>
+        <source>Oblique Angle:</source>
+        <translation>Inclinação:</translation>
+    </message>
+    <message>
+        <source>Set Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renomear...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Current text style: %1</source>
+        <translation>Estilo de texto atual: %1</translation>
+    </message>
+    <message>
+        <source>style%1</source>
+        <translation>estilo%1</translation>
+    </message>
+    <message>
+        <source>New Text Style</source>
+        <translation>Novo estilo de texto</translation>
+    </message>
+    <message>
+        <source>Style Name:</source>
+        <translation>Nome do estilo:</translation>
+    </message>
+    <message>
+        <source>Invalid or repeated name.</source>
+        <translation>Nome inválido ou repetido.</translation>
+    </message>
+    <message>
+        <source>The Standard style cannot be renamed.</source>
+        <translation>O estilo Standard não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation>Novo nome:</translation>
+    </message>
+    <message>
+        <source>The Standard style and the current style cannot be deleted.</source>
+        <translation>O estilo Standard e o estilo atual não podem ser apagados.</translation>
+    </message>
+    <message>
+        <source>This style is used by texts in the drawing and cannot be deleted.</source>
+        <translation>Este estilo é usado por textos do desenho e não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>Could not apply the styles.</source>
+        <translation>Não foi possível aplicar os estilos.</translation>
     </message>
 </context>
 <context>

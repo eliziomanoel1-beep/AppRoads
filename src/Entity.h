@@ -387,6 +387,9 @@ public:
     QString fontFamily = QStringLiteral("Arial");
     bool bold = false;
     bool italic = false;
+    QString style = QStringLiteral("Standard"); // estilo de texto (STYLE)
+    double widthFactor = 1.0;
+    double oblique = 0.0; // radianos (inclinação das letras)
 };
 
 // Definição de atributo (ATTDEF): um campo de texto que cada inserção do
