@@ -913,6 +913,37 @@ int main(int argc, char* argv[])
         const auto* ch = dynamic_cast<const PolylineEntity*>(d.entity(box).get());
         CHECK(ch && ch->points.size() == 5 && near(ch->points[1].x, E + 3017) && near(ch->points[2].y, N + 4));
 
+        // FILLET sem aparar e Múltiplo; Desfazer dentro do comando; TRIM com Desfazer.
+        {
+            const quint64 a1 = add(std::make_shared<LineEntity>(WorldPoint{E + 5000, N}, WorldPoint{E + 5012, N}));
+            const quint64 a2 = add(std::make_shared<LineEntity>(WorldPoint{E + 5010, N - 2}, WorldPoint{E + 5010, N + 10}));
+            const size_t n0 = d.entities().size();
+            t.start("F");
+            t.input("T");
+            t.input("N"); // sem aparar
+            t.input("M");
+            t.input("R");
+            t.input("2");
+            t.pointPicked({E + 5002, N});
+            t.pointPicked({E + 5010, N + 8});
+            CHECK(t.isActive() && d.entities().size() == n0 + 1 && near(lineOf(a1)->end.x, E + 5012));
+            t.input("U");
+            CHECK(d.entities().size() == n0);
+            t.enter();
+            CHECK(!t.isActive());
+            t.start("F");
+            t.input("T");
+            t.input("T"); // volta a aparar
+            t.cancel();
+            t.start("TR");
+            t.pointPicked({E + 5011, N});
+            CHECK(near(lineOf(a1)->end.x, E + 5010));
+            t.input("U");
+            CHECK(near(lineOf(a1)->end.x, E + 5012));
+            t.cancel();
+            (void)a2;
+        }
+
         // ARRAY retangular 2 x 3 (espaços 10 e 20) de um ponto; polar com 4 itens.
         const quint64 pt = add(std::make_shared<PointEntity>(WorldPoint{E + 4000, N}));
         before = d.entities().size();

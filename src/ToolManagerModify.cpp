@@ -57,8 +57,8 @@ bool ToolManager::isValueStep() const
     switch (m_tool) {
     case Tool::BParameter: return !m_paramKindSet;
     case Tool::BAction: return !m_actionKindSet || m_step == 4 || m_step == 5;
-    case Tool::Fillet: return m_step == 5;
-    case Tool::Chamfer: return m_step == 5 || m_step == 6;
+    case Tool::Fillet: return m_step == 5 || m_step == 7;
+    case Tool::Chamfer: return m_step == 5 || m_step == 6 || m_step == 7;
     case Tool::Array: return m_step != 11;
     default: return false;
     }
@@ -90,6 +90,17 @@ void ToolManager::modifyBegin()
     m_offsetPre = 0;
     m_offsetMultiple = false;
     m_offsetCreated.clear();
+    m_stepUndo.clear();
+    m_cornerMultiple = false;
+    m_trimErase = false;
+    if (m_tool == Tool::Trim || m_tool == Tool::Extend)
+        emit message(tr("Current settings: Projection=UCS, Edge=None, Mode=Quick"));
+    if (m_tool == Tool::Fillet)
+        emit message(tr("Current settings: Mode = %1, Radius = %2")
+                         .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_filletRadius)));
+    if (m_tool == Tool::Chamfer)
+        emit message(tr("(%1 mode) Current chamfer Dist1 = %2, Dist2 = %3")
+                         .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_chamferD1), fmt(m_chamferD2)));
     if (m_tool == Tool::Offset) {
         // Seleção feita antes do comando: um objeto que dá para fazer paralela.
         if (m_doc->selection().size() == 1) {
@@ -145,10 +156,12 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     switch (m_tool) {
     case Tool::Trim:
-        text = tr("Select object to trim (click the part to remove; Enter = finish):");
+        text = m_trimErase ? tr("Select objects to erase (Enter = back to trim):")
+                           : tr("Select object to trim or [eRase/Undo]:");
         return true;
     case Tool::Extend:
-        text = tr("Select object to extend (click near the end to extend; Enter = finish):");
+        text = m_trimErase ? tr("Select objects to erase (Enter = back to extend):")
+                           : tr("Select object to extend or [eRase/Undo]:");
         return true;
     case Tool::Offset:
         if (m_step == 0)
@@ -172,17 +185,21 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     case Tool::Fillet:
         if (m_step == 0)
-            text = tr("Select first object or [Radius] <radius = %1>:").arg(fmt(m_filletRadius));
+            text = tr("Select first object or [Undo/Radius/Trim/Multiple]:");
         else if (m_step == 1)
             text = tr("Select second object:");
+        else if (m_step == 7)
+            text = tr("Enter Trim mode option [Trim/No trim] <%1>:").arg(m_cornerTrim ? tr("Trim") : tr("No trim"));
         else
             text = tr("Specify fillet radius <%1>:").arg(fmt(m_filletRadius));
         return true;
     case Tool::Chamfer:
         if (m_step == 0)
-            text = tr("Select first line or [Distance] <distances = %1, %2>:").arg(fmt(m_chamferD1), fmt(m_chamferD2));
+            text = tr("Select first line or [Undo/Distance/Trim/Multiple]:");
         else if (m_step == 1)
             text = tr("Select second line:");
+        else if (m_step == 7)
+            text = tr("Enter Trim mode option [Trim/No trim] <%1>:").arg(m_cornerTrim ? tr("Trim") : tr("No trim"));
         else if (m_step == 5)
             text = tr("Specify first chamfer distance <%1>:").arg(fmt(m_chamferD1));
         else
@@ -398,12 +415,52 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
     }
 }
 
+std::map<quint64, EntityPtr> ToolManager::snapshot(const std::vector<quint64>& ids) const
+{
+    std::map<quint64, EntityPtr> out;
+    for (quint64 id : ids)
+        out[id] = m_doc->entity(id);
+    return out;
+}
+
+void ToolManager::recordStep(const std::map<quint64, EntityPtr>& before, const std::vector<quint64>& added)
+{
+    std::vector<EntityChange> inverse;
+    for (const auto& [id, b] : before) {
+        const EntityPtr now = m_doc->entity(id);
+        if (now != b)
+            inverse.push_back({id, now, b});
+    }
+    for (quint64 id : added)
+        if (const EntityPtr now = m_doc->entity(id))
+            inverse.push_back({id, now, nullptr});
+    if (!inverse.empty())
+        m_stepUndo.push_back(std::move(inverse));
+}
+
+bool ToolManager::undoStep()
+{
+    if (m_stepUndo.empty()) {
+        emit message(tr("Everything has been undone."));
+        return false;
+    }
+    m_doc->commit(std::move(m_stepUndo.back()), std::nullopt, tr("Undo"));
+    m_stepUndo.pop_back();
+    return true;
+}
+
 void ToolManager::trimOrExtendAt(const WorldPoint& p)
 {
     const quint64 id = pickAt(p);
     const EntityPtr target = id ? m_doc->entity(id) : nullptr;
     if (!target) {
         emit message(tr("No object found there."));
+        return;
+    }
+    const auto before = snapshot({id});
+    if (m_trimErase) {
+        m_doc->removeEntities({id}, tr("Erase"));
+        recordStep(before, {});
         return;
     }
     // Todos os outros objetos visíveis servem de aresta (modo rápido do AutoCAD).
@@ -419,6 +476,7 @@ void ToolManager::trimOrExtendAt(const WorldPoint& p)
             return;
         }
         m_doc->replaceEntities({{id, result}}, tr("Extend"));
+        recordStep(before, {});
         return;
     }
 
@@ -430,7 +488,9 @@ void ToolManager::trimOrExtendAt(const WorldPoint& p)
     std::vector<EntityPtr> extra;
     for (size_t i = 1; i < r.pieces.size(); ++i)
         extra.push_back(r.pieces[i]);
-    m_doc->modifyEntities({{id, r.pieces.empty() ? nullptr : EntityPtr(r.pieces.front())}}, extra, tr("Trim"));
+    const auto added =
+        m_doc->modifyEntities({{id, r.pieces.empty() ? nullptr : EntityPtr(r.pieces.front())}}, extra, tr("Trim"));
+    recordStep(before, added);
     if (r.pieces.empty())
         emit message(tr("No cutting edge crosses it: object erased."));
 }
@@ -459,13 +519,25 @@ void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
         finish();
         return;
     }
-    std::vector<std::pair<quint64, EntityPtr>> replace{{m_firstId, r.first}};
-    if (!same && r.second)
-        replace.emplace_back(secondId, r.second);
+    std::vector<std::pair<quint64, EntityPtr>> replace;
+    // Sem aparar: os originais ficam como estão, só entra o arco/linha (a não ser numa polilinha).
+    if (m_cornerTrim || same) {
+        replace.emplace_back(m_firstId, r.first);
+        if (!same && r.second)
+            replace.emplace_back(secondId, r.second);
+    }
     std::vector<EntityPtr> add;
     if (r.joint)
         add.push_back(r.joint);
-    m_doc->modifyEntities(replace, add, isFillet ? tr("Fillet") : tr("Chamfer"));
+    const auto before = snapshot({m_firstId, secondId});
+    const auto added = m_doc->modifyEntities(replace, add, isFillet ? tr("Fillet") : tr("Chamfer"));
+    recordStep(before, added);
+    if (m_cornerMultiple) {
+        m_firstId = 0;
+        m_step = 0;
+        prompt();
+        return;
+    }
     finish();
 }
 
@@ -561,7 +633,50 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         }
         return false;
 
+    case Tool::Trim:
+    case Tool::Extend:
+        if (isOption(upper, {"R", "ERASE", "APAGAR"})) {
+            m_trimErase = true;
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"U", "UNDO", "DESFAZER"})) {
+            undoStep();
+            prompt();
+            return true;
+        }
+        return false;
+
     case Tool::Fillet:
+    case Tool::Chamfer:
+        if (m_step == 0 && isOption(upper, {"U", "UNDO", "DESFAZER"})) {
+            undoStep();
+            prompt();
+            return true;
+        }
+        if (m_step == 0 && isOption(upper, {"T", "TRIM", "APARAR"})) {
+            m_step = 7;
+            prompt();
+            return true;
+        }
+        if (m_step == 0 && isOption(upper, {"M", "MULTIPLE", "MULTIPLO", "MÚLTIPLO"})) {
+            m_cornerMultiple = true;
+            prompt();
+            return true;
+        }
+        if (m_step == 7) {
+            if (isOption(upper, {"T", "TRIM", "APARAR"}))
+                m_cornerTrim = true;
+            else if (isOption(upper, {"N", "NO", "NOTRIM", "NAO", "NÃO"}))
+                m_cornerTrim = false;
+            else
+                return false;
+            m_step = 0;
+            prompt();
+            return true;
+        }
+        if (m_tool == Tool::Chamfer)
+            goto chamferOptions;
         if (m_step == 0 && isOption(upper, {"R", "RADIUS", "RAIO"})) {
             m_step = 5;
             prompt();
@@ -579,7 +694,7 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         }
         return m_step == 5 ? (emit message(tr("Enter a number.")), true) : false;
 
-    case Tool::Chamfer:
+    chamferOptions:
         if (m_step == 0 && isOption(upper, {"D", "DISTANCE", "DISTANCIA", "DISTÂNCIA"})) {
             m_step = 5;
             prompt();
@@ -698,6 +813,11 @@ bool ToolManager::modifyEnter()
         createViewport(m_points);
         return true;
     }
+    if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && m_trimErase) {
+        m_trimErase = false; // volta a aparar/estender
+        prompt();
+        return true;
+    }
     switch (m_tool) {
     case Tool::Offset:
         if (m_step == 0) {
@@ -725,6 +845,15 @@ bool ToolManager::modifyEnter()
         return false;
     case Tool::Fillet:
     case Tool::Chamfer:
+        if (m_step == 7) {
+            m_step = 0;
+            prompt();
+            return true;
+        }
+        if (m_step == 0 && m_cornerMultiple) {
+            finish();
+            return true;
+        }
         if (m_step == 5) {
             if (m_tool == Tool::Chamfer) {
                 m_step = 6;

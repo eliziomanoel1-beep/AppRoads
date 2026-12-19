@@ -388,7 +388,7 @@ void ToolManager::prompt()
         else if (m_step == 1)
             text = tr("Specify second point of mirror line:");
         else
-            text = tr("Erase source objects? [Yes/No] <N>:");
+            text = tr("Erase source objects? [Yes/No] <No>:");
         break;
     case Tool::Scale:
         text = m_step == 0 ? tr("Specify base point:") : tr("Specify scale factor (e.g. 2 or 0.5):");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Document.h"
 #include "Entity.h"
 
 #include <QObject>
@@ -7,6 +8,7 @@
 #include <functional>
 
 #include <optional>
+#include <map>
 #include <vector>
 
 class Document;
@@ -268,6 +270,16 @@ private:
     bool m_offsetMultiple = false;
     std::vector<quint64> m_offsetCreated; // para a opção Desfazer
     void offsetDistanceSet();
+
+    // Desfazer dentro do comando (opção U de TRIM/EXTEND/FILLET/CHAMFER): guarda como
+    // estavam os objetos antes de cada passo.
+    std::vector<std::vector<EntityChange>> m_stepUndo;
+    std::map<quint64, EntityPtr> snapshot(const std::vector<quint64>& ids) const;
+    void recordStep(const std::map<quint64, EntityPtr>& before, const std::vector<quint64>& added);
+    bool undoStep();
+    bool m_cornerTrim = true;      // FILLET/CHAMFER: Aparar (TRIMMODE)
+    bool m_cornerMultiple = false; // FILLET/CHAMFER: Múltiplo
+    bool m_trimErase = false;      // TRIM/EXTEND: opção Apagar (clicar apaga)
 
     // MOVE/COPY/ROTATE/SCALE com as opções do CAD (ToolManagerXform.cpp).
     bool xformTool() const;

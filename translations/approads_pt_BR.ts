@@ -5373,10 +5373,6 @@ Restart now?</translation>
         <translation>Segundo ponto da linha de espelho:</translation>
     </message>
     <message>
-        <source>Erase source objects? [Yes/No] &lt;N&gt;:</source>
-        <translation>Apagar os objetos originais? [S/N] &lt;N&gt;:</translation>
-    </message>
-    <message>
         <source>Specify scale factor (e.g. 2 or 0.5):</source>
         <translation>Fator de escala (ex.: 2 ou 0.5):</translation>
     </message>
@@ -5677,20 +5673,8 @@ Restart now?</translation>
         <translation>Padrão desconhecido: %1</translation>
     </message>
     <message>
-        <source>Select object to trim (click the part to remove; Enter = finish):</source>
-        <translation>Clique na parte do objeto que vai sair (Enter = terminar):</translation>
-    </message>
-    <message>
-        <source>Select object to extend (click near the end to extend; Enter = finish):</source>
-        <translation>Clique perto da ponta do objeto que vai estender (Enter = terminar):</translation>
-    </message>
-    <message>
         <source>Through</source>
         <translation>Através</translation>
-    </message>
-    <message>
-        <source>Select first object or [Radius] &lt;radius = %1&gt;:</source>
-        <translation>Selecione o primeiro objeto ou [Raio] &lt;raio = %1&gt;:</translation>
     </message>
     <message>
         <source>Select second object:</source>
@@ -5699,10 +5683,6 @@ Restart now?</translation>
     <message>
         <source>Specify fillet radius &lt;%1&gt;:</source>
         <translation>Raio da concordância &lt;%1&gt;:</translation>
-    </message>
-    <message>
-        <source>Select first line or [Distance] &lt;distances = %1, %2&gt;:</source>
-        <translation>Selecione a primeira linha ou [Distância] &lt;distâncias = %1, %2&gt;:</translation>
     </message>
     <message>
         <source>Select second line:</source>
@@ -6583,6 +6563,70 @@ Restart now?</translation>
     <message>
         <source>The second point sets the spacing between items.</source>
         <translation>O segundo ponto define o espaçamento entre os itens.</translation>
+    </message>
+    <message>
+        <source>Erase source objects? [Yes/No] &lt;No&gt;:</source>
+        <translation>Apagar os objetos originais? [Sim (S)/Não (N)] &lt;Não&gt;:</translation>
+    </message>
+    <message>
+        <source>Current settings: Projection=UCS, Edge=None, Mode=Quick</source>
+        <translation>Configurações atuais: Projeção=UCS, Aresta=Nenhuma, Modo=Rápido</translation>
+    </message>
+    <message>
+        <source>Current settings: Mode = %1, Radius = %2</source>
+        <translation>Configurações atuais: Modo = %1, Raio = %2</translation>
+    </message>
+    <message>
+        <source>TRIM</source>
+        <translation>APARAR</translation>
+    </message>
+    <message>
+        <source>NOTRIM</source>
+        <translation>NÃO APARAR</translation>
+    </message>
+    <message>
+        <source>(%1 mode) Current chamfer Dist1 = %2, Dist2 = %3</source>
+        <translation>(modo %1) Chanfro atual Dist1 = %2, Dist2 = %3</translation>
+    </message>
+    <message>
+        <source>Select objects to erase (Enter = back to trim):</source>
+        <translation>Selecione os objetos para apagar (Enter = volta a aparar):</translation>
+    </message>
+    <message>
+        <source>Select object to trim or [eRase/Undo]:</source>
+        <translation>Selecione o objeto para aparar ou [Apagar (R)/Desfazer (U)]:</translation>
+    </message>
+    <message>
+        <source>Select objects to erase (Enter = back to extend):</source>
+        <translation>Selecione os objetos para apagar (Enter = volta a estender):</translation>
+    </message>
+    <message>
+        <source>Select object to extend or [eRase/Undo]:</source>
+        <translation>Selecione o objeto para estender ou [Apagar (R)/Desfazer (U)]:</translation>
+    </message>
+    <message>
+        <source>Select first object or [Undo/Radius/Trim/Multiple]:</source>
+        <translation>Selecione o primeiro objeto ou [Desfazer (U)/Raio (R)/Aparar (T)/Múltiplo (M)]:</translation>
+    </message>
+    <message>
+        <source>Enter Trim mode option [Trim/No trim] &lt;%1&gt;:</source>
+        <translation>Modo de aparar [Aparar (T)/Não aparar (N)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>No trim</source>
+        <translation>Não aparar</translation>
+    </message>
+    <message>
+        <source>Select first line or [Undo/Distance/Trim/Multiple]:</source>
+        <translation>Selecione a primeira linha ou [Desfazer (U)/Distância (D)/Aparar (T)/Múltiplo (M)]:</translation>
+    </message>
+    <message>
+        <source>Everything has been undone.</source>
+        <translation>Tudo já foi desfeito.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Desfazer</translation>
     </message>
 </context>
 <context>
