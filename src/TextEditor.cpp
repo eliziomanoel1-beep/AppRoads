@@ -36,8 +36,8 @@ TextEditor::TextEditor(DrawingView* view)
     setFrameShape(QFrame::NoFrame);
     setStyleSheet(QStringLiteral(
         "#TextEditor { background: transparent; }"
-        "#TextEditorBar { background: #2b333d; border: 1px solid #4a5869; border-radius: 3px; }"
-        "QPlainTextEdit { background: rgba(20, 26, 32, 170); color: #f0f0f0; border: 1px dashed #5aaaff; }"));
+        "#TextEditorBar { background: #1a2438; border: 1px solid #33415e; border-radius: 3px; }"
+        "QPlainTextEdit { background: rgba(20, 26, 32, 170); color: #f0f0f0; border: 1px dashed #2bc46a; }"));
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);

@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -76,7 +76,29 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::OpenGLWidgets
     Qt6::PrintSupport
     Qt6::GuiPrivate
+    Qt6::Svg
 )
+
+# Identidade visual: ícone do programa (.exe e atalho), logo, tela de abertura,
+# fontes (licença OFL) e ícones da faixa de ferramentas.
+file(GLOB BRAND_ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} resources/brand/icons/*.svg)
+qt_add_resources(AppRoads "brand"
+    PREFIX "/brand"
+    BASE resources/brand
+    FILES
+        resources/brand/logotipo-escuro-1200.png
+        resources/brand/simbolo-escuro-512.png
+        resources/brand/icone-256.png
+        resources/brand/splash-720x420.png
+        resources/brand/splash-1440x840.png
+        resources/brand/fonts/Inter-opsz-wght.ttf
+        resources/brand/fonts/SpaceGrotesk-wght.ttf
+        resources/brand/fonts/JetBrainsMono-wght.ttf
+        ${BRAND_ICONS}
+)
+if(WIN32)
+    target_sources(AppRoads PRIVATE src/app.rc)
+endif()
 
 # Tradução para português (o inglês é o idioma do código-fonte)
 # Nome do programa para o usuário: InfoModel 3D.exe

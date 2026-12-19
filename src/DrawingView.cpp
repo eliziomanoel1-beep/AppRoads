@@ -60,16 +60,16 @@ constexpr double kSnapAperturePx = 10.0;
 constexpr WorldPoint kHomeCenter{500000.0, 7500000.0};
 constexpr double kHomePixelsPerMeter = 1.0;
 
-const QColor kBackground(33, 40, 48);
-const QColor kGridMinor(44, 52, 61);
-const QColor kGridMajor(62, 73, 85);
-const QColor kGridLabel(140, 155, 172);
+const QColor kBackground(0x0d, 0x13, 0x20); // área de desenho (identidade visual)
+const QColor kGridMinor(0x17, 0x20, 0x33);
+const QColor kGridMajor(0x26, 0x32, 0x4a);
+const QColor kGridLabel(0x9a, 0xa8, 0xbd);
 const QColor kCursorColor(230, 230, 230);
 const QColor kEntityColor(235, 235, 235);
-const QColor kSelectedColor(90, 170, 255);
+const QColor kSelectedColor(0x2b, 0xc4, 0x6a); // seleção em verde
 const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
 const QColor kPreviewColor(255, 196, 80);
-const QColor kSnapColor(255, 220, 0);
+const QColor kSnapColor(0xff, 0xd2, 0x1f);
 
 
 } // namespace
@@ -691,7 +691,7 @@ void DrawingView::paintGL()
     const qreal dpr = devicePixelRatioF();
     glViewport(0, 0, int(width() * dpr), int(height() * dpr));
     const bool paper = inPaper();
-    const QColor background = paper ? QColor(58, 62, 68) : kBackground;
+    const QColor background = paper ? QColor(0x1a, 0x24, 0x38) : kBackground;
     glClearColor(background.redF(), background.greenF(), background.blueF(), 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
@@ -2629,9 +2629,9 @@ void DrawingView::showGripMenu()
     auto* frame = new QFrame(this);
     frame->setObjectName(QStringLiteral("GripMenu"));
     frame->setStyleSheet(QStringLiteral(
-        "#GripMenu { background: #262b32; border: 1px solid #3b82f6; border-radius: 6px; }"
-        "#GripMenu QPushButton { text-align: left; padding: 4px 12px; border: none; color: #e2e8f0; background: transparent; }"
-        "#GripMenu QPushButton:hover { background: #3b82f6; border-radius: 4px; }"));
+        "#GripMenu { background: #1a2438; border: 1px solid #2bc46a; border-radius: 6px; }"
+        "#GripMenu QPushButton { text-align: left; padding: 4px 12px; border: none; color: #e6edf7; background: transparent; }"
+        "#GripMenu QPushButton:hover { background: #2bc46a; border-radius: 4px; }"));
     auto* layout = new QVBoxLayout(frame);
     layout->setContentsMargins(4, 4, 4, 4);
     layout->setSpacing(1);
@@ -2896,11 +2896,11 @@ void DrawingView::showCycleList(const QPointF& screen, const std::vector<quint64
     auto* frame = new QFrame(window());
     frame->setObjectName(QStringLiteral("CycleList"));
     frame->setStyleSheet(QStringLiteral(
-        "#CycleList { background: #262b32; border: 1px solid #3b82f6; border-radius: 6px; }"
-        "#CycleList QLabel { color: #e2e8f0; font-weight: 600; padding: 2px 4px; }"
-        "#CycleList QListWidget { background: transparent; border: none; color: #e2e8f0; outline: none; }"
+        "#CycleList { background: #1a2438; border: 1px solid #2bc46a; border-radius: 6px; }"
+        "#CycleList QLabel { color: #e6edf7; font-weight: 600; padding: 2px 4px; }"
+        "#CycleList QListWidget { background: transparent; border: none; color: #e6edf7; outline: none; }"
         "#CycleList QListWidget::item { padding: 3px 6px; border-radius: 4px; }"
-        "#CycleList QListWidget::item:hover, #CycleList QListWidget::item:selected { background: #3b82f6; color: white; }"
+        "#CycleList QListWidget::item:hover, #CycleList QListWidget::item:selected { background: #2bc46a; color: white; }"
         "#CycleList QPushButton { border: none; color: #cbd5e1; background: transparent; padding: 0 4px; }"
         "#CycleList QPushButton:hover { color: white; background: #b91c1c; border-radius: 3px; }"));
     auto* layout = new QVBoxLayout(frame);

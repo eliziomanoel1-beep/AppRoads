@@ -3,16 +3,18 @@
 #include <QHash>
 #include <QPainter>
 #include <QPainterPath>
+#include <QFile>
 #include <QPixmap>
+#include <QSvgRenderer>
 
 #include <cmath>
 
 namespace {
 
-const QColor kStroke(220, 226, 235);
-const QColor kAccent(90, 170, 255);
-const QColor kAccent2(255, 196, 80);
-const QColor kRed(235, 95, 85);
+const QColor kStroke(0xcb, 0xd5, 0xe1); // traço (identidade visual)
+const QColor kAccent(0x2b, 0xc4, 0x6a); // detalhe verde
+const QColor kAccent2(0xff, 0xd2, 0x1f);
+const QColor kRed(0xf8, 0x71, 0x71);
 
 constexpr int kSize = 64;
 constexpr double kIconPi = 3.14159265358979323846;
@@ -710,7 +712,30 @@ QIcon Icons::get(const QString& name)
 
     QPixmap pixmap(kSize, kSize);
     pixmap.fill(Qt::transparent);
-    {
+    // Ícones do pacote de identidade visual (SVG); o resto é desenhado aqui no mesmo estilo.
+    static const QHash<QString, QString> brand = {
+        {QStringLiteral("line"), QStringLiteral("line")},       {QStringLiteral("pline"), QStringLiteral("polyline")},
+        {QStringLiteral("arc"), QStringLiteral("arc")},         {QStringLiteral("circle"), QStringLiteral("circle")},
+        {QStringLiteral("text"), QStringLiteral("text")},       {QStringLiteral("layers"), QStringLiteral("layers")},
+        {QStringLiteral("insert"), QStringLiteral("block")},    {QStringLiteral("properties"), QStringLiteral("properties")},
+        {QStringLiteral("pdf"), QStringLiteral("plot-pdf")},
+    };
+    bool drawn = false;
+    if (const auto it = brand.constFind(name); it != brand.constEnd()) {
+        QFile file(QStringLiteral(":/brand/icons/%1.svg").arg(*it));
+        if (file.open(QIODevice::ReadOnly)) {
+            QByteArray svg = file.readAll();
+            svg.replace("currentColor", kStroke.name().toLatin1());
+            QSvgRenderer renderer(svg);
+            if (renderer.isValid()) {
+                QPainter p(&pixmap);
+                p.setRenderHint(QPainter::Antialiasing);
+                renderer.render(&p, QRectF(0, 0, kSize, kSize));
+                drawn = true;
+            }
+        }
+    }
+    if (!drawn) {
         QPainter p(&pixmap);
         p.setRenderHint(QPainter::Antialiasing);
         paint(p, name);

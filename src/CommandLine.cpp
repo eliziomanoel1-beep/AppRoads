@@ -408,7 +408,7 @@ void CommandLine::setActivePrompt(const QString& text)
             if (keyword.isEmpty())
                 keyword = first;
         }
-        links << QStringLiteral("<a href=\"%1\" style=\"color:#60a5fa; text-decoration:none;\">%2</a>")
+        links << QStringLiteral("<a href=\"%1\" style=\"color:#3b82f6; text-decoration:none;\">%2</a>")
                      .arg(keyword.toUpper().toHtmlEscaped(), o.toHtmlEscaped());
     }
     QString before = t.left(open).trimmed();

@@ -550,6 +550,7 @@ void MainWindow::changeLanguage(const QString& code)
 void MainWindow::createStatusBar()
 {
     m_coordLabel = new QLabel(this);
+    m_coordLabel->setObjectName(QStringLiteral("CoordLabel"));
     m_coordLabel->setMinimumWidth(250);
     m_selectionLabel = new QLabel(this);
     m_scaleLabel = new QLabel(this);
@@ -3739,13 +3740,13 @@ void MainWindow::createFileTabs(QWidget* canvas)
     bar->setObjectName(QStringLiteral("FileTabsBar"));
     bar->setAttribute(Qt::WA_StyledBackground, true);
     bar->setStyleSheet(QStringLiteral(
-        "#FileTabsBar { background: #1f252d; border-bottom: 1px solid #2f6fd6; }"
-        "QTabBar#FileTabs::tab { background: #262d36; color: #c9d4e0; padding: 5px 14px; margin-right: 2px;"
+        "#FileTabsBar { background: #0a0f1a; border-bottom: 1px solid #00843d; }"
+        "QTabBar#FileTabs::tab { background: #1a2438; color: #cbd5e1; padding: 5px 14px; margin-right: 2px;"
         "  border-top-left-radius: 5px; border-top-right-radius: 5px; min-width: 60px; }"
-        "QTabBar#FileTabs::tab:selected { background: #2f6fd6; color: white; }"
-        "QTabBar#FileTabs::tab:hover:!selected { background: #323c48; }"
-        "QToolButton#FileTabNew { color: #c9d4e0; font-size: 14pt; font-weight: 600; border: none; padding: 0 10px; }"
-        "QToolButton#FileTabNew:hover { color: white; background: #323c48; border-radius: 4px; }"));
+        "QTabBar#FileTabs::tab:selected { background: #00843d; color: white; }"
+        "QTabBar#FileTabs::tab:hover:!selected { background: #22304a; }"
+        "QToolButton#FileTabNew { color: #cbd5e1; font-size: 14pt; font-weight: 600; border: none; padding: 0 10px; }"
+        "QToolButton#FileTabNew:hover { color: white; background: #22304a; border-radius: 4px; }"));
     auto* row = new QHBoxLayout(bar);
     row->setContentsMargins(6, 4, 6, 0);
     row->setSpacing(4);

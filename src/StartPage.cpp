@@ -63,7 +63,7 @@ QIcon fileIcon()
     p.setBrush(QColor(52, 62, 76));
     p.drawPolygon(QPolygonF({QPointF(7, 3), QPointF(20, 3), QPointF(26, 9), QPointF(26, 29), QPointF(7, 29)}));
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor(47, 111, 214));
+    p.setBrush(QColor(0x2b, 0xc4, 0x6a));
     p.drawRoundedRect(QRectF(3, 17, 20, 10), 2, 2);
     p.setPen(Qt::white);
     QFont f = p.font();
@@ -80,7 +80,7 @@ QIcon pinIcon(bool on)
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing);
-    const QColor c = on ? QColor(96, 165, 250) : QColor(110, 122, 138);
+    const QColor c = on ? QColor(0x2b, 0xc4, 0x6a) : QColor(0x64, 0x74, 0x8b);
     p.setPen(QPen(c, 2.2, Qt::SolidLine, Qt::RoundCap));
     p.setBrush(on ? QBrush(c) : QBrush(Qt::NoBrush));
     p.drawEllipse(QPointF(16, 11), 6, 6);
@@ -104,7 +104,7 @@ QIcon moreIcon()
 QPixmap framedThumb(const QString& path, bool pinned)
 {
     QPixmap pm(kThumbW, kThumbH);
-    pm.fill(QColor(33, 40, 48));
+    pm.fill(QColor(0x0d, 0x13, 0x20));
     QPainter p(&pm);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     p.setRenderHint(QPainter::Antialiasing);
@@ -120,7 +120,7 @@ QPixmap framedThumb(const QString& path, bool pinned)
         p.setFont(f);
         p.drawText(QRect(0, 0, kThumbW, kThumbH), Qt::AlignCenter, QStringLiteral("DXF"));
     }
-    p.setPen(QPen(QColor(70, 90, 115), 2));
+    p.setPen(QPen(QColor(0x26, 0x32, 0x4a), 2));
     p.setBrush(Qt::NoBrush);
     p.drawRect(QRectF(1, 1, kThumbW - 2, kThumbH - 2));
     if (pinned)
@@ -243,26 +243,26 @@ StartPage::StartPage(QWidget* parent)
     setObjectName(QStringLiteral("StartPage"));
     setAttribute(Qt::WA_StyledBackground, true);
     setStyleSheet(QStringLiteral(
-        "#StartPage { background: #1e252e; }"
-        "#StartHero { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #1f3b63, stop:1 #172231); }"
+        "#StartPage { background: #0d1320; }"
+        "#StartHero { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #0f2a1f, stop:0.55 #131b2b, stop:1 #0a0f1a); border-bottom: 1px solid #26324a; }"
         "#StartTitle { color: #ffffff; font-size: 26pt; font-weight: 700; }"
-        "#StartSubtitle { color: #b9c8da; font-size: 11pt; }"
-        "#StartSection { color: #e6edf5; font-size: 13pt; font-weight: 600; }"
-        "#StartEmpty { color: #8a98a8; font-size: 11pt; }"
-        "QToolButton#StartCard { color: #f1f5fa; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);"
+        "#StartSubtitle { color: #9aa8bd; font-size: 10pt; letter-spacing: 3px; }"
+        "#StartSection { color: #e6edf7; font-family: 'Space Grotesk'; font-size: 14pt; font-weight: 600; }"
+        "#StartEmpty { color: #9aa8bd; font-size: 11pt; }"
+        "QToolButton#StartCard { color: #e6edf7; background: #1a2438; border: 1px solid #26324a;"
         "  border-radius: 12px; font-size: 11pt; font-weight: 600; padding: 14px 10px 10px 10px; }"
-        "QToolButton#StartCard:hover { background: #2f6fd6; border-color: #93c5fd; }"
-        "QToolButton#StartLink { color: #93c5fd; background: transparent; border: none; font-size: 10pt; }"
+        "QToolButton#StartCard:hover { background: #00843d; border-color: #2bc46a; }"
+        "QToolButton#StartLink { color: #3b82f6; background: transparent; border: none; font-size: 10pt; }"
         "QToolButton#StartLink:hover { color: #ffffff; }"
         "QToolButton#StartMode { background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 2px; }"
-        "QToolButton#StartMode:checked { background: #2a3a50; border-color: #4a78b8; }"
-        "QTreeWidget#StartTable { background: transparent; border: none; color: #dfe6ee; font-size: 10.5pt; outline: none; }"
+        "QToolButton#StartMode:checked { background: #1a2438; border-color: #2bc46a; }"
+        "QTreeWidget#StartTable { background: transparent; border: none; color: #e6edf7; font-size: 10.5pt; outline: none; }"
         "QTreeWidget#StartTable::item { height: 54px; padding-left: 8px; }"
-        "QTreeWidget#StartTable::item:hover { background: #273140; }"
+        "QTreeWidget#StartTable::item:hover { background: #1a2438; }"
         "QListWidget#StartGrid, QListWidget#StartPinned { background: transparent; border: none; color: #dfe6ee;"
         "  font-size: 10pt; outline: none; }"
         "QListWidget#StartGrid::item, QListWidget#StartPinned::item { border-radius: 8px; padding: 6px; }"
-        "QListWidget#StartGrid::item:hover, QListWidget#StartPinned::item:hover { background: #273140; }"));
+        "QListWidget#StartGrid::item:hover, QListWidget#StartPinned::item:hover { background: #1a2438; }"));
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
@@ -277,8 +277,20 @@ StartPage::StartPage(QWidget* parent)
     hl->setSpacing(18);
     auto* names = new QVBoxLayout;
     names->setSpacing(4);
-    m_title = new QLabel(QStringLiteral("InfoModel 3D"), hero);
+    m_title = new QLabel(hero);
     m_title->setObjectName(QStringLiteral("StartTitle"));
+    {
+        // Logotipo da identidade visual (versão para fundo escuro).
+        QPixmap logo(QStringLiteral(":/brand/logotipo-escuro-1200.png"));
+        if (!logo.isNull()) {
+            const qreal dpr = devicePixelRatioF() > 1.0 ? devicePixelRatioF() : 2.0;
+            logo = logo.scaledToHeight(int(46 * dpr), Qt::SmoothTransformation);
+            logo.setDevicePixelRatio(dpr);
+            m_title->setPixmap(logo);
+        } else {
+            m_title->setText(QStringLiteral("InfoModel 3D"));
+        }
+    }
     m_subtitle = new QLabel(hero);
     m_subtitle->setObjectName(QStringLiteral("StartSubtitle"));
     m_helpLink = new QToolButton(hero);
@@ -439,7 +451,7 @@ StartPage::StartPage(QWidget* parent)
 
 void StartPage::retranslate()
 {
-    m_subtitle->setText(tr("Roads, streets and infrastructure"));
+    m_subtitle->setText(tr("CIVIL ENGINEERING · BIM"));
     m_newButton->setText(tr("New drawing"));
     m_newButton->setToolTip(tr("Start a new drawing (NEW, Ctrl+N)"));
     m_openButton->setText(tr("Open..."));

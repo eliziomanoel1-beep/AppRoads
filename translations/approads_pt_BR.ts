@@ -4880,6 +4880,14 @@ Restart now?</translation>
         <source>Binary DXF is not supported yet. Save it as ASCII DXF in the program that made it.</source>
         <translation>DXF binário ainda não é suportado. Salve como DXF ASCII no programa que o criou.</translation>
     </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Versão %1</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Carregando...</translation>
+    </message>
 </context>
 <context>
     <name>QuickCalc</name>
@@ -5295,10 +5303,6 @@ Restart now?</translation>
         <translation>Tirar da lista</translation>
     </message>
     <message>
-        <source>Roads, streets and infrastructure</source>
-        <translation>Rodovias, ruas e infraestrutura</translation>
-    </message>
-    <message>
         <source>Recent</source>
         <translation>Recentes</translation>
     </message>
@@ -5341,6 +5345,10 @@ Restart now?</translation>
     <message>
         <source>Pinned drawings</source>
         <translation>Fixados</translation>
+    </message>
+    <message>
+        <source>CIVIL ENGINEERING · BIM</source>
+        <translation>ENGENHARIA CIVIL · BIM</translation>
     </message>
 </context>
 <context>
