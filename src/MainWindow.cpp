@@ -2567,6 +2567,9 @@ void MainWindow::createRibbon()
     connect(m_tools, &ToolManager::message, this, &MainWindow::refreshHatchUi);
     connect(m_tools, &ToolManager::listRequested, this, &MainWindow::listSelection);
     connect(m_tools, &ToolManager::attributeEditRequested, this, &MainWindow::editAttributes);
+
+    // Abas de contexto da folha (no fim da faixa, como no AutoCAD): Layout e Layout Tools
+    createLayoutRibbon();
 }
 
 void MainWindow::pickGradientColor(int which)
@@ -3454,6 +3457,7 @@ void MainWindow::showCompassMenu(const QPoint& globalPos)
 
 void MainWindow::refreshLayoutTabs()
 {
+    refreshLayoutRibbon();
     if (!m_layoutTabs)
         return;
     m_updatingTabs = true;
@@ -4181,6 +4185,22 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
             m_commandLine->print(tr("Usage: VPSCALE 1:1000 (with a viewport active or selected)"));
         else
             applyViewportScale(args);
+        return true;
+    }
+    if (isOneOf(name, {"NORTHARROW", "NORTH", "NORTE"})) {
+        northArrow(std::clamp(args.toInt(), 0, 3) == 0 ? 1 : std::clamp(args.toInt(), 1, 3));
+        return true;
+    }
+    if (isOneOf(name, {"SCALEBAR", "BARRAESCALA"})) {
+        scaleBar(args.trimmed() == QLatin1String("2") ? 2 : 1);
+        return true;
+    }
+    if (isOneOf(name, {"LEGEND", "LEGENDA"})) {
+        layerLegend();
+        return true;
+    }
+    if (isOneOf(name, {"VPCLIP", "RECORTARVP"})) {
+        viewportClip();
         return true;
     }
     if (isOneOf(name, {"LAYOUT", "LO", "-LAYOUT"})) {

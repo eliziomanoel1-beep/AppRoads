@@ -37,6 +37,8 @@ public:
     // IMAGEATTACH depois de escolher o arquivo: ponto de inserção e escala
     // (ou as coordenadas do arquivo de georreferência .jgw/.pgw/.tfw, se houver).
     void startImageAttach(const QString& path);
+    // VPCLIP: recorta a viewport com um objeto fechado ou um polígono (Delete tira o recorte).
+    void startViewportClip(quint64 viewportId);
     // Lê o arquivo de georreferência (world file) da imagem: canto de baixo, lados u e v.
     static bool readWorldFile(const QString& imagePath, const QSize& pixels, WorldPoint& origin, WorldPoint& u, WorldPoint& v);
 
@@ -264,6 +266,7 @@ private:
     void createParameter();
     // MVIEW: viewport com esse contorno na folha (polygonal = guarda o contorno).
     void createViewport(const std::vector<WorldPoint>& outline, bool polygonal = true);
+    quint64 m_vpClipTarget = 0; // VPCLIP: viewport que recebe o contorno (0 = MVIEW cria uma nova)
     void createAction();
     void applyVisibility(bool hide);
     QString uniqueEditorName(const QString& prefix) const;

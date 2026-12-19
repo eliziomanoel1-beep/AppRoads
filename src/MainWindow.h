@@ -206,6 +206,17 @@ private:
     };
     RefEditState m_refEdit;
     QString m_refEditTab;
+    // Abas de contexto da folha (Layout e Layout Tools).
+    QString m_layoutTab, m_layoutToolsTab;
+    bool m_layoutRibbonShown = false;
+    void createLayoutRibbon();
+    void refreshLayoutRibbon();
+    void withViewport(const QString& prompt, std::function<void(quint64)> then);
+    void placeLayoutElement(const QString& baseName, std::vector<EntityPtr> parts, const QString& description);
+    void northArrow(int style);  // NORTHARROW
+    void scaleBar(int style);    // SCALEBAR
+    void layerLegend();          // LEGEND
+    void viewportClip();         // VPCLIP
     void refEdit();
     void refSet(bool add);
     void refClose(bool save);

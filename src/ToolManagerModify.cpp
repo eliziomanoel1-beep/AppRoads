@@ -133,6 +133,8 @@ void ToolManager::modifyBegin()
     }
     if (blockBegin())
         return;
+    if (m_tool == Tool::Viewport)
+        m_vpClipTarget = 0;
     if (m_tool == Tool::Viewport && m_doc->editSpace() == 0) {
         emit message(m_doc->currentSpace() == 0
                          ? tr("Viewports are created on a layout. Click a layout tab (Layout1) first.")
@@ -270,6 +272,7 @@ bool ToolManager::modifyPrompt(QString& text) const
         text = m_step == 0    ? tr("Specify first corner of viewport or [Polygonal/Object]:")
                : m_step == 20 ? (m_points.empty() ? tr("Specify start point of the polygonal viewport:")
                                                   : tr("Specify next point or [Close] (Enter = close):"))
+               : m_step == 30 && m_vpClipTarget ? tr("Select clipping object or [Polygonal/Delete] <Polygonal>:")
                : m_step == 30 ? tr("Select a closed polyline or circle to become the viewport:")
                               : tr("Specify opposite corner:");
         return true;
@@ -808,6 +811,27 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
             return true;
         }
     }
+    if (m_tool == Tool::Viewport && m_step == 30 && m_vpClipTarget) {
+        if (isOption(upper, {"P", "POLYGONAL", "POLIGONAL"})) {
+            m_points.clear();
+            m_step = 20;
+            prompt();
+            return true;
+        }
+        if (isOption(upper, {"D", "DELETE", "APAGAR"})) {
+            if (const EntityPtr e = m_doc->entity(m_vpClipTarget); e && e->type() == EntityType::Viewport) {
+                auto vp = std::static_pointer_cast<ViewportEntity>(e->clone());
+                if (vp->clip.empty()) {
+                    emit message(tr("The viewport has no clipping boundary."));
+                } else {
+                    vp->clip.clear();
+                    m_doc->replaceEntities({{m_vpClipTarget, vp}}, tr("Viewport clip"));
+                }
+            }
+            finish();
+            return true;
+        }
+    }
     if (m_tool == Tool::Viewport && m_step == 20 && isOption(upper, {"C", "CLOSE", "FECHAR"})) {
         modifyEnter();
         return true;
@@ -1138,6 +1162,12 @@ bool ToolManager::modifyEnter()
 {
     if (blockEnter())
         return true;
+    if (m_tool == Tool::Viewport && m_step == 30 && m_vpClipTarget) {
+        m_points.clear();
+        m_step = 20; // <Polygonal>
+        prompt();
+        return true;
+    }
     if (m_tool == Tool::Viewport && m_step == 20) {
         if (m_points.size() < 3) {
             emit message(tr("The polygonal viewport needs at least 3 points."));
@@ -1364,6 +1394,16 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
     }
 }
 
+void ToolManager::startViewportClip(quint64 viewportId)
+{
+    if (!start(QStringLiteral("MVIEW")))
+        return;
+    m_vpClipTarget = viewportId;
+    m_points.clear();
+    m_step = 30;
+    prompt();
+}
+
 void ToolManager::createViewport(const std::vector<WorldPoint>& outline, bool polygonal)
 {
     Box b;
@@ -1372,6 +1412,18 @@ void ToolManager::createViewport(const std::vector<WorldPoint>& outline, bool po
     const double w = b.maxX - b.minX, h = b.maxY - b.minY;
     if (!b.valid() || w <= 0.0 || h <= 0.0) {
         emit message(tr("The viewport needs a width and a height."));
+        return;
+    }
+    if (m_vpClipTarget) { // VPCLIP: a viewport existente fica com este contorno
+        if (const EntityPtr e = m_doc->entity(m_vpClipTarget); e && e->type() == EntityType::Viewport) {
+            auto vp = std::static_pointer_cast<ViewportEntity>(e->clone());
+            vp->setBox(b);
+            vp->clip = outline;
+            m_doc->replaceEntities({{m_vpClipTarget, vp}}, tr("Viewport clip"));
+            emit message(tr("Viewport clipped."));
+        }
+        m_vpClipTarget = 0;
+        finish();
         return;
     }
     // Mostra todo o Model, numa escala redonda.

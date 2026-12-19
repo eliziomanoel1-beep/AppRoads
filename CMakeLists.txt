@@ -70,6 +70,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindow.cpp
     src/MainWindowEdit.cpp
     src/MainWindowRefEdit.cpp
+    src/MainWindowLayoutTools.cpp
     src/DrawingView.h
     src/DrawingView.cpp
     src/CommandLine.h

@@ -1155,6 +1155,22 @@
         <source>Sets the color of new objects (Select Color: index number, true color or color book)</source>
         <translation>Define a cor dos objetos novos (Select Color: número da cor, cor verdadeira ou catálogo)</translation>
     </message>
+    <message>
+        <source>Inserts a north arrow on the layout (Arrow, Compass Rose, Simple)</source>
+        <translation>Insere o norte na folha (Seta, Rosa dos ventos, Simples)</translation>
+    </message>
+    <message>
+        <source>Inserts a scale bar for the scale of a viewport</source>
+        <translation>Insere a barra de escala da escala de uma viewport</translation>
+    </message>
+    <message>
+        <source>Inserts the legend of the layers shown in a viewport</source>
+        <translation>Insere a legenda das layers que aparecem numa viewport</translation>
+    </message>
+    <message>
+        <source>Clips a layout viewport with a closed object or a polygon</source>
+        <translation>Recorta uma viewport da folha com um objeto fechado ou um polígono</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -7591,6 +7607,154 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Red, Green, Blue:</source>
         <translation>Vermelho, verde, azul:</translation>
     </message>
+    <message>
+        <source>Layout Viewports</source>
+        <translation>Viewports da folha</translation>
+    </message>
+    <message>
+        <source>Create a rectangular viewport (MVIEW)</source>
+        <translation>Cria uma viewport retangular (MVIEW)</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>Clip a viewport with a closed object or a polygon (VPCLIP)</source>
+        <translation>Recorta uma viewport com um objeto fechado ou um polígono (VPCLIP)</translation>
+    </message>
+    <message>
+        <source>Lock the viewport so the view cannot change (VPLOCK)</source>
+        <translation>Trava a viewport para a vista não mudar (VPLOCK)</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Layout</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nova</translation>
+    </message>
+    <message>
+        <source>New layout (LAYOUT New)</source>
+        <translation>Nova folha (LAYOUT New)</translation>
+    </message>
+    <message>
+        <source>From Other Drawing...</source>
+        <translation>De outro desenho...</translation>
+    </message>
+    <message>
+        <source>Plot this sheet (PLOT)</source>
+        <translation>Plota esta folha (PLOT)</translation>
+    </message>
+    <message>
+        <source>Export this sheet to PDF (EXPORTPDF)</source>
+        <translation>Exporta esta folha em PDF (EXPORTPDF)</translation>
+    </message>
+    <message>
+        <source>Layout Tools</source>
+        <translation>Ferramentas da folha</translation>
+    </message>
+    <message>
+        <source>Layout Elements</source>
+        <translation>Elementos da folha</translation>
+    </message>
+    <message>
+        <source>Legend</source>
+        <translation>Legenda</translation>
+    </message>
+    <message>
+        <source>Legend of the layers shown in a viewport (LEGEND)</source>
+        <translation>Legenda das layers que aparecem numa viewport (LEGEND)</translation>
+    </message>
+    <message>
+        <source>North Arrow</source>
+        <translation>Norte</translation>
+    </message>
+    <message>
+        <source>Insert a north arrow on the sheet (NORTHARROW)</source>
+        <translation>Insere o norte na folha (NORTHARROW)</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Seta</translation>
+    </message>
+    <message>
+        <source>Compass Rose</source>
+        <translation>Rosa dos ventos</translation>
+    </message>
+    <message>
+        <source>Simple</source>
+        <translation>Simples</translation>
+    </message>
+    <message>
+        <source>Scale Bar</source>
+        <translation>Barra de escala</translation>
+    </message>
+    <message>
+        <source>Insert a scale bar for the scale of a viewport (SCALEBAR)</source>
+        <translation>Insere a barra de escala de uma viewport (SCALEBAR)</translation>
+    </message>
+    <message>
+        <source>Alternating</source>
+        <translation>Faixas alternadas</translation>
+    </message>
+    <message>
+        <source>Line and Ticks</source>
+        <translation>Linha com marcas</translation>
+    </message>
+    <message>
+        <source>This command works on a layout. Click a layout tab first.</source>
+        <translation>Este comando funciona numa folha. Clique numa aba de layout antes.</translation>
+    </message>
+    <message>
+        <source>Double-click outside the viewport to return to the sheet first.</source>
+        <translation>Dê primeiro dois cliques fora da viewport para voltar à folha.</translation>
+    </message>
+    <message>
+        <source>This layout has no viewport. Create one with MVIEW.</source>
+        <translation>Esta folha não tem viewport. Crie uma com MVIEW.</translation>
+    </message>
+    <message>
+        <source>That is not a viewport.</source>
+        <translation>Isso não é uma viewport.</translation>
+    </message>
+    <message>
+        <source>%1 inserted (block %2).</source>
+        <translation>%1 inserido(a) (bloco %2).</translation>
+    </message>
+    <message>
+        <source>Select the viewport the north arrow refers to:</source>
+        <translation>Selecione a viewport do norte:</translation>
+    </message>
+    <message>
+        <source>Select the viewport for the scale bar:</source>
+        <translation>Selecione a viewport da barra de escala:</translation>
+    </message>
+    <message>
+        <source>The viewport has no scale.</source>
+        <translation>A viewport não tem escala.</translation>
+    </message>
+    <message>
+        <source>Scale 1:%1</source>
+        <translation>Escala 1:%1</translation>
+    </message>
+    <message>
+        <source>Select the viewport for the legend:</source>
+        <translation>Selecione a viewport da legenda:</translation>
+    </message>
+    <message>
+        <source>No visible layer has objects inside this viewport.</source>
+        <translation>Nenhuma layer visível tem objetos dentro desta viewport.</translation>
+    </message>
+    <message>
+        <source>LEGEND</source>
+        <translation>LEGENDA</translation>
+    </message>
+    <message>
+        <source>Select viewport to clip:</source>
+        <translation>Selecione a viewport para recortar:</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -12692,6 +12856,22 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Collected multileader content</source>
         <translation>Conteúdo de multileader agrupado</translation>
+    </message>
+    <message>
+        <source>Select clipping object or [Polygonal/Delete] &lt;Polygonal&gt;:</source>
+        <translation>Selecione o objeto de recorte ou [Polygonal/Delete] &lt;Polygonal&gt;:</translation>
+    </message>
+    <message>
+        <source>The viewport has no clipping boundary.</source>
+        <translation>A viewport não tem contorno de recorte.</translation>
+    </message>
+    <message>
+        <source>Viewport clip</source>
+        <translation>Recorte da viewport</translation>
+    </message>
+    <message>
+        <source>Viewport clipped.</source>
+        <translation>Viewport recortada.</translation>
     </message>
 </context>
 <context>

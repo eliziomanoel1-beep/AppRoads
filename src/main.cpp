@@ -13,6 +13,7 @@
 #include <QCommandLineParser>
 #include <QLocale>
 #include <QSettings>
+#include <QTabWidget>
 #include <QTranslator>
 #include <QSurfaceFormat>
 #include <QTimer>
@@ -260,6 +261,12 @@ int main(int argc, char* argv[])
                 window.runScript(parser.value(QStringLiteral("script")));
             if (parser.isSet(QStringLiteral("screenshot"))) {
                 QTimer::singleShot(500, &window, [&] {
+                    // Teste: APPROADS_SHOT_TAB=nome mostra essa aba da faixa na imagem.
+                    if (const QString tab = qEnvironmentVariable("APPROADS_SHOT_TAB"); !tab.isEmpty())
+                        for (QTabWidget* t : window.findChildren<QTabWidget*>())
+                            for (int i = 0; i < t->count(); ++i)
+                                if (t->isTabVisible(i) && t->tabText(i).compare(tab, Qt::CaseInsensitive) == 0)
+                                    t->setCurrentIndex(i);
                     const QString file = parser.value(QStringLiteral("screenshot"));
                     window.grab().save(file);
                     // A área de desenho (com textos, bússola etc.) em arquivo separado.

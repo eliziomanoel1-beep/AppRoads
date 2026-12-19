@@ -619,6 +619,24 @@ void paint(QPainter& p, const QString& name)
                 p.drawRect(QRectF(19 + c * 9.5, 27 + r * 9.5, 7, 7));
             }
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("northarrow")) {
+        // Norte: seta com metade cheia e o N.
+        p.drawPolygon(QPolygonF({QPointF(32, 18), QPointF(20, 58), QPointF(32, 48), QPointF(44, 58)}));
+        p.setBrush(kAccent);
+        p.drawPolygon(QPolygonF({QPointF(32, 18), QPointF(32, 48), QPointF(44, 58)}));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(kAccent, 3.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPolyline(QPolygonF({QPointF(26, 14), QPointF(26, 3), QPointF(38, 14), QPointF(38, 3)}));
+    } else if (name == QLatin1String("scalebar")) {
+        // Barra de escala: faixas alternadas e marcas.
+        p.drawRect(QRectF(6, 30, 52, 10));
+        p.setBrush(kAccent);
+        p.drawRect(QRectF(6, 30, 13, 10));
+        p.drawRect(QRectF(32, 30, 13, 10));
+        p.setBrush(Qt::NoBrush);
+        p.drawLine(QPointF(6, 22), QPointF(6, 28));
+        p.drawLine(QPointF(32, 24), QPointF(32, 28));
+        p.drawLine(QPointF(58, 22), QPointF(58, 28));
     } else if (name == QLatin1String("lock") || name == QLatin1String("unlock")) {
         const bool closed = name == QLatin1String("lock");
         p.setPen(QPen(closed ? QColor(240, 170, 60) : QColor(200, 205, 215), 6, Qt::SolidLine, Qt::RoundCap));
