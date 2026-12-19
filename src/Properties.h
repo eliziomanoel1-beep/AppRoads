@@ -111,5 +111,27 @@ struct Layer
     }
 };
 
+// Estado de layer (LAYERSTATE): a configuração dos layers guardada com um nome,
+// para voltar a ela depois. restore diz quais propriedades voltam.
+struct LayerState
+{
+    enum Restore {
+        On = 1, Frozen = 2, Locked = 4, Plot = 8, ColorBit = 16, LinetypeBit = 32, LineweightBit = 64,
+        All = 127
+    };
+    QString name;
+    QString description;
+    QString current;
+    std::vector<Layer> layers;
+    int restore = All;
+    bool turnOffMissing = false; // desliga os layers que não estão no estado
+
+    bool operator==(const LayerState& o) const
+    {
+        return name == o.name && description == o.description && current == o.current && layers == o.layers
+               && restore == o.restore && turnOffMissing == o.turnOffMissing;
+    }
+};
+
 // Nome válido para layer ou bloco (sem < > / \ " : ; ? * | , = `).
 bool isValidName(const QString& name);

@@ -9,6 +9,8 @@
 #include <QSettings>
 
 #include "ColorDialog.h"
+#include "LayerStatesDialog.h"
+#include <QInputDialog>
 #include "Document.h"
 #include "Icons.h"
 
@@ -40,6 +42,19 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     tools->addWidget(newButton);
     tools->addWidget(deleteButton);
     tools->addWidget(currentButton);
+    auto* mergeButton = new QPushButton(Icons::get(QStringLiteral("join")), tr("Merge Into..."), this);
+    mergeButton->setToolTip(tr("Move the objects of the selected layer to another layer and delete it (LAYMRG)"));
+    tools->addWidget(mergeButton);
+    auto* statesButton = new QPushButton(Icons::get(QStringLiteral("layers")), tr("Layer States..."), this);
+    statesButton->setToolTip(tr("Save and restore layer settings (LAYERSTATE)"));
+    tools->addWidget(statesButton);
+    connect(mergeButton, &QPushButton::clicked, this, &LayerDialog::mergeLayer);
+    connect(statesButton, &QPushButton::clicked, this, [this] {
+        if (!apply())
+            return;
+        LayerStatesDialog(m_doc, this).exec();
+        load();
+    });
     tools->addStretch();
     auto* exportButton = new QPushButton(Icons::get(QStringLiteral("excel")), tr("Download Excel sheet"), this);
     exportButton->setToolTip(tr("Saves an Excel sheet with these layers and drop-down lists (ACI color, linetype, "
@@ -281,6 +296,35 @@ void LayerDialog::deleteLayer()
     }
     m_rows.erase(m_rows.begin() + row);
     rebuild();
+}
+
+void LayerDialog::mergeLayer()
+{
+    const int row = selectedRow();
+    if (row < 0)
+        return;
+    const QString from = m_rows[size_t(row)].originalName;
+    if (from.isEmpty() || from == QLatin1String("0")) {
+        QMessageBox::information(this, windowTitle(), tr("Choose a saved layer other than 0 to merge."));
+        return;
+    }
+    if (!apply()) // as mudanças pendentes entram antes
+        return;
+    QStringList others;
+    for (const Layer& l : m_doc->layers())
+        if (l.name.compare(from, Qt::CaseInsensitive) != 0)
+            others << l.name;
+    bool ok = false;
+    const QString to = QInputDialog::getItem(this, tr("Merge to Layer"),
+                                             tr("Move the objects of \"%1\" to the layer:").arg(from), others, 0, false, &ok);
+    if (!ok || to.isEmpty())
+        return;
+    if (QMessageBox::question(this, windowTitle(),
+                              tr("You are about to merge layer \"%1\" into layer \"%2\". The layer \"%1\" will be deleted. Continue?").arg(from, to))
+        != QMessageBox::Yes)
+        return;
+    m_doc->mergeLayers({from}, to, tr("Merge Layers"));
+    load();
 }
 
 void LayerDialog::setCurrent()

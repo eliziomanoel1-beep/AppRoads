@@ -31,6 +31,10 @@ class DrawingView : public QOpenGLWidget, protected QOpenGLFunctions
     Q_OBJECT
 
 public:
+    // LAYLOCKFADECTL: quanto (0 a 90%) os objetos de layers travados ficam apagados; negativo = desligado.
+    static int lockFade();
+    static void setLockFade(int percent);
+
     struct ViewState
     {
         WorldPoint center;

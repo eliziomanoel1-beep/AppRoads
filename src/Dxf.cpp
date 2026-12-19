@@ -1,6 +1,9 @@
 #include "Dxf.h"
 
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
 
@@ -137,6 +140,67 @@ QString xdataText(const Raw& r, const QString& app)
 }
 
 const QString kDynApp = QStringLiteral("APPROADS_DYN");
+const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
+
+// Estados de layer em JSON (guardados num XRECORD do dicionário principal).
+QString colorText(const Color& c)
+{
+    const QColor q = c.toQColor();
+    return c.kind == Color::Kind::Index ? QString::number(c.index)
+                                        : QStringLiteral("%1,%2,%3").arg(q.red()).arg(q.green()).arg(q.blue());
+}
+
+QString layerStatesJson(const std::vector<LayerState>& states)
+{
+    QJsonArray list;
+    for (const LayerState& s : states) {
+        QJsonObject o;
+        o[QStringLiteral("name")] = s.name;
+        o[QStringLiteral("description")] = s.description;
+        o[QStringLiteral("current")] = s.current;
+        o[QStringLiteral("restore")] = s.restore;
+        o[QStringLiteral("turnOffMissing")] = s.turnOffMissing;
+        QJsonArray layers;
+        for (const Layer& l : s.layers)
+            layers.append(QJsonArray{l.name, l.on, l.frozen, l.locked, l.plot, colorText(l.color), l.linetype, l.lineweight});
+        o[QStringLiteral("layers")] = layers;
+        list.append(o);
+    }
+    return QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact));
+}
+
+std::vector<LayerState> layerStatesFromJson(const QString& text)
+{
+    std::vector<LayerState> out;
+    for (const QJsonValue& v : QJsonDocument::fromJson(text.toUtf8()).array()) {
+        const QJsonObject o = v.toObject();
+        LayerState s;
+        s.name = o.value(QStringLiteral("name")).toString();
+        if (s.name.isEmpty())
+            continue;
+        s.description = o.value(QStringLiteral("description")).toString();
+        s.current = o.value(QStringLiteral("current")).toString();
+        s.restore = o.value(QStringLiteral("restore")).toInt(LayerState::All);
+        s.turnOffMissing = o.value(QStringLiteral("turnOffMissing")).toBool();
+        for (const QJsonValue& lv : o.value(QStringLiteral("layers")).toArray()) {
+            const QJsonArray a = lv.toArray();
+            if (a.size() < 8)
+                continue;
+            Layer l;
+            l.name = a[0].toString();
+            l.on = a[1].toBool();
+            l.frozen = a[2].toBool();
+            l.locked = a[3].toBool();
+            l.plot = a[4].toBool();
+            Color::parse(a[5].toString(), l.color);
+            l.linetype = a[6].toString();
+            l.lineweight = a[7].toInt();
+            s.layers.push_back(l);
+        }
+        out.push_back(s);
+    }
+    return out;
+}
 
 struct RawBlock
 {
@@ -301,6 +365,7 @@ public:
                 for (const EntityPtr& e : def->entities)
                     ensureLayer(e->props.layer);
         out.tables.layers = m_layers;
+        out.tables.layerStates = m_layerStates;
         out.tables.currentLayer = m_currentLayer;
         out.ltscale = m_ltscale;
         for (const auto& [type, count] : m_skipped)
@@ -1047,6 +1112,25 @@ private:
     void readObjects()
     {
         while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (atZero(QStringLiteral("XRECORD"))) {
+                const Raw r = readRecord();
+                QString json;
+                bool ours = false;
+                for (const Group& x : r.g) {
+                    if (x.first != 1)
+                        continue;
+                    if (!ours) {
+                        ours = x.second.trimmed() == kLayerStatesKey;
+                        if (!ours)
+                            break;
+                        continue;
+                    }
+                    json += x.second.trimmed();
+                }
+                if (ours)
+                    m_layerStates = layerStatesFromJson(QString::fromUtf8(QByteArray::fromBase64(json.toLatin1())));
+                continue;
+            }
             if (!atZero(QStringLiteral("LAYOUT"))) {
                 ++m_i;
                 continue;
@@ -1198,6 +1282,7 @@ private:
     std::vector<Raw> m_modelEntities;
     std::map<QString, RawBlock> m_rawBlocks;
     std::map<QString, BlockDefPtr> m_blocks;
+    std::vector<LayerState> m_layerStates;
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
@@ -1272,6 +1357,7 @@ public:
         for (const auto& [key, def] : m_doc.blocks())
             m_hBlockRecord[key] = h();
         m_hAppidDyn = h();
+        m_hLayerStates = h();
         // Blocos dinâmicos mudados: um bloco anônimo (*U) com a forma pronta,
         // para o AutoCAD (e outros programas) mostrarem certo.
         int anon = 1;
@@ -2077,6 +2163,10 @@ private:
         p(350, m_hLayoutDict);
         p(3, QStringLiteral("ACAD_PLOTSTYLENAME"));
         p(350, m_hPlotDict);
+        if (!m_doc.layerStates().empty()) {
+            p(3, kLayerStatesKey);
+            p(350, m_hLayerStates);
+        }
 
         auto reactors = [&](const QString& owner) {
             p(102, QStringLiteral("{ACAD_REACTORS"));
@@ -2193,6 +2283,19 @@ private:
         for (size_t i = 0; i < m_papers.size(); ++i)
             layout(m_papers[i].layout, encodeDxfText(m_papers[i].def.name), int(i) + 1, m_papers[i].record, false,
                    m_papers[i].def);
+        if (!m_doc.layerStates().empty()) {
+            // Estados de layer do InfoModel (o AutoCAD ignora este registro).
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hLayerStates);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kLayerStatesKey);
+            // Em base64: as linhas do DXF perdem espaços nas pontas.
+            const QString json = QString::fromLatin1(layerStatesJson(m_doc.layerStates()).toUtf8().toBase64());
+            for (int i = 0; i < json.size(); i += 200)
+                p(1, json.mid(i, 200));
+        }
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -2204,7 +2307,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn;
+    QString m_hAppidDyn, m_hLayerStates;
     std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
     std::map<const Entity*, size_t> m_anonOf;
     std::vector<PaperSpace> m_papers;

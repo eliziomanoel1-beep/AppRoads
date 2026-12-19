@@ -83,7 +83,7 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -312,6 +312,10 @@ private:
     bool m_helixCCW = true;
     bool m_helixDiameter = false;
     void editRegion(const std::vector<quint64>& ids);
+    // LAYMRG: layers a juntar e o layer de destino.
+    QStringList m_mergeFrom;
+    QString m_mergeTo;
+    bool addMergeLayer(const QString& name);
     void editHelix(double height);
 
     // MOVE/COPY/ROTATE/SCALE com as opções do CAD (ToolManagerXform.cpp).

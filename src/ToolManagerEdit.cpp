@@ -38,7 +38,7 @@ bool ToolManager::editTool() const
     switch (m_tool) {
     case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
     case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
-    case Tool::Region: case Tool::Helix:
+    case Tool::Region: case Tool::Helix: case Tool::LayMrg:
         return true;
     default:
         return false;
@@ -53,6 +53,7 @@ bool ToolManager::editPickStep() const
     case Tool::Lengthen: return m_step == 0 || m_step == 5;
     case Tool::Pedit: return m_step == 0 || m_step == 3;
     case Tool::DrawOrder: return m_step == 1;
+    case Tool::LayMrg: return m_step == 0 || m_step == 2;
     default: return false;
     }
 }
@@ -118,6 +119,18 @@ bool ToolManager::editPrompt(QString& text) const
         text = m_step == 0 ? tr("Enter object ordering option [Above objects/Under objects/Front/Back] <Back>:")
                            : tr("Select reference object:");
         return true;
+    case Tool::LayMrg:
+        switch (m_step) {
+        case 0: text = tr("Select object on layer to merge or [Name]:"); break;
+        case 1: text = tr("Enter layer name(s) to merge (separate with commas):"); break;
+        case 2: text = tr("Select object on target layer or [Name]:"); break;
+        case 3: text = tr("Enter name of target layer:"); break;
+        default:
+            text = tr("******** WARNING ********\nYou are about to merge %n layer(s) into layer \"%1\".\nDo you wish to continue? [Yes/No] <No>:",
+                      nullptr, int(m_mergeFrom.size())).arg(m_mergeTo);
+            break;
+        }
+        return true;
     case Tool::Helix:
         if (m_step == 0)
             text = tr("Specify center point of base:");
@@ -160,10 +173,6 @@ bool ToolManager::editAfterSelection()
     }
     case Tool::Overkill: editOverkill(sel); break;
     case Tool::Region: editRegion(sel); break;
-    case Tool::Helix:
-        emit message(tr("Number of turns = %1     Twist=%2").arg(fmt(m_helixTurns), m_helixCCW ? QStringLiteral("CCW") : QStringLiteral("CW")));
-        prompt();
-        return true;
     case Tool::SetByLayer: {
         std::vector<std::pair<quint64, EntityPtr>> changes;
         for (quint64 id : sel)
@@ -538,6 +547,25 @@ bool ToolManager::editPoint(const WorldPoint& p)
             editDrawOrder(m_drawOrderOption, id);
         return true;
     }
+    case Tool::LayMrg: {
+        const quint64 id = pickObject();
+        if (!id)
+            return true;
+        const QString layer = m_doc->entity(id)->props.layer;
+        if (m_step == 0) {
+            addMergeLayer(layer);
+        } else {
+            if (m_mergeFrom.contains(layer, Qt::CaseInsensitive)) {
+                emit message(tr("The target layer cannot be one of the layers to merge."));
+                return true;
+            }
+            m_mergeTo = layer;
+            emit message(tr("Target layer: %1").arg(layer));
+            m_step = 4;
+        }
+        prompt();
+        return true;
+    }
     case Tool::Helix:
         if (m_step == 0) {
             m_points = {p};
@@ -645,6 +673,46 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         }
         if (m_step == 2)
             return editPeditOption(upper);
+        return false;
+    case Tool::LayMrg:
+        if ((m_step == 0 || m_step == 2) && isOption(upper, {"N", "NAME", "NOME"})) {
+            ++m_step;
+            prompt();
+            return true;
+        }
+        if (m_step == 1) {
+            for (const QString& part : text.split(QLatin1Char(','), Qt::SkipEmptyParts))
+                addMergeLayer(part.trimmed());
+            m_step = 0;
+            prompt();
+            return true;
+        }
+        if (m_step == 3) {
+            const Layer* l = m_doc->layer(text.trimmed());
+            if (!l) {
+                emit message(tr("Layer \"%1\" not found.").arg(text.trimmed()));
+            } else if (m_mergeFrom.contains(l->name, Qt::CaseInsensitive)) {
+                emit message(tr("The target layer cannot be one of the layers to merge."));
+            } else {
+                m_mergeTo = l->name;
+                m_step = 4;
+            }
+            prompt();
+            return true;
+        }
+        if (m_step == 4) {
+            if (isOption(upper, {"Y", "YES", "S", "SIM"})) {
+                const int n = int(m_mergeFrom.size());
+                if (m_doc->mergeLayers(m_mergeFrom, m_mergeTo, tr("Merge Layers")))
+                    emit message(tr("Deleting layer(s): %1. %n layer(s) merged.", nullptr, n).arg(m_mergeFrom.join(QStringLiteral(", "))));
+                finish();
+            } else if (isOption(upper, {"N", "NO", "NAO", "NÃO"})) {
+                finish();
+            } else {
+                return false;
+            }
+            return true;
+        }
         return false;
     case Tool::Helix: {
         if (m_step == 0)
@@ -856,6 +924,19 @@ bool ToolManager::editEnter()
     case Tool::BreakAtPoint:
         finish();
         return true;
+    case Tool::LayMrg:
+        if (m_step == 0 || m_step == 1) {
+            if (m_mergeFrom.isEmpty()) {
+                finish();
+                return true;
+            }
+            m_step = 2;
+        } else if (m_step == 4) {
+            finish(); // <Não>
+            return true;
+        }
+        prompt();
+        return true;
     case Tool::Helix:
         if (m_step == 1 || m_step == 2) {
             if (m_step == 1)
@@ -971,4 +1052,21 @@ void ToolManager::editHelix(double height)
         addDrawn(sp, tr("Helix"));
     else
         finish();
+}
+
+bool ToolManager::addMergeLayer(const QString& name)
+{
+    const Layer* l = m_doc->layer(name);
+    if (!l) {
+        emit message(tr("Layer \"%1\" not found.").arg(name));
+        return false;
+    }
+    if (l->name == QLatin1String("0")) {
+        emit message(tr("Layer 0 cannot be merged."));
+        return false;
+    }
+    if (!m_mergeFrom.contains(l->name, Qt::CaseInsensitive))
+        m_mergeFrom.push_back(l->name);
+    emit message(tr("Selected layers: %1").arg(m_mergeFrom.join(QStringLiteral(", "))));
+    return true;
 }

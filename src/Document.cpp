@@ -295,6 +295,116 @@ bool Document::setLayers(const std::vector<Layer>& layers, const QString& curren
     return true;
 }
 
+bool Document::mergeLayers(const QStringList& from, const QString& to, const QString& description)
+{
+    const Layer* target = layer(to);
+    if (!target || from.isEmpty())
+        return false;
+    std::vector<Layer> layers;
+    std::map<QString, QString> renames;
+    QString current = m_tables.currentLayer;
+    for (const Layer& l : m_tables.layers) {
+        const bool merged = l.name != QLatin1String("0") && !sameName(l.name, target->name)
+                            && std::any_of(from.begin(), from.end(), [&](const QString& f) { return sameName(f, l.name); });
+        if (!merged) {
+            layers.push_back(l);
+            continue;
+        }
+        renames[l.name] = target->name;
+        if (sameName(current, l.name))
+            current = target->name;
+    }
+    if (renames.empty())
+        return false;
+    return setLayers(layers, current, renames, description);
+}
+
+void Document::setLayerStates(const std::vector<LayerState>& states, const QString& description)
+{
+    if (states == m_tables.layerStates)
+        return;
+    DocTables tables = m_tables;
+    tables.layerStates = states;
+    commit({}, tables, description);
+}
+
+LayerState Document::captureLayerState(const QString& name, const QString& description) const
+{
+    LayerState s;
+    s.name = name;
+    s.description = description;
+    s.current = m_tables.currentLayer;
+    s.layers = m_tables.layers;
+    return s;
+}
+
+bool Document::restoreLayerState(const QString& name)
+{
+    const auto it = std::find_if(m_tables.layerStates.begin(), m_tables.layerStates.end(),
+                                 [&](const LayerState& s) { return sameName(s.name, name); });
+    if (it == m_tables.layerStates.end())
+        return false;
+    const LayerState& st = *it;
+    std::vector<Layer> layers = m_tables.layers;
+    for (Layer& l : layers) {
+        const auto saved = std::find_if(st.layers.begin(), st.layers.end(), [&](const Layer& x) { return sameName(x.name, l.name); });
+        if (saved == st.layers.end()) {
+            if (st.turnOffMissing)
+                l.on = false;
+            continue;
+        }
+        if (st.restore & LayerState::On)
+            l.on = saved->on;
+        if (st.restore & LayerState::Frozen)
+            l.frozen = saved->frozen;
+        if (st.restore & LayerState::Locked)
+            l.locked = saved->locked;
+        if (st.restore & LayerState::Plot)
+            l.plot = saved->plot;
+        if (st.restore & LayerState::ColorBit)
+            l.color = saved->color;
+        if (st.restore & LayerState::LinetypeBit)
+            l.linetype = saved->linetype;
+        if (st.restore & LayerState::LineweightBit)
+            l.lineweight = saved->lineweight;
+    }
+    QString current = m_tables.currentLayer;
+    if (layer(st.current))
+        current = st.current;
+    // O layer atual não pode ficar congelado.
+    for (Layer& l : layers)
+        if (sameName(l.name, current))
+            l.frozen = false;
+    return setLayers(layers, current, {}, tr("Restore Layer State"));
+}
+
+QString Document::matchingLayerState() const
+{
+    for (const LayerState& st : m_tables.layerStates) {
+        bool same = true;
+        for (const Layer& l : m_tables.layers) {
+            const auto saved = std::find_if(st.layers.begin(), st.layers.end(), [&](const Layer& x) { return sameName(x.name, l.name); });
+            if (saved == st.layers.end()) {
+                if (st.turnOffMissing && l.on)
+                    same = false;
+                continue;
+            }
+            if (((st.restore & LayerState::On) && saved->on != l.on) || ((st.restore & LayerState::Frozen) && saved->frozen != l.frozen)
+                || ((st.restore & LayerState::Locked) && saved->locked != l.locked)
+                || ((st.restore & LayerState::Plot) && saved->plot != l.plot)
+                || ((st.restore & LayerState::ColorBit) && !(saved->color == l.color))
+                || ((st.restore & LayerState::LinetypeBit) && saved->linetype.compare(l.linetype, Qt::CaseInsensitive) != 0)
+                || ((st.restore & LayerState::LineweightBit) && saved->lineweight != l.lineweight))
+                same = false;
+            if (!same)
+                break;
+        }
+        if (same)
+            return st.name;
+    }
+    return {};
+}
+
 bool Document::isLayerUsed(const QString& name) const
 {
     for (const auto& [id, e] : m_entities)

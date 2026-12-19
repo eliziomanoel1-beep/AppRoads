@@ -79,6 +79,9 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("BEDIT"), L({"BE", "EDITARBLOCO"}), QCoreApplication::translate("CommandCatalog", "Opens the block editor"), QStringLiteral("bedit")},
         // Layers e propriedades
         {QStringLiteral("LAYER"), L({"LA", "CAMADA"}), QCoreApplication::translate("CommandCatalog", "Layer Properties Manager"), QStringLiteral("layers")},
+        {QStringLiteral("LAYERSTATE"), L({"LAS", "ESTADOLAYER"}), QCoreApplication::translate("CommandCatalog", "Saves and restores layer settings (layer states)"), QStringLiteral("layers")},
+        {QStringLiteral("LAYMRG"), L({"JUNTARLAYER"}), QCoreApplication::translate("CommandCatalog", "Merges layers: moves their objects to a target layer and deletes them"), QStringLiteral("join")},
+        {QStringLiteral("LAYLOCKFADECTL"), {}, QCoreApplication::translate("CommandCatalog", "How faded objects on locked layers look (0 to 90%)"), QStringLiteral("laylck")},
         {QStringLiteral("LAYISO"), {}, QCoreApplication::translate("CommandCatalog", "Isolates the layers of the selected objects"), QStringLiteral("layiso")},
         {QStringLiteral("LAYUNISO"), {}, QCoreApplication::translate("CommandCatalog", "Turns on the layers turned off by LAYISO"), QStringLiteral("layuniso")},
         {QStringLiteral("LAYOFF"), {}, QCoreApplication::translate("CommandCatalog", "Turns off the layer of the selected objects"), QStringLiteral("layoff")},

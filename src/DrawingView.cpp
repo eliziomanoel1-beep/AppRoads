@@ -61,6 +61,7 @@ constexpr WorldPoint kHomeCenter{500000.0, 7500000.0};
 constexpr double kHomePixelsPerMeter = 1.0;
 
 const QColor kBackground(0x0d, 0x13, 0x20); // área de desenho (identidade visual)
+int s_lockFade = 50;
 const QColor kGridMinor(0x17, 0x20, 0x33);
 const QColor kGridMajor(0x26, 0x32, 0x4a);
 const QColor kGridLabel(0x9a, 0xa8, 0xbd);
@@ -1133,6 +1134,9 @@ void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segmen
     }
 }
 
+int DrawingView::lockFade() { return s_lockFade; }
+void DrawingView::setLockFade(int percent) { s_lockFade = std::clamp(percent, -90, 90); }
+
 void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
                             const QColor* overrideColor) const
 {
@@ -1159,8 +1163,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     QColor drawColor = overrideColor ? *overrideColor : color;
     if (m_paperColors && !overrideColor && drawColor.lightness() > 215 && drawColor.saturation() < 40)
         drawColor = QColor(20, 20, 20); // cor 7 (branco) sai preta no papel branco
-    if (layer && layer->locked && !overrideColor)
-        drawColor.setAlphaF(0.45f); // layer travado: mais apagado
+    if (layer && layer->locked && !overrideColor && s_lockFade > 0)
+        drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - std::min(s_lockFade, 90) / 100.0)); // layer travado: mais apagado
 
     // Espessura (LWT na tela).
     int lw = e.props.lineweight;

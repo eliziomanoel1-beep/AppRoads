@@ -47,6 +47,9 @@ public:
     bool saveDrawingAs(QString path = QString());
     void showStartPage() { showStart(); }
 
+signals:
+    void lockFadeChanged();
+
 protected:
     // Teclas digitadas fora de um campo de texto vão para a linha de comando.
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -192,6 +195,12 @@ private:
     void toggleViewportLock(int mode); // 1 trava, 0 destrava, -1 inverte
     bool m_updatingTabs = false;
     QComboBox* m_layerCombo = nullptr;
+    QComboBox* m_layerStateCombo = nullptr;
+    class QSlider* m_fadeSlider = nullptr;
+    QToolButton* m_fadeButton = nullptr;
+    void refreshLayerStateCombo();
+    void openLayerStates();
+    void setLockFade(int percent); // negativo = desligado
     QComboBox* m_colorCombo = nullptr;
     QComboBox* m_linetypeCombo = nullptr;
     QComboBox* m_lineweightCombo = nullptr;

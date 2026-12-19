@@ -61,6 +61,7 @@ struct DocTables
 {
     std::vector<Layer> layers;
     QString currentLayer = QStringLiteral("0");
+    std::vector<LayerState> layerStates;
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -128,6 +129,18 @@ public:
     bool setLayers(const std::vector<Layer>& layers, const QString& current,
                    const std::map<QString, QString>& renames, const QString& description);
     bool isLayerUsed(const QString& name) const;
+    // LAYMRG: os objetos dos layers "from" (também dentro de blocos) passam para "to"
+    // e os layers "from" deixam de existir.
+    bool mergeLayers(const QStringList& from, const QString& to, const QString& description);
+    // Estados de layer (LAYERSTATE): ficam no DXF.
+    const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }
+    void setLayerStates(const std::vector<LayerState>& states, const QString& description);
+    // Volta os layers ao estado guardado (o que o "restore" dele manda).
+    bool restoreLayerState(const QString& name);
+    // Estado com a configuração atual dos layers.
+    LayerState captureLayerState(const QString& name, const QString& description) const;
+    // Nome do estado igual à configuração atual (vazio = nenhum).
+    QString matchingLayerState() const;
     // Objeto visível (layer ligado e não congelado)?
     bool isVisible(const Entity& e) const;
     // Pode ser selecionado (visível e layer destravado)?

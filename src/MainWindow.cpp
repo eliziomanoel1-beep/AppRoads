@@ -13,6 +13,7 @@
 #include "Dxf.h"
 #include "Icons.h"
 #include "LayerDialog.h"
+#include "LayerStatesDialog.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -1437,6 +1438,70 @@ void MainWindow::createRibbon()
     layers->addSmall(icon("laythw"), QString(), tr("Thaw All") + QStringLiteral("\n") + tr("Thaw all layers (LAYTHW)"), run("LAYTHW"));
     layers->addSmall(icon("laylck"), QString(), tr("Lock") + QStringLiteral("\n") + tr("Lock the layers of the selected objects (LAYLCK)"), run("LAYLCK"));
     layers->addSmall(icon("layulk"), QString(), tr("Unlock") + QStringLiteral("\n") + tr("Unlock the layers of the selected objects (LAYULK)"), run("LAYULK"));
+    layers->addSmall(icon("join"), QString(), tr("Merge") + QStringLiteral("\n") + tr("Merge layers into one (LAYMRG)"), run("LAYMRG"));
+    // Estados de layer (LAYERSTATE) e o apagado dos layers travados (LAYLOCKFADECTL).
+    m_layerStateCombo = new QComboBox(this);
+    m_layerStateCombo->setMinimumWidth(190);
+    m_layerStateCombo->setToolTip(tr("Layer state: choose one to restore it (LAYERSTATE)"));
+    layers->addWidget(m_layerStateCombo, 3);
+    {
+        auto* fade = new QWidget(this);
+        auto* row = new QHBoxLayout(fade);
+        row->setContentsMargins(0, 0, 0, 0);
+        row->setSpacing(4);
+        m_fadeButton = new QToolButton(fade);
+        m_fadeButton->setIcon(icon("laylck"));
+        m_fadeButton->setCheckable(true);
+        m_fadeButton->setAutoRaise(true);
+        m_fadeButton->setToolTip(tr("Locked Layer Fading: objects on locked layers look faded (LAYLOCKFADECTL)"));
+        m_fadeSlider = new QSlider(Qt::Horizontal, fade);
+        m_fadeSlider->setRange(0, 90);
+        m_fadeSlider->setFixedWidth(110);
+        m_fadeSlider->setToolTip(m_fadeButton->toolTip());
+        auto* value = new QLabel(fade);
+        value->setMinimumWidth(30);
+        row->addWidget(m_fadeButton);
+        row->addWidget(m_fadeSlider);
+        row->addWidget(value);
+        layers->addWidget(fade, 3);
+        const int saved = QSettings().value(QStringLiteral("layLockFade"), 50).toInt();
+        auto show = [this, value] {
+            const int v = DrawingView::lockFade();
+            QSignalBlocker b1(m_fadeSlider), b2(m_fadeButton);
+            m_fadeSlider->setValue(std::abs(v));
+            m_fadeSlider->setEnabled(v > 0);
+            m_fadeButton->setChecked(v > 0);
+            value->setText(QStringLiteral("%1%").arg(std::abs(v)));
+        };
+        DrawingView::setLockFade(saved);
+        show();
+        connect(m_fadeSlider, &QSlider::valueChanged, this, [this, show](int v) {
+            setLockFade(std::max(v, 1));
+            show();
+        });
+        connect(m_fadeButton, &QToolButton::toggled, this, [this, show](bool on) {
+            const int v = std::max(1, std::abs(DrawingView::lockFade()));
+            setLockFade(on ? v : -v);
+            show();
+        });
+        connect(this, &MainWindow::lockFadeChanged, this, show);
+    }
+    connect(m_layerStateCombo, &QComboBox::activated, this, [this](int index) {
+        const QString data = m_layerStateCombo->itemData(index).toString();
+        if (data == QLatin1String("#new")) {
+            const QString name = LayerStatesDialog::newState(m_doc, this);
+            if (!name.isEmpty())
+                m_commandLine->print(tr("Layer state saved: %1").arg(name));
+        } else if (data == QLatin1String("#manage")) {
+            openLayerStates();
+        } else if (!data.isEmpty()) {
+            if (m_doc->restoreLayerState(data))
+                m_commandLine->print(tr("Layer state restored: %1").arg(data));
+        }
+        refreshLayerStateCombo();
+    });
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayerStateCombo);
+    refreshLayerStateCombo();
     connect(m_layerCombo, &QComboBox::activated, this, [this](int index) {
         const QString layer = m_layerCombo->itemData(index).toString();
         if (layer.isEmpty())
@@ -1979,6 +2044,43 @@ void MainWindow::refreshPropertyCombos()
         m_lineweightCombo->addItem(lineweightName(w), w);
     if (!variesWeight)
         m_lineweightCombo->setCurrentIndex(std::max(0, m_lineweightCombo->findData(shown.lineweight)));
+}
+
+void MainWindow::refreshLayerStateCombo()
+{
+    if (!m_layerStateCombo)
+        return;
+    QSignalBlocker block(m_layerStateCombo);
+    m_layerStateCombo->clear();
+    const QString matching = m_doc->matchingLayerState();
+    m_layerStateCombo->addItem(tr("Unsaved Layer State"), QString());
+    for (const LayerState& s : m_doc->layerStates()) {
+        m_layerStateCombo->addItem(s.name, s.name);
+        if (s.name == matching)
+            m_layerStateCombo->setCurrentIndex(m_layerStateCombo->count() - 1);
+    }
+    m_layerStateCombo->insertSeparator(m_layerStateCombo->count());
+    m_layerStateCombo->addItem(tr("New Layer State..."), QStringLiteral("#new"));
+    m_layerStateCombo->addItem(tr("Manage Layer States..."), QStringLiteral("#manage"));
+}
+
+void MainWindow::openLayerStates()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    LayerStatesDialog dialog(m_doc, this);
+    dialog.exec();
+    refreshLayerStateCombo();
+    m_commandLine->focusInput();
+}
+
+void MainWindow::setLockFade(int percent)
+{
+    DrawingView::setLockFade(percent);
+    QSettings().setValue(QStringLiteral("layLockFade"), DrawingView::lockFade());
+    for (DrawingView* v : m_views)
+        v->update();
+    emit lockFadeChanged();
 }
 
 void MainWindow::openLayerManager()

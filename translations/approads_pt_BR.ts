@@ -576,15 +576,27 @@
     </message>
     <message>
         <source>Fills a closed area with a two-color gradient</source>
-        <translation type="unfinished" />
+        <translation>Preenche uma área fechada com um gradiente de duas cores</translation>
     </message>
     <message>
         <source>Turns closed objects (or lines and arcs that close) into regions</source>
-        <translation type="unfinished" />
+        <translation>Transforma objetos fechados (ou linhas e arcos que fecham) em regiões</translation>
     </message>
     <message>
         <source>Draws a helix (spiral): base and top radius, height, turns and twist</source>
-        <translation type="unfinished" />
+        <translation>Desenha uma hélice (espiral): raio da base e do topo, altura, voltas e sentido</translation>
+    </message>
+    <message>
+        <source>Saves and restores layer settings (layer states)</source>
+        <translation>Salva e restaura a configuração dos layers (estados de layer)</translation>
+    </message>
+    <message>
+        <source>Merges layers: moves their objects to a target layer and deletes them</source>
+        <translation>Junta layers: passa os objetos para um layer de destino e apaga os outros</translation>
+    </message>
+    <message>
+        <source>How faded objects on locked layers look (0 to 90%)</source>
+        <translation>Quanto os objetos de layers travados ficam apagados (0 a 90%)</translation>
     </message>
 </context>
 <context>
@@ -651,6 +663,10 @@
     <message>
         <source>Copy Layout</source>
         <translation>Copiar layout</translation>
+    </message>
+    <message>
+        <source>Restore Layer State</source>
+        <translation>Restaurar estado de layer</translation>
     </message>
 </context>
 <context>
@@ -1101,6 +1117,42 @@
         <source>... and %1 more.</source>
         <translation>... e mais %1.</translation>
     </message>
+    <message>
+        <source>Merge Into...</source>
+        <translation>Juntar em...</translation>
+    </message>
+    <message>
+        <source>Move the objects of the selected layer to another layer and delete it (LAYMRG)</source>
+        <translation>Passa os objetos do layer selecionado para outro layer e apaga este (LAYMRG)</translation>
+    </message>
+    <message>
+        <source>Layer States...</source>
+        <translation>Estados de layer...</translation>
+    </message>
+    <message>
+        <source>Save and restore layer settings (LAYERSTATE)</source>
+        <translation>Salvar e restaurar a configuração dos layers (LAYERSTATE)</translation>
+    </message>
+    <message>
+        <source>Choose a saved layer other than 0 to merge.</source>
+        <translation>Escolha um layer já salvo, diferente do 0, para juntar.</translation>
+    </message>
+    <message>
+        <source>Merge to Layer</source>
+        <translation>Juntar no layer</translation>
+    </message>
+    <message>
+        <source>Move the objects of "%1" to the layer:</source>
+        <translation>Passar os objetos de "%1" para o layer:</translation>
+    </message>
+    <message>
+        <source>You are about to merge layer "%1" into layer "%2". The layer "%1" will be deleted. Continue?</source>
+        <translation>Você vai juntar o layer "%1" no layer "%2". O layer "%1" será apagado. Continuar?</translation>
+    </message>
+    <message>
+        <source>Merge Layers</source>
+        <translation>Juntar layers</translation>
+    </message>
 </context>
 <context>
     <name>LayerSheet</name>
@@ -1291,6 +1343,205 @@
     <message>
         <source>No layers found. Fill in the Name column (first sheet, from row 2).</source>
         <translation>Nenhum layer encontrado. Preencha a coluna Nome (primeira aba, a partir da linha 2).</translation>
+    </message>
+</context>
+<context>
+    <name>LayerStatesDialog</name>
+    <message>
+        <source>Layer States Manager</source>
+        <translation>Gerenciador de estados de layer</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Layers</source>
+        <translation>Layers</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Save the current layer settings as a new layer state</source>
+        <translation>Salva a configuração atual dos layers como um novo estado</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>Save the current layer settings in the selected layer state</source>
+        <translation>Salva a configuração atual dos layers no estado selecionado</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renomear...</translation>
+    </message>
+    <message>
+        <source>Rename the selected layer state</source>
+        <translation>Renomeia o estado selecionado</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Delete the selected layer state</source>
+        <translation>Apaga o estado selecionado</translation>
+    </message>
+    <message>
+        <source>Import...</source>
+        <translation>Importar...</translation>
+    </message>
+    <message>
+        <source>Read layer states from a file</source>
+        <translation>Lê estados de layer de um arquivo</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportar...</translation>
+    </message>
+    <message>
+        <source>Save the selected layer state in a file</source>
+        <translation>Salva o estado selecionado num arquivo</translation>
+    </message>
+    <message>
+        <source>Layer properties to restore</source>
+        <translation>Propriedades dos layers que voltam</translation>
+    </message>
+    <message>
+        <source>On / Off</source>
+        <translation>Ligado / Desligado</translation>
+    </message>
+    <message>
+        <source>Frozen / Thawed</source>
+        <translation>Congelado / Descongelado</translation>
+    </message>
+    <message>
+        <source>Locked / Unlocked</source>
+        <translation>Travado / Destravado</translation>
+    </message>
+    <message>
+        <source>Plot / No Plot</source>
+        <translation>Plotar / Não plotar</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Turn off layers not found in layer state</source>
+        <translation>Desligar os layers que não estão no estado</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <source>New Layer State to Save</source>
+        <translation>Novo estado de layer</translation>
+    </message>
+    <message>
+        <source>Layer state %1</source>
+        <translation>Estado de layer %1</translation>
+    </message>
+    <message>
+        <source>New layer state name:</source>
+        <translation>Nome do novo estado:</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>Descrição:</translation>
+    </message>
+    <message>
+        <source>Invalid name.</source>
+        <translation>Nome inválido.</translation>
+    </message>
+    <message>
+        <source>The layer state "%1" already exists. Replace it?</source>
+        <translation>O estado de layer "%1" já existe. Substituir?</translation>
+    </message>
+    <message>
+        <source>New Layer State</source>
+        <translation>Novo estado de layer</translation>
+    </message>
+    <message>
+        <source>Current layer state: *Unsaved*</source>
+        <translation>Estado atual: *Não salvo*</translation>
+    </message>
+    <message>
+        <source>Current layer state: %1</source>
+        <translation>Estado atual: %1</translation>
+    </message>
+    <message>
+        <source>Edit Layer State</source>
+        <translation>Editar estado de layer</translation>
+    </message>
+    <message>
+        <source>Update Layer State</source>
+        <translation>Atualizar estado de layer</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation>Novo nome:</translation>
+    </message>
+    <message>
+        <source>There is already a layer state with this name.</source>
+        <translation>Já existe um estado de layer com esse nome.</translation>
+    </message>
+    <message>
+        <source>Rename Layer State</source>
+        <translation>Renomear estado de layer</translation>
+    </message>
+    <message>
+        <source>Delete the layer state "%1"?</source>
+        <translation>Apagar o estado de layer "%1"?</translation>
+    </message>
+    <message>
+        <source>Delete Layer State</source>
+        <translation>Apagar estado de layer</translation>
+    </message>
+    <message>
+        <source>Export Layer State</source>
+        <translation>Exportar estado de layer</translation>
+    </message>
+    <message>
+        <source>Layer states (*.json)</source>
+        <translation>Estados de layer (*.json)</translation>
+    </message>
+    <message>
+        <source>Could not save the file.</source>
+        <translation>Não foi possível salvar o arquivo.</translation>
+    </message>
+    <message>
+        <source>Import Layer State</source>
+        <translation>Importar estado de layer</translation>
+    </message>
+    <message>
+        <source>Could not open the file.</source>
+        <translation>Não foi possível abrir o arquivo.</translation>
+    </message>
+    <message>
+        <source>No layer states were found in this file.</source>
+        <translation>Nenhum estado de layer foi encontrado nesse arquivo.</translation>
     </message>
 </context>
 <context>
@@ -4113,31 +4364,83 @@ Restart now?</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="unfinished" />
+        <translation>Região</translation>
     </message>
     <message>
         <source>Helix</source>
-        <translation type="unfinished" />
+        <translation>Hélice</translation>
     </message>
     <message>
         <source>Gradient</source>
-        <translation type="unfinished" />
+        <translation>Gradiente</translation>
     </message>
     <message>
         <source>Color 1</source>
-        <translation type="unfinished" />
+        <translation>Cor 1</translation>
     </message>
     <message>
         <source>Color 2</source>
-        <translation type="unfinished" />
+        <translation>Cor 2</translation>
     </message>
     <message>
         <source>Gradient color (patterns GR_...)</source>
-        <translation type="unfinished" />
+        <translation>Cor do gradiente (padrões GR_...)</translation>
     </message>
     <message>
         <source>Gradient color</source>
-        <translation type="unfinished" />
+        <translation>Cor do gradiente</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Juntar</translation>
+    </message>
+    <message>
+        <source>Merge layers into one (LAYMRG)</source>
+        <translation>Junta layers em um só (LAYMRG)</translation>
+    </message>
+    <message>
+        <source>Layer state: choose one to restore it (LAYERSTATE)</source>
+        <translation>Estado de layer: escolha um para restaurar (LAYERSTATE)</translation>
+    </message>
+    <message>
+        <source>Locked Layer Fading: objects on locked layers look faded (LAYLOCKFADECTL)</source>
+        <translation>Apagar layers travados: os objetos de layers travados ficam mais apagados (LAYLOCKFADECTL)</translation>
+    </message>
+    <message>
+        <source>Layer state saved: %1</source>
+        <translation>Estado de layer salvo: %1</translation>
+    </message>
+    <message>
+        <source>Layer state restored: %1</source>
+        <translation>Estado de layer restaurado: %1</translation>
+    </message>
+    <message>
+        <source>Unsaved Layer State</source>
+        <translation>Estado de layer não salvo</translation>
+    </message>
+    <message>
+        <source>New Layer State...</source>
+        <translation>Novo estado de layer...</translation>
+    </message>
+    <message>
+        <source>Manage Layer States...</source>
+        <translation>Gerenciar estados de layer...</translation>
+    </message>
+    <message>
+        <source>Enter new value for LAYLOCKFADECTL &lt;%1&gt;:</source>
+        <translation>Digite o novo valor de LAYLOCKFADECTL &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Requires an integer between -90 and 90.</source>
+        <translation>Precisa de um número inteiro entre -90 e 90.</translation>
+    </message>
+    <message>
+        <source>Locked layer fading: %1</source>
+        <translation>Apagado dos layers travados: %1</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>desligado</translation>
     </message>
 </context>
 <context>
@@ -7034,59 +7337,113 @@ Restart now?</translation>
     </message>
     <message>
         <source>Specify center point of base:</source>
-        <translation type="unfinished" />
+        <translation>Indique o centro da base:</translation>
     </message>
     <message>
         <source>Specify base diameter &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Indique o diâmetro da base &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Specify base radius or [Diameter] &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Indique o raio da base ou [Diâmetro(D)] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Specify top diameter &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Indique o diâmetro do topo &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Specify top radius or [Diameter] &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Indique o raio do topo ou [Diâmetro(D)] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Specify helix height or [Turns/tWist] &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Indique a altura da hélice ou [Voltas(T)/Giro(W)] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Enter number of turns &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Digite o número de voltas &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Enter twist direction of helix [CW/CCW] &lt;%1&gt;:</source>
-        <translation type="unfinished" />
+        <translation>Digite o sentido da hélice [Horário(CW)/Anti-horário(CCW)] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Number of turns = %1     Twist=%2</source>
-        <translation type="unfinished" />
+        <translation>Número de voltas = %1     Giro=%2</translation>
     </message>
     <message>
         <source>Enter a number of turns between 0 and 500.</source>
-        <translation type="unfinished" />
+        <translation>Digite um número de voltas entre 0 e 500.</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="unfinished" />
+        <translation>Região</translation>
     </message>
     <message>
         <source>%1 loop(s) extracted.</source>
-        <translation type="unfinished" />
+        <translation>%1 contorno(s) encontrado(s).</translation>
     </message>
     <message>
         <source>%1 Region(s) created.</source>
-        <translation type="unfinished" />
+        <translation>%1 região(ões) criada(s).</translation>
     </message>
     <message>
         <source>Helix</source>
-        <translation type="unfinished" />
+        <translation>Hélice</translation>
+    </message>
+    <message>
+        <source>Select object on layer to merge or [Name]:</source>
+        <translation>Selecione um objeto do layer a juntar ou [Nome(N)]:</translation>
+    </message>
+    <message>
+        <source>Enter layer name(s) to merge (separate with commas):</source>
+        <translation>Digite o(s) nome(s) do(s) layer(s) a juntar (separados por vírgula):</translation>
+    </message>
+    <message>
+        <source>Select object on target layer or [Name]:</source>
+        <translation>Selecione um objeto do layer de destino ou [Nome(N)]:</translation>
+    </message>
+    <message>
+        <source>Enter name of target layer:</source>
+        <translation>Digite o nome do layer de destino:</translation>
+    </message>
+    <message numerus="yes">
+        <source>******** WARNING ********
+You are about to merge %n layer(s) into layer "%1".
+Do you wish to continue? [Yes/No] &lt;No&gt;:</source>
+        <translation><numerusform>******** AVISO ********
+Você vai juntar %n layer no layer "%1".
+Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform><numerusform>******** AVISO ********
+Você vai juntar %n layers no layer "%1".
+Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
+    </message>
+    <message>
+        <source>The target layer cannot be one of the layers to merge.</source>
+        <translation>O layer de destino não pode ser um dos layers a juntar.</translation>
+    </message>
+    <message>
+        <source>Target layer: %1</source>
+        <translation>Layer de destino: %1</translation>
+    </message>
+    <message>
+        <source>Layer "%1" not found.</source>
+        <translation>Layer "%1" não encontrado.</translation>
+    </message>
+    <message>
+        <source>Merge Layers</source>
+        <translation>Juntar layers</translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting layer(s): %1. %n layer(s) merged.</source>
+        <translation><numerusform>Apagando layer(s): %1. %n layer juntado.</numerusform><numerusform>Apagando layer(s): %1. %n layers juntados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Layer 0 cannot be merged.</source>
+        <translation>O layer 0 não pode ser juntado.</translation>
+    </message>
+    <message>
+        <source>Selected layers: %1</source>
+        <translation>Layers selecionados: %1</translation>
     </message>
 </context>
 <context>

@@ -2003,6 +2003,62 @@ int main(int argc, char* argv[])
         QFile::remove(file);
     }
 
+    // Estados de layer (LAYERSTATE), LAYMRG
+    {
+        Document d;
+        std::vector<Layer> layers = d.layers();
+        Layer a; a.name = QStringLiteral("Pista");
+        Layer b; b.name = QStringLiteral("Eixo"); b.color = Color::fromIndex(1);
+        layers.push_back(a);
+        layers.push_back(b);
+        CHECK(d.setLayers(layers, QStringLiteral("0"), {}, "l"));
+        auto line = std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0});
+        line->props.layer = QStringLiteral("Eixo");
+        const quint64 lineId = d.addEntities({line}, "a").front();
+        // Guarda, muda, volta.
+        d.setLayerStates({d.captureLayerState(QStringLiteral("Tudo ligado"), QStringLiteral("x"))}, "s");
+        CHECK(d.matchingLayerState() == QLatin1String("Tudo ligado"));
+        layers = d.layers();
+        for (Layer& l : layers)
+            if (l.name == QLatin1String("Pista")) { l.on = false; l.color = Color::fromIndex(3); }
+        CHECK(d.setLayers(layers, QStringLiteral("0"), {}, "l"));
+        CHECK(d.matchingLayerState().isEmpty());
+        CHECK(d.restoreLayerState(QStringLiteral("Tudo ligado")));
+        CHECK(d.layer(QStringLiteral("Pista"))->on && d.layer(QStringLiteral("Pista"))->color == Color::fromIndex(7));
+        // Só "ligado" volta: a cor fica.
+        layers = d.layers();
+        for (Layer& l : layers)
+            if (l.name == QLatin1String("Pista")) { l.on = false; l.color = Color::fromIndex(3); }
+        d.setLayers(layers, QStringLiteral("0"), {}, "l");
+        auto states = d.layerStates();
+        states[0].restore = LayerState::On;
+        d.setLayerStates(states, "s");
+        d.restoreLayerState(QStringLiteral("Tudo ligado"));
+        CHECK(d.layer(QStringLiteral("Pista"))->on && d.layer(QStringLiteral("Pista"))->color == Color::fromIndex(3));
+        // No DXF.
+        const QString file = QDir::temp().filePath(QStringLiteral("approads_laystate_test.dxf"));
+        QString err;
+        CHECK(writeDxfFile(file, d, &err));
+        DxfDrawing back;
+        CHECK(readDxfFile(file, back, &err));
+        CHECK(back.tables.layerStates.size() == 1 && back.tables.layerStates[0].name == QLatin1String("Tudo ligado")
+              && back.tables.layerStates[0].restore == LayerState::On && back.tables.layerStates[0].layers.size() == 3);
+        QFile::remove(file);
+        // LAYMRG pela linha de comando.
+        ToolManager t(&d);
+        CHECK(t.start("LAYMRG"));
+        t.input("N");
+        t.input("Eixo");
+        t.enter();
+        t.input("N");
+        t.input("Pista");
+        t.input("S");
+        CHECK(!t.isActive() && d.layer(QStringLiteral("Eixo")) == nullptr);
+        CHECK(d.entity(lineId) && d.entity(lineId)->props.layer == QLatin1String("Pista"));
+        d.undoStack()->undo();
+        CHECK(d.layer(QStringLiteral("Eixo")) != nullptr);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

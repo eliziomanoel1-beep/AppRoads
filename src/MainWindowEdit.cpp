@@ -16,6 +16,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMimeData>
@@ -202,6 +203,31 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
 {
     if (isAny(name, {"LAYISO", "LAYUNISO", "LAYOFF", "LAYFRZ", "LAYLCK", "LAYULK", "LAYON", "LAYTHW"})) {
         layerTool(name);
+        return true;
+    }
+    if (isAny(name, {"LAYERSTATE", "LAS", "ESTADOLAYER"})) {
+        openLayerStates();
+        return true;
+    }
+    if (isAny(name, {"LAYLOCKFADECTL"})) {
+        // Variável: 0 a 90 (negativo = desligado), como no CAD.
+        QString value = args.trimmed();
+        if (value.isEmpty()) {
+            bool ok = false;
+            value = QInputDialog::getText(this, QStringLiteral("LAYLOCKFADECTL"),
+                                          tr("Enter new value for LAYLOCKFADECTL <%1>:").arg(DrawingView::lockFade()),
+                                          QLineEdit::Normal, QString::number(DrawingView::lockFade()), &ok);
+            if (!ok)
+                return true;
+        }
+        bool ok = false;
+        const int v = value.trimmed().toInt(&ok);
+        if (!ok || v < -90 || v > 90) {
+            m_commandLine->print(tr("Requires an integer between -90 and 90."));
+            return true;
+        }
+        setLockFade(v);
+        m_commandLine->print(tr("Locked layer fading: %1").arg(v > 0 ? QStringLiteral("%1%").arg(v) : tr("off")));
         return true;
     }
     if (isAny(name, {"COPYCLIP", "CTRL+C"})) {
