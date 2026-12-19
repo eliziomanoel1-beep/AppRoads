@@ -145,6 +145,8 @@ public:
     bool setLayers(const std::vector<Layer>& layers, const QString& current,
                    const std::map<QString, QString>& renames, const QString& description);
     bool isLayerUsed(const QString& name) const;
+    // Troca só o estado dos layers (ligado, congelado...) sem desfazer: LAYWALK enquanto a janela está aberta.
+    void setLayersQuiet(const std::vector<Layer>& layers);
     // LAYMRG: os objetos dos layers "from" (também dentro de blocos) passam para "to"
     // e os layers "from" deixam de existir.
     bool mergeLayers(const QStringList& from, const QString& to, const QString& description);

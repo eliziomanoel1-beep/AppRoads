@@ -44,6 +44,7 @@ bool ToolManager::wantsObjectPick() const
     case Tool::Trim:
     case Tool::Extend: return m_step == 0 && m_trimSub == 0 && !m_trimChoosingEdges;
     case Tool::Offset: return m_step == 1;
+    case Tool::PickOne: return true;
     case Tool::Fillet:
     case Tool::Chamfer: return m_step == 0 || m_step == 1;
     case Tool::Stretch: return m_step == 0 || m_step == 1;

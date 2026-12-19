@@ -15,7 +15,10 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
+#include <QListWidget>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -42,6 +45,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <QTimer>
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
@@ -216,6 +220,10 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
 {
     if (isAny(name, {"LAYISO", "LAYUNISO", "LAYOFF", "LAYFRZ", "LAYLCK", "LAYULK", "LAYON", "LAYTHW"})) {
         layerTool(name);
+        return true;
+    }
+    if (isAny(name, {"LAYMCH", "LAYCUR", "COPYTOLAYER", "LAYDEL", "LAYWALK", "LAYERP"})) {
+        layerCommand(name);
         return true;
     }
     auto unquote = [](QString s) {
@@ -780,6 +788,7 @@ void MainWindow::layerTool(const QString& name)
     std::vector<Layer> layers = m_doc->layers();
     QString current = m_doc->currentLayer();
     auto apply = [&](const QString& description) {
+        pushLayerPrevious();
         m_doc->setLayers(layers, current, {}, description);
         refreshLayerCombo();
     };
@@ -861,6 +870,252 @@ void MainWindow::layerTool(const QString& name)
     m_doc->clearSelection();
     apply(description);
     m_commandLine->print(tr("%1: %2 layer(s).").arg(description).arg(count));
+}
+
+// LAYMCH, LAYCUR, COPYTOLAYER, LAYDEL, LAYWALK e LAYERP, como no AutoCAD.
+void MainWindow::layerCommand(const QString& name)
+{
+    const QString cmd = name.toUpper();
+    auto selectedIds = [this] { return std::vector<quint64>(m_doc->selection().begin(), m_doc->selection().end()); };
+    // Pergunta o layer de destino: clicando num objeto, ou [Name] digitando o nome.
+    auto askLayer = [this](const QString& promptText, std::function<void(const QString&)> done) {
+        auto byName = [this, done](const QString& text) {
+            const QString t = text.trimmed();
+            const QString u = t.toUpper();
+            if (u == QLatin1String("N") || u == QLatin1String("NAME") || u == QLatin1String("NOME")) {
+                m_tools->startPickObject(tr("Enter layer name:"), [this, done](quint64 id) {
+                    if (const EntityPtr e = m_doc->entity(id))
+                        done(e->props.layer);
+                }, [this, done](const QString& n) {
+                    const Layer* l = m_doc->layer(n.trimmed());
+                    if (!l) {
+                        m_commandLine->print(tr("Layer \"%1\" not found.").arg(n.trimmed()));
+                        return true;
+                    }
+                    const QString layerName = l->name;
+                    QTimer::singleShot(0, this, [done, layerName] { done(layerName); });
+                    m_tools->cancel();
+                    return true;
+                });
+                return true;
+            }
+            if (const Layer* l = m_doc->layer(t)) {
+                const QString layerName = l->name;
+                m_tools->cancel();
+                QTimer::singleShot(0, this, [done, layerName] { done(layerName); });
+                return true;
+            }
+            return false;
+        };
+        m_tools->startPickObject(promptText, [this, done](quint64 id) {
+            if (const EntityPtr e = m_doc->entity(id))
+                done(e->props.layer);
+        }, byName);
+    };
+    auto moveTo = [this](const std::vector<quint64>& ids, const QString& layer, bool copy, const QString& description) {
+        std::vector<std::pair<quint64, EntityPtr>> changed;
+        std::vector<EntityPtr> copies;
+        for (quint64 id : ids)
+            if (const EntityPtr e = m_doc->entity(id)) {
+                std::shared_ptr<Entity> c = e->clone();
+                c->props.layer = layer;
+                if (copy)
+                    copies.push_back(c);
+                else
+                    changed.push_back({id, c});
+            }
+        if (copy)
+            m_doc->addEntities(copies, description);
+        else if (!changed.empty())
+            m_doc->replaceEntities(changed, description);
+        m_doc->clearSelection();
+        return int(copy ? copies.size() : changed.size());
+    };
+
+    if (cmd == QLatin1String("LAYCUR")) {
+        if (askSelection([this, name] { layerCommand(name); }))
+            return;
+        const QString cur = m_doc->currentLayer();
+        const int n = moveTo(selectedIds(), cur, false, tr("Change to Current Layer"));
+        m_commandLine->print(tr("%n object(s) changed to layer \"%1\" (the current layer).", nullptr, n).arg(cur));
+        return;
+    }
+    if (cmd == QLatin1String("LAYMCH") || cmd == QLatin1String("COPYTOLAYER")) {
+        const bool copy = cmd == QLatin1String("COPYTOLAYER");
+        if (m_doc->selection().empty()) {
+            m_commandLine->print(copy ? tr("Select objects to copy:") : tr("Select objects to be changed:"));
+            if (askSelection([this, name] { layerCommand(name); }))
+                return;
+        }
+        const std::vector<quint64> ids = selectedIds();
+        m_commandLine->print(tr("%n found", nullptr, int(ids.size())));
+        askLayer(copy ? tr("Select object on destination layer or [Name] <Name>:") : tr("Select object on destination layer or [Name]:"),
+                 [this, ids, copy, moveTo](const QString& layer) {
+                     const int n = moveTo(ids, layer, copy, copy ? tr("Copy to Layer") : tr("Layer Match"));
+                     m_commandLine->print(copy ? tr("%n object(s) copied and placed on layer \"%1\".", nullptr, n).arg(layer)
+                                               : tr("%n object(s) changed to layer \"%1\".", nullptr, n).arg(layer));
+                 });
+        return;
+    }
+    if (cmd == QLatin1String("LAYDEL")) {
+        auto chosen = std::make_shared<QStringList>();
+        auto step = std::make_shared<std::function<void()>>();
+        auto confirm = [this, chosen] {
+            if (chosen->isEmpty())
+                return;
+            int objects = 0;
+            for (const auto& [id, e] : m_doc->entities())
+                if (chosen->contains(e->props.layer, Qt::CaseInsensitive))
+                    ++objects;
+            m_tools->startPickObject(
+                tr("******** WARNING ********\nYou are about to delete layer \"%1\" from this drawing (%n object(s) on it).\nDo you wish to continue? [Yes/No] <No>:",
+                   nullptr, objects).arg(chosen->join(QStringLiteral(", "))),
+                [](quint64) {},
+                [this, chosen](const QString& t) {
+                    const QString u = t.trimmed().toUpper();
+                    if (u == QLatin1String("N") || u == QLatin1String("NO") || u == QLatin1String("NAO") || u == QStringLiteral("NÃO")) {
+                        m_tools->cancel();
+                        return true;
+                    }
+                    if (!(u == QLatin1String("Y") || u == QLatin1String("YES") || u == QLatin1String("S") || u == QLatin1String("SIM")))
+                        return false;
+                    std::vector<quint64> ids;
+                    for (const auto& [id, e] : m_doc->entities())
+                        if (chosen->contains(e->props.layer, Qt::CaseInsensitive))
+                            ids.push_back(id);
+                    std::vector<Layer> layers;
+                    for (const Layer& l : m_doc->layers())
+                        if (!chosen->contains(l.name, Qt::CaseInsensitive))
+                            layers.push_back(l);
+                    m_tools->cancel();
+                    m_doc->undoStack()->beginMacro(tr("Delete Layer"));
+                    if (!ids.empty())
+                        m_doc->removeEntities(ids, tr("Delete Layer"));
+                    pushLayerPrevious();
+                    m_doc->setLayers(layers, m_doc->currentLayer(), {}, tr("Delete Layer"));
+                    m_doc->undoStack()->endMacro();
+                    refreshLayerCombo();
+                    m_commandLine->print(tr("Deleting layer \"%1\".\n%n object(s) deleted.", nullptr, int(ids.size())).arg(chosen->join(QStringLiteral(", "))));
+                    return true;
+                });
+        };
+        auto addLayer = [this, chosen](const QString& layer) {
+            if (layer.compare(QLatin1String("0"), Qt::CaseInsensitive) == 0 || layer.compare(QLatin1String("Defpoints"), Qt::CaseInsensitive) == 0
+                || layer.compare(m_doc->currentLayer(), Qt::CaseInsensitive) == 0) {
+                m_commandLine->print(tr("Layer \"%1\" cannot be deleted (layer 0, Defpoints and the current layer stay).").arg(layer));
+                return;
+            }
+            if (!chosen->contains(layer, Qt::CaseInsensitive)) {
+                chosen->append(layer);
+                m_commandLine->print(tr("Selected layers: %1").arg(chosen->join(QStringLiteral(", "))));
+            }
+        };
+        *step = [this, chosen, addLayer, confirm, weak = std::weak_ptr<std::function<void()>>(step)] {
+            auto again = weak.lock();
+            m_tools->startPickObject(
+                chosen->isEmpty() ? tr("Select object on layer to delete or [Name]:") : tr("Select object on layer to delete or [Name/Undo]:"),
+                [this, addLayer, again](quint64 id) {
+                    if (const EntityPtr e = m_doc->entity(id))
+                        addLayer(e->props.layer);
+                    QTimer::singleShot(0, this, [again] { if (again) (*again)(); });
+                },
+                [this, chosen, addLayer, again](const QString& t) {
+                    const QString u = t.trimmed().toUpper();
+                    if ((u == QLatin1String("U") || u == QLatin1String("UNDO") || u == QLatin1String("DESFAZER")) && !chosen->isEmpty()) {
+                        chosen->removeLast();
+                        m_tools->cancel();
+                        QTimer::singleShot(0, this, [again] { if (again) (*again)(); });
+                        return true;
+                    }
+                    if (u == QLatin1String("N") || u == QLatin1String("NAME") || u == QLatin1String("NOME")) {
+                        m_tools->startPickObject(tr("Enter name of layer to delete:"), [](quint64) {}, [this, addLayer, again](const QString& n) {
+                            if (const Layer* l = m_doc->layer(n.trimmed()))
+                                addLayer(l->name);
+                            else
+                                m_commandLine->print(tr("Layer \"%1\" not found.").arg(n.trimmed()));
+                            m_tools->cancel();
+                            QTimer::singleShot(0, this, [again] { if (again) (*again)(); });
+                            return true;
+                        });
+                        return true;
+                    }
+                    return false;
+                },
+                [this, confirm] { QTimer::singleShot(0, this, confirm); });
+        };
+        m_layerDelStep = step; // fica vivo enquanto o comando roda
+        (*step)();
+        return;
+    }
+    if (cmd == QLatin1String("LAYERP")) {
+        if (m_layerPrevious.empty()) {
+            m_commandLine->print(tr("*No previous layer states*"));
+            return;
+        }
+        const std::vector<Layer> back = m_layerPrevious.back();
+        m_layerPrevious.pop_back();
+        // Os layers que sumiram não voltam com objetos: só as configurações (como no AutoCAD).
+        std::vector<Layer> layers = m_doc->layers();
+        for (Layer& l : layers)
+            for (const Layer& b : back)
+                if (b.name.compare(l.name, Qt::CaseInsensitive) == 0)
+                    l = b;
+        m_doc->setLayers(layers, m_doc->currentLayer(), {}, tr("Layer Previous"));
+        refreshLayerCombo();
+        m_commandLine->print(tr("Restored previous layer states."));
+        return;
+    }
+    if (cmd == QLatin1String("LAYWALK"))
+        layerWalk();
+}
+
+// LAYWALK: lista dos layers; só os escolhidos ficam visíveis enquanto a janela está aberta.
+void MainWindow::layerWalk()
+{
+    const std::vector<Layer> original = m_doc->layers();
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("LayerWalk - %1 Layers").arg(int(original.size())));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    for (const Layer& l : original)
+        list->addItem(l.name);
+    auto* restore = new QCheckBox(tr("Restore on exit"), &dialog);
+    restore->setChecked(true);
+    auto* hint = new QLabel(tr("Click a layer to show only it; Ctrl or Shift + click to show several."), &dialog);
+    hint->setWordWrap(true);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(hint);
+    layout->addWidget(list, 1);
+    layout->addWidget(restore);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    // Mostra só os escolhidos (sem desfazer a cada clique: só a vista muda).
+    auto show = [this, list, original] {
+        std::set<QString> chosen;
+        for (QListWidgetItem* it : list->selectedItems())
+            chosen.insert(it->text().toUpper());
+        std::vector<Layer> layers = original;
+        if (!chosen.empty())
+            for (Layer& l : layers) {
+                l.on = chosen.count(l.name.toUpper()) > 0;
+                if (l.on)
+                    l.frozen = false;
+            }
+        m_doc->setLayersQuiet(layers);
+    };
+    connect(list, &QListWidget::itemSelectionChanged, &dialog, show);
+    dialog.resize(320, 460);
+    dialog.exec();
+    if (restore->isChecked()) {
+        m_doc->setLayersQuiet(original);
+    } else {
+        const std::vector<Layer> walked = m_doc->layers();
+        m_doc->setLayersQuiet(original);
+        pushLayerPrevious();
+        m_doc->setLayers(walked, m_doc->currentLayer(), {}, tr("Layer Walk"));
+    }
+    refreshLayerCombo();
 }
 
 // WBLOCK: grava um bloco, o desenho inteiro ou os objetos selecionados num DXF novo.

@@ -123,6 +123,11 @@ private:
     // Sem nada selecionado: pede "Selecione objetos" e roda again() no Enter (as duas ordens, como no CAD).
     bool askSelection(std::function<void()> again);
     std::vector<Layer> m_layIsoSaved; // estado antes do LAYISO (para o LAYUNISO)
+    std::vector<std::vector<Layer>> m_layerPrevious; // LAYERP: as configurações de layer antes de cada mudança
+    void layerCommand(const QString& name);
+    void layerWalk();
+    std::shared_ptr<std::function<void()>> m_layerDelStep;
+    void pushLayerPrevious() { m_layerPrevious.push_back(m_doc->layers()); if (m_layerPrevious.size() > 50) m_layerPrevious.erase(m_layerPrevious.begin()); }
     void showDrawingContextMenu(const QPoint& globalPos);
     void copyToClipboard(bool cut, bool askBase);
     void pasteFromClipboard(int mode); // 0 = no ponto, 1 = coordenadas originais, 2 = como bloco

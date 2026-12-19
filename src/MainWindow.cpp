@@ -57,6 +57,7 @@
 #include <QInputDialog>
 #include <QMenu>
 #include <QTabBar>
+#include <QPainter>
 #include <QFile>
 #include <QKeySequence>
 #include <QLabel>
@@ -87,6 +88,32 @@
 
 // User interface texts are written in English (the default language, like
 // AutoCAD). The Portuguese translation lives in translations/approads_pt_BR.ts.
+
+namespace {
+// Abas de layout: as marcadas com Ctrl/Shift + clique ficam realçadas (o estilo da faixa ignora a cor do texto).
+class LayoutTabBar : public QTabBar
+{
+public:
+    using QTabBar::QTabBar;
+    std::function<bool(int)> marked;
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QTabBar::paintEvent(event);
+        if (!marked)
+            return;
+        QPainter p(this);
+        for (int i = 0; i < count(); ++i)
+            if (marked(i)) {
+                const QRect r = tabRect(i).adjusted(1, 1, -1, -1);
+                p.fillRect(r, QColor(43, 196, 106, 60));
+                p.setPen(QPen(QColor(43, 196, 106), 2));
+                p.drawRect(r.adjusted(1, 1, -1, -1));
+            }
+    }
+};
+} // namespace
 
 namespace {
 
@@ -746,7 +773,11 @@ void MainWindow::createStatusBar()
     m_scaleLabel = new QLabel(this);
 
     // Abas Model / Layouts (folhas de impressão) / + (novo layout), como no AutoCAD.
-    m_layoutTabs = new QTabBar(this);
+    auto* layoutTabBar = new LayoutTabBar(this);
+    layoutTabBar->marked = [this](int i) {
+        return i >= 0 && i < m_layoutTabs->count() && m_selectedLayouts.count(m_layoutTabs->tabData(i).toInt()) > 0;
+    };
+    m_layoutTabs = layoutTabBar;
     m_layoutTabs->setObjectName(QStringLiteral("ModelTabs"));
     m_layoutTabs->setFocusPolicy(Qt::NoFocus);
     m_layoutTabs->setDrawBase(false);
@@ -3285,10 +3316,10 @@ void MainWindow::refreshLayoutTabs()
     }
     for (int i = 0; i < m_layoutTabs->count(); ++i) {
         const LayoutDef& l = m_doc->layouts()[size_t(i)];
-        m_layoutTabs->setTabTextColor(i, m_selectedLayouts.count(l.id) ? QColor(96, 165, 250) : QColor()); // Ctrl/Shift
         m_layoutTabs->setTabToolTip(i, tr("%1 - paper %2 (%3 x %4 mm). Right-click for options.")
                                            .arg(l.name, l.paper).arg(l.paperWidth).arg(l.paperHeight));
     }
+    m_layoutTabs->update(); // realce das abas marcadas (Ctrl/Shift)
     // Mostra todas as abas se couberem; se não, rola com as setas (mínimo: Model + uma folha).
     // Usa todo o espaço livre da barra (até as coordenadas); só rola quando acabar.
     int others = 0;

@@ -246,6 +246,15 @@ const Layer* Document::layer(const QString& name) const
     return nullptr;
 }
 
+void Document::setLayersQuiet(const std::vector<Layer>& layers)
+{
+    if (layers.size() != m_tables.layers.size())
+        return;
+    m_tables.layers = layers;
+    emit tablesChanged();
+    emit changed();
+}
+
 void Document::setCurrentLayer(const QString& name)
 {
     const Layer* l = layer(name);

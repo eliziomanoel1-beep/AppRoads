@@ -472,7 +472,7 @@ void XrefManager::refresh()
                                     : QStringLiteral("%1 KB").arg((bytes + 1023) / 1024);
     };
     auto dateText = [](const QString& file) {
-        return file.isEmpty() ? QString() : QLocale().toString(QFileInfo(file).lastModified(), QLocale::ShortFormat);
+        return file.isEmpty() ? QString() : QFileInfo(file).lastModified().toString(QStringLiteral("dd/MM/yyyy HH:mm"));
     };
     auto addRow = [&](const Row& row, const QStringList& cols) {
         auto* item = new QTreeWidgetItem(cols);

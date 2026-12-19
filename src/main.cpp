@@ -182,12 +182,13 @@ int main(int argc, char* argv[])
     const QString language = parser.isSet(QStringLiteral("lang"))
                                  ? parser.value(QStringLiteral("lang"))
                                  : QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    // Números como no CAD, nos dois idiomas: ponto decimal e sem separador de milhar (7456123.456).
+    QLocale numbers(QLocale::English, QLocale::UnitedStates);
+    numbers.setNumberOptions(QLocale::OmitGroupSeparator);
+    QLocale::setDefault(numbers);
     if (language == QLatin1String("pt_BR")) {
-        QLocale::setDefault(QLocale(QLocale::Portuguese, QLocale::Brazil));
         if (translator.load(QStringLiteral(":/i18n/approads_pt_BR.qm")))
             QApplication::installTranslator(&translator);
-    } else {
-        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     }
 
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/brand/icone-256.png")));

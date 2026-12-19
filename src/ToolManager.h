@@ -86,6 +86,9 @@ public:
     void startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done);
     // Pede para selecionar objetos (clique ou janela) e, no Enter, chama done com a seleção feita.
     void startSelectObjects(std::function<void()> done);
+    // Pede um objeto (clique) ou um texto/opção; onText devolve false se não aceitou; Enter chama onEnter (ou termina).
+    void startPickObject(const QString& promptText, std::function<void(quint64)> onPick,
+                         std::function<bool(const QString&)> onText = {}, std::function<void()> onEnter = {});
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
     // Ponto de referência do ORTO (o retângulo não usa ORTO, como no AutoCAD).
@@ -118,7 +121,7 @@ private:
         None, Point, Line, Polyline, Circle, Arc, Text, Rectangle, Polygon,
         Move, Copy, Rotate, Erase, Mirror, Scale, Distance, Pan,
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
-        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
+        Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints, PickOne,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
         Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
@@ -451,6 +454,10 @@ private:
     double m_actionRowSpacing = 0.0;
     bool m_textByCommandLine = false;
     std::function<void()> m_selectDone;
+    QString m_pickOnePrompt;
+    std::function<void(quint64)> m_pickOneDone;
+    std::function<bool(const QString&)> m_pickOneText;
+    std::function<void()> m_pickOneEnter;
     // Seleção feita antes do comando (PICKFIRST) nos comandos de um objeto só.
     bool pickfirstBegin();
 
