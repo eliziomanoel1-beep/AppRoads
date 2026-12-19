@@ -210,6 +210,10 @@ private:
     QComboBox* m_textStyleCombo = nullptr;
     class RibbonPanel* m_referencePanel = nullptr;
     void refreshTextStyleCombo();
+    // Estilos de cota (DIMSTYLE): gerenciador e a lista do estilo atual no ribbon.
+    void openDimStyles();
+    void refreshDimStyleCombo();
+    std::vector<QComboBox*> m_dimStyleCombos;
     void openTextStyles();
     class QSlider* m_fadeSlider = nullptr;
     QToolButton* m_fadeButton = nullptr;

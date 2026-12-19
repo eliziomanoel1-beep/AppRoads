@@ -285,6 +285,105 @@ void Document::applyCurrentTextStyle(TextEntity& text) const
         text.height = st->height;
 }
 
+const DimStyle* Document::dimStyle(const QString& name) const
+{
+    for (const DimStyle& d : m_tables.dimStyles)
+        if (sameName(d.name, name))
+            return &d;
+    return nullptr;
+}
+
+void Document::setCurrentDimStyle(const QString& name)
+{
+    const DimStyle* d = dimStyle(name);
+    if (!d || d->name == m_tables.currentDimStyle)
+        return;
+    m_tables.currentDimStyle = d->name;
+    emit tablesChanged();
+}
+
+void Document::applyDimStyle(DimensionEntity& dim, const DimStyle& style) const
+{
+    dim.style = style;
+    const TextStyle* t = textStyle(style.textStyle);
+    dim.fontFamily = t ? t->font : QStringLiteral("Arial");
+}
+
+void Document::applyCurrentDimStyle(DimensionEntity& dim) const
+{
+    const DimStyle* d = dimStyle(m_tables.currentDimStyle);
+    if (!d && !m_tables.dimStyles.empty())
+        d = &m_tables.dimStyles.front();
+    applyDimStyle(dim, d ? *d : DimStyle());
+}
+
+bool Document::isDimStyleUsed(const QString& name) const
+{
+    auto uses = [&](const Entity& e) {
+        return e.type() == EntityType::Dimension && sameName(static_cast<const DimensionEntity&>(e).style.name, name);
+    };
+    for (const auto& [id, e] : m_entities)
+        if (uses(*e))
+            return true;
+    for (const auto& [key, def] : m_tables.blocks)
+        for (const EntityPtr& e : def->entities)
+            if (uses(*e))
+                return true;
+    return false;
+}
+
+bool Document::setDimStyles(const std::vector<DimStyle>& styles, const QString& current,
+                            const std::map<QString, QString>& renames, const QString& description)
+{
+    if (styles.empty())
+        return false;
+    for (size_t i = 0; i < styles.size(); ++i) {
+        if (!isValidName(styles[i].name))
+            return false;
+        for (size_t j = i + 1; j < styles.size(); ++j)
+            if (sameName(styles[i].name, styles[j].name))
+                return false;
+    }
+    DocTables tables = m_tables;
+    tables.dimStyles = styles;
+    tables.currentDimStyle = styles.front().name;
+    for (const DimStyle& d : styles)
+        if (sameName(d.name, current))
+            tables.currentDimStyle = d.name;
+    std::map<QString, const DimStyle*> byOld;
+    for (const DimStyle& old : m_tables.dimStyles) {
+        QString newName = old.name;
+        for (const auto& [from, to] : renames)
+            if (sameName(from, old.name))
+                newName = to;
+        for (const DimStyle& d : tables.dimStyles)
+            if (sameName(d.name, newName))
+                byOld[old.name.toUpper()] = &d;
+    }
+    std::vector<EntityChange> changes;
+    rewriteAll(tables,
+               [&](const Entity& e) -> std::shared_ptr<Entity> {
+                   if (e.type() != EntityType::Dimension)
+                       return nullptr;
+                   const auto& dim = static_cast<const DimensionEntity&>(e);
+                   const auto it = byOld.find(dim.style.name.toUpper());
+                   const DimStyle* before = dimStyle(dim.style.name);
+                   if (it == byOld.end() || !before || (*it->second == *before))
+                       return nullptr;
+                   auto copy = std::static_pointer_cast<DimensionEntity>(dim.clone());
+                   copy->style = DimStyle::merged(dim.style, *before, *it->second);
+                   if (copy->style == dim.style)
+                       return nullptr;
+                   const TextStyle* t = textStyle(copy->style.textStyle);
+                   if (t)
+                       copy->fontFamily = t->font;
+                   return copy;
+               },
+               changes);
+    commit(std::move(changes), tables, description);
+    return true;
+}
+
 bool Document::isTextStyleUsed(const QString& name) const
 {
     auto uses = [&](const Entity& e) {

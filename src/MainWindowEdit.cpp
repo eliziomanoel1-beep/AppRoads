@@ -279,6 +279,10 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         }
         return true;
     }
+    if (isAny(name, {"DIMSTYLE", "D", "DDIM", "DST", "ESTILOCOTA"})) {
+        openDimStyles();
+        return true;
+    }
     if (isAny(name, {"STYLE", "ST", "ESTILOTEXTO"})) {
         openTextStyles();
         return true;

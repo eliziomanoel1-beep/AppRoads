@@ -1,3 +1,4 @@
+#include "Dimension.h"
 #include "Modify.h"
 
 #include <QCoreApplication>
@@ -988,6 +989,18 @@ std::shared_ptr<Entity> stretch(const Entity& e, const Box& w, double dx, double
         auto c = e.clone();
         c->move(dx, dy);
         return c;
+    }
+    case EntityType::Dimension: {
+        // Cota: os pontos de definição dentro da janela andam (a medida muda).
+        auto c = std::static_pointer_cast<DimensionEntity>(e.clone());
+        bool any = false;
+        const WorldPoint d{dx, dy};
+        for (WorldPoint* p : {&c->p1, &c->p2, &c->p3, &c->p4, &c->linePoint, &c->textPos})
+            if (w.contains(*p)) {
+                *p = *p + d;
+                any = true;
+            }
+        return any ? c : nullptr;
     }
     }
     return nullptr;

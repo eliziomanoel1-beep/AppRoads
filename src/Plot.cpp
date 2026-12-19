@@ -248,6 +248,19 @@ private:
             }
             return;
         }
+        if (const auto* parts = e.parts()) {
+            Ctx inner = ctx;
+            inner.inBlock = true;
+            inner.insertLayer = layerName;
+            inner.byBlockAci = aci;
+            inner.byBlockColor = objectColor;
+            inner.byBlockLinetype = linetype;
+            inner.byBlockLineweight = lw;
+            inner.depth = ctx.depth + 1;
+            for (const EntityPtr& child : *parts)
+                draw(*child, inner);
+            return;
+        }
 
         // Cor e espessura na impressão (tabela de penas).
         QColor color = objectColor;

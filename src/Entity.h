@@ -18,7 +18,7 @@ using EntityPtr = std::shared_ptr<const Entity>;
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
-    Ellipse, XLine, Spline, Image
+    Ellipse, XLine, Spline, Image, Dimension
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.
@@ -94,6 +94,8 @@ public:
 
     // Textos do objeto (desenhados com QPainter pela área de desenho).
     virtual void texts(std::vector<TextPlacement>&) const {}
+    // Objeto feito de partes (cota): desenhado como um bloco, com estas partes já no lugar.
+    virtual const std::vector<EntityPtr>* parts() const { return nullptr; }
 
     // Alças (grips) do objeto selecionado: clicar numa e levar até outro ponto
     // edita o objeto (vértice, ponta, raio, canto...), como no AutoCAD.

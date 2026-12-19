@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Entity.h"
+#include "Dimension.h"
 
 #include <QObject>
 #include <memory>
@@ -66,6 +67,8 @@ struct DocTables
     QString coordSystem; // sistema de coordenadas (geo::CoordSystem::key; vazio = não definido)
     std::vector<TextStyle> textStyles{TextStyle()};
     QString currentTextStyle = QStringLiteral("Standard");
+    std::vector<DimStyle> dimStyles = DimStyle::defaults();
+    QString currentDimStyle = QStringLiteral("ISO-25");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
@@ -146,6 +149,18 @@ public:
                        const std::map<QString, QString>& renames, const QString& description);
     // Põe no texto o estilo atual (fonte, negrito, itálico, largura, inclinação).
     void applyCurrentTextStyle(TextEntity& text) const;
+    // Estilos de cota (DIMSTYLE). setDimStyles troca a lista e atualiza as cotas
+    // (renames: nome antigo -> novo); um estilo usado não pode sumir.
+    const std::vector<DimStyle>& dimStyles() const { return m_tables.dimStyles; }
+    const DimStyle* dimStyle(const QString& name) const;
+    QString currentDimStyle() const { return m_tables.currentDimStyle; }
+    void setCurrentDimStyle(const QString& name);
+    bool setDimStyles(const std::vector<DimStyle>& styles, const QString& current,
+                      const std::map<QString, QString>& renames, const QString& description);
+    bool isDimStyleUsed(const QString& name) const;
+    // Cota nova: estilo atual e a fonte do estilo de texto dele.
+    void applyCurrentDimStyle(DimensionEntity& dim) const;
+    void applyDimStyle(DimensionEntity& dim, const DimStyle& style) const;
     bool isTextStyleUsed(const QString& name) const;
     // Estados de layer (LAYERSTATE): ficam no DXF.
     const std::vector<LayerState>& layerStates() const { return m_tables.layerStates; }

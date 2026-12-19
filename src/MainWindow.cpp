@@ -19,6 +19,7 @@
 #include "LayerStatesDialog.h"
 #include "BlockDialogs.h"
 #include "TextStyleDialog.h"
+#include "DimStyleDialog.h"
 #include "OsnapDialog.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
@@ -1401,6 +1402,49 @@ void MainWindow::createRibbon()
         const QString c = QString::fromLatin1(command);
         return [this, c] { runFromMenu(c); };
     };
+    // Menu dos tipos de cota (seta do botão).
+    auto addDimensionMenu = [this, icon](QToolButton* button) {
+        auto* menu = new QMenu(button);
+        const std::pair<const char*, QString> items[] = {
+            {"DIMLINEAR", tr("Linear")},     {"DIMALIGNED", tr("Aligned")},   {"DIMANGULAR", tr("Angular")},
+            {"DIMRADIUS", tr("Radius")},     {"DIMDIAMETER", tr("Diameter")}, {"DIMORDINATE", tr("Ordinate")}};
+        for (const auto& [cmd, label] : items) {
+            const QString c = QString::fromLatin1(cmd);
+            menu->addAction(Icons::get(c.toLower()), label, this, [this, c] { runFromMenu(c); });
+        }
+        button->setMenu(menu);
+        button->setPopupMode(QToolButton::MenuButtonPopup);
+    };
+    // Lista do estilo de cota atual (com cotas selecionadas, troca o estilo delas).
+    auto makeDimStyleCombo = [this]() {
+        auto* combo = new QComboBox(this);
+        combo->setMinimumWidth(150);
+        combo->setToolTip(tr("Current dimension style. With dimensions selected, changes their style."));
+        m_dimStyleCombos.push_back(combo);
+        connect(combo, &QComboBox::activated, this, [this, combo](int index) {
+            const QString name = combo->itemData(index).toString();
+            if (name == QLatin1String("#manage")) {
+                openDimStyles();
+                return;
+            }
+            const DimStyle* st = m_doc->dimStyle(name);
+            if (!st)
+                return;
+            std::vector<std::pair<quint64, EntityPtr>> list;
+            for (quint64 id : m_doc->selection())
+                if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Dimension) {
+                    auto copy = std::static_pointer_cast<DimensionEntity>(e->clone());
+                    m_doc->applyDimStyle(*copy, *st);
+                    list.push_back({id, copy});
+                }
+            if (!list.empty())
+                m_doc->replaceEntities(list, tr("Dimension Style"));
+            else
+                m_doc->setCurrentDimStyle(name);
+            refreshDimStyleCombo();
+        });
+        return combo;
+    };
 
     const QString home = tr("Home");
     RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
@@ -1542,6 +1586,9 @@ void MainWindow::createRibbon()
     m_textStyleCombo->setToolTip(tr("Current text style. With texts selected, changes their style."));
     annotation->addWidget(m_textStyleCombo, 2);
     annotation->addSmall(icon("text"), tr("Text Style"), tr("Text Style manager (STYLE)"), [this] { openTextStyles(); });
+    addDimensionMenu(annotation->addSmall(icon("dimlinear"), tr("Dimension"), tr("Linear dimension (DIMLINEAR); the arrow shows the other types"), run("DIMLINEAR")));
+    annotation->addSmall(icon("dimstyle"), tr("Dimension Style"), tr("Dimension Style Manager (DIMSTYLE)"), [this] { openDimStyles(); });
+    annotation->addWidget(makeDimStyleCombo(), 2);
     connect(m_textStyleCombo, &QComboBox::activated, this, [this](int index) {
         const QString name = m_textStyleCombo->itemData(index).toString();
         if (name == QLatin1String("#manage")) {
@@ -1570,6 +1617,8 @@ void MainWindow::createRibbon()
         refreshTextStyleCombo();
     });
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshTextStyleCombo);
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshDimStyleCombo);
+    connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshDimStyleCombo);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshTextStyleCombo);
     refreshTextStyleCombo();
 
@@ -1844,6 +1893,14 @@ void MainWindow::createRibbon()
     const QString annotate = tr("Annotate");
     RibbonPanel* text = m_ribbon->addPanel(annotate, tr("Text"));
     text->addLarge(icon("text"), tr("Single Line"), tr("Text (T)"), run("TEXT"));
+    text->addSmall(icon("text"), tr("Text Style"), tr("Text Style manager (STYLE)"), [this] { openTextStyles(); });
+    RibbonPanel* dims = m_ribbon->addPanel(annotate, tr("Dimensions"));
+    dims->addLarge(icon("dim"), tr("Dimension"), tr("Dimension by the object: line, arc, circle or two points (DIM)"), run("DIM"));
+    addDimensionMenu(dims->addLarge(icon("dimlinear"), tr("Linear"), tr("Linear dimension (DIMLINEAR)"), run("DIMLINEAR")));
+    dims->addSmall(icon("dimcontinue"), tr("Continue"), tr("Continue from the last dimension (DIMCONTINUE)"), run("DIMCONTINUE"));
+    dims->addSmall(icon("dimbaseline"), tr("Baseline"), tr("Baseline dimension (DIMBASELINE)"), run("DIMBASELINE"));
+    dims->addSmall(icon("dimstyle"), tr("Dimension Style"), tr("Dimension Style Manager (DIMSTYLE)"), [this] { openDimStyles(); });
+    dims->addWidget(makeDimStyleCombo(), 2);
 
     // Aba View
     const QString viewTab = tr("View");
@@ -2283,6 +2340,38 @@ void MainWindow::openTextStyles()
     dialog.exec();
     refreshTextStyleCombo();
     m_commandLine->focusInput();
+}
+
+void MainWindow::openDimStyles()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    DimStyleDialog dialog(m_doc, this);
+    dialog.exec();
+    refreshDimStyleCombo();
+    m_commandLine->focusInput();
+}
+
+void MainWindow::refreshDimStyleCombo()
+{
+    // Com cotas selecionadas mostra o estilo delas; senão, o atual.
+    QString shown = m_doc->currentDimStyle();
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Dimension) {
+            shown = static_cast<const DimensionEntity&>(*e).style.name;
+            break;
+        }
+    for (QComboBox* combo : m_dimStyleCombos) {
+        QSignalBlocker block(combo);
+        combo->clear();
+        for (const DimStyle& s : m_doc->dimStyles()) {
+            combo->addItem(Icons::get(QStringLiteral("dimlinear")), s.name, s.name);
+            if (s.name.compare(shown, Qt::CaseInsensitive) == 0)
+                combo->setCurrentIndex(combo->count() - 1);
+        }
+        combo->insertSeparator(combo->count());
+        combo->addItem(tr("Manage Dimension Styles..."), QStringLiteral("#manage"));
+    }
 }
 
 void MainWindow::openLayerStates()

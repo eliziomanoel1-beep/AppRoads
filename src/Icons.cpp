@@ -263,6 +263,71 @@ void paint(QPainter& p, const QString& name)
     } else if (name == QLatin1String("circle")) {
         p.drawEllipse(QPointF(32, 32), 22, 22);
         dot(p, {32, 32});
+    } else if (name.startsWith(QLatin1String("dim")) && name != QLatin1String("dimstyle")) {
+        // Cotas: linha de cota com setas e o número.
+        auto twoArrows = [&](QPointF a, QPointF b) {
+            const QPointF m = (a + b) / 2.0;
+            arrow(p, m, a, kAccent);
+            arrow(p, m, b, kAccent);
+        };
+        QFont f(QStringLiteral("Arial"));
+        f.setPixelSize(18);
+        f.setBold(true);
+        p.setFont(f);
+        if (name == QLatin1String("dimlinear") || name == QLatin1String("dim")) {
+            p.drawLine(QPointF(10, 56), QPointF(10, 22));
+            p.drawLine(QPointF(54, 56), QPointF(54, 22));
+            twoArrows({10, 30}, {54, 30});
+            p.drawText(QRectF(10, 2, 44, 24), Qt::AlignCenter, name == QLatin1String("dim") ? QStringLiteral("D") : QStringLiteral("10"));
+        } else if (name == QLatin1String("dimaligned")) {
+            p.drawLine(QPointF(10, 58), QPointF(4, 46));
+            p.drawLine(QPointF(58, 30), QPointF(52, 18));
+            twoArrows({6, 48}, {53, 21});
+            p.drawText(QRectF(4, 2, 40, 24), Qt::AlignCenter, QStringLiteral("10"));
+        } else if (name == QLatin1String("dimangular")) {
+            p.drawLine(QPointF(8, 56), QPointF(58, 56));
+            p.drawLine(QPointF(8, 56), QPointF(44, 14));
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawArc(QRectF(-24, 24, 64, 64), 0, 50 * 16);
+            p.setPen(QPen(kStroke, 4));
+            p.drawText(QRectF(34, 22, 30, 24), Qt::AlignCenter, QStringLiteral("°"));
+        } else if (name == QLatin1String("dimradius") || name == QLatin1String("dimdiameter")) {
+            p.drawEllipse(QPointF(30, 36), 22, 22);
+            if (name == QLatin1String("dimradius"))
+                arrow(p, {30, 36}, {45, 21}, kAccent);
+            else
+                twoArrows({15, 51}, {45, 21});
+            p.drawText(QRectF(38, 0, 26, 22), Qt::AlignCenter, name == QLatin1String("dimradius") ? QStringLiteral("R") : QStringLiteral("Ø"));
+        } else if (name == QLatin1String("dimordinate")) {
+            p.drawLine(QPointF(8, 58), QPointF(58, 58));
+            p.drawLine(QPointF(8, 58), QPointF(8, 8));
+            p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(30, 50), QPointF(30, 20));
+            p.drawLine(QPointF(48, 50), QPointF(48, 20));
+            dot(p, {30, 54});
+            dot(p, {48, 54});
+        } else if (name == QLatin1String("dimcontinue") || name == QLatin1String("dimbaseline")) {
+            p.drawLine(QPointF(6, 58), QPointF(6, 18));
+            p.drawLine(QPointF(32, 58), QPointF(32, 18));
+            p.drawLine(QPointF(58, 58), QPointF(58, 18));
+            if (name == QLatin1String("dimcontinue")) {
+                twoArrows({6, 30}, {32, 30});
+                twoArrows({32, 30}, {58, 30});
+            } else {
+                twoArrows({6, 40}, {32, 40});
+                twoArrows({6, 24}, {58, 24});
+            }
+        }
+    } else if (name == QLatin1String("dimstyle")) {
+        p.drawLine(QPointF(8, 50), QPointF(8, 24));
+        p.drawLine(QPointF(40, 50), QPointF(40, 24));
+        arrow(p, {24, 32}, {8, 32}, kStroke);
+        arrow(p, {24, 32}, {40, 32}, kStroke);
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+        p.drawEllipse(QPointF(48, 48), 9, 9);
+        p.drawLine(QPointF(48, 34), QPointF(48, 38));
+        p.drawLine(QPointF(48, 58), QPointF(48, 62));
+        p.drawLine(QPointF(34, 48), QPointF(38, 48));
     } else if (name == QLatin1String("text")) {
         QFont f(QStringLiteral("Arial"));
         f.setPixelSize(44);

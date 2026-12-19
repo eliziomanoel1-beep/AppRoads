@@ -796,6 +796,46 @@
         <source>Converts a point between datums, zones and latitude/longitude</source>
         <translation>Converte um ponto entre datums, fusos e latitude/longitude</translation>
     </message>
+    <message>
+        <source>Creates dimensions: line = aligned, arc = radius, circle = diameter, or two points</source>
+        <translation>Cria cotas: linha = alinhada, arco = raio, círculo = diâmetro, ou por dois pontos</translation>
+    </message>
+    <message>
+        <source>Creates a horizontal, vertical or rotated linear dimension</source>
+        <translation>Cria uma cota linear horizontal, vertical ou girada</translation>
+    </message>
+    <message>
+        <source>Creates a dimension aligned with the two points</source>
+        <translation>Cria uma cota alinhada com os dois pontos</translation>
+    </message>
+    <message>
+        <source>Measures the angle between lines, of an arc, of a circle or by three points</source>
+        <translation>Mede o ângulo entre linhas, de um arco, de um círculo ou por três pontos</translation>
+    </message>
+    <message>
+        <source>Dimensions the radius of an arc or circle</source>
+        <translation>Cota o raio de um arco ou círculo</translation>
+    </message>
+    <message>
+        <source>Dimensions the diameter of an arc or circle</source>
+        <translation>Cota o diâmetro de um arco ou círculo</translation>
+    </message>
+    <message>
+        <source>Ordinate dimension: the E or N coordinate of a point</source>
+        <translation>Cota ordenada: a coordenada E ou N de um ponto</translation>
+    </message>
+    <message>
+        <source>Continues from the last dimension (chained dimensions)</source>
+        <translation>Continua a partir da última cota (cotas em sequência)</translation>
+    </message>
+    <message>
+        <source>Dimensions from the same first extension line (baseline)</source>
+        <translation>Cota a partir da mesma primeira linha de chamada (linha de base)</translation>
+    </message>
+    <message>
+        <source>Dimension Style Manager: create and modify dimension styles</source>
+        <translation>Gerenciador de estilos de cota: criar e modificar estilos de cota</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1070,6 +1110,319 @@
     <message>
         <source>Added from %1: %2</source>
         <translation>Adicionado de %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>DimStyleDialog</name>
+    <message>
+        <source>ByBlock</source>
+        <translation>PorBloco</translation>
+    </message>
+    <message>
+        <source>ByLayer</source>
+        <translation>PorLayer</translation>
+    </message>
+    <message>
+        <source>Dimension Style Manager</source>
+        <translation>Gerenciador de Estilos de Cota</translation>
+    </message>
+    <message>
+        <source>Styles:</source>
+        <translation>Estilos:</translation>
+    </message>
+    <message>
+        <source>Set Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Modify...</source>
+        <translation>Modificar...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Current dimension style: &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>Estilo de cota atual: &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Text %1, arrows %2, overall scale %3, %4 decimals</source>
+        <translation>Texto %1, setas %2, escala geral %3, %4 casas decimais</translation>
+    </message>
+    <message>
+        <source>Create New Dimension Style</source>
+        <translation>Criar Novo Estilo de Cota</translation>
+    </message>
+    <message>
+        <source>New style name (starts with a copy of %1):</source>
+        <translation>Nome do novo estilo (começa como cópia de %1):</translation>
+    </message>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Cópia de %1</translation>
+    </message>
+    <message>
+        <source>A dimension style named %1 already exists.</source>
+        <translation>Já existe um estilo de cota chamado %1.</translation>
+    </message>
+    <message>
+        <source>New Dimension Style: %1</source>
+        <translation>Novo Estilo de Cota: %1</translation>
+    </message>
+    <message>
+        <source>The current style cannot be deleted.</source>
+        <translation>O estilo atual não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>The style %1 is in use and cannot be deleted.</source>
+        <translation>O estilo %1 está em uso e não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>Dimension Style</source>
+        <translation>Estilo de Cota</translation>
+    </message>
+    <message>
+        <source>Invalid style names.</source>
+        <translation>Nomes de estilo inválidos.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+</context>
+<context>
+    <name>DimStyleEditDialog</name>
+    <message>
+        <source>Modify Dimension Style: %1</source>
+        <translation>Modificar Estilo de Cota: %1</translation>
+    </message>
+    <message>
+        <source>Ext line 1</source>
+        <translation>Linha de chamada 1</translation>
+    </message>
+    <message>
+        <source>Ext line 2</source>
+        <translation>Linha de chamada 2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Dimension lines&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Linhas de cota&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>Baseline spacing:</source>
+        <translation>Espaço da linha de base:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Extension lines&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Linhas de chamada&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Suppress:</source>
+        <translation>Suprimir:</translation>
+    </message>
+    <message>
+        <source>Extend beyond dim lines:</source>
+        <translation>Passar da linha de cota:</translation>
+    </message>
+    <message>
+        <source>Offset from origin:</source>
+        <translation>Afastamento da origem:</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Arrowheads:</source>
+        <translation>Setas:</translation>
+    </message>
+    <message>
+        <source>Arrow size:</source>
+        <translation>Tamanho da seta:</translation>
+    </message>
+    <message>
+        <source>Center mark size (0 = none):</source>
+        <translation>Marca de centro (0 = nenhuma):</translation>
+    </message>
+    <message>
+        <source>Symbols and Arrows</source>
+        <translation>Símbolos e Setas</translation>
+    </message>
+    <message>
+        <source>Centered</source>
+        <translation>Centralizado</translation>
+    </message>
+    <message>
+        <source>Above</source>
+        <translation>Acima</translation>
+    </message>
+    <message>
+        <source>Aligned with dimension line</source>
+        <translation>Alinhado com a linha de cota</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Text style:</source>
+        <translation>Estilo de texto:</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Cor do texto:</translation>
+    </message>
+    <message>
+        <source>Text height:</source>
+        <translation>Altura do texto:</translation>
+    </message>
+    <message>
+        <source>Vertical placement:</source>
+        <translation>Posição vertical:</translation>
+    </message>
+    <message>
+        <source>Offset from dim line:</source>
+        <translation>Afastamento da linha de cota:</translation>
+    </message>
+    <message>
+        <source>Text alignment:</source>
+        <translation>Alinhamento do texto:</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Use overall scale of:</source>
+        <translation>Usar escala geral de:</translation>
+    </message>
+    <message>
+        <source>Multiplies text height, arrow size, gaps and offsets. For a drawing in meters plotted at 1:1000, use 1 (sizes in mm on paper are then meters in the drawing).</source>
+        <translation>Multiplica a altura do texto, o tamanho da seta, os espaços e os afastamentos. Para um desenho em metros impresso em 1:1000, use 1 (os tamanhos em mm no papel viram metros no desenho).</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>',' (Comma)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>'.' (Period)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Leading</source>
+        <translation>À esquerda</translation>
+    </message>
+    <message>
+        <source>Trailing</source>
+        <translation>À direita</translation>
+    </message>
+    <message>
+        <source>Decimal Degrees</source>
+        <translation>Graus decimais</translation>
+    </message>
+    <message>
+        <source>Degrees Minutes Seconds</source>
+        <translation>Graus, minutos e segundos</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Linear dimensions&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Cotas lineares&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Precision (decimals):</source>
+        <translation>Precisão (casas decimais):</translation>
+    </message>
+    <message>
+        <source>Decimal separator:</source>
+        <translation>Separador decimal:</translation>
+    </message>
+    <message>
+        <source>Round off:</source>
+        <translation>Arredondar:</translation>
+    </message>
+    <message>
+        <source>Prefix:</source>
+        <translation>Prefixo:</translation>
+    </message>
+    <message>
+        <source>Suffix:</source>
+        <translation>Sufixo:</translation>
+    </message>
+    <message>
+        <source>Scale factor:</source>
+        <translation>Fator de escala:</translation>
+    </message>
+    <message>
+        <source>Zero suppression:</source>
+        <translation>Suprimir zeros:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Angular dimensions&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Cotas angulares&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Units format:</source>
+        <translation>Formato:</translation>
+    </message>
+    <message>
+        <source>Precision:</source>
+        <translation>Precisão:</translation>
+    </message>
+    <message>
+        <source>Primary Units</source>
+        <translation>Unidades</translation>
+    </message>
+</context>
+<context>
+    <name>Dimension</name>
+    <message>
+        <source>Closed filled</source>
+        <translation>Fechada cheia</translation>
+    </message>
+    <message>
+        <source>Closed blank</source>
+        <translation>Fechada vazia</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Open 30</source>
+        <translation>Aberta 30</translation>
+    </message>
+    <message>
+        <source>Oblique</source>
+        <translation>Oblíqua</translation>
+    </message>
+    <message>
+        <source>Architectural tick</source>
+        <translation>Tique arquitetônico</translation>
+    </message>
+    <message>
+        <source>Dot</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Dot small</source>
+        <translation>Ponto pequeno</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
     </message>
 </context>
 <context>
@@ -1435,6 +1788,34 @@
     <message>
         <source>Raster Image</source>
         <translation>Imagem raster</translation>
+    </message>
+    <message>
+        <source>Rotated Dimension</source>
+        <translation>Cota Linear</translation>
+    </message>
+    <message>
+        <source>Aligned Dimension</source>
+        <translation>Cota Alinhada</translation>
+    </message>
+    <message>
+        <source>Angular Dimension</source>
+        <translation>Cota Angular</translation>
+    </message>
+    <message>
+        <source>Radial Dimension</source>
+        <translation>Cota de Raio</translation>
+    </message>
+    <message>
+        <source>Diametric Dimension</source>
+        <translation>Cota de Diâmetro</translation>
+    </message>
+    <message>
+        <source>Ordinate Dimension</source>
+        <translation>Cota Ordenada</translation>
+    </message>
+    <message>
+        <source>Dimension</source>
+        <translation>Cota</translation>
     </message>
 </context>
 <context>
@@ -5272,6 +5653,74 @@ Restart now?</translation>
         <source>Convert a point between datums, zones and latitude/longitude (CONVCOORD)</source>
         <translation>Converte um ponto entre datums, fusos e latitude/longitude (CONVCOORD)</translation>
     </message>
+    <message>
+        <source>Aligned</source>
+        <translation>Alinhada</translation>
+    </message>
+    <message>
+        <source>Angular</source>
+        <translation>Angular</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Diameter</source>
+        <translation>Diâmetro</translation>
+    </message>
+    <message>
+        <source>Ordinate</source>
+        <translation>Ordenada</translation>
+    </message>
+    <message>
+        <source>Current dimension style. With dimensions selected, changes their style.</source>
+        <translation>Estilo de cota atual. Com cotas selecionadas, troca o estilo delas.</translation>
+    </message>
+    <message>
+        <source>Dimension Style</source>
+        <translation>Estilo de Cota</translation>
+    </message>
+    <message>
+        <source>Dimension</source>
+        <translation>Cota</translation>
+    </message>
+    <message>
+        <source>Linear dimension (DIMLINEAR); the arrow shows the other types</source>
+        <translation>Cota linear (DIMLINEAR); a seta mostra os outros tipos</translation>
+    </message>
+    <message>
+        <source>Dimension Style Manager (DIMSTYLE)</source>
+        <translation>Gerenciador de estilos de cota (DIMSTYLE)</translation>
+    </message>
+    <message>
+        <source>Dimensions</source>
+        <translation>Cotas</translation>
+    </message>
+    <message>
+        <source>Dimension by the object: line, arc, circle or two points (DIM)</source>
+        <translation>Cota pelo objeto: linha, arco, círculo ou dois pontos (DIM)</translation>
+    </message>
+    <message>
+        <source>Linear dimension (DIMLINEAR)</source>
+        <translation>Cota linear (DIMLINEAR)</translation>
+    </message>
+    <message>
+        <source>Continue from the last dimension (DIMCONTINUE)</source>
+        <translation>Continuar a partir da última cota (DIMCONTINUE)</translation>
+    </message>
+    <message>
+        <source>Baseline</source>
+        <translation>Linha de base</translation>
+    </message>
+    <message>
+        <source>Baseline dimension (DIMBASELINE)</source>
+        <translation>Cota pela linha de base (DIMBASELINE)</translation>
+    </message>
+    <message>
+        <source>Manage Dimension Styles...</source>
+        <translation>Gerenciar estilos de cota...</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6042,6 +6491,34 @@ Restart now?</translation>
     <message>
         <source>Width</source>
         <translation>Largura</translation>
+    </message>
+    <message>
+        <source>Dim style</source>
+        <translation>Estilo de cota</translation>
+    </message>
+    <message>
+        <source>Measurement</source>
+        <translation>Medida</translation>
+    </message>
+    <message>
+        <source>Text override</source>
+        <translation>Texto no lugar da medida</translation>
+    </message>
+    <message>
+        <source>Text height</source>
+        <translation>Altura do texto</translation>
+    </message>
+    <message>
+        <source>Dim scale overall</source>
+        <translation>Escala geral da cota</translation>
+    </message>
+    <message>
+        <source>Precision</source>
+        <translation>Precisão</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Seta</translation>
     </message>
 </context>
 <context>
@@ -8509,6 +8986,134 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message>
         <source>Base image size: Width: 1.000000, Height: %1, Unitless (%2 x %3 pixels)</source>
         <translation>Tamanho base da imagem: Largura: 1,000000, Altura: %1, sem unidade (%2 x %3 pixels)</translation>
+    </message>
+    <message>
+        <source>Enter dimension text &lt;%1&gt;:</source>
+        <translation>Digite o texto da cota &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify angle of dimension text:</source>
+        <translation>Indique o ângulo do texto da cota:</translation>
+    </message>
+    <message>
+        <source>Specify angle of dimension line &lt;0&gt;:</source>
+        <translation>Indique o ângulo da linha de cota &lt;0&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify quadrant:</source>
+        <translation>Indique o quadrante:</translation>
+    </message>
+    <message>
+        <source>Specify first extension line origin or &lt;select object&gt;:</source>
+        <translation>Indique a origem da primeira linha de chamada ou &lt;selecionar objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Select object to dimension:</source>
+        <translation>Selecione o objeto para cotar:</translation>
+    </message>
+    <message>
+        <source>Specify second extension line origin:</source>
+        <translation>Indique a origem da segunda linha de chamada:</translation>
+    </message>
+    <message>
+        <source>Specify dimension line location or [Mtext/Text/Angle/Horizontal/Vertical/Rotated]:</source>
+        <translation>Indique a posição da linha de cota ou [Mtexto/Texto/Ângulo/Horizontal/Vertical/Girada]:</translation>
+    </message>
+    <message>
+        <source>Specify dimension line location or [Mtext/Text/Angle]:</source>
+        <translation>Indique a posição da linha de cota ou [Mtexto/Texto/Ângulo]:</translation>
+    </message>
+    <message>
+        <source>Select arc, circle, line, or &lt;specify vertex&gt;:</source>
+        <translation>Selecione arco, círculo, linha ou &lt;indicar vértice&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify angle vertex:</source>
+        <translation>Indique o vértice do ângulo:</translation>
+    </message>
+    <message>
+        <source>Specify first angle endpoint:</source>
+        <translation>Indique a primeira ponta do ângulo:</translation>
+    </message>
+    <message>
+        <source>Specify second angle endpoint:</source>
+        <translation>Indique a segunda ponta do ângulo:</translation>
+    </message>
+    <message>
+        <source>Specify dimension arc line location or [Mtext/Text/Angle/Quadrant]:</source>
+        <translation>Indique a posição do arco da cota ou [Mtexto/Texto/Ângulo/Quadrante]:</translation>
+    </message>
+    <message>
+        <source>Select arc or circle:</source>
+        <translation>Selecione arco ou círculo:</translation>
+    </message>
+    <message>
+        <source>Specify feature location:</source>
+        <translation>Indique o ponto a cotar:</translation>
+    </message>
+    <message>
+        <source>Specify leader endpoint or [Xdatum/Ydatum/Mtext/Text/Angle]:</source>
+        <translation>Indique o fim da chamada ou [Xdatum/Ydatum/Mtexto/Texto/Ângulo]:</translation>
+    </message>
+    <message>
+        <source>Select continued dimension:</source>
+        <translation>Selecione a cota a continuar:</translation>
+    </message>
+    <message>
+        <source>Select base dimension:</source>
+        <translation>Selecione a cota de base:</translation>
+    </message>
+    <message>
+        <source>Specify feature location or [Select/Undo] &lt;Select&gt;:</source>
+        <translation>Indique o ponto a cotar ou [Selecionar/Desfazer] &lt;Selecionar&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second extension line origin or [Select/Undo] &lt;Select&gt;:</source>
+        <translation>Indique a origem da segunda linha de chamada ou [Selecionar/Desfazer] &lt;Selecionar&gt;:</translation>
+    </message>
+    <message>
+        <source>Select objects or specify first extension line origin or [Angular/Baseline/Continue/Ordinate/Undo]:</source>
+        <translation>Selecione objetos ou indique a origem da primeira linha de chamada ou [Angular/Base/Continuar/Ordenada/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify diameter dimension location or [Radius/Mtext/Text/Angle]:</source>
+        <translation>Indique a posição da cota de diâmetro ou [Raio/Mtexto/Texto/Ângulo]:</translation>
+    </message>
+    <message>
+        <source>Specify radius dimension location or [Diameter/Mtext/Text/Angle]:</source>
+        <translation>Indique a posição da cota de raio ou [Diâmetro/Mtexto/Texto/Ângulo]:</translation>
+    </message>
+    <message>
+        <source>Dimension</source>
+        <translation>Cota</translation>
+    </message>
+    <message>
+        <source>Dimension text = %1</source>
+        <translation>Texto da cota = %1</translation>
+    </message>
+    <message>
+        <source>Object selected is not a line, arc, circle or polyline.</source>
+        <translation>O objeto escolhido não é linha, arco, círculo ou polilinha.</translation>
+    </message>
+    <message>
+        <source>Object selected is not a line, arc or circle.</source>
+        <translation>O objeto escolhido não é linha, arco ou círculo.</translation>
+    </message>
+    <message>
+        <source>Object selected is not a line.</source>
+        <translation>O objeto escolhido não é uma linha.</translation>
+    </message>
+    <message>
+        <source>Lines are parallel.</source>
+        <translation>As linhas são paralelas.</translation>
+    </message>
+    <message>
+        <source>Object selected is not an arc or circle.</source>
+        <translation>O objeto escolhido não é arco ou círculo.</translation>
+    </message>
+    <message>
+        <source>Linear, ordinate, or angular associative dimension required.</source>
+        <translation>É preciso uma cota linear, ordenada ou angular.</translation>
     </message>
 </context>
 <context>

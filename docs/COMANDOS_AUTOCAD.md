@@ -61,8 +61,8 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Comando | Situação |
 |---|---|
 | Atributos de bloco (ATTDEF, editar com dois cliques) | ✅ |
-| Cotas: DIMLINEAR, DIMALIGNED, DIMANGULAR, DIMRADIUS, DIMDIAMETER | ⏳ |
-| Estilos de cota (DIMSTYLE) | ⏳ |
+| Cotas: DIM, DIMLINEAR, DIMALIGNED, DIMANGULAR, DIMRADIUS, DIMDIAMETER, DIMORDINATE, DIMCONTINUE, DIMBASELINE (abrem iguais no AutoCAD) | ✅ |
+| Estilos de cota (DIMSTYLE): linhas, setas, texto, ajuste, unidades, com prévia | ✅ |
 | Estilos de texto (STYLE) | ⏳ |
 | LEADER / MLEADER | ⏳ |
 | Tabelas | ⏳ |
@@ -140,7 +140,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Desenho: Linha, Polilinha, Círculo, Arco, Retângulo, Polígono ✅; Elipse, Spline, Hachura avançada 🔜
 - Modificar: Mover, Girar, Aparar, Copiar, Espelhar, Concordância, Esticar, Escala, Matriz, Explodir, Paralela ✅; Quebrar, Unir, Alongar, Alinhar, Dividir 🔜
 - Camadas: gerenciador, combo, tornar atual ✅; Isolar camada, Desligar, Congelar, Travar, Igualar camada, Estados de camada 🔜
-- Anotação: Texto ✅; Cota, Chamada (leader), Tabela 🔜
+- Anotação: Texto ✅; Cota ✅; Chamada (leader), Tabela 🔜
 - Bloco: Inserir, Criar, Editar, Atributos ✅
 - Propriedades: Igualar propriedades, cor, tipo e espessura de linha ✅
 - Grupos: GROUP / UNGROUP 🔜
@@ -156,7 +156,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 
 **Anotar**
 - Texto e estilos de texto 🔜 (estilos)
-- Cotas e estilos de cota 🔜
+- Cotas e estilos de cota ✅
 - Chamadas (MLEADER) 🔜, Tabelas 🔜
 - Linha de centro / marca de centro 🔜
 - Markup ❌ (é do serviço de nuvem da Autodesk)

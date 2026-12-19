@@ -2,6 +2,7 @@
 
 #include "Document.h"
 #include "Entity.h"
+#include "Dimension.h"
 
 #include <QObject>
 
@@ -89,7 +90,7 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -381,4 +382,38 @@ private:
     double m_actionColumnSpacing = 0.0;
     double m_actionRowSpacing = 0.0;
     bool m_textByCommandLine = false;
+
+    // Cotas (ToolManagerDim.cpp).
+    enum class DimCmd { Linear, Aligned, Angular, Radius, Diameter, Ordinate, Continue, Baseline, Smart };
+    static DimCmd dimCmdFromName(const QString& upper);
+    void dimBegin();
+    bool dimPickStep() const;
+    bool dimValueStep() const;
+    bool dimPrompt(QString& text) const;
+    bool dimPoint(const WorldPoint& p);
+    bool dimInput(const QString& text, const QString& upper);
+    bool dimTextInput(const QString& text);
+    bool dimEnter();
+    void dimPreview(std::vector<EntityPtr>& out) const;
+    void dimCommit(const std::shared_ptr<DimensionEntity>& d);
+    void dimUndoLast();
+    std::shared_ptr<DimensionEntity> dimAt(const WorldPoint& p) const;
+    std::shared_ptr<DimensionEntity> dimChained(const WorldPoint& p) const;
+    QString dimMeasuredText(const DimensionEntity& d) const;
+    bool dimObjectGeometry(quint64 id, const WorldPoint& pick, int& kind, WorldPoint& a, WorldPoint& b, WorldPoint& c,
+                           double& r) const;
+    DimCmd m_dimCmd = DimCmd::Linear;
+    std::shared_ptr<DimensionEntity> m_dimProto;
+    QString m_dimText;
+    bool m_dimHasTextAngle = false;
+    double m_dimTextAngle = 0.0;
+    int m_dimFixed = 0; // linear: 0 = automático, 1 = horizontal, 2 = vertical, 3 = girada
+    double m_dimRotation = 0.0;
+    int m_dimOrdMode = 0; // ordenada: 0 = automático, 1 = X, 2 = Y
+    std::optional<WorldPoint> m_dimQuadrant;
+    bool m_dimAngularLines = false;
+    int m_dimReturnStep = 2;
+    quint64 m_dimLastId = 0; // última cota criada (para DIMCONTINUE / DIMBASELINE)
+    quint64 m_dimBaseId = 0;
+    std::vector<quint64> m_dimCreated;
 };

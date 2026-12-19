@@ -1,3 +1,4 @@
+#include "Dimension.h"
 #include "Dxf.h"
 #include "Xref.h"
 
@@ -406,7 +407,7 @@ public:
         for (const auto& [key, raw] : m_rawBlocks)
             block(key);
         for (const auto& [key, def] : m_blocks)
-            if (def && !(m_dynAnon.count(key) && !m_plainUse.count(key)))
+            if (def && !((m_dynAnon.count(key) || m_dimAnon.count(key)) && !m_plainUse.count(key)))
                 out.tables.blocks[key] = def;
 
         // Layers usados que não estão na tabela.
@@ -434,6 +435,13 @@ public:
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
         out.tables.currentTextStyle = m_currentTextStyle;
+        if (!m_dimStyles.empty()) {
+            out.tables.dimStyles = m_dimStyles;
+            out.tables.currentDimStyle = m_dimStyles.front().name;
+            for (const DimStyle& d : m_dimStyles)
+                if (d.name.compare(m_currentDimStyle, Qt::CaseInsensitive) == 0)
+                    out.tables.currentDimStyle = d.name;
+        }
         out.ltscale = m_ltscale;
         for (const auto& [type, count] : m_skipped)
             out.warnings << QObject::tr("%1 object(s) of type %2 not imported yet.").arg(count).arg(type);
@@ -465,6 +473,8 @@ private:
                     m_ltscale = toNum(m_g[m_i].second);
                 else if (var == QLatin1String("$CLAYER"))
                     m_currentLayer = decodeDxfText(m_g[m_i].second.trimmed());
+                else if (var == QLatin1String("$DIMSTYLE"))
+                    m_currentDimStyle = decodeDxfText(m_g[m_i].second.trimmed());
                 else if (var == QLatin1String("$TEXTSTYLE"))
                     m_currentTextStyle = decodeDxfText(m_g[m_i].second.trimmed());
                 continue;
@@ -504,6 +514,8 @@ private:
                 const Raw r = readRecord();
                 TextStyle st;
                 st.name = decodeDxfText(r.str(2).trimmed());
+                if (const QString handle = r.str(5).trimmed().toUpper(); !handle.isEmpty() && !st.name.isEmpty())
+                    m_styleHandles[handle] = st.name;
                 if (st.name.isEmpty() || (r.integer(70) & 1)) // sem nome ou arquivo de símbolos (shape)
                     continue;
                 st.height = r.num(40);
@@ -542,6 +554,20 @@ private:
                     st.italic = true;
                 if (!styleOf(st.name))
                     m_textStyles.push_back(st);
+                continue;
+            }
+            if (atZero(QStringLiteral("DIMSTYLE"))) {
+                const Raw r = readRecord();
+                DimStyle st;
+                st.name = decodeDxfText(r.str(2).trimmed());
+                if (st.name.isEmpty())
+                    continue;
+                applyDimVars(st, r.g, false);
+                if (r.has(340))
+                    m_dimStyleTextHandle[st.name.toUpper()] = r.str(340).trimmed().toUpper();
+                if (r.has(342))
+                    m_dimStyleArrowHandle[st.name.toUpper()] = r.str(342).trimmed().toUpper();
+                m_dimStyles.push_back(st);
                 continue;
             }
             if (atZero(QStringLiteral("LAYER"))) {
@@ -1082,10 +1108,16 @@ private:
                     e->attributes.push_back({c.str(2).trimmed().toUpper(), decodeDxfText(c.str(1))});
             add(out, e, r, true);
         } else if (t == QLatin1String("DIMENSION")) {
-            // A cota é desenhada pelo bloco dela (*D...): entra como inserção.
+            if (auto dim = dimensionFrom(r)) {
+                m_dimAnon.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
+                add(out, dim, r, false);
+                return;
+            }
+            // Tipo que não conhecemos: desenhada pelo bloco dela (*D...), como inserção.
             BlockDefPtr def = block(decodeDxfText(r.str(2).trimmed()));
             if (!def)
                 return;
+            m_plainUse.insert(decodeDxfText(r.str(2).trimmed()).toUpper());
             add(out, std::make_shared<BlockReference>(def, WorldPoint{0.0, 0.0}), r, false);
         } else if (t == QLatin1String("HATCH")) {
             auto loops = hatchLoops(r);
@@ -1489,6 +1521,194 @@ private:
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
+    std::set<QString> m_dimAnon; // *D das cotas (somem: a cota se desenha sozinha)
+    std::vector<DimStyle> m_dimStyles;
+    QString m_currentDimStyle;
+    std::map<QString, QString> m_styleHandles;        // handle do STYLE -> nome
+    std::map<QString, QString> m_dimStyleTextHandle;  // estilo de cota -> handle do STYLE
+    std::map<QString, QString> m_dimStyleArrowHandle; // estilo de cota -> handle do bloco da seta
+    bool m_dimStylesResolved = false;
+
+    // Variáveis de cota (tabela DIMSTYLE ou XDATA DSTYLE da cota) no estilo.
+    void applyDimVars(DimStyle& st, const std::vector<Group>& groups, bool xdata) const
+    {
+        auto setVar = [&](int code, const QString& value) {
+            const double v = toNum(value);
+            const int i = int(std::lround(v));
+            auto color = [&](int aci) { return aci == 0 ? Color::byBlock() : aci == 256 ? Color::byLayer() : Color::fromIndex(std::clamp(aci, 1, 255)); };
+            switch (code) {
+            case 3: {
+                const QString post = decodeDxfText(value);
+                const int at = int(post.indexOf(QLatin1String("<>")));
+                st.prefix = at >= 0 ? post.left(at) : QString();
+                st.suffix = at >= 0 ? post.mid(at + 2) : post;
+                break;
+            }
+            case 40: if (v > 0) st.overallScale = v; break;
+            case 41: st.arrowSize = v; break;
+            case 42: st.extOffset = v; break;
+            case 43: st.baselineSpacing = v; break;
+            case 44: st.extBeyond = v; break;
+            case 45: st.roundOff = v; break;
+            case 140: if (v > 0) st.textHeight = v; break;
+            case 141: st.centerMark = std::abs(v); break;
+            case 144: if (v != 0) st.linearFactor = std::abs(v); break;
+            case 147: st.textGap = std::abs(v); break;
+            case 73: st.textHorizontal = i != 0; break;
+            case 75: st.suppressExt1 = i != 0; break;
+            case 76: st.suppressExt2 = i != 0; break;
+            case 77: st.textVertical = i != 0 ? 1 : 0; break;
+            case 78: st.suppressLeadingZeros = (i & 4) != 0; st.suppressTrailingZeros = (i & 8) != 0; break;
+            case 176: st.dimLineColor = color(i); break;
+            case 177: st.extLineColor = color(i); break;
+            case 178: st.textColor = color(i); break;
+            case 179: st.angularDecimals = std::clamp(i, 0, 8); break;
+            case 271: st.decimals = std::clamp(i, 0, 8); break;
+            case 275: st.angularFormat = i == 1 ? 1 : 0; break;
+            case 278: if (i > 0) st.decimalSeparator = QChar(i); break;
+            default: break;
+            }
+        };
+        if (!xdata) {
+            for (const Group& x : groups)
+                setVar(x.first, x.second);
+            return;
+        }
+        // XDATA: 1001 ACAD, 1000 DSTYLE, 1002 {, (1070 código, valor)..., 1002 }
+        bool inAcad = false, inStyle = false;
+        int pending = -1;
+        for (const Group& x : groups) {
+            if (x.first == 1001) {
+                inAcad = x.second.trimmed() == QLatin1String("ACAD");
+                inStyle = false;
+                continue;
+            }
+            if (!inAcad)
+                continue;
+            if (x.first == 1000 && x.second.trimmed() == QLatin1String("DSTYLE")) {
+                inStyle = true;
+                continue;
+            }
+            if (!inStyle || x.first == 1002)
+                continue;
+            if (pending < 0 && x.first == 1070) {
+                pending = int(toNum(x.second));
+                continue;
+            }
+            if (pending >= 0) {
+                if (pending == 342 || pending == 5) {
+                    const auto it = m_blockRecords.find(x.second.trimmed().toUpper());
+                    if (x.first == 1005 && it != m_blockRecords.end())
+                        st.arrow = arrowFromBlock(it->second);
+                } else if (pending == 340) {
+                    const auto it = m_styleHandles.find(x.second.trimmed().toUpper());
+                    if (it != m_styleHandles.end())
+                        st.textStyle = it->second;
+                } else {
+                    setVar(pending, x.second);
+                }
+                pending = -1;
+            }
+        }
+    }
+    static QString arrowFromBlock(const QString& blockName)
+    {
+        const QString n = blockName.trimmed().toUpper();
+        if (n.isEmpty() || n == QLatin1String("_CLOSEDFILLED"))
+            return QString();
+        return DimStyle::arrowNames().contains(n) ? n : QString();
+    }
+    // Liga o estilo de texto e a seta (que vêm por handle) depois de ler as tabelas.
+    void resolveDimStyles()
+    {
+        if (m_dimStylesResolved)
+            return;
+        m_dimStylesResolved = true;
+        for (DimStyle& st : m_dimStyles) {
+            const QString key = st.name.toUpper();
+            if (const auto t = m_dimStyleTextHandle.find(key); t != m_dimStyleTextHandle.end())
+                if (const auto s = m_styleHandles.find(t->second); s != m_styleHandles.end())
+                    st.textStyle = s->second;
+            if (const auto a = m_dimStyleArrowHandle.find(key); a != m_dimStyleArrowHandle.end())
+                if (const auto b = m_blockRecords.find(a->second); b != m_blockRecords.end())
+                    st.arrow = arrowFromBlock(b->second);
+        }
+    }
+    std::shared_ptr<DimensionEntity> dimensionFrom(const Raw& r)
+    {
+        resolveDimStyles();
+        using K = DimensionEntity::Kind;
+        const int flags = r.integer(70);
+        static const K kinds[] = {K::Linear, K::Aligned, K::Angular, K::Diameter, K::Radius, K::Angular3Point, K::Ordinate};
+        const int type = flags & 0x0F;
+        if (type > 6)
+            return nullptr;
+        auto d = std::make_shared<DimensionEntity>(kinds[type]);
+        const QString styleName = decodeDxfText(r.str(3).trimmed());
+        const DimStyle* base = nullptr;
+        for (const DimStyle& s : m_dimStyles)
+            if (s.name.compare(styleName, Qt::CaseInsensitive) == 0)
+                base = &s;
+        if (base)
+            d->style = *base;
+        else if (!styleName.isEmpty())
+            d->style.name = styleName;
+        applyDimVars(d->style, r.g, true);
+        const TextStyle* ts = styleOf(d->style.textStyle);
+        d->fontFamily = ts ? ts->font : QStringLiteral("Arial");
+        QString text = decodeDxfText(r.str(1));
+        if (text.startsWith(QLatin1String("\\A1;")))
+            text = text.mid(4);
+        d->text = text == QLatin1String("<>") ? QString() : text;
+        if (r.has(53)) {
+            d->hasTextAngle = true;
+            d->textAngle = toRadians(r.num(53));
+        }
+        d->textPos = r.point(11);
+        d->textMoved = (flags & 128) != 0;
+        switch (d->kind) {
+        case K::Linear:
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->linePoint = r.point(10);
+            d->rotation = normalizeAngle(toRadians(r.num(50)));
+            break;
+        case K::Aligned:
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->linePoint = r.point(10);
+            break;
+        case K::Angular:
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->p3 = r.point(15);
+            d->p4 = r.point(10);
+            d->linePoint = r.point(16);
+            break;
+        case K::Angular3Point:
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->p3 = r.point(15);
+            d->linePoint = r.point(10);
+            break;
+        case K::Diameter:
+            d->p1 = midpoint(r.point(10), r.point(15));
+            d->p2 = r.point(15);
+            d->setTextCenter(r.point(11));
+            break;
+        case K::Radius:
+            d->p1 = r.point(10);
+            d->p2 = r.point(15);
+            d->setTextCenter(r.point(11));
+            break;
+        case K::Ordinate:
+            d->p1 = r.point(13);
+            d->p2 = r.point(14);
+            d->xOrdinate = (flags & 64) != 0;
+            break;
+        }
+        return d;
+    }
     std::set<QString> m_building;
     std::map<QString, int> m_skipped;
 };
@@ -1623,6 +1843,75 @@ public:
             m_anonOf[e.get()] = m_anon.size() - 1;
         }
 
+        // Cotas: um bloco anônimo (*D) com as linhas, setas e texto prontos, como o CAD faz.
+        int dimAnon = 1;
+        std::set<QString> arrows;
+        auto noteDim = [&](const EntityPtr& e) {
+            if (e->type() != EntityType::Dimension)
+                return;
+            const auto& dim = static_cast<const DimensionEntity&>(*e);
+            auto def = std::make_shared<BlockDefinition>();
+            do
+                def->name = QStringLiteral("*D%1").arg(dimAnon++);
+            while (m_doc.block(def->name));
+            def->entities = *dim.parts();
+            m_anon.push_back({def, h()});
+            m_anonOf[e.get()] = m_anon.size() - 1;
+            if (!dim.style.arrow.isEmpty())
+                arrows.insert(dim.style.arrow.toUpper());
+        };
+        for (const auto& [id, e] : m_doc.entities())
+            noteDim(e);
+        for (const auto& [key, def] : m_doc.blocks())
+            if (!def->isXref())
+                for (const EntityPtr& e : def->entities)
+                    noteDim(e);
+        for (const DimStyle& st : m_doc.dimStyles()) {
+            m_hDimStyle[st.name.toUpper()] = h();
+            if (!st.arrow.isEmpty())
+                arrows.insert(st.arrow.toUpper());
+        }
+        // Blocos das setas (_ARCHTICK, _OPEN...), tamanho 1, ponta na origem apontando para +X.
+        for (const QString& name : arrows) {
+            if (!DimStyle::arrowNames().contains(name) || m_doc.block(name))
+                continue;
+            auto def = std::make_shared<BlockDefinition>();
+            def->name = name;
+            auto ln = [&](WorldPoint a, WorldPoint b, int lw = kLineweightByBlock) {
+                auto l = std::make_shared<LineEntity>(a, b);
+                l->props.color = Color::byBlock();
+                l->props.linetype = QStringLiteral("ByBlock");
+                l->props.lineweight = lw;
+                def->entities.push_back(l);
+            };
+            auto disk = [&](double r) {
+                std::vector<WorldPoint> loop;
+                for (int i = 0; i < 24; ++i)
+                    loop.push_back({r * std::cos(2 * kPi * i / 24), r * std::sin(2 * kPi * i / 24)});
+                auto hch = std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0);
+                hch->props.color = Color::byBlock();
+                def->entities.push_back(hch);
+            };
+            const double half = name == QLatin1String("_OPEN30") ? std::tan(kPi / 12) : 1.0 / 6.0;
+            if (name == QLatin1String("_CLOSEDBLANK")) {
+                ln({0, 0}, {-1, half});
+                ln({-1, half}, {-1, -half});
+                ln({-1, -half}, {0, 0});
+            } else if (name == QLatin1String("_OPEN") || name == QLatin1String("_OPEN30")) {
+                ln({0, 0}, {-1, half});
+                ln({0, 0}, {-1, -half});
+                ln({0, 0}, {-1, 0});
+            } else if (name == QLatin1String("_OBLIQUE") || name == QLatin1String("_ARCHTICK")) {
+                ln({-0.5, -0.5}, {0.5, 0.5}, name == QLatin1String("_ARCHTICK") ? 50 : kLineweightByBlock);
+            } else if (name == QLatin1String("_DOT")) {
+                disk(0.25);
+            } else if (name == QLatin1String("_DOTSMALL")) {
+                disk(1.0 / 16.0);
+            }
+            m_anon.push_back({def, h()});
+            m_hArrowRecord[name] = m_anon.back().second;
+        }
+
         // Tipos de linha usados que não estão na nossa lista: entram como contínuos.
         for (const LinetypeDef& lt : linetypes())
             m_linetypes.push_back(lt);
@@ -1705,6 +1994,10 @@ private:
         pi(62, 256);
         p(9, QStringLiteral("$TEXTSTYLE"));
         p(7, encodeDxfText(m_doc.currentTextStyle()));
+        if (m_doc.dimStyle(m_doc.currentDimStyle())) {
+            p(9, QStringLiteral("$DIMSTYLE"));
+            p(2, encodeDxfText(m_doc.currentDimStyle()));
+        }
         p(9, QStringLiteral("$LUNITS"));
         pi(70, 2);
         p(9, QStringLiteral("$LUPREC"));
@@ -1897,17 +2190,35 @@ private:
         pi(70, 0);
         p(0, QStringLiteral("ENDTAB"));
 
-        tableStart(QStringLiteral("DIMSTYLE"), m_hDimTable, 1);
+        tableStart(QStringLiteral("DIMSTYLE"), m_hDimTable, int(m_doc.dimStyles().size()));
         p(100, QStringLiteral("AcDbDimStyleTable"));
         pi(71, 0);
-        p(0, QStringLiteral("DIMSTYLE"));
-        p(105, m_hDim);
-        p(330, m_hDimTable);
-        p(100, QStringLiteral("AcDbSymbolTableRecord"));
-        p(100, QStringLiteral("AcDbDimStyleTableRecord"));
-        p(2, QStringLiteral("Standard"));
-        pi(70, 0);
-        p(340, m_hStyle);
+        for (const DimStyle& st : m_doc.dimStyles()) {
+            p(0, QStringLiteral("DIMSTYLE"));
+            p(105, m_hDimStyle[st.name.toUpper()]);
+            p(330, m_hDimTable);
+            p(100, QStringLiteral("AcDbSymbolTableRecord"));
+            p(100, QStringLiteral("AcDbDimStyleTableRecord"));
+            p(2, encodeDxfText(st.name));
+            pi(70, 0);
+            for (const DimVar& v : dimVars(st)) {
+                if (v.code == 3)
+                    p(3, encodeDxfText(v.text));
+                else if (v.isInt)
+                    pi(v.code, int(v.value));
+                else
+                    p(v.code, v.value);
+            }
+            pi(172, 1);  // DIMTOFL
+            pi(277, 2);  // DIMLUNIT decimal
+            pi(272, st.decimals);
+            pi(289, 3);  // DIMATFIT
+            p(340, textStyleHandle(st.textStyle));
+            if (const QString arrow = arrowHandle(st.arrow); !arrow.isEmpty())
+                p(342, arrow);
+            pi(371, -2);
+            pi(372, -2);
+        }
         p(0, QStringLiteral("ENDTAB"));
 
         tableStart(QStringLiteral("BLOCK_RECORD"), m_hBrTable, int(m_doc.blocks().size() + m_papers.size() + m_anon.size()) + 1);
@@ -2077,6 +2388,49 @@ private:
         }
     }
 
+    struct DimVar
+    {
+        int code;
+        double value;
+        bool isInt;
+        QString text;
+    };
+    static int aciOf(const Color& c)
+    {
+        return c.isByBlock() ? 0 : c.isByLayer() ? 256 : c.kind == Color::Kind::Index ? c.index : 256;
+    }
+    // Variáveis de cota do estilo, com o código do DXF.
+    static std::vector<DimVar> dimVars(const DimStyle& s)
+    {
+        std::vector<DimVar> v = {
+            {40, s.overallScale, false, {}}, {41, s.arrowSize, false, {}}, {42, s.extOffset, false, {}},
+            {43, s.baselineSpacing, false, {}}, {44, s.extBeyond, false, {}}, {45, s.roundOff, false, {}},
+            {140, s.textHeight, false, {}}, {141, s.centerMark, false, {}}, {144, s.linearFactor, false, {}},
+            {147, s.textGap, false, {}}, {73, s.textHorizontal ? 1.0 : 0.0, true, {}}, {74, s.textHorizontal ? 1.0 : 0.0, true, {}},
+            {75, s.suppressExt1 ? 1.0 : 0.0, true, {}}, {76, s.suppressExt2 ? 1.0 : 0.0, true, {}},
+            {77, double(s.textVertical), true, {}},
+            {78, double((s.suppressLeadingZeros ? 4 : 0) | (s.suppressTrailingZeros ? 8 : 0)), true, {}},
+            {176, double(aciOf(s.dimLineColor)), true, {}}, {177, double(aciOf(s.extLineColor)), true, {}},
+            {178, double(aciOf(s.textColor)), true, {}}, {179, double(s.angularDecimals), true, {}},
+            {271, double(s.decimals), true, {}}, {275, double(s.angularFormat), true, {}},
+            {278, double(s.decimalSeparator.unicode()), true, {}}};
+        if (!s.prefix.isEmpty() || !s.suffix.isEmpty())
+            v.insert(v.begin(), {3, 0.0, false, s.prefix + QStringLiteral("<>") + s.suffix});
+        return v;
+    }
+    QString textStyleHandle(const QString& name)
+    {
+        const TextStyle* st = m_doc.textStyle(name);
+        if (!st || st->name.compare(QLatin1String("Standard"), Qt::CaseInsensitive) == 0)
+            return m_hStyle;
+        return m_hTextStyle[st->name.toUpper()];
+    }
+    QString arrowHandle(const QString& arrow) const
+    {
+        const auto it = m_hArrowRecord.find(arrow.toUpper());
+        return it != m_hArrowRecord.end() ? it->second : QString();
+    }
+
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
     {
         const auto fixed = m_fixedHandle.find(&e);
@@ -2229,6 +2583,130 @@ private:
             p(40, x.ratio);
             p(41, x.startParam);
             p(42, x.endParam);
+            break;
+        }
+        case EntityType::Dimension: {
+            const auto& x = static_cast<const DimensionEntity&>(e);
+            const auto anon = m_anonOf.find(&e);
+            if (anon == m_anonOf.end())
+                break;
+            using K = DimensionEntity::Kind;
+            // Estilo da tabela (se sumiu, o atual) e o que a cota tem de diferente (XDATA DSTYLE).
+            const DimStyle* table = m_doc.dimStyle(x.style.name);
+            if (!table)
+                table = m_doc.dimStyle(m_doc.currentDimStyle());
+            if (!table && !m_doc.dimStyles().empty())
+                table = &m_doc.dimStyles().front();
+            common(QStringLiteral("DIMENSION"), e, owner);
+            p(100, QStringLiteral("AcDbDimension"));
+            p(2, m_anon[anon->second].first->name);
+            WorldPoint def10;
+            int type = 0;
+            switch (x.kind) {
+            case K::Linear:
+            case K::Aligned: {
+                WorldPoint a, b;
+                x.dimLineEnds(a, b);
+                def10 = b;
+                type = x.kind == K::Linear ? 0 : 1;
+                break;
+            }
+            case K::Angular: def10 = x.p4; type = 2; break;
+            case K::Angular3Point: def10 = x.linePoint; type = 5; break;
+            case K::Diameter: def10 = x.p1 - (x.p2 - x.p1); type = 3; break;
+            case K::Radius: def10 = x.p1; type = 4; break;
+            case K::Ordinate: def10 = {0, 0}; type = 6; break;
+            }
+            pt(10, def10, x.elevation);
+            pt(11, x.textCenter(), x.elevation);
+            pi(70, type | 32 | (x.kind == K::Ordinate && x.xOrdinate ? 64 : 0) | (x.textMoved ? 128 : 0));
+            if (!x.text.isEmpty())
+                p(1, encodeDxfText(x.text));
+            pi(71, 5);
+            pi(72, 1);
+            p(41, 1.0);
+            p(42, x.isAngular() ? x.measurement() : x.measurement() / (x.style.linearFactor != 0 ? x.style.linearFactor : 1.0));
+            if (x.hasTextAngle)
+                p(53, toDegrees(x.textAngle));
+            p(3, encodeDxfText(table ? table->name : x.style.name));
+            switch (x.kind) {
+            case K::Linear:
+            case K::Aligned:
+                p(100, QStringLiteral("AcDbAlignedDimension"));
+                pt(13, x.p1, x.elevation);
+                pt(14, x.p2, x.elevation);
+                if (x.kind == K::Linear) {
+                    p(50, toDegrees(x.rotation));
+                    p(100, QStringLiteral("AcDbRotatedDimension"));
+                }
+                break;
+            case K::Angular:
+                p(100, QStringLiteral("AcDb2LineAngularDimension"));
+                pt(13, x.p1, x.elevation);
+                pt(14, x.p2, x.elevation);
+                pt(15, x.p3, x.elevation);
+                pt(16, x.linePoint, x.elevation);
+                break;
+            case K::Angular3Point:
+                p(100, QStringLiteral("AcDb3PointAngularDimension"));
+                pt(13, x.p1, x.elevation);
+                pt(14, x.p2, x.elevation);
+                pt(15, x.p3, x.elevation);
+                break;
+            case K::Diameter:
+                p(100, QStringLiteral("AcDbDiametricDimension"));
+                pt(15, x.p2, x.elevation);
+                p(40, 0.0);
+                break;
+            case K::Radius:
+                p(100, QStringLiteral("AcDbRadialDimension"));
+                pt(15, x.p2, x.elevation);
+                p(40, 0.0);
+                break;
+            case K::Ordinate:
+                p(100, QStringLiteral("AcDbOrdinateDimension"));
+                pt(13, x.p1, x.elevation);
+                pt(14, x.p2, x.elevation);
+                break;
+            }
+            if (table && !(*table == x.style)) {
+                const auto mine = dimVars(x.style), theirs = dimVars(*table);
+                std::vector<std::pair<const DimVar*, bool>> diff;
+                for (const DimVar& v : mine) {
+                    bool same = false;
+                    for (const DimVar& t : theirs)
+                        if (t.code == v.code)
+                            same = t.value == v.value && t.text == v.text;
+                    if (!same)
+                        diff.push_back({&v, true});
+                }
+                const bool arrowDiff = x.style.arrow.compare(table->arrow, Qt::CaseInsensitive) != 0;
+                const bool textDiff = x.style.textStyle.compare(table->textStyle, Qt::CaseInsensitive) != 0;
+                if (!diff.empty() || arrowDiff || textDiff) {
+                    p(1001, QStringLiteral("ACAD"));
+                    p(1000, QStringLiteral("DSTYLE"));
+                    p(1002, QStringLiteral("{"));
+                    for (const auto& [v, unused] : diff) {
+                        pi(1070, v->code);
+                        if (v->code == 3)
+                            p(1000, encodeDxfText(v->text));
+                        else if (v->isInt)
+                            pi(1070, int(v->value));
+                        else
+                            p(1040, v->value);
+                    }
+                    if (arrowDiff) {
+                        const QString hnd = arrowHandle(x.style.arrow);
+                        pi(1070, 342);
+                        p(1005, hnd.isEmpty() ? QStringLiteral("0") : hnd);
+                    }
+                    if (textDiff) {
+                        pi(1070, 340);
+                        p(1005, textStyleHandle(x.style.textStyle));
+                    }
+                    p(1002, QStringLiteral("}"));
+                }
+            }
             break;
         }
         case EntityType::Circle: {
@@ -2741,6 +3219,8 @@ private:
     QString m_hImageDict;
     std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
     std::map<const Entity*, size_t> m_anonOf;
+    std::map<QString, QString> m_hDimStyle;    // estilo de cota (maiúsculas) -> handle
+    std::map<QString, QString> m_hArrowRecord; // bloco da seta -> handle do BLOCK_RECORD
     std::vector<PaperSpace> m_papers;
 
     // XDATA do AppRoads: o texto em pedaços (código 1000 tem limite de tamanho).

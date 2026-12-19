@@ -1261,6 +1261,20 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         }
         return;
     }
+    if (const auto* parts = e.parts()) {
+        // Cota: as partes ficam no layer 0 com cor PorBloco (pegam as da cota).
+        DrawContext inner = ctx;
+        inner.byBlockLineweight = lw;
+        inner.inBlock = true;
+        inner.z = ctx.z + e.elevation;
+        inner.insertLayer = layerName;
+        inner.byBlockColor = color;
+        inner.byBlockLinetype = linetypeName;
+        inner.depth = ctx.depth + 1;
+        for (const EntityPtr& child : *parts)
+            addEntity(out, *child, inner, overrideColor);
+        return;
+    }
 
     const bool identity = ctx.transform.isIdentity();
     // Z de cada ponto (3D); volta a zero no fim, para a grade e o resto.

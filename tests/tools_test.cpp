@@ -2272,6 +2272,219 @@ int main(int argc, char* argv[])
         CHECK(back.tables.layerFilters.size() == 2 && back.tables.layerFilters[0] == f && back.tables.layerFilters[1] == g);
     }
 
+    // Cotas: linear, alinhada, angular, raio, diâmetro, ordenada, contínua, base; estilo
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        t.start("LINE");
+        t.pointPicked({0, 0});
+        t.pointPicked({100, 0});
+        t.pointPicked({100, 50});
+        t.enter();
+        t.start("CIRCLE");
+        t.pointPicked({150, 25});
+        t.input("20");
+        // DIMLINEAR horizontal pelos pontos.
+        t.start("DIMLINEAR");
+        t.pointPicked({0, 0});
+        t.pointPicked({100, 0});
+        t.pointPicked({50, -15});
+        auto* dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Linear && near(dl->measurement(), 100.0) && dl->displayText() == "100");
+        CHECK(dl && dl->style.name == "ISO-25" && !t.isActive());
+        // Vertical automática (cursor ao lado) e o texto digitado.
+        t.start("DLI");
+        t.pointPicked({100, 0});
+        t.pointPicked({100, 50});
+        t.input("T");
+        t.input("Altura <>");
+        t.pointPicked({120, 25});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && near(dl->rotation, kPi / 2) && dl->displayText() == "Altura 50");
+        // <select object>: Enter e clicar na linha.
+        t.start("DIMLINEAR");
+        t.enter();
+        t.pointPicked({50, 0});
+        t.input("H");
+        t.pointPicked({50, -30});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && near(dl->measurement(), 100.0) && near(dl->linePoint.y, -30));
+        // DIMCONTINUE a partir da última.
+        t.start("DIMCONTINUE");
+        t.pointPicked({150, 5});
+        t.enter();
+        t.enter();
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && near(dl->measurement(), 50.0) && near(dl->p1.x, 100) && near(dl->linePoint.y, -30));
+        // DIMBASELINE: mesma origem, linha afastada DIMDLI (3,75).
+        t.start("DIMBASELINE");
+        t.input("S");
+        t.pointPicked({50, -30});
+        t.pointPicked({170, 0});
+        t.enter();
+        t.enter();
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && near(dl->measurement(), 170.0) && near(dl->p1.x, 0) && near(dl->linePoint.y, -33.75));
+        // DIMALIGNED.
+        t.start("DIMALIGNED");
+        t.pointPicked({0, 0});
+        t.pointPicked({100, 50});
+        t.pointPicked({40, 40});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Aligned && dl->displayText() == "111,8");
+        // DIMRADIUS e DIMDIAMETER no círculo.
+        t.start("DIMRADIUS");
+        t.pointPicked({170, 25});
+        t.pointPicked({190, 45});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Radius && dl->displayText() == "R20" && near(distance(dl->p1, dl->p2), 20));
+        t.start("DIMDIAMETER");
+        t.pointPicked({150, 45});
+        t.pointPicked({140, 15});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Diameter && near(dl->measurement(), 40));
+        // DIMANGULAR entre duas linhas: 90°.
+        t.start("DIMANGULAR");
+        t.pointPicked({50, 0});
+        t.pointPicked({100, 25});
+        t.pointPicked({80, 15});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Angular && near(dl->measurement(), kPi / 2) && dl->displayText() == QString::fromUtf8("90°"));
+        // DIMANGULAR por 3 pontos (vértice).
+        t.start("DIMANGULAR");
+        t.enter();
+        t.pointPicked({0, 0});
+        t.pointPicked({100, 0});
+        t.pointPicked({100, 50});
+        t.pointPicked({60, 10});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Angular3Point && near(dl->measurement(), std::atan2(50.0, 100.0), 1e-9));
+        // DIMORDINATE: mede E com a chamada vertical.
+        t.start("DIMORDINATE");
+        t.pointPicked({100, 50});
+        t.pointPicked({110, 70});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->xOrdinate && dl->displayText() == "100");
+        // DIM: clicar na linha cria a alinhada; no círculo, o diâmetro.
+        t.start("DIM");
+        t.pointPicked({100, 46});
+        t.pointPicked({115, 25});
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Aligned && near(dl->measurement(), 50));
+        t.pointPicked({130, 25});
+        t.pointPicked({110, 50});
+        t.enter();
+        dl = lastOf<DimensionEntity>(d);
+        CHECK(dl && dl->kind == DimensionEntity::Kind::Diameter && !t.isActive());
+        // Partes: linhas, setas cheias e o texto.
+        const auto* parts = dl->parts();
+        CHECK(parts && !parts->empty());
+        std::vector<TextPlacement> texts;
+        dl->texts(texts);
+        CHECK(texts.size() == 1 && texts[0].text == QString::fromUtf8("Ø40"));
+        // EXPLODE: vira linhas, hachuras sólidas (setas) e texto, no layer da cota.
+        const int before = int(d.entities().size());
+        d.select({d.entities().rbegin()->first});
+        t.start("EXPLODE");
+        CHECK(int(d.entities().size()) > before);
+        stack.undo();
+        // Estilo: mudar o ISO-25 atualiza as cotas; texto maior e 3 casas.
+        auto styles = d.dimStyles();
+        CHECK(styles.size() == 2 && d.currentDimStyle() == "ISO-25");
+        for (DimStyle& st : styles)
+            if (st.name == "ISO-25") {
+                st.decimals = 3;
+                st.suppressTrailingZeros = false;
+                st.textHeight = 5.0;
+            }
+        CHECK(d.setDimStyles(styles, "ISO-25", {}, "Dimension Style"));
+        bool found = false;
+        for (const auto& [id, e] : d.entities())
+            if (e->type() == EntityType::Dimension) {
+                const auto& x = static_cast<const DimensionEntity&>(*e);
+                if (x.kind == DimensionEntity::Kind::Aligned && x.style.textHeight == 5.0 && x.displayText() == "111,803")
+                    found = true;
+            }
+        CHECK(found);
+        CHECK(d.isDimStyleUsed("ISO-25") && !d.isDimStyleUsed("Standard"));
+        // Formatos.
+        DimStyle f;
+        CHECK(f.formatLinear(12.5) == "12,5" && f.formatLinear(12.0) == "12");
+        f.angularFormat = 1;
+        f.angularDecimals = 4;
+        CHECK(f.formatAngle((45.5 + 15.0 / 3600.0) * kPi / 180.0) == QString::fromUtf8("45°30'15\""));
+        // DXF: as cotas voltam iguais (tipo, pontos, medida, estilo e o que mudou só na cota).
+        {
+            std::map<quint64, EntityPtr> before;
+            for (const auto& [id, e] : d.entities())
+                if (e->type() == EntityType::Dimension)
+                    before[id] = e;
+            // Uma cota com seta tique e texto maior só nela (vai como DSTYLE).
+            auto first = std::static_pointer_cast<DimensionEntity>(before.begin()->second->clone());
+            first->style.arrow = "_ARCHTICK";
+            first->style.textHeight = 7.0;
+            d.replaceEntities({{before.begin()->first, first}}, "t");
+            auto st2 = d.dimStyles();
+            DimStyle road;
+            road.name = "ESTRADA";
+            road.arrow = "_OBLIQUE";
+            road.prefix = "L=";
+            road.suffix = " m";
+            road.decimals = 3;
+            road.suppressTrailingZeros = false;
+            st2.push_back(road);
+            CHECK(d.setDimStyles(st2, "ESTRADA", {}, "t"));
+            const QByteArray data = writeDxfData(d);
+            CHECK(data.contains("AcDbRotatedDimension") && data.contains("AcDb3PointAngularDimension") && data.contains("*D1")
+                  && data.contains("_ARCHTICK") && data.contains("DSTYLE") && data.contains("ESTRADA"));
+            DxfDrawing rd;
+            QString err;
+            CHECK(readDxfData(data, rd, &err));
+            CHECK(rd.tables.dimStyles.size() == 3 && rd.tables.currentDimStyle == "ESTRADA");
+            const DimStyle* rs = nullptr;
+            for (const DimStyle& x : rd.tables.dimStyles)
+                if (x.name == "ESTRADA")
+                    rs = &x;
+            CHECK(rs && rs->arrow == "_OBLIQUE" && rs->prefix == "L=" && rs->suffix == " m" && rs->decimals == 3);
+            std::vector<const DimensionEntity*> got;
+            for (const EntityPtr& e : rd.entities)
+                if (e->type() == EntityType::Dimension)
+                    got.push_back(static_cast<const DimensionEntity*>(e.get()));
+            CHECK(got.size() == before.size());
+            size_t k = 0;
+            bool same = got.size() == before.size();
+            for (const auto& [id, e] : before) {
+                if (k >= got.size())
+                    break;
+                const auto& a0 = static_cast<const DimensionEntity&>(*d.entity(id));
+                const DimensionEntity& b0 = *got[k++];
+                if (a0.kind != b0.kind || !near(a0.measurement(), b0.measurement(), 1e-9) || a0.displayText() != b0.displayText()
+                    || !(a0.style == b0.style) || distance(a0.textCenter(), b0.textCenter()) > 1e-3) {
+                    same = false;
+                    fprintf(stderr, "dim %d [%s] [%s] style=%d tc=%g\n", int(a0.kind), qPrintable(a0.displayText()), qPrintable(b0.displayText()),
+                            int(a0.style == b0.style), distance(a0.textCenter(), b0.textCenter()));
+                }
+            }
+            CHECK(same);
+            // Os blocos *D não aparecem como blocos do desenho.
+            bool anyD = false;
+            for (const auto& [key, def] : rd.tables.blocks)
+                anyD |= key.startsWith("*D");
+            CHECK(!anyD);
+        }
+        // Mover, girar, esticar.
+        DimensionEntity m(DimensionEntity::Kind::Aligned);
+        m.p1 = {0, 0};
+        m.p2 = {10, 0};
+        m.linePoint = {5, 5};
+        m.rotate({0, 0}, kPi / 2);
+        CHECK(near(m.p2.y, 10) && near(m.measurement(), 10));
+        m.scale({0, 0}, 2.0);
+        CHECK(near(m.measurement(), 20));
+    }
+
     // Geodésia: UTM/LTM, datums, conversão do desenho
     {
         using namespace geo;

@@ -1,3 +1,4 @@
+#include "Dimension.h"
 #include "PropertiesPanel.h"
 
 #include <QDir>
@@ -603,6 +604,59 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(pattern, tr("Angle"), toDegrees(h.patternAngle), 4, edit([](Entity& x, double v) { static_cast<HatchEntity&>(x).patternAngle = normalizeAngle(toRadians(v)); }));
         addReadOnly(geo, tr("Area"), fmt(h.area(), d));
         addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
+        break;
+    }
+    case EntityType::Dimension: {
+        const auto& dm = static_cast<const DimensionEntity&>(e);
+        QTreeWidgetItem* misc = addCategory(tr("Misc"));
+        QStringList names;
+        int current = 0;
+        for (const DimStyle& st : m_doc->dimStyles()) {
+            if (st.name.compare(dm.style.name, Qt::CaseInsensitive) == 0)
+                current = int(names.size());
+            names << st.name;
+        }
+        addCombo(misc, tr("Dim style"), names, current, [this, names](int i) {
+            const DimStyle* st = m_doc->dimStyle(names.value(i));
+            if (!st)
+                return;
+            const DimStyle copy = *st;
+            modifySelection(tr("Properties"), [this, copy](Entity& x) {
+                if (x.type() == EntityType::Dimension)
+                    m_doc->applyDimStyle(static_cast<DimensionEntity&>(x), copy);
+            });
+        });
+        QTreeWidgetItem* txt = addCategory(tr("Text"));
+        addReadOnly(txt, tr("Measurement"), dm.isAngular() ? dm.style.formatAngle(dm.measurement())
+                                                             : QLocale().toString(dm.measurement(), 'f', std::max(d, dm.style.decimals)));
+        addEdit(txt, tr("Text override"), dm.text, [this](const QString& s) {
+            modifySelection(tr("Properties"), [s](Entity& x) { static_cast<DimensionEntity&>(x).text = s; });
+            return true;
+        });
+        addNumber(txt, tr("Text height"), dm.style.textHeight, d, [this](double h) {
+            if (h <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [h](Entity& x) { static_cast<DimensionEntity&>(x).style.textHeight = h; });
+            return true;
+        });
+        addNumber(txt, tr("Dim scale overall"), dm.style.overallScale, 4, [this](double v) {
+            if (v <= 0.0)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<DimensionEntity&>(x).style.overallScale = v; });
+            return true;
+        });
+        if (!dm.isAngular())
+            addNumber(txt, tr("Precision"), dm.style.decimals, 0, [this](double v) {
+                if (v < 0 || v > 8)
+                    return false;
+                modifySelection(tr("Properties"), [v](Entity& x) { static_cast<DimensionEntity&>(x).style.decimals = int(std::lround(v)); });
+                return true;
+            });
+        addCombo(txt, tr("Arrow"), DimStyle::arrowLabels(), std::max(0, int(DimStyle::arrowNames().indexOf(dm.style.arrow.toUpper()))),
+                 [this](int i) {
+                     const QString name = DimStyle::arrowNames().value(i);
+                     modifySelection(tr("Properties"), [name](Entity& x) { static_cast<DimensionEntity&>(x).style.arrow = name; });
+                 });
         break;
     }
     case EntityType::Image: {
