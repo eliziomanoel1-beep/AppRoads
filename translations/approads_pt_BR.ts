@@ -8162,6 +8162,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Run AUDIT again and answer Yes to fix them.</source>
         <translation>Rode o AUDIT de novo e responda Sim para corrigir.</translation>
     </message>
+    <message>
+        <source>On a layout, double-click inside a viewport (unlocked) to orbit its view.</source>
+        <translation>No layout, dê dois cliques dentro de uma viewport (destravada) para orbitar a vista dela.</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

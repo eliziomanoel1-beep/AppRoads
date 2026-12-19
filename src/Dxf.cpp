@@ -1055,6 +1055,20 @@ private:
                                                        WorldPoint{target.x + r.num(12), target.y + r.num(22)},
                                                        viewH > 0.0 ? hgt / viewH : 1.0);
             vp->locked = (r.integer(90) & 16384) != 0;
+            {
+                // Vista 3D: direção da vista (16/26/36) e giro (51, graus).
+                const double dx = r.num(16), dy = r.num(26), dz = r.num(36);
+                const double horiz = std::hypot(dx, dy);
+                const double twist = r.num(51) * 3.14159265358979323846 / 180.0;
+                if (horiz > 1e-9 * std::max(1.0, std::abs(dz))) {
+                    vp->viewTilt = std::clamp(std::atan2(horiz, dz), 0.0, 89.0 * 3.14159265358979323846 / 180.0);
+                    vp->viewAngle = std::atan2(dx, -dy) - twist;
+                } else if (std::abs(twist) > 1e-12) {
+                    vp->viewAngle = -twist;
+                }
+                if (vp->is3D()) // no 3D o centro é o alvo (17), não o deslocamento 12/22
+                    vp->viewCenter = WorldPoint{target.x, target.y};
+            }
             const QString clip = xdataText(r, kDynApp);
             if (clip.startsWith(QLatin1String("CLIP;"))) {
                 for (const QString& part : clip.mid(5).split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
@@ -3364,24 +3378,28 @@ private:
         p(41, v.height);
         pi(68, id);
         pi(69, id);
-        p(12, v.viewCenter.x);
-        p(22, v.viewCenter.y);
+        // Vista 3D: o alvo é o centro e a direção da vista diz o giro e a inclinação.
+        const bool view3D = v.is3D();
+        p(12, view3D ? 0.0 : v.viewCenter.x);
+        p(22, view3D ? 0.0 : v.viewCenter.y);
         p(13, 0.0);
         p(23, 0.0);
         p(14, 10.0);
         p(24, 10.0);
         p(15, 10.0);
         p(25, 10.0);
-        p(16, 0.0);
-        p(26, 0.0);
-        p(36, 1.0);
-        pt(17, {0, 0});
+        const double ts = std::sin(v.viewTilt), tc = std::cos(v.viewTilt);
+        const bool tilted = v.viewTilt != 0.0;
+        p(16, tilted ? std::sin(v.viewAngle) * ts : 0.0);
+        p(26, tilted ? -std::cos(v.viewAngle) * ts : 0.0);
+        p(36, tilted ? tc : 1.0);
+        pt(17, view3D ? v.viewCenter : WorldPoint{0, 0});
         p(42, 50.0);
         p(43, 0.0);
         p(44, 0.0);
         p(45, v.viewScale > 0.0 ? v.height / v.viewScale : v.height); // altura da vista no Model
         p(50, 0.0);
-        p(51, 0.0);
+        p(51, view3D && !tilted ? -v.viewAngle * 180.0 / 3.14159265358979323846 : 0.0);
         pi(72, 1000);
         pi(90, 32864 | (v.locked ? 16384 : 0));
         p(1, QString());

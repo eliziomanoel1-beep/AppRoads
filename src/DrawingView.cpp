@@ -190,8 +190,8 @@ void DrawingView::shiftCenter(double sx, double sy)
 
 void DrawingView::setViewAngle(double angle)
 {
-    if (inPaper() && angle != 0.0)
-        return; // a folha não gira
+    if (inPaper() && angle != 0.0 && !viewportOpen3D())
+        return; // a folha não gira (dentro de uma viewport aberta, gira a vista dela)
     // Gira em volta do centro da tela.
     m_viewAngle = normalizeAngle(angle);
     if (m_viewAngle > kPi)
@@ -1088,10 +1088,22 @@ void DrawingView::paintGL()
     }
 }
 
+bool DrawingView::viewportOpen3D() const
+{
+    // Viewport aberta (MSPACE) e destravada: a vista dela pode girar e ficar em 3D.
+    const quint64 id = m_doc->activeViewport();
+    if (!inPaper() || !id || id != m_viewViewport)
+        return false;
+    const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id));
+    return vp && !vp->locked;
+}
+
 void DrawingView::setView3D(double angle, double tilt)
 {
-    if (inPaper())
+    if (inPaper() && !viewportOpen3D())
         return;
+    if (inPaper()) // na viewport, nunca de lado (a folha viraria uma linha)
+        tilt = std::clamp(tilt, 0.0, 89.0 * kPi / 180.0);
     tilt = std::clamp(tilt, 0.0, kPi);
     m_tilt = tilt < 1e-9 ? 0.0 : tilt;
     m_tcos = std::cos(m_tilt);
@@ -1422,6 +1434,21 @@ void DrawingView::addSelected(std::vector<Vertex>& out, const Entity& e, const D
 void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,
                             const QColor* overrideColor) const
 {
+    if ((ctx.zView.x != 0.0 || ctx.zView.y != 0.0) && e.type() != EntityType::BlockReference && !e.parts()
+        && e.type() != EntityType::Modeler) {
+        // Viewport em 3D: a altura do objeto vira um deslocamento na folha (projeção da vista).
+        // Blocos e cotas passam a altura para dentro; cada objeto de dentro soma a sua.
+        const double h = ctx.z + e.elevation;
+        DrawContext flat = ctx;
+        flat.zView = {0.0, 0.0};
+        flat.z = -e.elevation; // a altura já está no deslocamento
+        Affine shift;
+        shift.tx = ctx.zView.x * h;
+        shift.ty = ctx.zView.y * h;
+        flat.transform = shift * ctx.transform;
+        addEntity(out, e, flat, overrideColor);
+        return;
+    }
     // Layer efetivo: objetos do layer 0 dentro de bloco ficam no layer da inserção.
     QString layerName = e.props.layer;
     if (ctx.inBlock && layerName == QLatin1String("0"))
@@ -1497,6 +1524,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.byBlockColor = color;
         inner.byBlockLinetype = linetypeName;
         inner.depth = ctx.depth + 1;
+        inner.zView = ctx.zView;
         const bool clipped = ref.clipped();
         if (clipped) {
             std::vector<WorldPoint> poly;
@@ -1545,7 +1573,17 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         static_cast<const ModelerEntity&>(e).edges3d(edges);
         const float r = drawColor.redF(), g = drawColor.greenF(), bl = drawColor.blueF(), al = drawColor.alphaF();
         for (const auto& [a, b] : edges) {
-            const WorldPoint pa = ctx.transform.apply({a.x, a.y}), pb = ctx.transform.apply({b.x, b.y});
+            WorldPoint pa = ctx.transform.apply({a.x, a.y}), pb = ctx.transform.apply({b.x, b.y});
+            if (ctx.zView.x != 0.0 || ctx.zView.y != 0.0) { // viewport em 3D: Z vira deslocamento
+                pa = pa + ctx.zView * (a.z + ctx.z);
+                pb = pb + ctx.zView * (b.z + ctx.z);
+                float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+                project(pa.x, pa.y, 0.0, ax, ay);
+                project(pb.x, pb.y, 0.0, bx, by);
+                out.push_back({ax, ay, r, g, bl, al});
+                out.push_back({bx, by, r, g, bl, al});
+                continue;
+            }
             float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
             project(pa.x, pa.y, a.z + ctx.z, ax, ay);
             project(pb.x, pb.y, b.z + ctx.z, bx, by);
@@ -2441,7 +2479,7 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     }
     if ((event->button() == Qt::MiddleButton && (event->modifiers() & Qt::ShiftModifier))
         || (event->button() == Qt::LeftButton && m_orbitMode)) {
-        if (!inPaper()) { // Shift + botão do meio (ou 3DORBIT): gira em 3D
+        if (!inPaper() || viewportOpen3D()) { // Shift + botão do meio (ou 3DORBIT): gira em 3D
             m_orbiting = true;
             m_orbitLast = m_mouse;
         }
@@ -2722,8 +2760,9 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
                                  toView.apply({b.maxX, b.maxY}), toView.apply({b.minX, b.maxY})};
         const float r = c.redF(), g = c.greenF(), bl = c.blueF(), a = c.alphaF();
         auto v = [&](const WorldPoint& q) {
-            const double x = q.x - m_center.x, y = q.y - m_center.y;
-            triangles.push_back({float(x * m_cos + y * m_sin), float(-x * m_sin + y * m_cos), r, g, bl, a});
+            float x = 0.0f, y = 0.0f;
+            project(q.x, q.y, 0.0, x, y); // dentro de uma viewport em 3D, a folha segue a vista
+            triangles.push_back({x, y, r, g, bl, a});
         };
         v(p[0]), v(p[1]), v(p[2]), v(p[0]), v(p[2]), v(p[3]);
     };
@@ -2766,13 +2805,23 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
             Box clip;
             clip.add(toView.apply({pb.minX, pb.minY}));
             clip.add(toView.apply({pb.maxX, pb.maxY}));
+            clip.add(toView.apply({pb.minX, pb.maxY}));
+            clip.add(toView.apply({pb.maxX, pb.minY}));
             DrawContext modelCtx;
             modelCtx.transform = toView * vp.modelToPaper();
             modelCtx.paper = true;
+            modelCtx.zView = toView.applyVector(vp.zToPaper());
             m_clip = &clip;
             std::vector<WorldPoint> poly;
             if (vp.clip.size() >= 3) {
                 for (const WorldPoint& q : vp.clip)
+                    poly.push_back(toView.apply(q));
+                m_clipPoly = &poly;
+            } else if (std::abs(toView.b) > 1e-12 || std::abs(toView.c) > 1e-12
+                       || std::abs(std::abs(toView.a) - std::abs(toView.d)) > 1e-9 * std::abs(toView.a)) {
+                // Dentro de uma viewport aberta em 3D/girada, o retângulo vira um paralelogramo.
+                for (const WorldPoint& q : {WorldPoint{pb.minX, pb.minY}, WorldPoint{pb.maxX, pb.minY},
+                                            WorldPoint{pb.maxX, pb.maxY}, WorldPoint{pb.minX, pb.maxY}})
                     poly.push_back(toView.apply(q));
                 m_clipPoly = &poly;
             }
@@ -2871,9 +2920,17 @@ void DrawingView::onSpaceChanged()
         if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId))) {
             m_paperView = currentView();
             const double s = vp->viewScale;
-            m_center = vp->viewCenter + (m_paperView.center - vp->center) * (1.0 / s);
-            m_pixelsPerMeter = m_paperView.pixelsPerMeter * s;
+            // A vista passa a ser a da viewport (giro e inclinação 3D inclusive).
+            m_viewAngle = vp->viewAngle;
+            m_cos = std::cos(m_viewAngle);
+            m_sin = std::sin(m_viewAngle);
+            m_tilt = vp->viewTilt;
+            m_tcos = m_tilt == 0.0 ? 1.0 : std::cos(m_tilt);
+            m_tsin = m_tilt == 0.0 ? 0.0 : std::sin(m_tilt);
+            m_centerZ = 0.0;
             m_paperToView = vp->paperToModel();
+            m_center = m_paperToView.apply(m_paperView.center);
+            m_pixelsPerMeter = m_paperView.pixelsPerMeter * s;
         }
     } else if (vpId) {
         if (const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(vpId)))
@@ -2897,18 +2954,25 @@ void DrawingView::syncActiveViewport()
     const auto vp = std::dynamic_pointer_cast<const ViewportEntity>(m_doc->entity(id));
     if (!vp || m_paperView.pixelsPerMeter <= 0.0)
         return;
+    // Ponto do Model (na cota zero) que está no meio da tela.
+    const WorldPoint mid = screenToWorld(QPointF(width() / 2.0, height() / 2.0));
     if (vp->locked) {
         // Viewport travada: a escala e a vista ficam; o zoom/pan move a folha inteira.
         const double s = vp->viewScale;
         m_paperView.pixelsPerMeter = m_pixelsPerMeter / s;
-        m_paperView.center = vp->center + (m_center - vp->viewCenter) * s;
+        m_paperView.center = vp->modelToPaper().apply(mid);
         return;
     }
-    // A folha fica parada; a viewport ganha a nova escala e o novo centro.
+    // A folha fica parada; a viewport ganha a nova escala, o novo centro e a vista 3D (ORBIT).
     const double s = m_pixelsPerMeter / m_paperView.pixelsPerMeter;
     auto copy = std::static_pointer_cast<ViewportEntity>(vp->clone());
     copy->viewScale = s;
-    copy->viewCenter = m_center + (vp->center - m_paperView.center) * (1.0 / s);
+    copy->viewAngle = m_viewAngle;
+    copy->viewTilt = m_tilt;
+    // Centro da vista: o ponto "mid" tem de cair no meio da folha na tela.
+    copy->viewCenter = mid;
+    const WorldPoint off = copy->modelToPaper().apply(mid) - m_paperView.center;
+    copy->viewCenter = mid + copy->modelToPaper().inverted().applyVector(off);
     m_paperToView = copy->paperToModel();
     m_doc->updateQuietly(id, copy);
 }

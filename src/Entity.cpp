@@ -1369,16 +1369,35 @@ void ViewportEntity::scale(const WorldPoint& c, double f)
 
 Affine ViewportEntity::modelToPaper() const
 {
+    // Mesma projeção da vista do Model: giro (viewAngle) e inclinação (viewTilt), na escala.
+    const double s = viewScale;
+    const double c = std::cos(viewAngle), si = std::sin(viewAngle);
+    double tc = std::cos(viewTilt);
+    if (std::abs(tc) < 0.01)
+        tc = tc < 0.0 ? -0.01 : 0.01; // quase de lado: não deixa a folha virar uma linha
     Affine t;
-    t.a = viewScale;
-    t.d = viewScale;
-    t.tx = center.x - viewScale * viewCenter.x;
-    t.ty = center.y - viewScale * viewCenter.y;
+    t.a = s * c;
+    t.c = s * si;
+    t.b = -s * si * tc;
+    t.d = s * c * tc;
+    if (!is3D()) {
+        t.a = t.d = s;
+        t.b = t.c = 0.0;
+    }
+    t.tx = center.x - (t.a * viewCenter.x + t.c * viewCenter.y);
+    t.ty = center.y - (t.b * viewCenter.x + t.d * viewCenter.y);
     return t;
+}
+
+WorldPoint ViewportEntity::zToPaper() const
+{
+    return {0.0, viewTilt == 0.0 ? 0.0 : viewScale * std::sin(viewTilt)};
 }
 
 Affine ViewportEntity::paperToModel() const
 {
+    if (is3D())
+        return modelToPaper().inverted();
     Affine t;
     const double k = viewScale > 0.0 ? 1.0 / viewScale : 1.0;
     t.a = k;

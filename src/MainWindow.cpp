@@ -4242,6 +4242,10 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
         return true;
     }
     if (isOneOf(name, {"3DORBIT", "3DO", "ORBIT", "ORBITA"})) {
+        if (m_doc->currentSpace() != 0 && !m_view->viewportOpen3D()) {
+            m_commandLine->print(tr("On a layout, double-click inside a viewport (unlocked) to orbit its view."));
+            return true;
+        }
         m_view->setOrbitMode(!m_view->orbitMode());
         return true;
     }

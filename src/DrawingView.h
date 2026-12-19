@@ -181,6 +181,7 @@ public:
     enum class Preset { Top, Bottom, Left, Right, Front, Back, SWIso, SEIso, NEIso, NWIso };
     void setPresetView(Preset preset);
     void setView3D(double angle, double tilt);
+    bool viewportOpen3D() const;
     double tilt() const { return m_tilt; }
     void setOrbitMode(bool on);
     bool orbitMode() const { return m_orbitMode; }
@@ -232,6 +233,8 @@ private:
         bool paper = false; // desenhando numa folha (espessura em mm do papel)
         double z = 0.0;     // Z da inserção (blocos)
         int depth = 0;
+        // Viewport em 3D: deslocamento na tela por metro de altura (vazio = vista de planta).
+        WorldPoint zView{0.0, 0.0};
     };
     struct TextDraw
     {

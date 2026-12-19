@@ -647,6 +647,7 @@ PT.update({
     "Value": "Valor",
     "Use letters, digits and _ in the name (start with a letter).": "Use letras, números e _ no nome (comece com uma letra).",
     "Specify point:": "Indique o ponto:",
+    "On a layout, double-click inside a viewport (unlocked) to orbit its view.": "No layout, dê dois cliques dentro de uma viewport (destravada) para orbitar a vista dela.",
     "Copies objects evenly along a path (line, polyline, arc, spline)": "Copia objetos distribuídos ao longo de um caminho (linha, polilinha, arco, spline)",
     "Checks the drawing for errors and fixes them": "Verifica erros no desenho e corrige",
     "Path array": "Matriz em caminho",

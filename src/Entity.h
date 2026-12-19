@@ -733,8 +733,14 @@ public:
     WorldPoint center;   // na folha (mm)
     double width = 100.0;
     double height = 100.0;
-    WorldPoint viewCenter; // no Model (m)
+    WorldPoint viewCenter; // no Model (m), na cota zero
     double viewScale = 1.0;
+    // Vista 3D da viewport (como a vista do Model): giro em volta de Z e inclinação (0 = planta).
+    double viewAngle = 0.0;
+    double viewTilt = 0.0;
+    bool is3D() const { return viewTilt != 0.0 || viewAngle != 0.0; }
+    // Quanto um metro de altura (Z) anda na folha (mm) nessa vista.
+    WorldPoint zToPaper() const;
     bool locked = false;
     // Viewport poligonal (MVIEW Polygonal/Object): contorno na folha (mm).
     // Vazio = retângulo (center, width, height). Com contorno, o retângulo é a caixa dele.
