@@ -44,6 +44,8 @@ constexpr int kAlignOptions = 210;
 constexpr int kAlignSpacing = 211;
 constexpr int kAlignDist1 = 212;
 constexpr int kAlignDist2 = 213;
+constexpr int kCollectWrap = 220;   // MLEADERCOLLECT: largura das linhas
+constexpr int kCollectNumber = 221; // MLEADERCOLLECT: blocos por linha
 constexpr int kText = 300;        // Esperando o texto
 
 } // namespace
@@ -87,6 +89,8 @@ bool ToolManager::mlValueStep() const
                || m_step == kMaxPoints || m_step == kFirstAngle || m_step == kSecondAngle;
     if (m_tool == Tool::MLeaderAlign)
         return m_step == kAlignOptions || m_step == kAlignSpacing;
+    if (m_tool == Tool::MLeaderCollect)
+        return m_step == kCollectWrap || m_step == kCollectNumber;
     return false;
 }
 
@@ -144,6 +148,19 @@ bool ToolManager::mlPrompt(QString& text) const
                : m_step == 1 ? tr("Specify leader arrowhead location or [Remove leaders]:")
                              : tr("Specify leaders to remove or [Add leader]:");
         return true;
+    }
+    if (m_tool == Tool::MLeaderCollect) {
+        switch (m_step) {
+        case 0:
+            text = tr("Specify collected multileader location or [Vertical/Horizontal/Wrap] <%1>:")
+                       .arg(m_mlCollectMode == 1 ? tr("Vertical") : m_mlCollectMode == 2 ? tr("Wrap") : tr("Horizontal"));
+            return true;
+        case kCollectWrap: text = tr("Specify wrap width or [Number]:"); return true;
+        case kCollectNumber:
+            text = tr("Enter number of blocks per row <%1>:").arg(std::max(1, m_mlCollectNumber));
+            return true;
+        default: return false;
+        }
     }
     if (m_tool == Tool::MLeaderAlign) {
         switch (m_step) {
@@ -389,6 +406,30 @@ bool ToolManager::mlPoint(const WorldPoint& p)
         emit previewChanged();
         return true;
     }
+    if (m_tool == Tool::MLeaderCollect) {
+        if (m_step != 0)
+            return false;
+        const auto r = mlCollectBuild(p);
+        if (!r) {
+            emit message(tr("Select at least two multileaders with block content."));
+            finish();
+            return true;
+        }
+        m_doc->beginUndoGroup();
+        BlockDefinition def = r->def;
+        m_doc->defineBlock(def, {}, false, tr("Collect Multileaders"));
+        auto leader = r->leader;
+        leader->block = m_doc->block(def.name);
+        leader->style.blockName = def.name;
+        leader->regen();
+        m_doc->replaceEntities({{r->baseId, leader}}, tr("Collect Multileaders"));
+        if (!r->others.empty())
+            m_doc->removeEntities(r->others, tr("Collect Multileaders"));
+        m_doc->endUndoGroup();
+        m_doc->clearSelection();
+        finish();
+        return true;
+    }
     if (m_tool == Tool::MLeaderAlign) {
         auto targets = [&] {
             std::vector<std::pair<quint64, std::shared_ptr<MLeaderEntity>>> list;
@@ -588,6 +629,51 @@ bool ToolManager::mlInput(const QString& text, const QString& upper)
         }
         return false;
     }
+    if (m_tool == Tool::MLeaderCollect) {
+        if (m_step == 0) {
+            if (isOption(upper, {"V", "VERTICAL"}))
+                m_mlCollectMode = 1;
+            else if (isOption(upper, {"H", "HORIZONTAL"}))
+                m_mlCollectMode = 0;
+            else if (isOption(upper, {"W", "WRAP", "QUEBRAR"})) {
+                m_step = kCollectWrap;
+                prompt();
+                return true;
+            } else
+                return false;
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        if (m_step == kCollectWrap) {
+            if (isOption(upper, {"N", "NUMBER", "NUMERO", "NÚMERO"})) {
+                m_step = kCollectNumber;
+                prompt();
+                return true;
+            }
+            if (!num || v <= 0)
+                return false;
+            m_mlCollectMode = 2;
+            m_mlCollectWidth = v;
+            m_mlCollectNumber = 0;
+            m_step = 0;
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        if (m_step == kCollectNumber) {
+            if (!num || v < 1)
+                return false;
+            m_mlCollectMode = 2;
+            m_mlCollectNumber = int(v);
+            m_mlCollectWidth = 0.0;
+            m_step = 0;
+            prompt();
+            emit previewChanged();
+            return true;
+        }
+        return false;
+    }
     if (m_tool == Tool::MLeaderAlign) {
         if (m_step == 0 && isOption(upper, {"O", "OPTIONS", "OPCOES", "OPÇÕES"})) {
             m_step = kAlignOptions;
@@ -650,6 +736,19 @@ bool ToolManager::mlEnter()
         prompt();
         return true;
     }
+    if (m_tool == Tool::MLeaderCollect) {
+        if (m_step == kCollectNumber && m_mlCollectNumber > 0) {
+            m_mlCollectMode = 2;
+            m_mlCollectWidth = 0.0;
+        }
+        if (m_step != 0) {
+            m_step = 0;
+            prompt();
+            return true;
+        }
+        finish();
+        return true;
+    }
     if (m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign) {
         if (m_tool == Tool::MLeaderAlign && (m_step == kAlignOptions || m_step == kAlignSpacing)) {
             m_step = 0;
@@ -690,6 +789,16 @@ void ToolManager::mlPreview(std::vector<EntityPtr>& out) const
         }
         return;
     }
+    if (m_tool == Tool::MLeaderCollect && m_step == 0) {
+        if (const auto r = mlCollectBuild(m_cursor)) {
+            auto def = std::make_shared<BlockDefinition>(r->def);
+            auto leader = std::static_pointer_cast<MLeaderEntity>(r->leader->clone());
+            leader->block = def;
+            leader->regen();
+            out.push_back(leader);
+        }
+        return;
+    }
     if (m_tool == Tool::MLeaderAlign) {
         if (m_step == 1)
             if (const EntityPtr e = m_doc->entity(m_mlTarget); e && e->type() == EntityType::MLeader)
@@ -697,4 +806,76 @@ void ToolManager::mlPreview(std::vector<EntityPtr>& out) const
         if (m_step == kAlignDist2 && !m_points.empty())
             out.push_back(std::make_shared<LineEntity>(m_points.front(), m_cursor));
     }
+}
+
+// MLEADERCOLLECT: junta o conteúdo (bloco) dos multileaders escolhidos num só multileader.
+// O primeiro (o mais antigo) fica com as linhas de chamada; os blocos vão lado a lado
+// (Horizontal), um embaixo do outro (Vertical) ou em linhas (Wrap), num bloco novo.
+std::optional<ToolManager::MlCollectResult> ToolManager::mlCollectBuild(const WorldPoint& at) const
+{
+    std::vector<std::pair<quint64, std::shared_ptr<const MLeaderEntity>>> list;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::MLeader) {
+            auto ml = std::static_pointer_cast<const MLeaderEntity>(e);
+            if (ml->style.contentType == 1 && ml->block)
+                list.push_back({id, ml});
+        }
+    if (list.size() < 2)
+        return std::nullopt;
+    std::sort(list.begin(), list.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const auto& base = *list.front().second;
+    const double baseScale = std::max(1e-12, base.style.blockScale * base.effectiveScale());
+
+    MlCollectResult r;
+    r.baseId = list.front().first;
+    int n = 1;
+    do {
+        r.def.name = QStringLiteral("_MLCollect%1").arg(n++);
+    } while (m_doc->block(r.def.name));
+    r.def.description = tr("Collected multileader content");
+
+    double x = 0.0, y = 0.0, rowTop = 0.0, rowBottom = 0.0, colLeft = 0.0;
+    int inRow = 0;
+    bool first = true;
+    for (const auto& [id, ml] : list) {
+        auto ref = std::make_shared<BlockReference>(ml->block, WorldPoint{});
+        ref->scaleX = ref->scaleY = ml->style.blockScale * ml->effectiveScale() / baseScale;
+        ref->props.color = Color::byBlock();
+        ref->props.layer = QStringLiteral("0");
+        const Box b = ref->bounds(1.0);
+        if (!b.valid())
+            continue;
+        if (first) {
+            first = false;
+            x = b.maxX;
+            y = b.minY;
+            rowTop = b.maxY;
+            rowBottom = b.minY;
+            colLeft = b.minX;
+            inRow = 1;
+        } else if (m_mlCollectMode == 1) {
+            ref->position = {colLeft - b.minX, y - b.maxY};
+            y = ref->position.y + b.minY;
+        } else {
+            const double w = b.maxX - b.minX;
+            const bool wrap = m_mlCollectMode == 2
+                              && ((m_mlCollectNumber > 0 && inRow >= m_mlCollectNumber)
+                                  || (m_mlCollectWidth > 0 && x + w - colLeft > m_mlCollectWidth / baseScale + 1e-9));
+            if (wrap) {
+                x = colLeft;
+                rowTop = rowBottom;
+                inRow = 0;
+            }
+            ref->position = {x - b.minX, rowTop - b.maxY};
+            x = ref->position.x + b.maxX;
+            rowBottom = std::min(rowBottom, ref->position.y + b.minY);
+            ++inRow;
+        }
+        r.def.entities.push_back(ref);
+        if (id != r.baseId)
+            r.others.push_back(id);
+    }
+    r.leader = std::static_pointer_cast<MLeaderEntity>(base.clone());
+    r.leader->moveContent(at);
+    return r;
 }

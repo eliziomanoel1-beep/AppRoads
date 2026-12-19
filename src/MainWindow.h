@@ -134,6 +134,8 @@ private:
     void showDrawingContextMenu(const QPoint& globalPos);
     void copyToClipboard(bool cut, bool askBase);
     void pasteFromClipboard(int mode); // 0 = no ponto, 1 = coordenadas originais, 2 = como bloco
+    void pasteSpecial();               // PASTESPEC: escolhe o formato do que está na área de transferência
+    bool pasteImage(const QImage& image); // salva a imagem copiada como PNG e insere
     void selectSimilar();
     void quickSelect();
     void countSelection();

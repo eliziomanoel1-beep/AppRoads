@@ -1103,6 +1103,14 @@
         <source>Shows or hides the clipping boundaries of blocks and references (0, 1, 2)</source>
         <translation>Mostra ou esconde os contornos de recorte de blocos e referências (0, 1, 2)</translation>
     </message>
+    <message>
+        <source>Gathers the blocks of several multileaders into one multileader</source>
+        <translation>Junta os blocos de vários multileaders num só multileader</translation>
+    </message>
+    <message>
+        <source>Pastes choosing the format: objects, image, image file or text</source>
+        <translation>Cola escolhendo o formato: objetos, imagem, arquivo de imagem ou texto</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -7407,6 +7415,122 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Clipping boundaries shown, not plotted.</source>
         <translation>Contornos de recorte visíveis, sem imprimir.</translation>
     </message>
+    <message>
+        <source>Paste Special</source>
+        <translation>Colar especial</translation>
+    </message>
+    <message>
+        <source>Multiline Text</source>
+        <translation>Texto multilinha</translation>
+    </message>
+    <message>
+        <source>Multiline text (MTEXT / T)</source>
+        <translation>Texto multilinha (MTEXT / T)</translation>
+    </message>
+    <message>
+        <source>Edit a text you pick (TEXTEDIT)</source>
+        <translation>Edita o texto que você escolher (TEXTEDIT)</translation>
+    </message>
+    <message>
+        <source>Collect</source>
+        <translation>Agrupar</translation>
+    </message>
+    <message>
+        <source>Gather the blocks of several multileaders into one multileader (MLEADERCOLLECT)</source>
+        <translation>Junta os blocos de vários multileaders num só multileader (MLEADERCOLLECT)</translation>
+    </message>
+    <message>
+        <source>Markup</source>
+        <translation>Marcação</translation>
+    </message>
+    <message>
+        <source>Revision cloud (REVCLOUD)</source>
+        <translation>Nuvem de revisão (REVCLOUD)</translation>
+    </message>
+    <message>
+        <source>Rectangular</source>
+        <translation>Retangular</translation>
+    </message>
+    <message>
+        <source>Polygonal</source>
+        <translation>Poligonal</translation>
+    </message>
+    <message>
+        <source>Freehand</source>
+        <translation>Mão livre</translation>
+    </message>
+    <message>
+        <source>Hide what is behind an area (WIPEOUT)</source>
+        <translation>Esconde o que está atrás de uma área (WIPEOUT)</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D drawing objects</source>
+        <translation>Objetos de desenho do InfoModel 3D</translation>
+    </message>
+    <message>
+        <source>Inserts the copied objects at the point you pick.</source>
+        <translation>Insere os objetos copiados no ponto que você indicar.</translation>
+    </message>
+    <message>
+        <source>AutoCAD Entities</source>
+        <translation>Objetos do AutoCAD</translation>
+    </message>
+    <message>
+        <source>Inserts the objects copied in AutoCAD at the point you pick.</source>
+        <translation>Insere os objetos copiados no AutoCAD no ponto que você indicar.</translation>
+    </message>
+    <message>
+        <source>Image Entity (Picture)</source>
+        <translation>Imagem (figura)</translation>
+    </message>
+    <message>
+        <source>Saves the picture as a PNG file next to the drawing and inserts it as an image.</source>
+        <translation>Salva a figura como arquivo PNG junto do desenho e insere como imagem.</translation>
+    </message>
+    <message>
+        <source>Image file (%1)</source>
+        <translation>Arquivo de imagem (%1)</translation>
+    </message>
+    <message>
+        <source>Inserts the image file as an attached image.</source>
+        <translation>Insere o arquivo como imagem anexada.</translation>
+    </message>
+    <message>
+        <source>Inserts the text as a text object at the point you pick.</source>
+        <translation>Insere o texto como objeto de texto no ponto que você indicar.</translation>
+    </message>
+    <message>
+        <source>The clipboard is empty or has nothing that can be pasted.</source>
+        <translation>A área de transferência está vazia ou não tem nada que possa ser colado.</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Origem: %1</translation>
+    </message>
+    <message>
+        <source>Paste Link</source>
+        <translation>Colar vínculo</translation>
+    </message>
+    <message>
+        <source>Linked objects are not supported.</source>
+        <translation>Objetos vinculados não são suportados.</translation>
+    </message>
+    <message>
+        <source>As:</source>
+        <translation>Como:</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Resultado</translation>
+    </message>
+    <message>
+        <source>Could not save the picture.</source>
+        <translation>Não foi possível salvar a figura.</translation>
+    </message>
+    <message>
+        <source>Paste Special...</source>
+        <translation>Colar especial...</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -12472,6 +12596,42 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>XClip polyline</source>
         <translation>Polilinha do recorte</translation>
+    </message>
+    <message>
+        <source>Specify collected multileader location or [Vertical/Horizontal/Wrap] &lt;%1&gt;:</source>
+        <translation>Indique o local do multileader agrupado ou [Vertical/Horizontal/Wrap] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertical</translation>
+    </message>
+    <message>
+        <source>Wrap</source>
+        <translation>Em linhas</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Specify wrap width or [Number]:</source>
+        <translation>Indique a largura da linha ou [Number]:</translation>
+    </message>
+    <message>
+        <source>Enter number of blocks per row &lt;%1&gt;:</source>
+        <translation>Indique o número de blocos por linha &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select at least two multileaders with block content.</source>
+        <translation>Selecione pelo menos dois multileaders com conteúdo de bloco.</translation>
+    </message>
+    <message>
+        <source>Collect Multileaders</source>
+        <translation>Agrupar multileaders</translation>
+    </message>
+    <message>
+        <source>Collected multileader content</source>
+        <translation>Conteúdo de multileader agrupado</translation>
     </message>
 </context>
 <context>

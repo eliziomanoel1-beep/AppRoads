@@ -2176,6 +2176,7 @@ void MainWindow::createRibbon()
     pasteMenu->addAction(icon("pasteorig"), tr("Paste to Original Coordinates"), this,
                          [this] { runFromMenu(QStringLiteral("PASTEORIG")); });
     pasteMenu->addAction(icon("pasteblock"), tr("Paste as Block"), this, [this] { runFromMenu(QStringLiteral("PASTEBLOCK")); });
+    pasteMenu->addAction(icon("paste"), tr("Paste Special"), this, [this] { runFromMenu(QStringLiteral("PASTESPEC")); });
     paste->setMenu(pasteMenu);
     paste->setPopupMode(QToolButton::MenuButtonPopup);
     clip->addSmall(icon("cut"), QString(), tr("Cut") + QStringLiteral("\n") + tr("Cut (Ctrl+X)"), run("CUTCLIP"));
@@ -2309,7 +2310,13 @@ void MainWindow::createRibbon()
     // Aba Annotate
     const QString annotate = tr("Annotate");
     RibbonPanel* text = m_ribbon->addPanel(annotate, tr("Text"));
-    text->addLarge(icon("text"), tr("Single Line"), tr("Text (T)"), run("TEXT"));
+    QToolButton* textButton = text->addLarge(icon("text"), tr("Multiline Text"), tr("Multiline text (MTEXT / T)"), run("MTEXT"));
+    auto* textMenu = new QMenu(textButton);
+    textMenu->addAction(icon("text"), tr("Multiline Text"), this, [this] { runFromMenu(QStringLiteral("MTEXT")); });
+    textMenu->addAction(icon("text"), tr("Single Line"), this, [this] { runFromMenu(QStringLiteral("TEXT")); });
+    textButton->setMenu(textMenu);
+    textButton->setPopupMode(QToolButton::MenuButtonPopup);
+    text->addSmall(icon("text"), tr("Edit Text"), tr("Edit a text you pick (TEXTEDIT)"), run("TEXTEDIT"));
     text->addSmall(icon("list"), tr("Find text"), tr("Find and replace text (FIND)"), run("FIND"));
     text->addSmall(icon("text"), tr("Text Style"), tr("Text Style manager (STYLE)"), [this] { openTextStyles(); });
     RibbonPanel* dims = m_ribbon->addPanel(annotate, tr("Dimensions"));
@@ -2324,6 +2331,8 @@ void MainWindow::createRibbon()
     leaders->addSmall(icon("mleaderadd"), tr("Add Leader"), tr("Add leader lines to a multileader (MLEADEREDIT)"), run("AIMLEADEREDITADD"));
     leaders->addSmall(icon("mleaderremove"), tr("Remove Leader"), tr("Remove leader lines of a multileader (MLEADEREDIT)"), run("AIMLEADEREDITREMOVE"));
     leaders->addSmall(icon("mleaderalign"), tr("Align"), tr("Align multileaders (MLEADERALIGN)"), run("MLEADERALIGN"));
+    leaders->addSmall(icon("mleadercollect"), tr("Collect"),
+                      tr("Gather the blocks of several multileaders into one multileader (MLEADERCOLLECT)"), run("MLEADERCOLLECT"));
     leaders->addSmall(icon("mleaderstyle"), tr("Multileader Style"), tr("Multileader Style Manager (MLEADERSTYLE)"), [this] { openMLeaderStyles(); });
     leaders->addWidget(makeMLeaderStyleCombo(), 2);
     RibbonPanel* tables = m_ribbon->addPanel(annotate, tr("Tables"));
@@ -2339,6 +2348,21 @@ void MainWindow::createRibbon()
     tables->addSmall(icon("tableexport"), tr("Export"), tr("Export a table to a CSV file (TABLEEXPORT)"), run("TABLEEXPORT"));
     tables->addSmall(icon("tablestyle"), tr("Table Style"), tr("Table Style manager (TABLESTYLE)"), [this] { openTableStyles(); });
     tables->addWidget(makeTableStyleCombo(), 2);
+    RibbonPanel* markup = m_ribbon->addPanel(annotate, tr("Markup"));
+    QToolButton* cloud = markup->addLarge(icon("revcloud"), tr("Revision Cloud"), tr("Revision cloud (REVCLOUD)"), run("REVCLOUD"));
+    auto* cloudMenu = new QMenu(cloud);
+    const std::pair<const char*, QString> cloudTypes[] = {{"R", tr("Rectangular")}, {"P", tr("Polygonal")}, {"F", tr("Freehand")}};
+    for (const auto& [opt, label] : cloudTypes) {
+        const QString o = QString::fromLatin1(opt);
+        cloudMenu->addAction(icon("revcloud"), label, this, [this, o] {
+            runFromMenu(QStringLiteral("REVCLOUD"));
+            if (m_tools->isActive())
+                m_tools->input(o);
+        });
+    }
+    cloud->setMenu(cloudMenu);
+    cloud->setPopupMode(QToolButton::MenuButtonPopup);
+    markup->addSmall(icon("wipeout"), tr("Wipeout"), tr("Hide what is behind an area (WIPEOUT)"), run("WIPEOUT"));
 
     // Aba Parametric (restrições geométricas e de cota)
     const QString parametric = tr("Parametric");

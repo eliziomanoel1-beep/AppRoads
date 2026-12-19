@@ -37,6 +37,9 @@
 #include <QMimeData>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QGroupBox>
+#include <QRadioButton>
+#include <QUrl>
 #include <QFileDialog>
 #include <QSettings>
 #include <QImage>
@@ -551,6 +554,8 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         pasteFromClipboard(1);
     } else if (isAny(name, {"PASTEBLOCK"})) {
         pasteFromClipboard(2);
+    } else if (isAny(name, {"PASTESPEC", "PA", "COLARESPECIAL"})) {
+        pasteSpecial();
     } else if (isAny(name, {"SELECTSIMILAR", "SELECIONARSIMILAR"})) {
         selectSimilar();
     } else if (isAny(name, {"QSELECT", "SELECAORAPIDA"})) {
@@ -624,6 +629,131 @@ void MainWindow::copyToClipboard(bool cut, bool askBase)
     });
 }
 
+namespace {
+bool isPastableImageFile(const QString& file)
+{
+    static const QStringList ext = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("bmp"),
+                                    QStringLiteral("tif"), QStringLiteral("tiff"), QStringLiteral("gif")};
+    return !file.isEmpty() && ext.contains(QFileInfo(file).suffix().toLower()) && QFileInfo::exists(file);
+}
+} // namespace
+
+bool MainWindow::pasteImage(const QImage& image)
+{
+    if (image.isNull())
+        return false;
+    QDir dir = m_filePath.isEmpty()
+                   ? QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/InfoModel 3D/Imagens"))
+                   : QDir(QFileInfo(m_filePath).absolutePath() + QLatin1Char('/') + QFileInfo(m_filePath).completeBaseName() + QStringLiteral("_imagens"));
+    dir.mkpath(QStringLiteral("."));
+    const QString file = dir.filePath(QStringLiteral("imagem_%1.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss_zzz"))));
+    if (!image.save(file))
+        return false;
+    m_commandLine->print(tr("Image pasted from the clipboard, saved in %1").arg(QDir::toNativeSeparators(file)));
+    m_tools->startImageAttach(file);
+    return true;
+}
+
+// PASTESPEC: como no AutoCAD, mostra os formatos que estão na área de transferência e cola no escolhido.
+void MainWindow::pasteSpecial()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    const QMimeData* mime = QApplication::clipboard()->mimeData();
+    enum Kind { Objects, AcadObjects, Picture, Text, File };
+    struct Format { Kind kind; QString name; QString result; QString file; };
+    std::vector<Format> formats;
+    if (clipboardData())
+        formats.push_back({Objects, tr("InfoModel 3D drawing objects"), tr("Inserts the copied objects at the point you pick."), {}});
+    else if (!autoCadClipboardFormat(mime).isEmpty())
+        formats.push_back({AcadObjects, tr("AutoCAD Entities"), tr("Inserts the objects copied in AutoCAD at the point you pick."), {}});
+    if (mime && mime->hasImage())
+        formats.push_back({Picture, tr("Image Entity (Picture)"),
+                           tr("Saves the picture as a PNG file next to the drawing and inserts it as an image."), {}});
+    if (mime && mime->hasUrls())
+        for (const QUrl& url : mime->urls())
+            if (const QString f = url.toLocalFile(); isPastableImageFile(f))
+                formats.push_back({File, tr("Image file (%1)").arg(QFileInfo(f).fileName()),
+                                   tr("Inserts the image file as an attached image."), f});
+    if (mime && mime->hasText() && !mime->text().trimmed().isEmpty())
+        formats.push_back({Text, tr("Text"), tr("Inserts the text as a text object at the point you pick."), {}});
+    if (formats.empty()) {
+        m_commandLine->print(tr("The clipboard is empty or has nothing that can be pasted."));
+        return;
+    }
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Paste Special"));
+    auto* lay = new QVBoxLayout(&dlg);
+    lay->addWidget(new QLabel(tr("Source: %1").arg(formats.front().kind == AcadObjects ? QStringLiteral("AutoCAD")
+                                                                                         : tr("Clipboard")), &dlg));
+    auto* row = new QHBoxLayout;
+    auto* modes = new QVBoxLayout;
+    auto* pasteRadio = new QRadioButton(tr("Paste"), &dlg);
+    auto* linkRadio = new QRadioButton(tr("Paste Link"), &dlg);
+    pasteRadio->setChecked(true);
+    linkRadio->setEnabled(false);
+    linkRadio->setToolTip(tr("Linked objects are not supported."));
+    modes->addWidget(pasteRadio);
+    modes->addWidget(linkRadio);
+    modes->addStretch();
+    row->addLayout(modes);
+    auto* list = new QListWidget(&dlg);
+    for (const Format& f : formats)
+        list->addItem(f.name);
+    list->setCurrentRow(0);
+    auto* asBox = new QVBoxLayout;
+    asBox->addWidget(new QLabel(tr("As:"), &dlg));
+    asBox->addWidget(list);
+    row->addLayout(asBox, 1);
+    lay->addLayout(row);
+    auto* resultBox = new QGroupBox(tr("Result"), &dlg);
+    auto* resultLay = new QVBoxLayout(resultBox);
+    auto* result = new QLabel(resultBox);
+    result->setWordWrap(true);
+    resultLay->addWidget(result);
+    lay->addWidget(resultBox);
+    auto update = [&] {
+        const int r = list->currentRow();
+        result->setText(r >= 0 && r < int(formats.size()) ? formats[size_t(r)].result : QString());
+    };
+    QObject::connect(list, &QListWidget::currentRowChanged, &dlg, update);
+    update();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    QObject::connect(list, &QListWidget::itemDoubleClicked, &dlg, &QDialog::accept);
+    lay->addWidget(buttons);
+    dlg.resize(460, 320);
+    if (dlg.exec() != QDialog::Accepted || list->currentRow() < 0)
+        return;
+    const Format f = formats[size_t(list->currentRow())];
+    switch (f.kind) {
+    case Objects:
+    case AcadObjects:
+        pasteFromClipboard(0);
+        break;
+    case Picture:
+        if (!pasteImage(qvariant_cast<QImage>(mime->imageData())))
+            m_commandLine->print(tr("Could not save the picture."));
+        break;
+    case File:
+        m_tools->startImageAttach(f.file);
+        break;
+    case Text: {
+        const QString text = mime->text().replace(QStringLiteral("\r\n"), QStringLiteral("\n")).trimmed();
+        m_tools->startPickPoints({tr("Specify insertion point:")}, [this, text](const std::vector<WorldPoint>& pts) {
+            if (pts.empty())
+                return;
+            auto t = std::make_shared<TextEntity>(pts.front(), 2.5, 0.0, text);
+            m_doc->applyCurrentTextStyle(*t);
+            m_doc->addNewEntities({t}, tr("Paste Special"));
+        });
+        break;
+    }
+    }
+}
+
 void MainWindow::pasteFromClipboard(int mode)
 {
     if (m_tools->isActive())
@@ -648,19 +778,16 @@ void MainWindow::pasteFromClipboard(int mode)
         const QMimeData* mime = QApplication::clipboard()->mimeData();
         if (mime && mime->hasImage() && mode == 0) {
             // Imagem copiada (print, foto...): salva como PNG perto do desenho e insere.
-            const QImage image = qvariant_cast<QImage>(mime->imageData());
-            if (!image.isNull()) {
-                QDir dir = m_filePath.isEmpty()
-                               ? QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/InfoModel 3D/Imagens"))
-                               : QDir(QFileInfo(m_filePath).absolutePath() + QLatin1Char('/') + QFileInfo(m_filePath).completeBaseName() + QStringLiteral("_imagens"));
-                dir.mkpath(QStringLiteral("."));
-                const QString file = dir.filePath(QStringLiteral("imagem_%1.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss"))));
-                if (image.save(file)) {
-                    m_commandLine->print(tr("Image pasted from the clipboard, saved in %1").arg(QDir::toNativeSeparators(file)));
-                    m_tools->startImageAttach(file);
+            if (pasteImage(qvariant_cast<QImage>(mime->imageData())))
+                return;
+        }
+        if (mime && mime->hasUrls() && mode == 0) {
+            // Arquivo de imagem copiado no Explorador: insere o próprio arquivo.
+            for (const QUrl& url : mime->urls())
+                if (const QString f = url.toLocalFile(); isPastableImageFile(f)) {
+                    m_tools->startImageAttach(f);
                     return;
                 }
-            }
         }
         if (mime && mime->hasText() && mode == 0) {
             m_commandLine->insertText(mime->text().simplified());
@@ -892,6 +1019,7 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
     a = clip->addAction(tr("Paste as Block") + QStringLiteral("\tCtrl+Shift+V"), this, run("PASTEBLOCK"));
     a->setEnabled(canPaste);
     a = clip->addAction(tr("Paste to Original Coordinates"), this, run("PASTEORIG"));
+    clip->addAction(tr("Paste Special..."), this, run("PASTESPEC"));
     a->setEnabled(canPaste);
 
     QMenu* iso = menu.addMenu(tr("Isolate"));

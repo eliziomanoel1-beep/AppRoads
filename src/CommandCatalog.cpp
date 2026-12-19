@@ -155,6 +155,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("COPYBASE"), {}, QCoreApplication::translate("CommandCatalog", "Copies with a base point (Ctrl+Shift+C)"), QStringLiteral("copybase")},
         {QStringLiteral("PASTECLIP"), {}, QCoreApplication::translate("CommandCatalog", "Pastes from the clipboard (Ctrl+V)"), QStringLiteral("paste")},
         {QStringLiteral("PASTEORIG"), {}, QCoreApplication::translate("CommandCatalog", "Pastes at the original coordinates"), QStringLiteral("pasteorig")},
+        {QStringLiteral("MLEADERCOLLECT"), {QStringLiteral("MLC")}, QCoreApplication::translate("CommandCatalog", "Gathers the blocks of several multileaders into one multileader"), QStringLiteral("mleadercollect")},
+        {QStringLiteral("PASTESPEC"), {QStringLiteral("PA")}, QCoreApplication::translate("CommandCatalog", "Pastes choosing the format: objects, image, image file or text"), QStringLiteral("paste")},
         {QStringLiteral("PASTEBLOCK"), {}, QCoreApplication::translate("CommandCatalog", "Pastes as a block"), QStringLiteral("pasteblock")},
         {QStringLiteral("ISOLATEOBJECTS"), {}, QCoreApplication::translate("CommandCatalog", "Shows only the selected objects"), QString()},
         {QStringLiteral("HIDEOBJECTS"), {}, QCoreApplication::translate("CommandCatalog", "Hides the selected objects"), QString()},

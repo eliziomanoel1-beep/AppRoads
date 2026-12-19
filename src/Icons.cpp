@@ -487,6 +487,18 @@ void paint(QPainter& p, const QString& name)
         // Multileader: seta, linha até o patamar e as linhas do texto.
         const bool style = name == QLatin1String("mleaderstyle");
         const bool align = name == QLatin1String("mleaderalign");
+        if (name == QLatin1String("mleadercollect")) {
+            // Collect: uma seta só e três blocos lado a lado.
+            arrow(p, {22, 40}, {6, 60}, kStroke);
+            p.drawLine(QPointF(22, 40), QPointF(28, 40));
+            p.setPen(QPen(kAccent, 3));
+            for (int i = 0; i < 3; ++i)
+                p.drawRect(QRectF(30 + i * 11, 34, 9, 12));
+            p.setPen(QPen(kStroke, 3, Qt::DashLine));
+            p.drawLine(QPointF(36, 8), QPointF(36, 26));
+            p.drawLine(QPointF(50, 8), QPointF(50, 26));
+            return;
+        }
         if (!align) {
             arrow(p, {30, 26}, {8, 54}, kStroke);
             p.drawLine(QPointF(30, 26), QPointF(40, 26));

@@ -125,7 +125,7 @@ private:
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
         Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
-        MLeader, MLeaderEdit, MLeaderAlign,
+        MLeader, MLeaderEdit, MLeaderAlign, MLeaderCollect,
         Table, TableCell,
         SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
         Constraint, DelConstraint, AutoConstrain, ConstraintBar, // paramétrico (ToolManagerConstraint.cpp)
@@ -490,6 +490,18 @@ private:
     bool m_mlPreText = false;    // opção "pre enter Text": o texto vem antes da seta
     quint64 m_mlTarget = 0;      // MLEADEREDIT/ALIGN: multileader escolhido
     int m_mlReturn = 0;
+    // MLEADERCOLLECT: 0 = horizontal, 1 = vertical, 2 = em linhas (Wrap).
+    int m_mlCollectMode = 0;
+    double m_mlCollectWidth = 0.0; // Wrap: largura máxima (0 = pelo número)
+    int m_mlCollectNumber = 0;     // Wrap: blocos por linha (0 = pela largura)
+    struct MlCollectResult
+    {
+        BlockDefinition def;
+        quint64 baseId = 0;
+        std::shared_ptr<MLeaderEntity> leader;
+        std::vector<quint64> others;
+    };
+    std::optional<MlCollectResult> mlCollectBuild(const WorldPoint& at) const;
 
     // Paramétrico (ToolManagerConstraint.cpp).
     bool gcTool() const;
