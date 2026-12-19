@@ -979,9 +979,72 @@ const HatchPattern* findHatchPattern(const QString& name)
     return nullptr;
 }
 
+QStringList HatchEntity::gradientNames()
+{
+    return {QStringLiteral("GR_LINEAR"), QStringLiteral("GR_CYLIN"), QStringLiteral("GR_INVCYL"),
+            QStringLiteral("GR_SPHER"),  QStringLiteral("GR_INVSPH"), QStringLiteral("GR_HEMISP"),
+            QStringLiteral("GR_INVHEM"), QStringLiteral("GR_CURVED"), QStringLiteral("GR_INVCUR")};
+}
+
+HatchEntity::GradientFrame HatchEntity::gradientFrame() const
+{
+    GradientFrame f;
+    f.d = {std::cos(patternAngle), std::sin(patternAngle)};
+    f.n = {-f.d.y, f.d.x};
+    bool first = true;
+    Box box;
+    for (const auto& loop : loops)
+        for (const WorldPoint& p : loop) {
+            box.add(p);
+            const double u = p.x * f.d.x + p.y * f.d.y, v = p.x * f.n.x + p.y * f.n.y;
+            if (first) {
+                f.u0 = f.u1 = u;
+                f.v0 = f.v1 = v;
+                first = false;
+            }
+            f.u0 = std::min(f.u0, u), f.u1 = std::max(f.u1, u);
+            f.v0 = std::min(f.v0, v), f.v1 = std::max(f.v1, v);
+        }
+    if (box.valid())
+        f.c = {(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
+    if (!gradCentered) // fora do centro: a luz vai para cima e para a esquerda, como no CAD
+        f.c = f.c + WorldPoint{-(box.maxX - box.minX) / 4.0, (box.maxY - box.minY) / 4.0};
+    f.radius = std::max(1e-12, std::hypot(box.maxX - box.minX, box.maxY - box.minY) / 2.0);
+    return f;
+}
+
+double HatchEntity::gradientValue(const GradientFrame& f, const WorldPoint& p) const
+{
+    const double du = f.u1 - f.u0, dv = f.v1 - f.v0;
+    const double s = du > 0 ? std::clamp((p.x * f.d.x + p.y * f.d.y - f.u0) / du, 0.0, 1.0) : 0.0;
+    const double r = std::clamp(distance(p, f.c) / f.radius, 0.0, 1.0);
+    const QString name = pattern.toUpper();
+    if (name == QLatin1String("GR_CYLIN"))
+        return 1.0 - std::abs(2.0 * s - 1.0);
+    if (name == QLatin1String("GR_INVCYL"))
+        return std::abs(2.0 * s - 1.0);
+    if (name == QLatin1String("GR_SPHER"))
+        return 1.0 - r;
+    if (name == QLatin1String("GR_INVSPH"))
+        return r;
+    if (name == QLatin1String("GR_HEMISP") || name == QLatin1String("GR_INVHEM")) {
+        // Centro no meio da borda de baixo (no sentido do ângulo).
+        const double v = dv > 0 ? (p.x * f.n.x + p.y * f.n.y - f.v0) / dv : 0.0;
+        const double h = std::clamp(std::hypot(2.0 * s - 1.0, v), 0.0, 1.0);
+        return name == QLatin1String("GR_HEMISP") ? 1.0 - h : h;
+    }
+    if (name == QLatin1String("GR_CURVED"))
+        return 1.0 - (1.0 - s) * (1.0 - s);
+    if (name == QLatin1String("GR_INVCUR"))
+        return (1.0 - s) * (1.0 - s);
+    return s; // GR_LINEAR
+}
+
+double HatchEntity::gradientValue(const WorldPoint& p) const { return gradientValue(gradientFrame(), p); }
+
 bool HatchEntity::isSolid() const
 {
-    if (wipeout)
+    if (wipeout || isGradient())
         return true;
     const HatchPattern* p = findHatchPattern(pattern);
     return p ? p->families.empty() : pattern.compare(QLatin1String("SOLID"), Qt::CaseInsensitive) == 0;

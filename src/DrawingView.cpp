@@ -1231,6 +1231,10 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
             }
             return;
         }
+        if (hatch.isGradient() && !overrideColor) {
+            addGradientFill(out, hatch, ctx.transform);
+            return;
+        }
         if (hatch.isSolid()) {
             addSolidFill(out, hatch, ctx.transform, drawColor);
             return;
@@ -1313,6 +1317,58 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
         for (size_t i = 0; i < loop.size(); ++i)
             segs.push_back({loop[i], loop[(i + 1) % loop.size()]});
     addSegments(out, segs, nullptr, 1.0, color);
+}
+
+void DrawingView::addGradientFill(std::vector<Vertex>& out, const HatchEntity& source, const Affine& transform) const
+{
+    // Como o preenchimento sólido (uma linha por pixel), mas cada linha em pedacinhos
+    // com a cor do gradiente naquele ponto.
+    HatchEntity hatch = source;
+    if (!transform.isIdentity())
+        for (auto& loop : hatch.loops)
+            for (WorldPoint& p : loop)
+                p = transform.apply(p);
+    Box box;
+    for (const auto& loop : hatch.loops)
+        for (const WorldPoint& p : loop)
+            box.add(p);
+    if (!box.valid())
+        return;
+    Box view;
+    for (const QPointF& corner : {QPointF(0, 0), QPointF(width(), 0), QPointF(0, height()), QPointF(width(), height())})
+        view.add(screenToWorld(corner));
+    const double y0 = std::max(box.minY, view.minY), y1 = std::min(box.maxY, view.maxY);
+    if (y1 < y0)
+        return;
+    const HatchEntity::GradientFrame frame = hatch.gradientFrame();
+    const QColor c1 = hatch.gradColor1.toQColor(), c2 = hatch.gradColor2.toQColor();
+    auto mix = [&](double t) {
+        return QColor::fromRgbF(float(c1.redF() + (c2.redF() - c1.redF()) * t), float(c1.greenF() + (c2.greenF() - c1.greenF()) * t),
+                                float(c1.blueF() + (c2.blueF() - c1.blueF()) * t));
+    };
+    const double step = 1.0 / (m_pixelsPerMeter * std::max(devicePixelRatioF(), 1.0));
+    const double chunk = 4.0 * step;
+    std::vector<double> xs;
+    for (double y = y0 + step / 2.0; y <= y1; y += step) {
+        xs.clear();
+        for (const auto& loop : hatch.loops) {
+            const size_t n = loop.size();
+            for (size_t i = 0, j = n - 1; i < n; j = i++) {
+                const WorldPoint& a = loop[j];
+                const WorldPoint& b = loop[i];
+                if ((a.y > y) != (b.y > y))
+                    xs.push_back(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+            }
+        }
+        std::sort(xs.begin(), xs.end());
+        for (size_t i = 0; i + 1 < xs.size(); i += 2) {
+            const double xa = std::max(xs[i], view.minX), xb = std::min(xs[i + 1], view.maxX);
+            for (double x = xa; x < xb; x += chunk) {
+                const double xe = std::min(x + chunk, xb);
+                addLine(out, {x, y}, {xe, y}, mix(hatch.gradientValue(frame, {(x + xe) / 2.0, y})));
+            }
+        }
+    }
 }
 
 double DrawingView::gridMinorSpacing() const

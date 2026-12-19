@@ -1350,11 +1350,21 @@ void MainWindow::createRibbon()
         menu->addAction(icon("measure"), tr("Measure"), this, [this] { runFromMenu(QStringLiteral("MEASURE")); });
         menu->addAction(icon("boundary"), tr("Boundary"), this, [this] { runFromMenu(QStringLiteral("BOUNDARY")); });
         menu->addAction(icon("wipeout"), tr("Wipeout"), this, [this] { runFromMenu(QStringLiteral("WIPEOUT")); });
+        menu->addAction(icon("region"), tr("Region"), this, [this] { runFromMenu(QStringLiteral("REGION")); });
+        menu->addAction(icon("helix"), tr("Helix"), this, [this] { runFromMenu(QStringLiteral("HELIX")); });
         more->setMenu(menu);
         more->setPopupMode(QToolButton::InstantPopup);
     }
     draw->addSmall(icon("point"), tr("Point"), tr("Point (PO)"), run("POINT"));
-    draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
+    {
+        QToolButton* hb = draw->addSmall(icon("hatch"), tr("Hatch"), tr("Hatch (H)"), run("HATCH"));
+        auto* menu = new QMenu(hb);
+        menu->addAction(icon("hatch"), tr("Hatch"), this, [this] { runFromMenu(QStringLiteral("HATCH")); });
+        menu->addAction(icon("gradient"), tr("Gradient"), this, [this] { runFromMenu(QStringLiteral("GRADIENT")); });
+        menu->addAction(icon("boundary"), tr("Boundary"), this, [this] { runFromMenu(QStringLiteral("BOUNDARY")); });
+        hb->setMenu(menu);
+        hb->setPopupMode(QToolButton::MenuButtonPopup);
+    }
 
     RibbonPanel* modify = m_ribbon->addPanel(home, tr("Modify"));
     modify->addSmall(icon("move"), tr("Move"), tr("Move (M)"), run("MOVE"));
@@ -1683,6 +1693,9 @@ void MainWindow::createRibbon()
     m_hatchPatternCombo->setMinimumWidth(130);
     for (const HatchPattern& p : hatchPatterns())
         m_hatchPatternCombo->addItem(p.name);
+    m_hatchPatternCombo->insertSeparator(m_hatchPatternCombo->count());
+    for (const QString& g : HatchEntity::gradientNames()) // gradientes (GRADIENT)
+        m_hatchPatternCombo->addItem(g);
     m_hatchPatternCombo->setToolTip(tr("Hatch pattern"));
     hPattern->addWidget(m_hatchPatternCombo, 2);
     RibbonPanel* hProps = m_ribbon->addPanel(m_hatchTab, tr("Properties"));
@@ -1699,6 +1712,11 @@ void MainWindow::createRibbon()
     m_hatchAngleSpin->setSuffix(QStringLiteral("\u00B0"));
     m_hatchAngleSpin->setToolTip(tr("Pattern angle"));
     hProps->addWidget(m_hatchAngleSpin, 2);
+    RibbonPanel* hGradient = m_ribbon->addPanel(m_hatchTab, tr("Gradient"));
+    for (int k = 0; k < 2; ++k) {
+        m_gradButtons[k] = hGradient->addSmall(QIcon(), k == 0 ? tr("Color 1") : tr("Color 2"),
+                                               tr("Gradient color (patterns GR_...)"), [this, k] { pickGradientColor(k); });
+    }
     RibbonPanel* hOrigin = m_ribbon->addPanel(m_hatchTab, tr("Origin"));
     hOrigin->addLarge(icon("point"), tr("Set Origin"), tr("Click the point where the pattern starts"), [this] {
         const std::vector<quint64> ids = selectedHatches();
@@ -1741,6 +1759,30 @@ void MainWindow::createRibbon()
     connect(m_tools, &ToolManager::listRequested, this, &MainWindow::listSelection);
 }
 
+void MainWindow::pickGradientColor(int which)
+{
+    const std::vector<quint64> ids = m_tools->hatchActive() ? std::vector<quint64>{} : selectedHatches();
+    Color c = which == 0 ? m_tools->gradColor1 : m_tools->gradColor2;
+    if (!ids.empty()) {
+        const auto& h = static_cast<const HatchEntity&>(*m_doc->entity(ids.front()));
+        c = which == 0 ? h.gradColor1 : h.gradColor2;
+    }
+    if (!ColorDialog::choose(c, false, this))
+        return;
+    (which == 0 ? m_tools->gradColor1 : m_tools->gradColor2) = c;
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    for (quint64 id : ids) {
+        auto h = std::static_pointer_cast<HatchEntity>(m_doc->entity(id)->clone());
+        (which == 0 ? h->gradColor1 : h->gradColor2) = c;
+        changes.push_back({id, h});
+    }
+    if (!changes.empty()) {
+        m_doc->replaceEntities(changes, tr("Gradient color"));
+        m_doc->select(ids);
+    }
+    refreshHatchUi();
+}
+
 std::vector<quint64> MainWindow::selectedHatches() const
 {
     std::vector<quint64> ids;
@@ -1781,6 +1823,20 @@ void MainWindow::refreshHatchUi()
     m_hatchScaleSpin->setValue(scale);
     m_hatchAngleSpin->setValue(angle * 180.0 / 3.14159265358979323846);
     m_hatchAssocCheck->setChecked(assoc);
+    {
+        Color g[2] = {m_tools->gradColor1, m_tools->gradColor2};
+        if (!ids.empty()) {
+            const auto& h = static_cast<const HatchEntity&>(*m_doc->entity(ids.front()));
+            g[0] = h.gradColor1;
+            g[1] = h.gradColor2;
+        }
+        for (int k = 0; k < 2; ++k) {
+            QPixmap swatch(32, 32);
+            swatch.fill(g[k].toQColor());
+            m_gradButtons[k]->setIcon(QIcon(swatch));
+            m_gradButtons[k]->setEnabled(pattern.startsWith(QLatin1String("GR_"), Qt::CaseInsensitive));
+        }
+    }
     // Uma hachura que perdeu o contorno não volta a ser associativa por aqui.
     m_hatchAssocCheck->setEnabled(creating || assoc);
     m_updatingHatchUi = false;

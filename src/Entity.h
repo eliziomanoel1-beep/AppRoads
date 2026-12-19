@@ -612,6 +612,19 @@ public:
     // WIPEOUT: área que esconde o que está embaixo (pinta com a cor do fundo), com moldura.
     bool wipeout = false;
     bool wipeoutFrame = true;
+    // GRADIENT: padrão GR_LINEAR, GR_CYLIN, GR_INVCYL, GR_SPHER, GR_INVSPH, GR_HEMISP,
+    // GR_INVHEM, GR_CURVED ou GR_INVCUR, da cor 1 para a cor 2; o ângulo é patternAngle.
+    bool isGradient() const { return pattern.startsWith(QLatin1String("GR_"), Qt::CaseInsensitive); }
+    Color gradColor1 = Color::fromIndex(5);
+    Color gradColor2 = Color::fromIndex(2);
+    bool gradCentered = true;
+    // 0 = cor 1, 1 = cor 2, no ponto p.
+    double gradientValue(const WorldPoint& p) const;
+    // Caixa do gradiente (calculada uma vez para pintar muitos pontos).
+    struct GradientFrame { WorldPoint c, d, n; double u0 = 0, u1 = 1, v0 = 0, v1 = 1, radius = 1; };
+    GradientFrame gradientFrame() const;
+    double gradientValue(const GradientFrame& f, const WorldPoint& p) const;
+    static QStringList gradientNames();
     std::vector<quint64> boundaryIds; // objetos do contorno
     std::vector<WorldPoint> seeds;    // pontos clicados (vazio = feita com "Selecionar objetos")
 };

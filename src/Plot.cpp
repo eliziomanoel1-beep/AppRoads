@@ -1,5 +1,7 @@
 #include "Plot.h"
 
+#include <QImage>
+
 #include "Entity.h"
 
 #include <QCoreApplication>
@@ -279,6 +281,27 @@ private:
                     path.lineTo(q.x, q.y);
                 }
                 path.closeSubpath();
+            }
+            if (hatch.isGradient()) {
+                // Gradiente: imagem pequena com as cores, recortada pelo contorno.
+                const QRectF r = path.boundingRect();
+                const int w = std::clamp(int(r.width() * 4), 2, 600), h = std::clamp(int(r.height() * 4), 2, 600);
+                QImage img(w, h, QImage::Format_RGB32);
+                const HatchEntity::GradientFrame frame = hatch.gradientFrame();
+                const QColor c1 = hatch.gradColor1.toQColor(), c2 = hatch.gradColor2.toQColor();
+                const Affine inv = ctx.transform.inverted();
+                for (int y = 0; y < h; ++y)
+                    for (int x = 0; x < w; ++x) {
+                        const WorldPoint sheet{r.left() + (x + 0.5) * r.width() / w, r.top() + (y + 0.5) * r.height() / h};
+                        const double t = hatch.gradientValue(frame, inv.apply(sheet));
+                        img.setPixel(x, y, qRgb(int(c1.red() + (c2.red() - c1.red()) * t), int(c1.green() + (c2.green() - c1.green()) * t),
+                                                int(c1.blue() + (c2.blue() - c1.blue()) * t)));
+                    }
+                m_p.save();
+                m_p.setClipPath(path, Qt::IntersectClip);
+                m_p.drawImage(r, img);
+                m_p.restore();
+                return;
             }
             m_p.fillPath(path, hatch.wipeout ? QColor(Qt::white) : color); // wipeout: cobre com o papel
             return;

@@ -2,6 +2,7 @@
 
 #include <QHash>
 #include <QPainter>
+#include <QLinearGradient>
 #include <QPainterPath>
 #include <QFile>
 #include <QPixmap>
@@ -80,6 +81,30 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("gradient")) {
+        QLinearGradient g(QPointF(8, 8), QPointF(56, 56));
+        g.setColorAt(0, QColor(0x2b, 0xc4, 0x6a));
+        g.setColorAt(1, QColor(0xff, 0xd2, 0x1f));
+        p.setBrush(g);
+        p.drawRoundedRect(QRectF(8, 10, 48, 44), 4, 4);
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("region")) {
+        QPainterPath path;
+        path.moveTo(10, 50);
+        path.lineTo(10, 22);
+        path.quadTo(32, 4, 54, 22);
+        path.lineTo(54, 50);
+        path.closeSubpath();
+        p.setBrush(QColor(0x2b, 0xc4, 0x6a, 70));
+        p.drawPath(path);
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("helix")) {
+        QPainterPath path(QPointF(32, 32));
+        for (int i = 1; i <= 60; ++i) {
+            const double a = i * 0.3, r = 1.0 + i * 0.42;
+            path.lineTo(32 + r * std::cos(a), 32 + r * std::sin(a));
+        }
+        p.drawPath(path);
     } else if (name == QLatin1String("break")) {
         p.drawLine(QPointF(4, 40), QPointF(24, 26));
         p.drawLine(QPointF(40, 18), QPointF(60, 4));

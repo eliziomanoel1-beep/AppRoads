@@ -224,6 +224,20 @@ struct Affine
     }
 
     double determinant() const { return a * d - b * c; }
+    Affine inverted() const
+    {
+        const double det = determinant();
+        if (std::abs(det) < 1e-300)
+            return {};
+        Affine r;
+        r.a = d / det;
+        r.b = -b / det;
+        r.c = -c / det;
+        r.d = a / det;
+        r.tx = -(r.a * tx + r.c * ty);
+        r.ty = -(r.b * tx + r.d * ty);
+        return r;
+    }
     // Maior fator de escala (para decidir quantos segmentos usar em arcos).
     double maxScale() const { return std::max(std::hypot(a, b), std::hypot(c, d)); }
     bool isIdentity() const { return a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 && tx == 0.0 && ty == 0.0; }

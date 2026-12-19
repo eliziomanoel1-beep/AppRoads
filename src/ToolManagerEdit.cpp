@@ -38,6 +38,7 @@ bool ToolManager::editTool() const
     switch (m_tool) {
     case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
     case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
+    case Tool::Region: case Tool::Helix:
         return true;
     default:
         return false;
@@ -117,6 +118,22 @@ bool ToolManager::editPrompt(QString& text) const
         text = m_step == 0 ? tr("Enter object ordering option [Above objects/Under objects/Front/Back] <Back>:")
                            : tr("Select reference object:");
         return true;
+    case Tool::Helix:
+        if (m_step == 0)
+            text = tr("Specify center point of base:");
+        else if (m_step == 1)
+            text = m_helixDiameter ? tr("Specify base diameter <%1>:").arg(fmt(m_helixBase * 2))
+                                   : tr("Specify base radius or [Diameter] <%1>:").arg(fmt(m_helixBase));
+        else if (m_step == 2)
+            text = m_helixDiameter ? tr("Specify top diameter <%1>:").arg(fmt(m_helixTop * 2))
+                                   : tr("Specify top radius or [Diameter] <%1>:").arg(fmt(m_helixTop));
+        else if (m_step == 3)
+            text = tr("Specify helix height or [Turns/tWist] <%1>:").arg(fmt(m_helixHeight));
+        else if (m_step == 4)
+            text = tr("Enter number of turns <%1>:").arg(fmt(m_helixTurns));
+        else
+            text = tr("Enter twist direction of helix [CW/CCW] <%1>:").arg(m_helixCCW ? QStringLiteral("CCW") : QStringLiteral("CW"));
+        return true;
     default:
         return false;
     }
@@ -142,6 +159,11 @@ bool ToolManager::editAfterSelection()
         break;
     }
     case Tool::Overkill: editOverkill(sel); break;
+    case Tool::Region: editRegion(sel); break;
+    case Tool::Helix:
+        emit message(tr("Number of turns = %1     Twist=%2").arg(fmt(m_helixTurns), m_helixCCW ? QStringLiteral("CCW") : QStringLiteral("CW")));
+        prompt();
+        return true;
     case Tool::SetByLayer: {
         std::vector<std::pair<quint64, EntityPtr>> changes;
         for (quint64 id : sel)
@@ -516,6 +538,27 @@ bool ToolManager::editPoint(const WorldPoint& p)
             editDrawOrder(m_drawOrderOption, id);
         return true;
     }
+    case Tool::Helix:
+        if (m_step == 0) {
+            m_points = {p};
+            m_step = 1;
+        } else if (m_step == 1 || m_step == 2) {
+            const double r = distance(m_points.front(), p);
+            if (r <= 0)
+                return true;
+            (m_step == 1 ? m_helixBase : m_helixTop) = r;
+            if (m_step == 1)
+                m_helixTop = r;
+            m_helixDiameter = false;
+            ++m_step;
+        } else if (m_step == 3) {
+            editHelix(distance(m_points.front(), p));
+            return true;
+        } else {
+            return true;
+        }
+        prompt();
+        return true;
     default:
         return false;
     }
@@ -603,6 +646,62 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         if (m_step == 2)
             return editPeditOption(upper);
         return false;
+    case Tool::Helix: {
+        if (m_step == 0)
+            return false;
+        if ((m_step == 1 || m_step == 2) && isOption(upper, {"D", "DIAMETER", "DIAMETRO", "DIÂMETRO"})) {
+            m_helixDiameter = true;
+            prompt();
+            return true;
+        }
+        if (m_step == 3 && isOption(upper, {"T", "TURNS", "VOLTAS"})) {
+            m_step = 4;
+            prompt();
+            return true;
+        }
+        if (m_step == 3 && isOption(upper, {"W", "TWIST", "G", "GIRO"})) {
+            m_step = 5;
+            prompt();
+            return true;
+        }
+        if (m_step == 5) {
+            if (isOption(upper, {"CW", "H", "HORARIO", "HORÁRIO"}))
+                m_helixCCW = false;
+            else if (isOption(upper, {"CCW", "AH", "ANTIHORARIO", "ANTI-HORÁRIO"}))
+                m_helixCCW = true;
+            else
+                return false;
+            m_step = 3;
+            prompt();
+            return true;
+        }
+        if (!num)
+            return false;
+        if (m_step == 1 || m_step == 2) {
+            const double r = m_helixDiameter ? v / 2.0 : v;
+            if (r <= 0) {
+                emit message(tr("The value must be greater than zero."));
+                return true;
+            }
+            (m_step == 1 ? m_helixBase : m_helixTop) = r;
+            if (m_step == 1)
+                m_helixTop = r;
+            m_helixDiameter = false;
+            ++m_step;
+        } else if (m_step == 3) {
+            editHelix(v);
+            return true;
+        } else if (m_step == 4) {
+            if (v <= 0 || v > 500) {
+                emit message(tr("Enter a number of turns between 0 and 500."));
+                return true;
+            }
+            m_helixTurns = v;
+            m_step = 3;
+        }
+        prompt();
+        return true;
+    }
     case Tool::DrawOrder:
         if (m_step != 0)
             return false;
@@ -757,7 +856,119 @@ bool ToolManager::editEnter()
     case Tool::BreakAtPoint:
         finish();
         return true;
+    case Tool::Helix:
+        if (m_step == 1 || m_step == 2) {
+            if (m_step == 1)
+                m_helixTop = m_helixBase;
+            m_helixDiameter = false;
+            ++m_step;
+            prompt();
+        } else if (m_step == 3) {
+            editHelix(m_helixHeight);
+        } else if (m_step >= 4) {
+            m_step = 3;
+            prompt();
+        }
+        return true;
     default:
         return false;
     }
+}
+
+// REGION: objetos fechados (e cadeias de linhas/arcos que fecham) viram regiões
+// (polilinhas fechadas; os originais saem, como no CAD).
+void ToolManager::editRegion(const std::vector<quint64>& ids)
+{
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    std::vector<EntityPtr> added;
+    std::vector<quint64> open;
+    int loops = 0;
+    for (quint64 id : ids) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        std::shared_ptr<PolylineEntity> closed;
+        if (e->type() == EntityType::Polyline && static_cast<const PolylineEntity&>(*e).closed) {
+            ++loops; // já é fechada: fica como está
+            continue;
+        }
+        if (e->type() == EntityType::Circle) {
+            const auto& c = static_cast<const CircleEntity&>(*e);
+            closed = std::make_shared<PolylineEntity>(
+                std::vector<WorldPoint>{{c.center.x + c.radius, c.center.y}, {c.center.x - c.radius, c.center.y}}, true);
+            closed->setBulge(0, 1.0);
+            closed->setBulge(1, 1.0);
+        } else if (const auto pl = modify::curveToPolyline(*e); pl && pl->closed) {
+            closed = pl;
+        } else if (e->type() == EntityType::Line || e->type() == EntityType::Arc || e->type() == EntityType::Polyline) {
+            open.push_back(id);
+            continue;
+        }
+        if (closed) {
+            closed->props = e->props;
+            closed->space = e->space;
+            changes.push_back({id, closed});
+            ++loops;
+        }
+    }
+    // Linhas e arcos: junta em cadeias; as que fecham viram região.
+    while (!open.empty()) {
+        std::vector<EntityPtr> keep;
+        std::vector<const Entity*> list;
+        for (quint64 id : open) {
+            keep.push_back(m_doc->entity(id));
+            list.push_back(keep.back().get());
+        }
+        const modify::JoinResult r = modify::join(list);
+        std::vector<size_t> used = r.ok ? r.used : std::vector<size_t>{0};
+        if (r.ok && r.joined) {
+            std::shared_ptr<Entity> loop = r.joined;
+            if (loop->type() == EntityType::Circle) {
+                const auto& c = static_cast<const CircleEntity&>(*loop);
+                auto pl = std::make_shared<PolylineEntity>(
+                    std::vector<WorldPoint>{{c.center.x + c.radius, c.center.y}, {c.center.x - c.radius, c.center.y}}, true);
+                pl->setBulge(0, 1.0);
+                pl->setBulge(1, 1.0);
+                pl->props = c.props;
+                loop = pl;
+            }
+            if (loop->type() == EntityType::Polyline && static_cast<const PolylineEntity&>(*loop).closed) {
+                changes.push_back({open[used[0]], loop});
+                for (size_t k = 1; k < used.size(); ++k)
+                    changes.push_back({open[used[k]], nullptr});
+                ++loops;
+            }
+        }
+        std::vector<quint64> rest;
+        for (size_t k = 0; k < open.size(); ++k)
+            if (std::find(used.begin(), used.end(), k) == used.end())
+                rest.push_back(open[k]);
+        open = rest;
+    }
+    if (!changes.empty())
+        m_doc->modifyEntities(changes, added, tr("Region"));
+    emit message(tr("%1 loop(s) extracted.").arg(loops));
+    emit message(tr("%1 Region(s) created.").arg(loops));
+}
+
+// HELIX: na planta, a espiral (o raio vai da base ao topo), como spline.
+void ToolManager::editHelix(double height)
+{
+    if (height < 0)
+        height = -height;
+    m_helixHeight = height > 0 ? height : m_helixHeight;
+    const WorldPoint c = m_points.empty() ? WorldPoint{} : m_points.front();
+    const int perTurn = 16;
+    const int n = std::max(8, int(std::ceil(m_helixTurns * perTurn)));
+    std::vector<WorldPoint> pts;
+    for (int i = 0; i <= n; ++i) {
+        const double t = double(i) / n;
+        const double a = (m_helixCCW ? 1.0 : -1.0) * 2.0 * kPi * m_helixTurns * t;
+        const double r = m_helixBase + (m_helixTop - m_helixBase) * t;
+        pts.push_back({c.x + r * std::cos(a), c.y + r * std::sin(a)});
+    }
+    if (auto sp = SplineEntity::throughPoints(pts, false))
+        addDrawn(sp, tr("Helix"));
+    else
+        finish();
 }

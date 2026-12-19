@@ -83,7 +83,7 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -257,6 +257,9 @@ public:
     void hatchSelectMode(); // botão "Selecionar objetos"
     void hatchPickMode();   // botão "Clicar dentro"
     bool hatchActive() const { return m_tool == Tool::Hatch; }
+    // Cores do gradiente (GRADIENT): ficam para o próximo uso.
+    Color gradColor1 = Color::fromIndex(5);
+    Color gradColor2 = Color::fromIndex(2);
     void finishHatch() { if (m_tool == Tool::Hatch) commitHatch(); }
 private:
     bool m_hatchAssociative = true;
@@ -304,6 +307,12 @@ private:
     double m_lenDelta = 0.0, m_lenPercent = 100.0, m_lenTotal = 1.0, m_lenAngleDeg = 0.0;
     std::vector<quint64> m_peditJoin;
     int m_drawOrderOption = 3;    // 0 = acima, 1 = abaixo, 2 = frente, 3 = trás
+    // HELIX: raios, altura, voltas e sentido (ficam para o próximo uso, como no CAD).
+    double m_helixBase = 1.0, m_helixTop = 1.0, m_helixHeight = 1.0, m_helixTurns = 3.0;
+    bool m_helixCCW = true;
+    bool m_helixDiameter = false;
+    void editRegion(const std::vector<quint64>& ids);
+    void editHelix(double height);
 
     // MOVE/COPY/ROTATE/SCALE com as opções do CAD (ToolManagerXform.cpp).
     bool xformTool() const;

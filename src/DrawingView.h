@@ -206,6 +206,7 @@ private:
                  const QColor& color) const;
     void addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatch, const Affine& transform,
                       const QColor& color) const;
+    void addGradientFill(std::vector<Vertex>& out, const HatchEntity& hatch, const Affine& transform) const;
     void addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs, const LinetypeDef* linetype,
                      double scale, const QColor& color) const;
     void addEntity(std::vector<Vertex>& out, const Entity& e, const DrawContext& ctx,

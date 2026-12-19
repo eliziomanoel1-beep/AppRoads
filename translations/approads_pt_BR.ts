@@ -574,6 +574,18 @@
         <source>Sets color, linetype and lineweight of the selected objects to ByLayer</source>
         <translation>Põe cor, tipo e espessura de linha dos objetos selecionados como ByLayer</translation>
     </message>
+    <message>
+        <source>Fills a closed area with a two-color gradient</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Turns closed objects (or lines and arcs that close) into regions</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Draws a helix (spiral): base and top radius, height, turns and twist</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -4099,6 +4111,34 @@ Restart now?</translation>
         <source>Delete Duplicate Objects</source>
         <translation>Apagar duplicados</translation>
     </message>
+    <message>
+        <source>Region</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Helix</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Gradient</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Color 1</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Color 2</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Gradient color (patterns GR_...)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Gradient color</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6991,6 +7031,62 @@ Restart now?</translation>
     <message>
         <source>0 segments added to polyline</source>
         <translation>0 trechos acrescentados à polilinha</translation>
+    </message>
+    <message>
+        <source>Specify center point of base:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify base diameter &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify base radius or [Diameter] &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify top diameter &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify top radius or [Diameter] &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Specify helix height or [Turns/tWist] &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Enter number of turns &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Enter twist direction of helix [CW/CCW] &lt;%1&gt;:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Number of turns = %1     Twist=%2</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Enter a number of turns between 0 and 500.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Region</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>%1 loop(s) extracted.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>%1 Region(s) created.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Helix</source>
+        <translation type="unfinished" />
     </message>
 </context>
 <context>

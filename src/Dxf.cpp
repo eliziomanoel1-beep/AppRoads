@@ -910,6 +910,35 @@ private:
                                                       {0, 0}, hatch->patternAngle);
                 hatch->origin = WorldPoint{r.num(43), r.num(44)} - famBase;
             }
+            if (r.integer(450) == 1) { // gradiente
+                static const std::map<QString, QString> names = {
+                    {QStringLiteral("LINEAR"), QStringLiteral("GR_LINEAR")}, {QStringLiteral("CYLINDER"), QStringLiteral("GR_CYLIN")},
+                    {QStringLiteral("INVCYLINDER"), QStringLiteral("GR_INVCYL")}, {QStringLiteral("SPHERICAL"), QStringLiteral("GR_SPHER")},
+                    {QStringLiteral("INVSPHERICAL"), QStringLiteral("GR_INVSPH")}, {QStringLiteral("HEMISPHERICAL"), QStringLiteral("GR_HEMISP")},
+                    {QStringLiteral("INVHEMISPHERICAL"), QStringLiteral("GR_INVHEM")}, {QStringLiteral("CURVED"), QStringLiteral("GR_CURVED")},
+                    {QStringLiteral("INVCURVED"), QStringLiteral("GR_INVCUR")}};
+                const auto it = names.find(r.str(470, QStringLiteral("LINEAR")).trimmed().toUpper());
+                hatch->pattern = it != names.end() ? it->second : QStringLiteral("GR_LINEAR");
+                hatch->patternAngle = r.num(460);
+                hatch->gradCentered = r.num(461) == 0.0;
+                // Cores: depois de cada 463 vêm 63 (índice) e 421 (RGB).
+                int k = -1;
+                for (const auto& [code, value] : r.g) {
+                    if (code == 463)
+                        ++k;
+                    else if (k >= 0 && k < 2 && (code == 63 || code == 421)) {
+                        Color& c = k == 0 ? hatch->gradColor1 : hatch->gradColor2;
+                        if (code == 421) {
+                            const uint v = value.trimmed().toUInt();
+                            const QColor q(int((v >> 16) & 0xff), int((v >> 8) & 0xff), int(v & 0xff));
+                            if (!(c.kind == Color::Kind::Index && c.toQColor().rgb() == q.rgb()))
+                                c = Color::fromRgb(q);
+                        } else if (c.kind != Color::Kind::True) {
+                            c = Color::fromIndex(std::clamp(value.trimmed().toInt(), 1, 255));
+                        }
+                    }
+                }
+            }
             add(out, hatch, r, true);
         } else if (t == QLatin1String("SOLID") || t == QLatin1String("TRACE")) {
             const WorldPoint p0 = r.point(10), p1 = r.point(11), p2 = r.point(12), p3 = r.point(13, p2);
@@ -2004,6 +2033,30 @@ private:
                 }
             }
             pi(98, 0);
+            if (x.isGradient()) {
+                static const std::map<QString, QString> names = {
+                    {QStringLiteral("GR_LINEAR"), QStringLiteral("LINEAR")}, {QStringLiteral("GR_CYLIN"), QStringLiteral("CYLINDER")},
+                    {QStringLiteral("GR_INVCYL"), QStringLiteral("INVCYLINDER")}, {QStringLiteral("GR_SPHER"), QStringLiteral("SPHERICAL")},
+                    {QStringLiteral("GR_INVSPH"), QStringLiteral("INVSPHERICAL")}, {QStringLiteral("GR_HEMISP"), QStringLiteral("HEMISPHERICAL")},
+                    {QStringLiteral("GR_INVHEM"), QStringLiteral("INVHEMISPHERICAL")}, {QStringLiteral("GR_CURVED"), QStringLiteral("CURVED")},
+                    {QStringLiteral("GR_INVCUR"), QStringLiteral("INVCURVED")}};
+                const auto it = names.find(x.pattern.toUpper());
+                pi(450, 1);
+                pi(451, 0);
+                p(460, normalizeAngle(x.patternAngle));
+                p(461, x.gradCentered ? 0.0 : 1.0);
+                pi(452, 0);
+                p(462, 1.0);
+                pi(453, 2);
+                for (int k = 0; k < 2; ++k) {
+                    const Color& c = k == 0 ? x.gradColor1 : x.gradColor2;
+                    const QColor q = c.toQColor();
+                    p(463, double(k));
+                    pi(63, c.kind == Color::Kind::Index ? c.index : 7);
+                    pi(421, (q.red() << 16) | (q.green() << 8) | q.blue());
+                }
+                p(470, it != names.end() ? it->second : QStringLiteral("LINEAR"));
+            }
             break;
         }
         }

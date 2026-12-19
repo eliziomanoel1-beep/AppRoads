@@ -151,6 +151,8 @@ private:
     QDoubleSpinBox* m_hatchScaleSpin = nullptr;
     QDoubleSpinBox* m_hatchAngleSpin = nullptr;
     QCheckBox* m_hatchAssocCheck = nullptr;
+    QToolButton* m_gradButtons[2] = {nullptr, nullptr};
+    void pickGradientColor(int which);
     bool m_updatingHatchUi = false;
     bool m_hatchTabShown = false;
     void refreshHatchUi();

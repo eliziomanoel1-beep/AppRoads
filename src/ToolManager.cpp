@@ -98,6 +98,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("INSERT"), Tool::Insert}, {QStringLiteral("I"), Tool::Insert}, {QStringLiteral("-INSERT"), Tool::Insert}, {QStringLiteral("DDINSERT"), Tool::Insert}, {QStringLiteral("INSERIR"), Tool::Insert},
         {QStringLiteral("ATTDEF"), Tool::AttDef}, {QStringLiteral("ATT"), Tool::AttDef}, {QStringLiteral("-ATTDEF"), Tool::AttDef}, {QStringLiteral("ATRIBUTO"), Tool::AttDef},
         {QStringLiteral("EXPLODE"), Tool::Explode}, {QStringLiteral("X"), Tool::Explode}, {QStringLiteral("EXPLODIR"), Tool::Explode},
+        {QStringLiteral("GRADIENT"), Tool::Hatch}, {QStringLiteral("GD"), Tool::Hatch}, {QStringLiteral("GRADIENTE"), Tool::Hatch},
         {QStringLiteral("HATCH"), Tool::Hatch}, {QStringLiteral("H"), Tool::Hatch}, {QStringLiteral("-HATCH"), Tool::Hatch}, {QStringLiteral("BH"), Tool::Hatch}, {QStringLiteral("BHATCH"), Tool::Hatch}, {QStringLiteral("HACHURA"), Tool::Hatch},
         {QStringLiteral("TRIM"), Tool::Trim}, {QStringLiteral("TR"), Tool::Trim}, {QStringLiteral("APARAR"), Tool::Trim},
         {QStringLiteral("EXTEND"), Tool::Extend}, {QStringLiteral("EX"), Tool::Extend}, {QStringLiteral("ESTENDER"), Tool::Extend},
@@ -126,6 +127,8 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("DRAWORDER"), Tool::DrawOrder}, {QStringLiteral("DR"), Tool::DrawOrder}, {QStringLiteral("ORDEM"), Tool::DrawOrder},
         {QStringLiteral("SETBYLAYER"), Tool::SetByLayer}, {QStringLiteral("PORLAYER"), Tool::SetByLayer},
         {QStringLiteral("TEXTTOFRONT"), Tool::TextToFront}, {QStringLiteral("TEXTOFRENTE"), Tool::TextToFront},
+        {QStringLiteral("REGION"), Tool::Region}, {QStringLiteral("REG"), Tool::Region}, {QStringLiteral("REGIAO"), Tool::Region},
+        {QStringLiteral("HELIX"), Tool::Helix}, {QStringLiteral("HELICE"), Tool::Helix},
         {QStringLiteral("WIPEOUT"), Tool::Wipeout}, {QStringLiteral("MASCARA"), Tool::Wipeout},
         {QStringLiteral("SPLINE"), Tool::Spline}, {QStringLiteral("SPL"), Tool::Spline},
         {QStringLiteral("SPLINECV"), Tool::Spline},
@@ -172,7 +175,7 @@ bool ToolManager::needsSelection(Tool tool)
            || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
            || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List
            || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::DrawOrder
-           || tool == Tool::SetByLayer;
+           || tool == Tool::SetByLayer || tool == Tool::Region;
 }
 
 bool ToolManager::expectsText() const
@@ -222,6 +225,12 @@ bool ToolManager::start(const QString& name)
     const QString upperName = name.toUpper();
     if (upperName == QLatin1String("ARRAYRECT"))
         m_arrayPolar = false;
+    const bool gradientCmd = upperName == QLatin1String("GRADIENT") || upperName == QLatin1String("GD")
+                             || upperName == QLatin1String("GRADIENTE");
+    if (gradientCmd && !m_hatchPattern.startsWith(QLatin1String("GR_")))
+        m_hatchPattern = QStringLiteral("GR_LINEAR");
+    else if (tool == Tool::Hatch && !gradientCmd && m_hatchPattern.startsWith(QLatin1String("GR_")))
+        m_hatchPattern = QStringLiteral("ANSI31");
     if (tool == Tool::BParameter) {
         static const std::map<QString, BlockParameter::Kind> kinds = {
             {QStringLiteral("BPARAMPOINT"), BlockParameter::Kind::Point}, {QStringLiteral("BPARAMLINEAR"), BlockParameter::Kind::Linear},
@@ -1310,6 +1319,8 @@ void ToolManager::commitHatch()
 {
     if (!m_hatchLoops.empty()) {
         auto hatch = std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle);
+        hatch->gradColor1 = gradColor1;
+        hatch->gradColor2 = gradColor2;
         // Associativa se o contorno veio só de um jeito (clicando dentro ou selecionando).
         const bool mixed = m_hatchBySelection && !m_hatchSeeds.empty();
         if (m_hatchAssociative && !mixed && !m_hatchBoundaryIds.empty()) {

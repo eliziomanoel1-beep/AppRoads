@@ -1963,6 +1963,46 @@ int main(int argc, char* argv[])
         CHECK(!to.isActive() && std::prev(o.entities().end())->second->type() == EntityType::Circle);
     }
 
+    // REGION, HELIX, GRADIENT
+    {
+        const double E = 500000.0, N = 7400000.0;
+        Document d;
+        ToolManager t(&d);
+        const auto l1 = d.addEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 10, N})}, "a").front();
+        const auto l2 = d.addEntities({std::make_shared<LineEntity>(WorldPoint{E + 10, N}, WorldPoint{E + 10, N + 10})}, "a").front();
+        const auto l3 = d.addEntities({std::make_shared<LineEntity>(WorldPoint{E + 10, N + 10}, WorldPoint{E, N})}, "a").front();
+        d.select({l1, l2, l3});
+        CHECK(t.start("REGION"));
+        CHECK(d.entities().size() == 1);
+        const auto* reg = dynamic_cast<const PolylineEntity*>(d.entities().begin()->second.get());
+        CHECK(reg && reg->closed && near(reg->area(), 50.0, 1e-6));
+        CHECK(t.start("HELIX"));
+        t.pointPicked({E + 100, N});
+        t.input("5");
+        t.input("2");
+        t.input("T");
+        t.input("4");
+        t.input("10");
+        CHECK(!t.isActive() && lastOf<SplineEntity>(d) != nullptr);
+        // Gradiente: valor 0 numa ponta e 1 na outra; DXF ida e volta.
+        HatchEntity g({{{0, 0}, {10, 0}, {10, 5}, {0, 5}}}, QStringLiteral("GR_LINEAR"), 1.0, 0.0);
+        g.gradColor2 = Color::fromIndex(3);
+        CHECK(near(g.gradientValue({0, 2}), 0.0) && near(g.gradientValue({10, 2}), 1.0) && g.isSolid());
+        Document gd;
+        gd.addEntities({std::make_shared<HatchEntity>(g)}, "a");
+        const QString file = QDir::temp().filePath(QStringLiteral("approads_gradient_test.dxf"));
+        QString err;
+        CHECK(writeDxfFile(file, gd, &err));
+        DxfDrawing back;
+        CHECK(readDxfFile(file, back, &err));
+        const HatchEntity* gh = nullptr;
+        for (const auto& e : back.entities)
+            if (e->type() == EntityType::Hatch)
+                gh = static_cast<const HatchEntity*>(e.get());
+        CHECK(gh && gh->pattern == QLatin1String("GR_LINEAR") && gh->gradColor2 == Color::fromIndex(3));
+        QFile::remove(file);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }
