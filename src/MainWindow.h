@@ -94,6 +94,9 @@ private:
     bool runLayoutCommand(const QString& name, const QString& args);
     // Área de transferência, seleção e menu do botão direito (MainWindowEdit.cpp)
     bool runEditCommand(const QString& name, const QString& args);
+    // Ferramentas de layer pelo objeto (LAYISO, LAYOFF, LAYFRZ, LAYLCK...).
+    void layerTool(const QString& name);
+    std::vector<Layer> m_layIsoSaved; // estado antes do LAYISO (para o LAYUNISO)
     void showDrawingContextMenu(const QPoint& globalPos);
     void copyToClipboard(bool cut, bool askBase);
     void pasteFromClipboard(int mode); // 0 = no ponto, 1 = coordenadas originais, 2 = como bloco

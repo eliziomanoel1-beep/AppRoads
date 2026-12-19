@@ -1052,12 +1052,9 @@ void MainWindow::createRibbon()
     modify->addSmall(icon("chamfer"), tr("Chamfer"), tr("Chamfer (CHA)"), run("CHAMFER"));
     modify->addSmall(icon("array"), tr("Array"), tr("Array (AR)"), run("ARRAY"));
     modify->addSmall(icon("stretch"), tr("Stretch"), tr("Stretch (S)"), run("STRETCH"));
-    modify->addSmall(icon("undo"), tr("Undo"), tr("Undo (Ctrl+Z)"), [this] { undo(); });
-    modify->addSmall(icon("redo"), tr("Redo"), tr("Redo (Ctrl+Y)"), [this] { redo(); });
 
     RibbonPanel* annotation = m_ribbon->addPanel(home, tr("Annotation"));
     annotation->addLarge(icon("text"), tr("Text"), tr("Text (T)"), run("TEXT"));
-    annotation->addSmall(icon("dist"), tr("Distance"), tr("Distance (DI)"), run("DIST"));
 
     RibbonPanel* layers = m_ribbon->addPanel(home, tr("Layers"));
     layers->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
@@ -1080,6 +1077,14 @@ void MainWindow::createRibbon()
                      });
     layers->addSmall(icon("layernew"), tr("New Layer"), tr("Opens the Layer Properties Manager"),
                      [this] { openLayerManager(); });
+    layers->addSmall(icon("layiso"), QString(), tr("Isolate") + QStringLiteral("\n") + tr("Keep only the layers of the selected objects on (LAYISO)"), run("LAYISO"));
+    layers->addSmall(icon("layuniso"), QString(), tr("Unisolate") + QStringLiteral("\n") + tr("Bring back the layers turned off by Isolate (LAYUNISO)"), run("LAYUNISO"));
+    layers->addSmall(icon("layoff"), QString(), tr("Off") + QStringLiteral("\n") + tr("Turn off the layers of the selected objects (LAYOFF)"), run("LAYOFF"));
+    layers->addSmall(icon("layon"), QString(), tr("All On") + QStringLiteral("\n") + tr("Turn all layers on (LAYON)"), run("LAYON"));
+    layers->addSmall(icon("layfrz"), QString(), tr("Freeze") + QStringLiteral("\n") + tr("Freeze the layers of the selected objects (LAYFRZ)"), run("LAYFRZ"));
+    layers->addSmall(icon("laythw"), QString(), tr("Thaw All") + QStringLiteral("\n") + tr("Thaw all layers (LAYTHW)"), run("LAYTHW"));
+    layers->addSmall(icon("laylck"), QString(), tr("Lock") + QStringLiteral("\n") + tr("Lock the layers of the selected objects (LAYLCK)"), run("LAYLCK"));
+    layers->addSmall(icon("layulk"), QString(), tr("Unlock") + QStringLiteral("\n") + tr("Unlock the layers of the selected objects (LAYULK)"), run("LAYULK"));
     connect(m_layerCombo, &QComboBox::activated, this, [this](int index) {
         const QString layer = m_layerCombo->itemData(index).toString();
         if (layer.isEmpty())
@@ -1173,6 +1178,25 @@ void MainWindow::createRibbon()
         applyProps(tr("Lineweight"), [lw](EntityProps& p) { p.lineweight = lw; });
         refreshPropertyCombos();
     });
+
+    RibbonPanel* utilities = m_ribbon->addPanel(home, tr("Utilities"));
+    utilities->addLarge(icon("dist"), tr("Measure"), tr("Distance between two points (DI)"), run("DIST"));
+    utilities->addSmall(icon("calc"), QString(), tr("Calculator") + QStringLiteral("\n") + tr("QuickCalc (Ctrl+8)"), run("QUICKCALC"));
+    utilities->addSmall(icon("selectall"), QString(), tr("Select All") + QStringLiteral("\n") + tr("Select all objects (Ctrl+A)"), run("SELECTALL"));
+    utilities->addSmall(icon("count"), QString(), tr("Count") + QStringLiteral("\n") + tr("Count the selected objects by type (COUNT)"), run("COUNT"));
+
+    RibbonPanel* clip = m_ribbon->addPanel(home, tr("Clipboard"));
+    QToolButton* paste = clip->addLarge(icon("paste"), tr("Paste"), tr("Paste (Ctrl+V)"), run("PASTECLIP"));
+    auto* pasteMenu = new QMenu(paste);
+    pasteMenu->addAction(icon("paste"), tr("Paste"), this, [this] { runFromMenu(QStringLiteral("PASTECLIP")); });
+    pasteMenu->addAction(icon("pasteorig"), tr("Paste to Original Coordinates"), this,
+                         [this] { runFromMenu(QStringLiteral("PASTEORIG")); });
+    pasteMenu->addAction(icon("pasteblock"), tr("Paste as Block"), this, [this] { runFromMenu(QStringLiteral("PASTEBLOCK")); });
+    paste->setMenu(pasteMenu);
+    paste->setPopupMode(QToolButton::MenuButtonPopup);
+    clip->addSmall(icon("cut"), QString(), tr("Cut") + QStringLiteral("\n") + tr("Cut (Ctrl+X)"), run("CUTCLIP"));
+    clip->addSmall(icon("copyclip"), QString(), tr("Copy Clip") + QStringLiteral("\n") + tr("Copy to the clipboard (Ctrl+C)"), run("COPYCLIP"));
+    clip->addSmall(icon("copybase"), QString(), tr("Copy with Base Point") + QStringLiteral("\n") + tr("Copy with a base point (Ctrl+Shift+C)"), run("COPYBASE"));
 
     // Aba Insert
     const QString insertTab = tr("Insert");

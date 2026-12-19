@@ -1183,16 +1183,8 @@ Restart now?</translation>
         <translation>Desfazer</translation>
     </message>
     <message>
-        <source>Undo (Ctrl+Z)</source>
-        <translation>Desfazer (Ctrl+Z)</translation>
-    </message>
-    <message>
         <source>Redo</source>
         <translation>Refazer</translation>
-    </message>
-    <message>
-        <source>Redo (Ctrl+Y)</source>
-        <translation>Refazer (Ctrl+Y)</translation>
     </message>
     <message>
         <source>Annotation</source>
@@ -1201,10 +1193,6 @@ Restart now?</translation>
     <message>
         <source>Text</source>
         <translation>Texto</translation>
-    </message>
-    <message>
-        <source>Distance</source>
-        <translation>Distância</translation>
     </message>
     <message>
         <source>Layers</source>
@@ -2557,6 +2545,178 @@ Restart now?</translation>
     <message>
         <source>Hatch Edit</source>
         <translation>Editar hachura</translation>
+    </message>
+    <message>
+        <source>Keep only the layers of the selected objects on (LAYISO)</source>
+        <translation>Deixa ligados só os layers dos objetos selecionados (LAYISO)</translation>
+    </message>
+    <message>
+        <source>Unisolate</source>
+        <translation>Desfazer isolar</translation>
+    </message>
+    <message>
+        <source>Bring back the layers turned off by Isolate (LAYUNISO)</source>
+        <translation>Traz de volta os layers desligados pelo Isolar (LAYUNISO)</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Desligar</translation>
+    </message>
+    <message>
+        <source>Turn off the layers of the selected objects (LAYOFF)</source>
+        <translation>Desliga os layers dos objetos selecionados (LAYOFF)</translation>
+    </message>
+    <message>
+        <source>All On</source>
+        <translation>Ligar todos</translation>
+    </message>
+    <message>
+        <source>Turn all layers on (LAYON)</source>
+        <translation>Liga todos os layers (LAYON)</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation>Congelar</translation>
+    </message>
+    <message>
+        <source>Freeze the layers of the selected objects (LAYFRZ)</source>
+        <translation>Congela os layers dos objetos selecionados (LAYFRZ)</translation>
+    </message>
+    <message>
+        <source>Thaw All</source>
+        <translation>Descongelar todos</translation>
+    </message>
+    <message>
+        <source>Thaw all layers (LAYTHW)</source>
+        <translation>Descongela todos os layers (LAYTHW)</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Travar</translation>
+    </message>
+    <message>
+        <source>Lock the layers of the selected objects (LAYLCK)</source>
+        <translation>Trava os layers dos objetos selecionados (LAYLCK)</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Destravar</translation>
+    </message>
+    <message>
+        <source>Unlock the layers of the selected objects (LAYULK)</source>
+        <translation>Destrava os layers dos objetos selecionados (LAYULK)</translation>
+    </message>
+    <message>
+        <source>Utilities</source>
+        <translation>Utilitários</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>Medir</translation>
+    </message>
+    <message>
+        <source>Distance between two points (DI)</source>
+        <translation>Distância entre dois pontos (DI)</translation>
+    </message>
+    <message>
+        <source>Calculator</source>
+        <translation>Calculadora</translation>
+    </message>
+    <message>
+        <source>QuickCalc (Ctrl+8)</source>
+        <translation>Calculadora rápida (Ctrl+8)</translation>
+    </message>
+    <message>
+        <source>Select all objects (Ctrl+A)</source>
+        <translation>Seleciona todos os objetos (Ctrl+A)</translation>
+    </message>
+    <message>
+        <source>Count the selected objects by type (COUNT)</source>
+        <translation>Conta os objetos selecionados por tipo (COUNT)</translation>
+    </message>
+    <message>
+        <source>Paste (Ctrl+V)</source>
+        <translation>Colar (Ctrl+V)</translation>
+    </message>
+    <message>
+        <source>Cut (Ctrl+X)</source>
+        <translation>Recortar (Ctrl+X)</translation>
+    </message>
+    <message>
+        <source>Copy Clip</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Copy to the clipboard (Ctrl+C)</source>
+        <translation>Copia para a área de transferência (Ctrl+C)</translation>
+    </message>
+    <message>
+        <source>Copy with a base point (Ctrl+Shift+C)</source>
+        <translation>Copia com ponto base (Ctrl+Shift+C)</translation>
+    </message>
+    <message>
+        <source>Turn All Layers On</source>
+        <translation>Ligar todos os layers</translation>
+    </message>
+    <message>
+        <source>Thaw All Layers</source>
+        <translation>Descongelar todos os layers</translation>
+    </message>
+    <message>
+        <source>All layers are on.</source>
+        <translation>Todos os layers estão ligados.</translation>
+    </message>
+    <message>
+        <source>All layers are thawed.</source>
+        <translation>Todos os layers estão descongelados.</translation>
+    </message>
+    <message>
+        <source>No layers were isolated with LAYISO.</source>
+        <translation>Nenhum layer foi isolado com o LAYISO.</translation>
+    </message>
+    <message>
+        <source>Unisolate Layers</source>
+        <translation>Desfazer isolar layers</translation>
+    </message>
+    <message>
+        <source>Layers restored.</source>
+        <translation>Layers restaurados.</translation>
+    </message>
+    <message>
+        <source>Select objects on the layers first, then run %1 again.</source>
+        <translation>Selecione objetos nos layers primeiro e rode o %1 de novo.</translation>
+    </message>
+    <message>
+        <source>Isolate Layers</source>
+        <translation>Isolar layers</translation>
+    </message>
+    <message>
+        <source>Layers isolated: %1. LAYUNISO brings the others back.</source>
+        <translation>Layers isolados: %1. O LAYUNISO traz os outros de volta.</translation>
+    </message>
+    <message>
+        <source>Layer Off</source>
+        <translation>Desligar layer</translation>
+    </message>
+    <message>
+        <source>Freeze Layer</source>
+        <translation>Congelar layer</translation>
+    </message>
+    <message>
+        <source>Lock Layer</source>
+        <translation>Travar layer</translation>
+    </message>
+    <message>
+        <source>Unlock Layer</source>
+        <translation>Destravar layer</translation>
+    </message>
+    <message>
+        <source>The current layer cannot be frozen.</source>
+        <translation>O layer atual não pode ser congelado.</translation>
+    </message>
+    <message>
+        <source>%1: %2 layer(s).</source>
+        <translation>%1: %2 layer(s).</translation>
     </message>
 </context>
 <context>

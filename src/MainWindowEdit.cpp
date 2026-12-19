@@ -21,6 +21,7 @@
 #include <QMimeData>
 
 #include <map>
+#include <set>
 
 namespace {
 
@@ -59,6 +60,10 @@ QString typeKey(const Entity& e)
 
 bool MainWindow::runEditCommand(const QString& name, const QString& args)
 {
+    if (isAny(name, {"LAYISO", "LAYUNISO", "LAYOFF", "LAYFRZ", "LAYLCK", "LAYULK", "LAYON", "LAYTHW"})) {
+        layerTool(name);
+        return true;
+    }
     if (isAny(name, {"COPYCLIP", "CTRL+C"})) {
         copyToClipboard(false, false);
     } else if (isAny(name, {"CUTCLIP", "RECORTAR"})) {
@@ -413,4 +418,92 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
     menu.addSeparator();
     menu.addAction(Icons::get(QStringLiteral("properties")), tr("Properties"), this, [this] { showProperties(); });
     menu.exec(globalPos);
+}
+
+void MainWindow::layerTool(const QString& name)
+{
+    std::vector<Layer> layers = m_doc->layers();
+    QString current = m_doc->currentLayer();
+    auto apply = [&](const QString& description) {
+        m_doc->setLayers(layers, current, {}, description);
+        refreshLayerCombo();
+    };
+    if (name == QLatin1String("LAYON") || name == QLatin1String("LAYTHW")) {
+        for (Layer& l : layers)
+            (name == QLatin1String("LAYON") ? l.on : l.frozen) = name == QLatin1String("LAYTHW") ? false : true;
+        apply(name == QLatin1String("LAYON") ? tr("Turn All Layers On") : tr("Thaw All Layers"));
+        m_commandLine->print(name == QLatin1String("LAYON") ? tr("All layers are on.") : tr("All layers are thawed."));
+        return;
+    }
+    if (name == QLatin1String("LAYUNISO")) {
+        if (m_layIsoSaved.empty()) {
+            m_commandLine->print(tr("No layers were isolated with LAYISO."));
+            return;
+        }
+        for (Layer& l : layers)
+            for (const Layer& s : m_layIsoSaved)
+                if (s.name.compare(l.name, Qt::CaseInsensitive) == 0) {
+                    l.on = s.on;
+                    l.locked = s.locked;
+                }
+        m_layIsoSaved.clear();
+        apply(tr("Unisolate Layers"));
+        m_commandLine->print(tr("Layers restored."));
+        return;
+    }
+    // As outras usam os layers dos objetos selecionados.
+    std::set<QString> chosen;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id))
+            chosen.insert(e->props.layer.toUpper());
+    if (chosen.empty()) {
+        m_commandLine->print(tr("Select objects on the layers first, then run %1 again.").arg(name));
+        return;
+    }
+    const bool hasCurrent = chosen.count(current.toUpper()) > 0;
+    int count = 0;
+    for (Layer& l : layers) {
+        const bool in = chosen.count(l.name.toUpper()) > 0;
+        if (name == QLatin1String("LAYISO")) {
+            if (!in && l.on) {
+                l.on = false;
+                ++count;
+            }
+        } else if (in) {
+            if (name == QLatin1String("LAYOFF"))
+                l.on = false;
+            else if (name == QLatin1String("LAYFRZ") && l.name.compare(current, Qt::CaseInsensitive) != 0)
+                l.frozen = true;
+            else if (name == QLatin1String("LAYLCK"))
+                l.locked = true;
+            else if (name == QLatin1String("LAYULK"))
+                l.locked = false;
+            else
+                continue;
+            ++count;
+        }
+    }
+    if (name == QLatin1String("LAYISO")) {
+        m_layIsoSaved = m_doc->layers();
+        if (!hasCurrent)
+            current = *chosen.begin() == current.toUpper() ? current : [&] {
+                for (const Layer& l : layers)
+                    if (chosen.count(l.name.toUpper()))
+                        return l.name;
+                return current;
+            }();
+        apply(tr("Isolate Layers"));
+        m_doc->clearSelection();
+        m_commandLine->print(tr("Layers isolated: %1. LAYUNISO brings the others back.").arg(int(chosen.size())));
+        return;
+    }
+    const QString description = name == QLatin1String("LAYOFF")   ? tr("Layer Off")
+                                : name == QLatin1String("LAYFRZ") ? tr("Freeze Layer")
+                                : name == QLatin1String("LAYLCK") ? tr("Lock Layer")
+                                                                  : tr("Unlock Layer");
+    if (name == QLatin1String("LAYFRZ") && hasCurrent)
+        m_commandLine->print(tr("The current layer cannot be frozen."));
+    m_doc->clearSelection();
+    apply(description);
+    m_commandLine->print(tr("%1: %2 layer(s).").arg(description).arg(count));
 }

@@ -70,13 +70,26 @@ QToolButton* RibbonPanel::addLarge(const QIcon& icon, const QString& text, const
     auto* b = new QToolButton(m_content);
     b->setObjectName(QStringLiteral("RibbonLarge"));
     b->setIcon(icon);
-    b->setText(text);
+    // Nome comprido quebra em duas linhas (como "Layer / Properties"), deixando o grupo mais estreito.
+    QString shown = text;
+    if (b->fontMetrics().horizontalAdvance(text) > 72) {
+        int best = -1;
+        for (int i = 0; i < text.size(); ++i)
+            if (text[i] == QLatin1Char(' ') && (best < 0 || std::abs(i - text.size() / 2) < std::abs(best - text.size() / 2)))
+                best = i;
+        if (best > 0)
+            shown = text.left(best) + QLatin1Char('\n') + text.mid(best + 1);
+    }
+    b->setText(shown);
     b->setToolTip(tip);
     b->setIconSize(QSize(30, 30));
     b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
     b->setAutoRaise(true);
     b->setFocusPolicy(Qt::NoFocus);
-    b->setMinimumWidth(std::max(52, b->fontMetrics().horizontalAdvance(text) + 16));
+    int textWidth = 0;
+    for (const QString& line : shown.split(QLatin1Char('\n')))
+        textWidth = std::max(textWidth, b->fontMetrics().horizontalAdvance(line));
+    b->setMinimumWidth(std::max(52, textWidth + 16));
     b->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     connect(b, &QToolButton::clicked, this, [onClick] { onClick(); });
     m_grid->addWidget(b, 0, m_column, kRows, 1);
@@ -184,7 +197,7 @@ Ribbon::Ribbon(QWidget* parent)
     setFocusPolicy(Qt::NoFocus);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); // nunca empurra a janela nem o painel lateral
     setMinimumWidth(200);
-    setFixedHeight(122);
+    setFixedHeight(136);
     connect(this, &QTabWidget::currentChanged, this, [this] { fitPanels(); });
 }
 

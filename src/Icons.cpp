@@ -294,6 +294,104 @@ void paint(QPainter& p, const QString& name)
             p.setPen(QPen(QColor(120, 230, 120), 6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             p.drawPolyline(QPolygonF({QPointF(40, 12), QPointF(47, 20), QPointF(60, 4)}));
         }
+    } else if (name.startsWith(QLatin1String("lay")) && name.size() > 3 && name != QLatin1String("layers")) {
+        // Ferramentas de layer: duas folhas + um sinal no canto.
+        for (int i = 1; i >= 0; --i) {
+            QPolygonF sheet({QPointF(26, 22 + i * 14), QPointF(48, 32 + i * 14), QPointF(26, 42 + i * 14),
+                             QPointF(4, 32 + i * 14)});
+            p.setPen(QPen(kStroke, 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(i ? QColor(110, 200, 110) : QColor(90, 170, 255));
+            p.drawPolygon(sheet);
+        }
+        p.setBrush(Qt::NoBrush);
+        const QPointF b(48, 16);
+        if (name == QLatin1String("layiso") || name == QLatin1String("layuniso")) {
+            p.setPen(QPen(kAccent2, 4));
+            p.drawEllipse(b, 10, 10);
+            if (name == QLatin1String("layuniso"))
+                p.drawLine(b + QPointF(-8, 8), b + QPointF(8, -8));
+        } else if (name == QLatin1String("layoff") || name == QLatin1String("layon")) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(name == QLatin1String("layon") ? QColor(255, 220, 90) : QColor(110, 118, 130));
+            p.drawEllipse(b, 10, 10);
+        } else if (name == QLatin1String("layfrz") || name == QLatin1String("laythw")) {
+            p.setPen(QPen(name == QLatin1String("layfrz") ? QColor(130, 200, 255) : kAccent2, 3.5, Qt::SolidLine, Qt::RoundCap));
+            for (int i = 0; i < 3; ++i) {
+                const double ang = i * kIconPi / 3;
+                const QPointF d(std::cos(ang) * 11, std::sin(ang) * 11);
+                p.drawLine(b - d, b + d);
+            }
+        } else if (name == QLatin1String("laylck") || name == QLatin1String("layulk")) {
+            p.setPen(QPen(kAccent2, 3.5));
+            p.drawRect(QRectF(b.x() - 9, b.y() - 2, 18, 13));
+            QPainterPath shackle;
+            shackle.moveTo(b.x() - 6, b.y() - 2);
+            shackle.arcTo(QRectF(b.x() - 6, b.y() - 14, 12, 14), 180, -180);
+            if (name == QLatin1String("laylck"))
+                shackle.lineTo(b.x() + 6, b.y() - 2);
+            p.drawPath(shackle);
+        }
+    } else if (name == QLatin1String("paste") || name == QLatin1String("pasteorig") || name == QLatin1String("pasteblock")) {
+        p.drawRoundedRect(QRectF(10, 10, 36, 46), 4, 4);
+        p.setBrush(QColor(60, 70, 85));
+        p.drawRoundedRect(QRectF(19, 5, 18, 10), 3, 3);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(kAccent, 3.5));
+        p.drawRect(QRectF(28, 26, 28, 32));
+        if (name == QLatin1String("pasteorig"))
+            dot(p, {42, 42}, kAccent2);
+    } else if (name == QLatin1String("copyclip") || name == QLatin1String("copybase")) {
+        p.drawRoundedRect(QRectF(8, 8, 30, 36), 3, 3);
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawRoundedRect(QRectF(24, 22, 30, 36), 3, 3);
+        if (name == QLatin1String("copybase"))
+            dot(p, {24, 58}, kAccent2);
+    } else if (name == QLatin1String("cut")) {
+        p.drawEllipse(QPointF(20, 46), 9, 9);
+        p.drawEllipse(QPointF(44, 46), 9, 9);
+        p.setPen(QPen(kAccent, 4, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(26, 39), QPointF(46, 8));
+        p.drawLine(QPointF(38, 39), QPointF(18, 8));
+    } else if (name == QLatin1String("selectall")) {
+        p.setPen(QPen(kAccent, 3, Qt::DashLine));
+        p.drawRect(QRectF(8, 8, 48, 48));
+        p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(16, 44), QPointF(30, 20));
+        p.drawEllipse(QPointF(40, 38), 8, 8);
+    } else if (name == QLatin1String("count")) {
+        QFont f(QStringLiteral("Segoe UI"));
+        f.setPixelSize(30);
+        f.setBold(true);
+        p.setFont(f);
+        p.drawRoundedRect(QRectF(6, 10, 52, 44), 6, 6);
+        p.setPen(kAccent);
+        p.drawText(QRectF(6, 10, 52, 44), Qt::AlignCenter, QStringLiteral("123"));
+    } else if (name == QLatin1String("close") || name == QLatin1String("bclose")) {
+        p.setPen(QPen(kRed, 6, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(16, 16), QPointF(48, 48));
+        p.drawLine(QPointF(48, 16), QPointF(16, 48));
+    } else if (name == QLatin1String("bedit") || name == QLatin1String("basepoint") || name.startsWith(QLatin1String("bparam"))
+               || name.startsWith(QLatin1String("bv"))) {
+        // Bloco (quadrado com triângulo) + marca do que faz.
+        p.drawRect(QRectF(8, 14, 34, 34));
+        p.setPen(QPen(kAccent, 3));
+        p.drawPolygon(QPolygonF({QPointF(14, 42), QPointF(25, 20), QPointF(36, 42)}));
+        if (name == QLatin1String("bedit")) {
+            p.setPen(QPen(kAccent2, 5, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(QPointF(40, 52), QPointF(58, 30));
+        } else if (name == QLatin1String("basepoint")) {
+            dot(p, {42, 48}, kAccent2);
+        } else if (name.startsWith(QLatin1String("bv"))) {
+            p.setPen(QPen(kAccent2, 3));
+            p.drawEllipse(QRectF(36, 40, 24, 14));
+            if (name == QLatin1String("bvhide"))
+                p.drawLine(QPointF(36, 56), QPointF(60, 38));
+        } else {
+            p.setPen(QPen(kAccent2, 3));
+            p.drawLine(QPointF(44, 54), QPointF(60, 54));
+            dot(p, {44, 54}, kAccent2);
+            dot(p, {60, 54}, kAccent2);
+        }
     } else if (name == QLatin1String("properties")) {
         p.drawRoundedRect(QRectF(8, 6, 48, 52), 4, 4);
         for (int i = 0; i < 4; ++i) {
