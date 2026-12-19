@@ -5,6 +5,9 @@
 #include "Document.h"
 #include "Modify.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QLocale>
 
 #include <algorithm>
@@ -39,6 +42,7 @@ bool ToolManager::editTool() const
     case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
     case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
     case Tool::Region: case Tool::Helix: case Tool::LayMrg: case Tool::AttSync: case Tool::AttEdit:
+    case Tool::ImageAttach:
         return true;
     default:
         return false;
@@ -66,6 +70,7 @@ bool ToolManager::editValueStep() const
     case Tool::Lengthen: return m_step >= 1 && m_step <= 3;
     case Tool::Pedit: return m_step == 1 || m_step == 2;
     case Tool::DrawOrder: return m_step == 0;
+    case Tool::ImageAttach: return m_step == 0;
     default: return false;
     }
 }
@@ -131,6 +136,14 @@ bool ToolManager::editPrompt(QString& text) const
         return true;
     case Tool::AttEdit:
         text = tr("Select a block:");
+        return true;
+    case Tool::ImageAttach:
+        if (m_step == 0)
+            text = tr("World file found (georeferenced image). Insert at its coordinates? [Yes/No] <Yes>:");
+        else if (m_step == 1)
+            text = tr("Specify insertion point <0,0>:");
+        else
+            text = tr("Specify scale factor (width) <%1>:").arg(fmt(m_imageScale));
         return true;
     case Tool::LayMrg:
         switch (m_step) {
@@ -560,6 +573,19 @@ bool ToolManager::editPoint(const WorldPoint& p)
             editDrawOrder(m_drawOrderOption, id);
         return true;
     }
+    case Tool::ImageAttach:
+        if (m_step == 1) {
+            m_points = {p};
+            m_step = 2;
+            prompt();
+        } else if (m_step == 2 && !m_points.empty()) {
+            const double s = distance(m_points.front(), p);
+            if (s > 0) {
+                m_imageScale = s;
+                addDrawn(imagePreview(m_points.front(), s), tr("Attach Image"));
+            }
+        }
+        return true;
     case Tool::AttSync:
     case Tool::AttEdit: {
         const quint64 id = pickObject();
@@ -711,6 +737,33 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         }
         if (m_step == 2)
             return editPeditOption(upper);
+        return false;
+    case Tool::ImageAttach:
+        if (m_step == 0) {
+            if (isOption(upper, {"Y", "YES", "S", "SIM"})) {
+                WorldPoint o, u, w;
+                const QImage* img = ImageEntity::loadImage(m_imagePath);
+                if (img && readWorldFile(m_imagePath, img->size(), o, u, w))
+                    addDrawn(std::make_shared<ImageEntity>(m_imagePath, o, u, w), tr("Attach Image"));
+                else
+                    finish();
+            } else if (isOption(upper, {"N", "NO", "NAO", "NÃO"})) {
+                m_step = 1;
+                prompt();
+            } else {
+                return false;
+            }
+            return true;
+        }
+        if (m_step == 2 && num) {
+            if (v <= 0) {
+                emit message(tr("The value must be greater than zero."));
+                return true;
+            }
+            m_imageScale = v;
+            addDrawn(imagePreview(m_points.front(), v), tr("Attach Image"));
+            return true;
+        }
         return false;
     case Tool::AttSync:
         if (m_step == 0) {
@@ -1006,6 +1059,22 @@ bool ToolManager::editEnter()
     case Tool::BreakAtPoint:
         finish();
         return true;
+    case Tool::ImageAttach:
+        if (m_step == 0) {
+            const QImage* img = ImageEntity::loadImage(m_imagePath);
+            WorldPoint o, u, w;
+            if (img && readWorldFile(m_imagePath, img->size(), o, u, w))
+                addDrawn(std::make_shared<ImageEntity>(m_imagePath, o, u, w), tr("Attach Image"));
+            else
+                finish();
+        } else if (m_step == 1) {
+            m_points = {WorldPoint{0, 0}};
+            m_step = 2;
+            prompt();
+        } else if (m_step == 2) {
+            addDrawn(imagePreview(m_points.front(), m_imageScale), tr("Attach Image"));
+        }
+        return true;
     case Tool::AttSync:
         if (m_step == 0) {
             m_step = 1;
@@ -1162,4 +1231,76 @@ bool ToolManager::addMergeLayer(const QString& name)
         m_mergeFrom.push_back(l->name);
     emit message(tr("Selected layers: %1").arg(m_mergeFrom.join(QStringLiteral(", "))));
     return true;
+}
+
+// ---------------------------------------------------------------- IMAGEATTACH
+
+std::shared_ptr<ImageEntity> ToolManager::imagePreview(const WorldPoint& at, double scale) const
+{
+    const QImage* img = ImageEntity::loadImage(m_imagePath);
+    const double ratio = img && img->width() > 0 ? double(img->height()) / img->width() : 0.75;
+    auto e = std::make_shared<ImageEntity>(m_imagePath, at, WorldPoint{scale, 0}, WorldPoint{0, scale * ratio});
+    if (img)
+        e->pixels = img->size();
+    return e;
+}
+
+bool ToolManager::readWorldFile(const QString& imagePath, const QSize& pixels, WorldPoint& origin, WorldPoint& u,
+                                WorldPoint& v)
+{
+    const QFileInfo info(imagePath);
+    const QString ext = info.suffix().toLower();
+    QStringList candidates;
+    if (ext.size() >= 3)
+        candidates << QString(ext.at(0)) + ext.at(ext.size() - 1) + QLatin1Char('w'); // jpg -> jgw
+    candidates << ext + QLatin1Char('w') << QStringLiteral("wld");
+    for (const QString& c : candidates) {
+        for (const QString& name : {info.completeBaseName() + QLatin1Char('.') + c,
+                                    info.completeBaseName() + QLatin1Char('.') + c.toUpper()}) {
+            QFile f(info.absoluteDir().filePath(name));
+            if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+                continue;
+            double a[6];
+            int n = 0;
+            while (n < 6 && !f.atEnd()) {
+                const QString line = QString::fromLatin1(f.readLine()).trimmed();
+                if (line.isEmpty())
+                    continue;
+                bool ok = false;
+                a[n] = QLocale::c().toDouble(line, &ok);
+                if (!ok)
+                    break;
+                ++n;
+            }
+            if (n < 6 || pixels.isEmpty())
+                continue;
+            // A, D, B, E, C, F: tamanho do pixel e giro; C,F = centro do pixel de cima à esquerda.
+            const double A = a[0], D = a[1], B = a[2], E = a[3], C = a[4], F = a[5];
+            const WorldPoint topLeft{C - A / 2.0 - B / 2.0, F - D / 2.0 - E / 2.0};
+            u = {A * pixels.width(), D * pixels.width()};
+            const WorldPoint down{B * pixels.height(), E * pixels.height()}; // de cima para baixo
+            origin = topLeft + down;
+            v = {-down.x, -down.y};
+            return true;
+        }
+    }
+    return false;
+}
+
+void ToolManager::startImageAttach(const QString& path)
+{
+    begin(Tool::ImageAttach);
+    m_imagePath = path;
+    const QImage* img = ImageEntity::loadImage(path);
+    if (!img) {
+        emit message(tr("Could not open the image: %1").arg(QDir::toNativeSeparators(path)));
+        finish();
+        return;
+    }
+    const double ratio = double(img->height()) / img->width();
+    emit message(tr("Base image size: Width: 1.000000, Height: %1, Unitless (%2 x %3 pixels)")
+                     .arg(QLocale().toString(ratio, 'f', 6)).arg(img->width()).arg(img->height()));
+    WorldPoint o, u, v;
+    m_step = readWorldFile(path, img->size(), o, u, v) ? 0 : 1;
+    prompt();
 }

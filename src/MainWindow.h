@@ -198,6 +198,7 @@ private:
     QComboBox* m_layerCombo = nullptr;
     QComboBox* m_layerStateCombo = nullptr;
     QComboBox* m_textStyleCombo = nullptr;
+    class RibbonPanel* m_referencePanel = nullptr;
     void refreshTextStyleCombo();
     void openTextStyles();
     class QSlider* m_fadeSlider = nullptr;

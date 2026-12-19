@@ -75,6 +75,7 @@ const std::vector<CommandInfo>& commandCatalog()
         // Blocos
         {QStringLiteral("BLOCK"), L({"B", "BLOCO"}), QCoreApplication::translate("CommandCatalog", "Creates a block from the selected objects"), QStringLiteral("blockcreate")},
         {QStringLiteral("INSERT"), L({"I", "INSERIR"}), QCoreApplication::translate("CommandCatalog", "Inserts a block"), QStringLiteral("insert")},
+        {QStringLiteral("IMAGEATTACH"), L({"IAT", "INSERIRIMAGEM"}), QCoreApplication::translate("CommandCatalog", "Attaches an image (PNG, JPG, TIF...); georeferenced images go to their coordinates"), QStringLiteral("image")},
         {QStringLiteral("STYLE"), L({"ST", "ESTILOTEXTO"}), QCoreApplication::translate("CommandCatalog", "Text styles: font, height, width factor and oblique angle"), QStringLiteral("text")},
         {QStringLiteral("BATTMAN"), L({"GERATRIB"}), QCoreApplication::translate("CommandCatalog", "Block Attribute Manager: edit, order and remove the attributes of a block"), QStringLiteral("properties")},
         {QStringLiteral("ATTSYNC"), L({"SINCATRIB"}), QCoreApplication::translate("CommandCatalog", "Updates the attributes of the block references to match the block definition"), QStringLiteral("reverse")},

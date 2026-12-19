@@ -24,6 +24,10 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QFileDialog>
+#include <QSettings>
+#include <QImage>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -209,6 +213,21 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         layerTool(name);
         return true;
     }
+    if (isAny(name, {"IMAGEATTACH", "IAT", "IMAGE", "IM", "INSERIRIMAGEM", "ATTACH"})) {
+        QString path = args.trimmed();
+        if (path.startsWith(QLatin1Char('"')))
+            path = path.mid(1).chopped(path.endsWith(QLatin1Char('"')) ? 1 : 0);
+        if (path.isEmpty()) {
+            QSettings settings;
+            path = QFileDialog::getOpenFileName(this, tr("Select Image File"), settings.value(QStringLiteral("lastImageDir")).toString(),
+                                                tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;All files (*.*)"));
+            if (path.isEmpty())
+                return true;
+            settings.setValue(QStringLiteral("lastImageDir"), QFileInfo(path).absolutePath());
+        }
+        m_tools->startImageAttach(path);
+        return true;
+    }
     if (isAny(name, {"STYLE", "ST", "ESTILOTEXTO"})) {
         openTextStyles();
         return true;
@@ -350,6 +369,22 @@ void MainWindow::pasteFromClipboard(int mode)
     }
     if (!data) {
         const QMimeData* mime = QApplication::clipboard()->mimeData();
+        if (mime && mime->hasImage() && mode == 0) {
+            // Imagem copiada (print, foto...): salva como PNG perto do desenho e insere.
+            const QImage image = qvariant_cast<QImage>(mime->imageData());
+            if (!image.isNull()) {
+                QDir dir = m_filePath.isEmpty()
+                               ? QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + QStringLiteral("/InfoModel 3D/Imagens"))
+                               : QDir(QFileInfo(m_filePath).absolutePath() + QLatin1Char('/') + QFileInfo(m_filePath).completeBaseName() + QStringLiteral("_imagens"));
+                dir.mkpath(QStringLiteral("."));
+                const QString file = dir.filePath(QStringLiteral("imagem_%1.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss"))));
+                if (image.save(file)) {
+                    m_commandLine->print(tr("Image pasted from the clipboard, saved in %1").arg(QDir::toNativeSeparators(file)));
+                    m_tools->startImageAttach(file);
+                    return;
+                }
+            }
+        }
         if (mime && mime->hasText() && mode == 0) {
             m_commandLine->insertText(mime->text().simplified());
             return;

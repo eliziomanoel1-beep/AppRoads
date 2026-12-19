@@ -1,6 +1,8 @@
 #include "Dxf.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1064,6 +1066,14 @@ private:
             if (distance(p2, p3) < 1e-12)
                 loop.pop_back();
             add(out, std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0), r, true);
+        } else if (t == QLatin1String("IMAGE")) {
+            const auto def = m_imageDefs.find(r.str(340).trimmed().toUpper());
+            const double w = std::max(1.0, r.num(13, 1.0)), hgt = std::max(1.0, r.num(23, 1.0));
+            const WorldPoint u{r.num(11) * w, r.num(21) * w}, v{r.num(12) * hgt, r.num(22) * hgt};
+            auto e = std::make_shared<ImageEntity>(def != m_imageDefs.end() ? def->second : QString(), r.point(10), u, v);
+            e->pixels = QSize(int(w), int(hgt));
+            e->fade = std::clamp(r.integer(283), 0, 100);
+            add(out, e, r, true);
         } else if (t == QLatin1String("ELLIPSE")) {
             const WorldPoint c = r.point(10), m = r.point(11);
             const double rx = std::hypot(m.x, m.y), ry = rx * r.num(40, 1.0);
@@ -1192,6 +1202,11 @@ private:
     void readObjects()
     {
         while (m_i < m_g.size() && !atZero(QStringLiteral("ENDSEC"))) {
+            if (atZero(QStringLiteral("IMAGEDEF"))) {
+                const Raw r = readRecord();
+                m_imageDefs[r.str(5).trimmed().toUpper()] = decodeDxfText(r.str(1).trimmed());
+                continue;
+            }
             if (atZero(QStringLiteral("XRECORD"))) {
                 const Raw r = readRecord();
                 QString json;
@@ -1363,6 +1378,7 @@ private:
     std::map<QString, RawBlock> m_rawBlocks;
     std::map<QString, BlockDefPtr> m_blocks;
     std::vector<LayerState> m_layerStates;
+    std::map<QString, QString> m_imageDefs; // handle do IMAGEDEF -> arquivo
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
     std::set<QString> m_plainUse;
@@ -1438,6 +1454,21 @@ public:
             m_hBlockRecord[key] = h();
         m_hAppidDyn = h();
         m_hLayerStates = h();
+        // Imagens: um IMAGEDEF por arquivo.
+        auto noteImage = [&](const Entity& e) {
+            if (e.type() == EntityType::Image) {
+                const QString path = static_cast<const ImageEntity&>(e).path;
+                if (!m_hImageDef.count(path))
+                    m_hImageDef[path] = h();
+            }
+        };
+        for (const auto& [id, e] : m_doc.entities())
+            noteImage(*e);
+        for (const auto& [key, def] : m_doc.blocks())
+            for (const EntityPtr& e : def->entities)
+                noteImage(*e);
+        if (!m_hImageDef.empty())
+            m_hImageDict = h();
         for (const TextStyle& st : m_doc.textStyles())
             if (st.name.compare(QLatin1String("Standard"), Qt::CaseInsensitive) != 0)
                 m_hTextStyle[st.name.toUpper()] = h();
@@ -1972,6 +2003,32 @@ private:
             }
             break;
         }
+        case EntityType::Image: {
+            const auto& x = static_cast<const ImageEntity&>(e);
+            const QSize size = x.pixelSize().isValid() && !x.pixelSize().isEmpty() ? x.pixelSize() : QSize(1, 1);
+            const double w = size.width(), hgt = size.height();
+            common(QStringLiteral("IMAGE"), e, owner);
+            p(100, QStringLiteral("AcDbRasterImage"));
+            pi(90, 0);
+            pt(10, x.origin, e.elevation);
+            pt(11, {x.u.x / w, x.u.y / w});
+            pt(12, {x.v.x / hgt, x.v.y / hgt});
+            p(13, w);
+            p(23, hgt);
+            p(340, m_hImageDef[x.path]);
+            pi(70, 7);
+            pi(280, 0);
+            pi(281, 50);
+            pi(282, 50);
+            pi(283, x.fade);
+            pi(71, 1);
+            pi(91, 2);
+            p(14, -0.5);
+            p(24, -0.5);
+            p(14, w - 0.5);
+            p(24, hgt - 0.5);
+            break;
+        }
         case EntityType::Spline: {
             const auto& x = static_cast<const SplineEntity&>(e);
             common(QStringLiteral("SPLINE"), e, owner);
@@ -2272,6 +2329,10 @@ private:
             p(3, kLayerStatesKey);
             p(350, m_hLayerStates);
         }
+        if (!m_hImageDef.empty()) {
+            p(3, QStringLiteral("ACAD_IMAGE_DICT"));
+            p(350, m_hImageDict);
+        }
 
         auto reactors = [&](const QString& owner) {
             p(102, QStringLiteral("{ACAD_REACTORS"));
@@ -2388,6 +2449,43 @@ private:
         for (size_t i = 0; i < m_papers.size(); ++i)
             layout(m_papers[i].layout, encodeDxfText(m_papers[i].def.name), int(i) + 1, m_papers[i].record, false,
                    m_papers[i].def);
+        if (!m_hImageDef.empty()) {
+            p(0, QStringLiteral("DICTIONARY"));
+            p(5, m_hImageDict);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbDictionary"));
+            pi(281, 1);
+            std::set<QString> names;
+            for (const auto& [path, handle] : m_hImageDef) {
+                QString name = QFileInfo(path).completeBaseName();
+                if (name.isEmpty())
+                    name = QStringLiteral("image");
+                QString unique = name;
+                for (int k = 2; names.count(unique.toUpper()); ++k)
+                    unique = name + QStringLiteral("_%1").arg(k);
+                names.insert(unique.toUpper());
+                p(3, encodeDxfText(unique));
+                p(350, handle);
+            }
+            for (const auto& [path, handle] : m_hImageDef) {
+                const QSize size = [&] {
+                    const QImage* img = ImageEntity::loadImage(path);
+                    return img ? img->size() : QSize(1, 1);
+                }();
+                p(0, QStringLiteral("IMAGEDEF"));
+                p(5, handle);
+                p(330, m_hImageDict);
+                p(100, QStringLiteral("AcDbRasterImageDef"));
+                pi(90, 0);
+                p(1, encodeDxfText(QDir::toNativeSeparators(path)));
+                p(10, double(size.width()));
+                p(20, double(size.height()));
+                p(11, 1.0);
+                p(21, 1.0);
+                pi(280, 1);
+                pi(281, 0);
+            }
+        }
         if (!m_doc.layerStates().empty()) {
             // Estados de layer do InfoModel (o AutoCAD ignora este registro).
             p(0, QStringLiteral("XRECORD"));
@@ -2414,6 +2512,8 @@ private:
     std::map<QString, QString> m_hBlockRecord;
     QString m_hAppidDyn, m_hLayerStates;
     std::map<QString, QString> m_hTextStyle;
+    std::map<QString, QString> m_hImageDef; // arquivo -> handle do IMAGEDEF
+    QString m_hImageDict;
     std::vector<std::pair<BlockDefPtr, QString>> m_anon; // *U dos blocos dinâmicos mudados
     std::map<const Entity*, size_t> m_anonOf;
     std::vector<PaperSpace> m_papers;
@@ -2476,7 +2576,30 @@ bool readDxfFile(const QString& path, DxfDrawing& out, QString* error)
             *error = f.errorString();
         return false;
     }
-    return readDxfData(f.readAll(), out, error);
+    if (!readDxfData(f.readAll(), out, error))
+        return false;
+    // Imagens: caminho relativo ao DXF, ou o arquivo na mesma pasta do DXF.
+    const QDir dir = QFileInfo(path).absoluteDir();
+    for (EntityPtr& e : out.entities) {
+        if (e->type() != EntityType::Image)
+            continue;
+        const auto& img = static_cast<const ImageEntity&>(*e);
+        if (img.path.isEmpty() || QFileInfo::exists(img.path))
+            continue;
+        QString found;
+        const QString rel = QDir::cleanPath(dir.filePath(img.path));
+        if (QFileInfo(img.path).isRelative() && QFileInfo::exists(rel))
+            found = rel;
+        else if (const QString same = dir.filePath(QFileInfo(QString(img.path).replace(QLatin1Char('\\'), QLatin1Char('/'))).fileName());
+                 QFileInfo::exists(same))
+            found = same;
+        if (!found.isEmpty()) {
+            auto copy = std::static_pointer_cast<ImageEntity>(img.clone());
+            copy->path = found;
+            e = copy;
+        }
+    }
+    return true;
 }
 
 QByteArray writeDxfData(const Document& doc)

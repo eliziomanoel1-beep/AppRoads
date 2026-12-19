@@ -2,6 +2,8 @@
 
 #include <map>
 
+#include <QDateTime>
+#include <QFileInfo>
 #include <QFontMetricsF>
 
 namespace {
@@ -1940,4 +1942,125 @@ double SplineEntity::length() const
     for (size_t i = 1; i < pts.size(); ++i)
         l += distance(pts[i - 1], pts[i]);
     return l;
+}
+
+// =====================================================================
+// Imagem
+
+const QImage* ImageEntity::loadImage(const QString& path)
+{
+    struct Cached
+    {
+        QDateTime modified;
+        std::shared_ptr<QImage> image;
+    };
+    static std::map<QString, Cached> cache;
+    const QFileInfo info(path);
+    const QString key = info.absoluteFilePath().toLower();
+    if (!info.exists())
+        return nullptr;
+    auto it = cache.find(key);
+    if (it == cache.end() || it->second.modified != info.lastModified()) {
+        auto img = std::make_shared<QImage>(info.absoluteFilePath());
+        if (img->isNull())
+            img.reset();
+        else if (img->width() > 8192 || img->height() > 8192) // imagem enorme: guarda reduzida
+            *img = img->scaled(8192, 8192, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        cache[key] = {info.lastModified(), img};
+        it = cache.find(key);
+    }
+    return it->second.image.get();
+}
+
+const QImage* ImageEntity::image() const { return loadImage(path); }
+
+QSize ImageEntity::pixelSize() const
+{
+    const QImage* img = image();
+    return img ? img->size() : pixels;
+}
+
+void ImageEntity::segments(std::vector<Segment>& out, double) const
+{
+    const WorldPoint c[4] = {origin, origin + u, origin + u + v, origin + v};
+    if (!showFrame && found())
+        return;
+    for (int i = 0; i < 4; ++i)
+        out.push_back({c[i], c[(i + 1) % 4]});
+    if (!found()) {
+        // Arquivo não encontrado: um X no lugar.
+        out.push_back({c[0], c[2]});
+        out.push_back({c[1], c[3]});
+    }
+}
+
+void ImageEntity::snapPoints(std::vector<SnapPoint>& out) const
+{
+    for (const WorldPoint& p : {origin, origin + u, origin + u + v, origin + v})
+        out.push_back({SnapType::Endpoint, p});
+}
+
+double ImageEntity::distanceTo(const WorldPoint& p, double) const
+{
+    // Dentro da imagem conta como em cima dela (para clicar e selecionar).
+    const WorldPoint d = p - origin;
+    const double uu = u.x * u.x + u.y * u.y, vv = v.x * v.x + v.y * v.y;
+    if (uu > 0 && vv > 0) {
+        const double s = (d.x * u.x + d.y * u.y) / uu, t = (d.x * v.x + d.y * v.y) / vv;
+        if (s >= 0 && s <= 1 && t >= 0 && t <= 1)
+            return 0.0;
+    }
+    const WorldPoint c[4] = {origin, origin + u, origin + u + v, origin + v};
+    double best = std::numeric_limits<double>::max();
+    for (int i = 0; i < 4; ++i)
+        best = std::min(best, distanceToSegment(p, c[i], c[(i + 1) % 4]));
+    return best;
+}
+
+void ImageEntity::grips(std::vector<WorldPoint>& out) const
+{
+    out.push_back(origin);
+    out.push_back(origin + u);
+    out.push_back(origin + u + v);
+    out.push_back(origin + v);
+}
+
+bool ImageEntity::moveGrip(int index, const WorldPoint& to)
+{
+    // Os cantos mudam o tamanho mantendo a proporção (o canto oposto fica).
+    const WorldPoint c[4] = {origin, origin + u, origin + u + v, origin + v};
+    if (index < 0 || index > 3)
+        return false;
+    const WorldPoint fixed = c[(index + 2) % 4];
+    const double oldDiag = distance(c[index], fixed), newDiag = distance(to, fixed);
+    if (oldDiag <= 0 || newDiag <= 0)
+        return false;
+    scale(fixed, newDiag / oldDiag);
+    return true;
+}
+
+void ImageEntity::move(double dx, double dy) { origin = origin + WorldPoint{dx, dy}; }
+
+void ImageEntity::rotate(const WorldPoint& center, double angle)
+{
+    origin = rotatePoint(origin, center, angle);
+    u = rotatePoint(u, {0, 0}, angle);
+    v = rotatePoint(v, {0, 0}, angle);
+}
+
+void ImageEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    // A imagem não fica ao contrário (como o CAD com MIRRTEXT 0 para imagens): espelha a posição.
+    const WorldPoint c0 = reflectPoint(origin, a, b), c1 = reflectPoint(origin + u, a, b), c3 = reflectPoint(origin + v, a, b);
+    // Depois de espelhar, u aponta para o outro lado: a origem passa a ser o canto c1.
+    origin = c1;
+    u = c0 - c1;
+    v = c3 - c0;
+}
+
+void ImageEntity::scale(const WorldPoint& center, double factor)
+{
+    origin = center + (origin - center) * factor;
+    u = u * factor;
+    v = v * factor;
 }

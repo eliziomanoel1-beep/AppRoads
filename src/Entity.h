@@ -6,6 +6,7 @@
 
 #include <QCoreApplication>
 #include <QFont>
+#include <QImage>
 #include <QString>
 
 #include <memory>
@@ -17,7 +18,7 @@ using EntityPtr = std::shared_ptr<const Entity>;
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
-    Ellipse, XLine, Spline
+    Ellipse, XLine, Spline, Image
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.
@@ -630,6 +631,42 @@ public:
     static QStringList gradientNames();
     std::vector<quint64> boundaryIds; // objetos do contorno
     std::vector<WorldPoint> seeds;    // pontos clicados (vazio = feita com "Selecionar objetos")
+};
+
+// Imagem (IMAGEATTACH): arquivo de imagem posicionado no desenho. origin é o canto
+// de baixo à esquerda; u e v são os lados (largura e altura, já girados).
+class ImageEntity : public Entity
+{
+public:
+    ImageEntity(const QString& file, const WorldPoint& o, const WorldPoint& uSide, const WorldPoint& vSide)
+        : path(file), origin(o), u(uSide), v(vSide) {}
+    EntityType type() const override { return EntityType::Image; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Raster Image"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<ImageEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+
+    // A imagem (lida do arquivo uma vez e guardada). Nula se o arquivo não abre.
+    const QImage* image() const;
+    static const QImage* loadImage(const QString& path);
+    // Tamanho em pixels (0x0 se não abre).
+    QSize pixelSize() const;
+    bool found() const { return image() != nullptr; }
+
+    QString path;
+    WorldPoint origin;
+    WorldPoint u;
+    WorldPoint v;
+    bool showFrame = true;
+    int fade = 0; // 0 a 100
+    QSize pixels;  // tamanho em pixels guardado no DXF (para quando o arquivo não é encontrado)
 };
 
 // Viewport (MVIEW): janela retangular numa folha (layout) que mostra o

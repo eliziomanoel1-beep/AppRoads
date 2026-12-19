@@ -1668,6 +1668,11 @@ void MainWindow::createRibbon()
     blockDef->addLarge(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     blockDef->addLarge(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
     blockDef->addLarge(icon("bedit"), tr("Block Editor"), tr("Edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
+    m_referencePanel = m_ribbon->addPanel(insertTab, tr("Reference"));
+    m_referencePanel->addLarge(icon("image"), tr("Attach Image"),
+                               tr("Attach an image (IMAGEATTACH). Georeferenced images (.jgw, .pgw, .tfw) go to their coordinates. "
+                                  "Ctrl+V pastes a copied image."),
+                               run("IMAGEATTACH"));
 
     // Aba de contexto: Editor de blocos (só aparece com o BEDIT aberto)
     m_blockEditorTab = tr("Block Editor");

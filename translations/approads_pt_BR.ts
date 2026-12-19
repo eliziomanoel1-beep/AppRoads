@@ -764,6 +764,10 @@
         <source>Text styles: font, height, width factor and oblique angle</source>
         <translation>Estilos de texto: fonte, altura, fator de largura e inclinação</translation>
     </message>
+    <message>
+        <source>Attaches an image (PNG, JPG, TIF...); georeferenced images go to their coordinates</source>
+        <translation>Insere uma imagem (PNG, JPG, TIF...); imagens georreferenciadas vão para as suas coordenadas</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1139,6 +1143,10 @@
     <message>
         <source>Wipeout</source>
         <translation>Máscara (wipeout)</translation>
+    </message>
+    <message>
+        <source>Raster Image</source>
+        <translation>Imagem raster</translation>
     </message>
 </context>
 <context>
@@ -4672,6 +4680,30 @@ Restart now?</translation>
         <source>Manage Text Styles...</source>
         <translation>Gerenciar estilos de texto...</translation>
     </message>
+    <message>
+        <source>Reference</source>
+        <translation>Referência</translation>
+    </message>
+    <message>
+        <source>Attach Image</source>
+        <translation>Inserir imagem</translation>
+    </message>
+    <message>
+        <source>Attach an image (IMAGEATTACH). Georeferenced images (.jgw, .pgw, .tfw) go to their coordinates. Ctrl+V pastes a copied image.</source>
+        <translation>Insere uma imagem (IMAGEATTACH). Imagens georreferenciadas (.jgw, .pgw, .tfw) vão para as suas coordenadas. Ctrl+V cola uma imagem copiada.</translation>
+    </message>
+    <message>
+        <source>Select Image File</source>
+        <translation>Selecionar arquivo de imagem</translation>
+    </message>
+    <message>
+        <source>Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;All files (*.*)</source>
+        <translation>Imagens (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.gif);;Todos os arquivos (*.*)</translation>
+    </message>
+    <message>
+        <source>Image pasted from the clipboard, saved in %1</source>
+        <translation>Imagem colada da área de transferência, salva em %1</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -5406,6 +5438,42 @@ Restart now?</translation>
     <message>
         <source>Degree</source>
         <translation>Grau</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Imagem</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Loaded</source>
+        <translation>Carregada</translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation>Não encontrada</translation>
+    </message>
+    <message>
+        <source>Size in pixels</source>
+        <translation>Tamanho em pixels</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Esmaecer</translation>
+    </message>
+    <message>
+        <source>Show frame</source>
+        <translation>Mostrar moldura</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Largura</translation>
     </message>
 </context>
 <context>
@@ -7837,6 +7905,30 @@ Deseja continuar? [Sim(S)/Não(N)] &lt;Não&gt;:</numerusform></translation>
     <message numerus="yes">
         <source>ATTSYNC complete: %n block reference(s) updated.</source>
         <translation><numerusform>ATTSYNC concluído: %n inserção atualizada.</numerusform><numerusform>ATTSYNC concluído: %n inserções atualizadas.</numerusform></translation>
+    </message>
+    <message>
+        <source>World file found (georeferenced image). Insert at its coordinates? [Yes/No] &lt;Yes&gt;:</source>
+        <translation>Arquivo de georreferência encontrado (imagem georreferenciada). Inserir nas suas coordenadas? [Sim(Y)/Não(N)] &lt;Sim&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify insertion point &lt;0,0&gt;:</source>
+        <translation>Indique o ponto de inserção &lt;0,0&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify scale factor (width) &lt;%1&gt;:</source>
+        <translation>Indique o fator de escala (largura) &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Attach Image</source>
+        <translation>Inserir imagem</translation>
+    </message>
+    <message>
+        <source>Could not open the image: %1</source>
+        <translation>Não foi possível abrir a imagem: %1</translation>
+    </message>
+    <message>
+        <source>Base image size: Width: 1.000000, Height: %1, Unitless (%2 x %3 pixels)</source>
+        <translation>Tamanho base da imagem: Largura: 1,000000, Altura: %1, sem unidade (%2 x %3 pixels)</translation>
     </message>
 </context>
 <context>

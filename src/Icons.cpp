@@ -81,6 +81,19 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("image")) {
+        p.drawRoundedRect(QRectF(8, 12, 48, 40), 3, 3);
+        QPainterPath m;
+        m.moveTo(12, 48);
+        m.lineTo(26, 30);
+        m.lineTo(36, 40);
+        m.lineTo(42, 34);
+        m.lineTo(52, 48);
+        p.setBrush(QColor(0x2b, 0xc4, 0x6a, 110));
+        p.drawPath(m);
+        p.setBrush(QColor(0xff, 0xd2, 0x1f));
+        p.drawEllipse(QPointF(42, 22), 4, 4);
+        p.setBrush(Qt::NoBrush);
     } else if (name == QLatin1String("gradient")) {
         QLinearGradient g(QPointF(8, 8), QPointF(56, 56));
         g.setColorAt(0, QColor(0x2b, 0xc4, 0x6a));

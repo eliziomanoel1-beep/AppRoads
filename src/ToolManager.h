@@ -25,6 +25,11 @@ public:
 
     // Tenta iniciar um comando pelo nome. Retorna falso se não for um comando de ferramenta.
     bool start(const QString& name);
+    // IMAGEATTACH depois de escolher o arquivo: ponto de inserção e escala
+    // (ou as coordenadas do arquivo de georreferência .jgw/.pgw/.tfw, se houver).
+    void startImageAttach(const QString& path);
+    // Lê o arquivo de georreferência (world file) da imagem: canto de baixo, lados u e v.
+    static bool readWorldFile(const QString& imagePath, const QSize& pixels, WorldPoint& origin, WorldPoint& u, WorldPoint& v);
 
     bool isActive() const { return m_tool != Tool::None; }
     bool isSelecting() const { return m_selecting; }
@@ -84,7 +89,7 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -315,6 +320,9 @@ private:
     void editRegion(const std::vector<quint64>& ids);
     // LAYMRG: layers a juntar e o layer de destino.
     QString m_syncBlock;
+    QString m_imagePath;
+    double m_imageScale = 1.0;
+    std::shared_ptr<ImageEntity> imagePreview(const WorldPoint& at, double scale) const;
     QStringList m_mergeFrom;
     QString m_mergeTo;
     bool addMergeLayer(const QString& name);

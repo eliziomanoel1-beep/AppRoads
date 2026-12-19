@@ -1,5 +1,8 @@
 #include "DrawingView.h"
 
+#include <QOpenGLTexture>
+#include <set>
+
 #include "Document.h"
 #include "ToolManager.h"
 
@@ -39,6 +42,30 @@ void main()
 {
     vColor = aColor;
     gl_Position = vec4(aPos * uScale, 0.0, 1.0);
+}
+)";
+
+const char* kImageVertexShader = R"(#version 330 core
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in vec2 aUV;
+uniform vec2 uScale;
+out vec2 vUV;
+void main()
+{
+    vUV = aUV;
+    gl_Position = vec4(aPos * uScale, 0.0, 1.0);
+}
+)";
+
+const char* kImageFragmentShader = R"(#version 330 core
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform float uOpacity;
+out vec4 fragColor;
+void main()
+{
+    vec4 c = texture(uTex, vUV);
+    fragColor = vec4(c.rgb, c.a * uOpacity);
 }
 )";
 
@@ -102,6 +129,10 @@ DrawingView::~DrawingView()
     m_vbo.destroy();
     m_vao.destroy();
     delete m_program;
+    m_textures.clear();
+    m_imageVbo.destroy();
+    m_imageVao.destroy();
+    delete m_imageProgram;
     doneCurrent();
 }
 
@@ -680,6 +711,24 @@ void DrawingView::initializeGL()
     m_program->release();
 
     m_vbo.release();
+
+    m_imageProgram = new QOpenGLShaderProgram;
+    if (!m_imageProgram->addShaderFromSourceCode(QOpenGLShader::Vertex, kImageVertexShader)
+        || !m_imageProgram->addShaderFromSourceCode(QOpenGLShader::Fragment, kImageFragmentShader)
+        || !m_imageProgram->link())
+        qWarning() << "Falha ao compilar os shaders de imagem:" << m_imageProgram->log();
+    m_imageVao.create();
+    QOpenGLVertexArrayObject::Binder imageBinder(&m_imageVao);
+    m_imageVbo.create();
+    m_imageVbo.setUsagePattern(QOpenGLBuffer::DynamicDraw);
+    m_imageVbo.bind();
+    m_imageProgram->bind();
+    m_imageProgram->enableAttributeArray(0);
+    m_imageProgram->setAttributeBuffer(0, GL_FLOAT, 0, 2, 4 * sizeof(float));
+    m_imageProgram->enableAttributeArray(1);
+    m_imageProgram->setAttributeBuffer(1, GL_FLOAT, 2 * sizeof(float), 2, 4 * sizeof(float));
+    m_imageProgram->release();
+    m_imageVbo.release();
 }
 
 void DrawingView::resizeGL(int, int)
@@ -700,6 +749,9 @@ void DrawingView::paintGL()
         return;
 
     glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (!paper)
+        drawImages(); // embaixo das linhas
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     std::vector<Vertex> vertices;
@@ -1321,6 +1373,69 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
         for (size_t i = 0; i < loop.size(); ++i)
             segs.push_back({loop[i], loop[(i + 1) % loop.size()]});
     addSegments(out, segs, nullptr, 1.0, color);
+}
+
+void DrawingView::drawImages()
+{
+    if (!m_imageProgram || !m_imageProgram->isLinked())
+        return;
+    const int space = m_doc->editSpace();
+    std::vector<const ImageEntity*> list;
+    for (const auto& [id, e] : m_doc->entities())
+        if (e->type() == EntityType::Image && e->space == space && id != m_hiddenEntity && m_doc->isVisible(*e)
+            && !m_doc->isTempHidden(e.get()))
+            list.push_back(static_cast<const ImageEntity*>(e.get()));
+    if (list.empty())
+        return;
+    m_imageProgram->bind();
+    m_imageProgram->setUniformValue("uScale", QVector2D(float(2.0 * m_pixelsPerMeter / width()),
+                                                         float(2.0 * m_pixelsPerMeter / height())));
+    m_imageProgram->setUniformValue("uTex", 0);
+    QOpenGLVertexArrayObject::Binder binder(&m_imageVao);
+    m_imageVbo.bind();
+    std::set<qint64> used;
+    for (const ImageEntity* img : list) {
+        const QImage* image = img->image();
+        if (!image)
+            continue;
+        const qint64 key = image->cacheKey();
+        used.insert(key);
+        auto& tex = m_textures[key];
+        if (!tex) {
+            tex = std::make_unique<QOpenGLTexture>(image->convertToFormat(QImage::Format_RGBA8888));
+            tex->setMinificationFilter(QOpenGLTexture::LinearMipMapLinear);
+            tex->setMagnificationFilter(QOpenGLTexture::Linear);
+            tex->setWrapMode(QOpenGLTexture::ClampToEdge);
+        }
+        float x[4], y[4];
+        const WorldPoint c[4] = {img->origin, img->origin + img->u, img->origin + img->u + img->v, img->origin + img->v};
+        for (int i = 0; i < 4; ++i)
+            project(c[i].x, c[i].y, img->elevation, x[i], y[i]);
+        // UV: (0,0) = pixel de cima à esquerda.
+        const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        float data[6 * 4];
+        const int order[6] = {0, 1, 2, 0, 2, 3};
+        for (int k = 0; k < 6; ++k) {
+            const int i = order[k];
+            data[k * 4 + 0] = x[i];
+            data[k * 4 + 1] = y[i];
+            data[k * 4 + 2] = uv[i][0];
+            data[k * 4 + 3] = uv[i][1];
+        }
+        double opacity = 1.0 - std::clamp(img->fade, 0, 100) / 100.0;
+        if (const Layer* l = m_doc->layer(img->props.layer); l && l->locked && s_lockFade > 0)
+            opacity *= 1.0 - std::min(s_lockFade, 90) / 100.0;
+        m_imageProgram->setUniformValue("uOpacity", float(opacity));
+        tex->bind(0);
+        m_imageVbo.allocate(data, int(sizeof(data)));
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        tex->release(0);
+    }
+    m_imageVbo.release();
+    m_imageProgram->release();
+    // Imagens que saíram do desenho: libera a memória da placa de vídeo.
+    for (auto it = m_textures.begin(); it != m_textures.end();)
+        it = used.count(it->first) ? std::next(it) : m_textures.erase(it);
 }
 
 void DrawingView::addGradientFill(std::vector<Vertex>& out, const HatchEntity& source, const Affine& transform) const

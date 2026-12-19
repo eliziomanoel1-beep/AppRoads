@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QUndoStack>
 #include <QDir>
+#include <QImage>
 #include <QFile>
 #include "../src/ClipboardData.h"
 #include <QFileInfo>
@@ -2162,6 +2163,56 @@ int main(int argc, char* argv[])
                 bt = static_cast<const TextEntity*>(e.get());
         CHECK(bt && bt->style == QLatin1String("Estacas") && bt->fontFamily == QLatin1String("Times New Roman") && near(bt->widthFactor, 1.2));
         QFile::remove(file);
+    }
+
+    // Imagens: georreferência (world file), IMAGEATTACH, DXF ida e volta
+    {
+        const QString dir = QDir::temp().filePath(QStringLiteral("approads_img_test"));
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir);
+        const QString png = QDir(dir).filePath(QStringLiteral("orto.png"));
+        QImage img(200, 100, QImage::Format_RGB32);
+        img.fill(Qt::green);
+        CHECK(img.save(png));
+        // Pixel de 0,5 m; canto de cima à esquerda (centro do pixel) em 500000,25 / 7400000,25 - 0,25.
+        QFile wf(QDir(dir).filePath(QStringLiteral("orto.pgw")));
+        CHECK(wf.open(QIODevice::WriteOnly | QIODevice::Text));
+        wf.write("0.5\n0\n0\n-0.5\n500000.25\n7400049.75\n");
+        wf.close();
+        WorldPoint o, u, v;
+        CHECK(ToolManager::readWorldFile(png, img.size(), o, u, v));
+        CHECK(near(o.x, 500000.0) && near(o.y, 7400000.0) && near(u.x, 100.0) && near(v.y, 50.0));
+        Document d;
+        ToolManager t(&d);
+        t.startImageAttach(png);
+        t.input("S");
+        CHECK(!t.isActive());
+        const auto* ie = lastOf<ImageEntity>(d);
+        CHECK(ie && near(ie->origin.x, 500000.0) && near(ie->u.x, 100.0));
+        // Sem georreferência: ponto e escala.
+        t.startImageAttach(png);
+        t.input("N");
+        t.pointPicked({10, 20});
+        t.input("40");
+        const auto* ie2 = lastOf<ImageEntity>(d);
+        CHECK(ie2 && near(ie2->origin.x, 10.0) && near(ie2->u.x, 40.0) && near(ie2->v.y, 20.0));
+        // DXF.
+        const QString file = QDir(dir).filePath(QStringLiteral("desenho.dxf"));
+        QString err;
+        CHECK(writeDxfFile(file, d, &err));
+        DxfDrawing back;
+        CHECK(readDxfFile(file, back, &err));
+        int images = 0;
+        for (const auto& e : back.entities)
+            if (e->type() == EntityType::Image) {
+                const auto& bi = static_cast<const ImageEntity&>(*e);
+                ++images;
+                CHECK(bi.found() && QFileInfo(bi.path).fileName() == QLatin1String("orto.png"));
+                if (near(bi.origin.x, 10.0))
+                    CHECK(near(bi.u.x, 40.0) && near(bi.v.y, 20.0));
+            }
+        CHECK(images == 2);
+        QDir(dir).removeRecursively();
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

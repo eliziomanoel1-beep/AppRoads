@@ -219,6 +219,7 @@ private:
     void buildCursor(std::vector<Vertex>& out) const;
 
     void drawTexts(QPainter& painter) const;
+    void drawImages(); // imagens (IMAGEATTACH), embaixo das linhas
     void drawText(QPainter& painter, const TextPlacement& text, const QColor& color) const;
     void drawGridLabels(QPainter& painter) const;
     void drawCompass(QPainter& painter) const;
@@ -376,6 +377,11 @@ private:
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};
     QOpenGLVertexArrayObject m_vao;
     int m_uScale = -1;
+    // Imagens (IMAGEATTACH): texturas, uma por imagem carregada.
+    QOpenGLShaderProgram* m_imageProgram = nullptr;
+    QOpenGLBuffer m_imageVbo{QOpenGLBuffer::VertexBuffer};
+    QOpenGLVertexArrayObject m_imageVao;
+    std::map<qint64, std::unique_ptr<class QOpenGLTexture>> m_textures;
 
     mutable std::vector<TextDraw> m_texts; // textos juntados em paintGL
 

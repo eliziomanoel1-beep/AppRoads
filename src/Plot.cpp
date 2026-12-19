@@ -267,6 +267,25 @@ private:
         const double scale = std::max(ctx.transform.maxScale(), 1e-12);
         const double ppm = 12.0 * scale; // 12 pontos por mm na folha: arcos lisos
 
+        if (e.type() == EntityType::Image) {
+            const auto& img = static_cast<const ImageEntity&>(e);
+            if (const QImage* image = img.image()) {
+                const double w = image->width(), h = image->height();
+                const WorldPoint s00 = ctx.transform.apply(img.origin + img.v);
+                const WorldPoint s10 = ctx.transform.apply(img.origin + img.u + img.v);
+                const WorldPoint s01 = ctx.transform.apply(img.origin);
+                const QTransform t((s10.x - s00.x) / w, (s10.y - s00.y) / w, (s01.x - s00.x) / h, (s01.y - s00.y) / h,
+                                   s00.x, s00.y);
+                m_p.save();
+                m_p.setRenderHint(QPainter::SmoothPixmapTransform);
+                m_p.setOpacity(1.0 - std::clamp(img.fade, 0, 100) / 100.0);
+                m_p.setTransform(t, true);
+                m_p.drawImage(QPointF(0, 0), *image);
+                m_p.restore();
+            }
+            if (!img.showFrame)
+                return;
+        }
         if (e.type() == EntityType::Hatch && static_cast<const HatchEntity&>(e).isSolid()) {
             const auto& hatch = static_cast<const HatchEntity&>(e);
             QPainterPath path;

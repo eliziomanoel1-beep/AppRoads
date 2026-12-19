@@ -1,5 +1,7 @@
 #include "PropertiesPanel.h"
 
+#include <QDir>
+
 #include <QFontDatabase>
 
 #include "ColorDialog.h"
@@ -601,6 +603,28 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(pattern, tr("Angle"), toDegrees(h.patternAngle), 4, edit([](Entity& x, double v) { static_cast<HatchEntity&>(x).patternAngle = normalizeAngle(toRadians(v)); }));
         addReadOnly(geo, tr("Area"), fmt(h.area(), d));
         addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
+        break;
+    }
+    case EntityType::Image: {
+        const auto& im = static_cast<const ImageEntity&>(e);
+        QTreeWidgetItem* misc = addCategory(tr("Image"));
+        addReadOnly(misc, tr("File"), QDir::toNativeSeparators(im.path));
+        addReadOnly(misc, tr("Status"), im.found() ? tr("Loaded") : tr("Not found"));
+        const QSize px = im.pixelSize();
+        addReadOnly(misc, tr("Size in pixels"), QStringLiteral("%1 x %2").arg(px.width()).arg(px.height()));
+        addNumber(misc, tr("Fade"), im.fade, 0, [this](double v) {
+            if (v < 0 || v > 100)
+                return false;
+            modifySelection(tr("Properties"), [v](Entity& x) { static_cast<ImageEntity&>(x).fade = int(std::lround(v)); });
+            return true;
+        });
+        addCombo(misc, tr("Show frame"), {tr("No"), tr("Yes")}, im.showFrame ? 1 : 0, [this](int i) {
+            modifySelection(tr("Properties"), [i](Entity& x) { static_cast<ImageEntity&>(x).showFrame = i == 1; });
+        });
+        addNumber(geo, tr("Position X (E)"), im.origin.x, d, edit([](Entity& x, double v) { static_cast<ImageEntity&>(x).origin.x = v; }));
+        addNumber(geo, tr("Position Y (N)"), im.origin.y, d, edit([](Entity& x, double v) { static_cast<ImageEntity&>(x).origin.y = v; }));
+        addReadOnly(geo, tr("Width"), fmt(std::hypot(im.u.x, im.u.y), d));
+        addReadOnly(geo, tr("Height"), fmt(std::hypot(im.v.x, im.v.y), d));
         break;
     }
     case EntityType::Viewport: {
