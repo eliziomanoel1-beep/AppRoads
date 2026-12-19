@@ -1423,6 +1423,8 @@ void MainWindow::runCommand(const QString& text)
             question = tr("Enter option [Save/Discard reference changes] <Save>:");
         else if (name == QLatin1String("REFSET") && m_refEdit.active)
             question = tr("Transfer objects between the RefEdit working set and host drawing...\nEnter an option [Add/Remove] <Add>:");
+        else if (name == QLatin1String("-COLOR"))
+            question = tr("Enter default object color [Truecolor/COlorbook] <%1>:").arg(m_doc->currentProps().color.displayName());
         else if (name == QLatin1String("CETRANSPARENCY"))
             question = tr("Enter new value for CETRANSPARENCY <\"%1\">:").arg(transparencyName(m_doc->currentProps().transparency));
         if (!question.isEmpty()) {

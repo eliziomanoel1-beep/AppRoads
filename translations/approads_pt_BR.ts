@@ -413,16 +413,56 @@
         <translation>Selecionar cor</translation>
     </message>
     <message>
-        <source>True Color...</source>
-        <translation>Cor verdadeira...</translation>
-    </message>
-    <message>
         <source>True Color</source>
         <translation>Cor verdadeira</translation>
     </message>
     <message>
         <source>Color index (ACI 1-255):</source>
         <translation>Índice de cor (ACI 1-255):</translation>
+    </message>
+    <message>
+        <source>Index Color</source>
+        <translation>Cor indexada</translation>
+    </message>
+    <message>
+        <source>Search color name</source>
+        <translation>Procurar pelo nome da cor</translation>
+    </message>
+    <message>
+        <source>Color book: Named colors (HTML/SVG)</source>
+        <translation>Catálogo: cores com nome (HTML/SVG)</translation>
+    </message>
+    <message>
+        <source>Color Books</source>
+        <translation>Catálogos de cores</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>Type a color number (1-255), a name (red, yellow...), ByLayer, ByBlock or R,G,B</source>
+        <translation>Digite o número da cor (1-255), o nome (red, vermelho...), ByLayer, ByBlock ou R,G,B</translation>
+    </message>
+    <message>
+        <source>Old color</source>
+        <translation>Cor antiga</translation>
+    </message>
+    <message>
+        <source>New color</source>
+        <translation>Cor nova</translation>
+    </message>
+    <message>
+        <source>Index color: %1</source>
+        <translation>Cor indexada: %1</translation>
+    </message>
+    <message>
+        <source>Red, Green, Blue: %1</source>
+        <translation>Vermelho, verde, azul: %1</translation>
+    </message>
+    <message>
+        <source>"%1" is not a valid color. Type a number from 1 to 255, a color name, or R,G,B.</source>
+        <translation>"%1" não é uma cor válida. Digite um número de 1 a 255, o nome de uma cor ou R,G,B.</translation>
     </message>
 </context>
 <context>
@@ -1110,6 +1150,10 @@
     <message>
         <source>Pastes choosing the format: objects, image, image file or text</source>
         <translation>Cola escolhendo o formato: objetos, imagem, arquivo de imagem ou texto</translation>
+    </message>
+    <message>
+        <source>Sets the color of new objects (Select Color: index number, true color or color book)</source>
+        <translation>Define a cor dos objetos novos (Select Color: número da cor, cor verdadeira ou catálogo)</translation>
     </message>
 </context>
 <context>
@@ -7530,6 +7574,22 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Paste Special...</source>
         <translation>Colar especial...</translation>
+    </message>
+    <message>
+        <source>Enter default object color [Truecolor/COlorbook] &lt;%1&gt;:</source>
+        <translation>Indique a cor padrão dos objetos [Truecolor/COlorbook] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Current color: %1</source>
+        <translation>Cor atual: %1</translation>
+    </message>
+    <message>
+        <source>Invalid color. Type a number from 1 to 255, a name, ByLayer, ByBlock or R,G,B.</source>
+        <translation>Cor inválida. Digite um número de 1 a 255, um nome, ByLayer, ByBlock ou R,G,B.</translation>
+    </message>
+    <message>
+        <source>Red, Green, Blue:</source>
+        <translation>Vermelho, verde, azul:</translation>
     </message>
 </context>
 <context>

@@ -133,6 +133,12 @@ endif()
 # Nome do programa para o usuário: InfoModel 3D.exe
 set_target_properties(AppRoads PROPERTIES OUTPUT_NAME "InfoModel 3D")
 qt_add_translations(AppRoads TS_FILES translations/approads_pt_BR.ts)
+# Textos das janelas do próprio Qt (escolher cor, arquivo...) em português, dentro do programa.
+set(QTBASE_PT_QM "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_pt_BR.qm")
+if(EXISTS "${QTBASE_PT_QM}")
+    qt_add_resources(AppRoads "qtbase_translations" PREFIX "/i18n" BASE "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}"
+        FILES "${QTBASE_PT_QM}")
+endif()
 
 if(MSVC)
     # /utf-8: textos em português com acentos no código-fonte

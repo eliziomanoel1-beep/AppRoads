@@ -186,9 +186,12 @@ int main(int argc, char* argv[])
     QLocale numbers(QLocale::English, QLocale::UnitedStates);
     numbers.setNumberOptions(QLocale::OmitGroupSeparator);
     QLocale::setDefault(numbers);
+    QTranslator qtTranslator; // textos das janelas do Qt (cor, arquivo...)
     if (language == QLatin1String("pt_BR")) {
         if (translator.load(QStringLiteral(":/i18n/approads_pt_BR.qm")))
             QApplication::installTranslator(&translator);
+        if (qtTranslator.load(QStringLiteral(":/i18n/qtbase_pt_BR.qm")))
+            QApplication::installTranslator(&qtTranslator);
     }
 
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/brand/icone-256.png")));

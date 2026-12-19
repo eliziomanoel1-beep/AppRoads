@@ -1,4 +1,4 @@
-#include "CommandCatalog.h"
+﻿#include "CommandCatalog.h"
 
 #include <QCoreApplication>
 
@@ -156,6 +156,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("PASTECLIP"), {}, QCoreApplication::translate("CommandCatalog", "Pastes from the clipboard (Ctrl+V)"), QStringLiteral("paste")},
         {QStringLiteral("PASTEORIG"), {}, QCoreApplication::translate("CommandCatalog", "Pastes at the original coordinates"), QStringLiteral("pasteorig")},
         {QStringLiteral("MLEADERCOLLECT"), {QStringLiteral("MLC")}, QCoreApplication::translate("CommandCatalog", "Gathers the blocks of several multileaders into one multileader"), QStringLiteral("mleadercollect")},
+        {QStringLiteral("COLOR"), {QStringLiteral("COL"), QStringLiteral("COLOUR")}, QCoreApplication::translate("CommandCatalog", "Sets the color of new objects (Select Color: index number, true color or color book)"), QStringLiteral("properties")},
         {QStringLiteral("PASTESPEC"), {QStringLiteral("PA")}, QCoreApplication::translate("CommandCatalog", "Pastes choosing the format: objects, image, image file or text"), QStringLiteral("paste")},
         {QStringLiteral("PASTEBLOCK"), {}, QCoreApplication::translate("CommandCatalog", "Pastes as a block"), QStringLiteral("pasteblock")},
         {QStringLiteral("ISOLATEOBJECTS"), {}, QCoreApplication::translate("CommandCatalog", "Shows only the selected objects"), QString()},

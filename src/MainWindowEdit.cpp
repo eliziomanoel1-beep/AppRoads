@@ -8,6 +8,7 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "BlockDialogs.h"
+#include "ColorDialog.h"
 #include "DrawingView.h"
 #include "Dxf.h"
 #include "Icons.h"
@@ -556,6 +557,31 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         pasteFromClipboard(2);
     } else if (isAny(name, {"PASTESPEC", "PA", "COLARESPECIAL"})) {
         pasteSpecial();
+    } else if (isAny(name, {"COLOR", "COL", "COLOUR", "COR"})) {
+        // Cor atual dos objetos novos (CECOLOR), pela janela Select Color.
+        EntityProps props = m_doc->currentProps();
+        if (ColorDialog::choose(props.color, true, this)) {
+            m_doc->setCurrentProps(props);
+            m_commandLine->print(tr("Current color: %1").arg(props.color.displayName()));
+            refreshPropertyCombos();
+        }
+    } else if (isAny(name, {"-COLOR"})) {
+        Color c;
+        const QString opt = args.trimmed().toUpper();
+        if (opt == QLatin1String("T") || opt == QLatin1String("TRUECOLOR")) {
+            m_pendingCommand = QStringLiteral("-COLOR");
+            m_commandLine->print(tr("Red, Green, Blue:"));
+        } else if (opt == QLatin1String("CO") || opt == QLatin1String("COLORBOOK")) {
+            runCommand(QStringLiteral("COLOR"));
+        } else if (!Color::parse(args, c)) {
+            m_commandLine->print(tr("Invalid color. Type a number from 1 to 255, a name, ByLayer, ByBlock or R,G,B."));
+        } else {
+            EntityProps props = m_doc->currentProps();
+            props.color = c;
+            m_doc->setCurrentProps(props);
+            m_commandLine->print(tr("Current color: %1").arg(c.displayName()));
+            refreshPropertyCombos();
+        }
     } else if (isAny(name, {"SELECTSIMILAR", "SELECIONARSIMILAR"})) {
         selectSimilar();
     } else if (isAny(name, {"QSELECT", "SELECAORAPIDA"})) {
