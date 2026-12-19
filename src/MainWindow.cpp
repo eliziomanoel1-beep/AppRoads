@@ -140,6 +140,8 @@ bool isOneOf(const QString& name, std::initializer_list<const char*> names)
 
 } // namespace
 
+int fillModelerFromAcad(const QString& file, DxfDrawing& drawing); // MainWindowEdit.cpp
+
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
@@ -3102,6 +3104,12 @@ bool MainWindow::openDrawing(QString path)
     QString error;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const bool ok = readDxfFile(path, drawing, &error);
+    if (ok) {
+        // Sólidos 3D: a malha para mostrar vem do conversor do AutoCAD (quando o arquivo não traz).
+        const int solids = fillModelerFromAcad(path, drawing);
+        if (solids < 0)
+            m_commandLine->print(tr("This drawing has 3D solids. They are kept, but to show them AutoCAD must be installed (its converter makes their shape)."));
+    }
     QApplication::restoreOverrideCursor();
     if (!ok) {
         m_commandLine->print(tr("Could not open %1: %2").arg(QFileInfo(path).fileName(), error));
@@ -5014,6 +5022,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
                                  tr("Could not open %1:\n%2").arg(QFileInfo(path).fileName(), error));
             return;
         }
+        fillModelerFromAcad(path, drawing);
         addDocTab();
         m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
         m_doc->undoStack()->setClean();

@@ -18,7 +18,8 @@ using EntityPtr = std::shared_ptr<const Entity>;
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
-    Ellipse, XLine, Spline, Image, Dimension, MLeader, Table
+    Ellipse, XLine, Spline, Image, Dimension, MLeader, Table,
+    Modeler // sólido 3D, região, corpo, superfície (Modeler.h)
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.

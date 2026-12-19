@@ -12,6 +12,7 @@
 #include "Dxf.h"
 #include "Icons.h"
 #include "ToolManager.h"
+#include "Modeler.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -112,6 +113,92 @@ QString findDwgConverter()
 
 std::optional<clipboard::Data> dwgClipboardData(const QString& dwg, QString* error);
 
+// Roda um script no conversor do AutoCAD (accoreconsole, sem janela) sobre o arquivo e espera
+// ele terminar sem travar a tela. outputs: arquivos que ele grava (para saber quando acabou).
+void runAcadScript(const QString& converter, const QString& input, const QString& commands, const QStringList& outputs)
+{
+    static QTemporaryDir scripts;
+    QFile scr(scripts.filePath(QStringLiteral("approads.scr")));
+    if (scr.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QTextStream t(&scr);
+        t << "FILEDIA 0\nCMDECHO 0\n" << commands << "_.QUIT\n_Y\n";
+    }
+    scr.close();
+    QProcess p;
+#ifdef Q_OS_WIN
+    p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* a) { a->flags |= CREATE_NO_WINDOW; });
+#endif
+    p.start(converter, {QStringLiteral("/i"), QDir::toNativeSeparators(input), QStringLiteral("/s"),
+                        QDir::toNativeSeparators(scr.fileName()), QStringLiteral("/l"), QStringLiteral("en-US")});
+    p.closeWriteChannel(); // sem isso o conversor fica esperando comandos no fim
+    // Espera sem travar a tela. Se os arquivos já saíram e pararam de crescer e o conversor
+    // não fecha sozinho, fecha ele depois de um tempo.
+    QElapsedTimer timer, since;
+    timer.start();
+    since.start();
+    qint64 lastSize = -1;
+    while (!p.waitForFinished(100)) {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (p.state() == QProcess::NotRunning || timer.elapsed() > 180000)
+            break;
+        qint64 size = 0;
+        bool any = false;
+        for (const QString& o : outputs) {
+            const QFileInfo fi(o);
+            if (fi.exists()) {
+                any = true;
+                size += fi.size();
+            }
+        }
+        if (!any)
+            continue;
+        if (size != lastSize) {
+            lastSize = size;
+            since.start();
+        } else if (since.elapsed() > 8000) {
+            break;
+        }
+    }
+    if (p.state() != QProcess::NotRunning)
+        p.kill();
+}
+
+// Sólidos 3D sem malha (ou sem o SAT, em DXF 2013 ou mais novo): o conversor do AutoCAD faz a malha
+// e grava o SAT. Sem AutoCAD instalado, os sólidos ficam guardados mas não aparecem.
+} // namespace
+
+int fillModelerFromAcad(const QString& file, DxfDrawing& drawing)
+{
+    std::vector<EntityPtr> all = drawing.entities;
+    for (const auto& [name, def] : drawing.tables.blocks)
+        if (def)
+            all.insert(all.end(), def->entities.begin(), def->entities.end());
+    int missing = 0;
+    for (const EntityPtr& e : all)
+        if (e->type() == EntityType::Modeler) {
+            const auto* m = static_cast<const ModelerEntity*>(e.get());
+            missing += (!m->hasMesh() || m->sat.empty()) ? 1 : 0;
+        }
+    if (missing == 0)
+        return 0;
+    const QString converter = findDwgConverter();
+    if (converter.isEmpty())
+        return -1;
+    static QTemporaryDir work;
+    const QString satOut = work.filePath(QStringLiteral("open_sat.dxf"));
+    const QString meshOut = work.filePath(QStringLiteral("open_mesh.dxf"));
+    QFile::remove(satOut);
+    QFile::remove(meshOut);
+    runAcadScript(converter, file, modeler::converterScript(satOut, meshOut), {satOut, meshOut});
+    QFile s(satOut), m(meshOut);
+    const QByteArray satData = s.open(QIODevice::ReadOnly) ? s.readAll() : QByteArray();
+    const QByteArray meshData = m.open(QIODevice::ReadOnly) ? m.readAll() : QByteArray();
+    modeler::attach(all, modeler::readSat(satData), modeler::readMeshes(meshData));
+    return missing;
+}
+
+namespace {
+
 std::optional<clipboard::Data> autoCadClipboard(QString* error)
 {
     const QMimeData* mime = QApplication::clipboard()->mimeData();
@@ -142,40 +229,12 @@ std::optional<clipboard::Data> dwgClipboardData(const QString& dwg, QString* err
         *error = QCoreApplication::translate("MainWindow", "Could not read the objects copied in AutoCAD.");
         return std::nullopt;
     }
-    QFile scr(work.filePath(QStringLiteral("dxfout.scr")));
-    if (scr.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QTextStream t(&scr);
-        t << "FILEDIA 0\n_.DXFOUT\n\"" << QDir::toNativeSeparators(out) << "\"\n16\n_.QUIT\n_Y\n";
-    }
-    scr.close();
-    QProcess p;
-#ifdef Q_OS_WIN
-    p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* a) { a->flags |= CREATE_NO_WINDOW; });
-#endif
-    p.start(converter, {QStringLiteral("/i"), QDir::toNativeSeparators(in), QStringLiteral("/s"),
-                        QDir::toNativeSeparators(scr.fileName()), QStringLiteral("/l"), QStringLiteral("en-US")});
-    p.closeWriteChannel(); // sem isso o conversor fica esperando comandos no fim
-    // Espera sem travar a tela (leva alguns segundos). Se o DXF já saiu e o
-    // conversor não fecha sozinho, fecha ele depois de um tempinho.
-    QElapsedTimer timer, since;
-    timer.start();
-    qint64 lastSize = -1;
-    while (!p.waitForFinished(100)) {
-        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
-        if (p.state() == QProcess::NotRunning || timer.elapsed() > 90000)
-            break;
-        const QFileInfo fi(out);
-        if (fi.exists() && fi.size() > 0) {
-            if (fi.size() != lastSize) {
-                lastSize = fi.size();
-                since.start();
-            } else if (since.elapsed() > 2500) {
-                break;
-            }
-        }
-    }
-    if (p.state() != QProcess::NotRunning)
-        p.kill();
+    const QString satOut = work.filePath(QStringLiteral("acadclip_sat.dxf"));
+    const QString meshOut = work.filePath(QStringLiteral("acadclip_mesh.dxf"));
+    QFile::remove(satOut);
+    QFile::remove(meshOut);
+    runAcadScript(converter, in, QStringLiteral("_.DXFOUT\n\"") + QDir::toNativeSeparators(out) + QStringLiteral("\"\n16\n")
+                                    + modeler::converterScript(satOut, meshOut), {out, satOut, meshOut});
     QFile f(out);
     if (!f.open(QIODevice::ReadOnly)) {
         *error = QCoreApplication::translate("MainWindow", "The AutoCAD DWG converter did not produce the DXF.");
@@ -183,6 +242,13 @@ std::optional<clipboard::Data> dwgClipboardData(const QString& dwg, QString* err
     }
     clipboard::Data d;
     d.dxf = f.readAll();
+    {
+        QFile s(satOut), m(meshOut);
+        if (s.open(QIODevice::ReadOnly))
+            d.satDxf = s.readAll();
+        if (m.open(QIODevice::ReadOnly))
+            d.meshDxf = m.readAll();
+    }
     // Ponto base: $INSBASE do arquivo (o AutoCAD grava ali o ponto base da cópia).
     const QList<QByteArray> lines = d.dxf.split('\n');
     for (int i = 0; i + 4 < lines.size(); ++i) {

@@ -18,6 +18,9 @@ struct Data
 {
     QByteArray dxf;
     WorldPoint base;
+    // Colado do AutoCAD com sólidos 3D: o SAT (DXF 2010) e as malhas, feitos pelo conversor.
+    QByteArray satDxf;
+    QByteArray meshDxf;
 };
 
 // Objetos escolhidos (com os layers e blocos que usam) como DXF.

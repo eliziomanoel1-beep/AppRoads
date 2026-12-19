@@ -1,5 +1,6 @@
 #include "Dimension.h"
 #include "Dxf.h"
+#include "Modeler.h"
 #include "Xref.h"
 
 #include <QDir>
@@ -1346,6 +1347,46 @@ private:
             if (distance(p2, p3) < 1e-12)
                 loop.pop_back();
             add(out, std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0), r, true);
+        } else if (modeler::isModelerType(t)) {
+            // Sólido/região/superfície: guarda o SAT (DXF 2010 ou mais velho) e a malha que o InfoModel gravou.
+            auto e = std::make_shared<ModelerEntity>();
+            e->dxfType = t;
+            e->sourceHandle = r.str(5).trimmed().toUpper();
+            bool inGeometry = false, inMesh = false;
+            int nv = 0;
+            for (size_t gi = 0; gi < r.g.size(); ++gi) {
+                const Group& x = r.g[gi];
+                if (x.first == 100) {
+                    inGeometry = x.second.trimmed() == QLatin1String("AcDbModelerGeometry");
+                    continue;
+                }
+                if (x.first == 1001) {
+                    inGeometry = false;
+                    inMesh = false;
+                    continue;
+                }
+                if (inGeometry && (x.first == 1 || x.first == 3)) {
+                    e->sat.push_back({x.first, x.second});
+                } else if (x.first == 1000 && x.second.trimmed() == QLatin1String("MESH")) {
+                    inMesh = true;
+                } else if (inMesh && x.first == 1010) {
+                    ModelerEntity::V3 v;
+                    v.x = x.second.trimmed().toDouble();
+                    if (gi + 2 < r.g.size() && r.g[gi + 1].first == 1020 && r.g[gi + 2].first == 1030) {
+                        v.y = r.g[gi + 1].second.trimmed().toDouble();
+                        v.z = r.g[gi + 2].second.trimmed().toDouble();
+                        gi += 2;
+                    }
+                    e->verts.push_back(v);
+                    ++nv;
+                } else if (inMesh && x.first == 1071) {
+                    const qint64 pk = x.second.trimmed().toLongLong();
+                    const int a = int((pk >> 16) & 0xffff), b = int(pk & 0xffff);
+                    if (a < nv && b < nv)
+                        e->edges.push_back({a, b});
+                }
+            }
+            add(out, e, r, true);
         } else if (t == QLatin1String("IMAGE")) {
             const auto def = m_imageDefs.find(r.str(340).trimmed().toUpper());
             const double w = std::max(1.0, r.num(13, 1.0)), hgt = std::max(1.0, r.num(23, 1.0));
@@ -2632,7 +2673,8 @@ private:
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("HEADER"));
         p(9, QStringLiteral("$ACADVER"));
-        p(1, QStringLiteral("AC1027"));
+        // Com sólidos 3D grava como 2010 (AC1024): o AutoCAD lê o SAT dentro do objeto só até essa versão.
+        p(1, hasModeler() ? QStringLiteral("AC1024") : QStringLiteral("AC1027"));
         p(9, QStringLiteral("$DWGCODEPAGE"));
         p(3, QStringLiteral("ANSI_1252"));
         p(9, QStringLiteral("$INSBASE"));
@@ -3278,6 +3320,19 @@ private:
         pi(298, 0);
     }
 
+    bool hasModeler() const
+    {
+        for (const auto& [id, e] : m_doc.entities())
+            if (e->type() == EntityType::Modeler)
+                return true;
+        for (const auto& [name, def] : m_doc.blocks())
+            if (def)
+                for (const EntityPtr& e : def->entities)
+                    if (e->type() == EntityType::Modeler)
+                        return true;
+        return false;
+    }
+
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
     {
         const auto fixed = m_fixedHandle.find(&e);
@@ -3332,6 +3387,37 @@ private:
     void writeEntity(const Entity& e, const QString& owner)
     {
         switch (e.type()) {
+        case EntityType::Modeler: {
+            const auto& x = static_cast<const ModelerEntity&>(e);
+            const std::vector<std::pair<int, QString>> sat = x.satForSave();
+            if (sat.empty())
+                break; // sem os dados do sólido (arquivo novo do AutoCAD sem conversor): não dá para gravar
+            QString type = x.dxfType.toUpper();
+            if (type != QLatin1String("3DSOLID") && type != QLatin1String("REGION") && type != QLatin1String("BODY"))
+                type = QStringLiteral("BODY"); // superfícies: o corpo ACIS vai como BODY
+            common(type, e, owner);
+            p(100, QStringLiteral("AcDbModelerGeometry"));
+            pi(70, 1);
+            for (const auto& [code, text] : sat)
+                p(code, text);
+            if (type == QLatin1String("3DSOLID")) {
+                p(100, QStringLiteral("AcDb3dSolid"));
+                p(350, QStringLiteral("0"));
+            }
+            // Malha para mostrar sem o AutoCAD (pequena: o XDATA do AutoCAD tem limite de 16 KB).
+            if (!x.verts.empty() && x.verts.size() < 65536 && x.verts.size() * 26 + x.edges.size() * 6 < 15000) {
+                p(1001, kDynApp);
+                p(1000, QStringLiteral("MESH"));
+                for (const ModelerEntity::V3& v : x.verts) {
+                    p(1010, v.x);
+                    p(1020, v.y);
+                    p(1030, v.z);
+                }
+                for (const auto& [a, b] : x.edges)
+                    p(1071, QString::number((qint64(a) << 16) | qint64(b)));
+            }
+            break;
+        }
         case EntityType::Point: {
             const auto& x = static_cast<const PointEntity&>(e);
             common(QStringLiteral("POINT"), e, owner);

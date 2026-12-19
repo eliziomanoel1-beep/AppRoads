@@ -888,6 +888,54 @@
         <source>Finds and replaces text</source>
         <translation>Localiza e substitui textos</translation>
     </message>
+    <message>
+        <source>Regenerates the drawing in the current view</source>
+        <translation>Regera o desenho na vista atual</translation>
+    </message>
+    <message>
+        <source>Regenerates the drawing in all views</source>
+        <translation>Regera o desenho em todas as vistas</translation>
+    </message>
+    <message>
+        <source>Changes the layer of the selected objects to match a destination layer</source>
+        <translation>Muda o layer dos objetos selecionados para o de um objeto de destino</translation>
+    </message>
+    <message>
+        <source>Changes the layer of the selected objects to the current layer</source>
+        <translation>Muda os objetos selecionados para o layer atual</translation>
+    </message>
+    <message>
+        <source>Copies the selected objects to another layer</source>
+        <translation>Copia os objetos selecionados para outro layer</translation>
+    </message>
+    <message>
+        <source>Shows only the layers you pick in a list (Layer Walk)</source>
+        <translation>Mostra só os layers escolhidos numa lista (Layer Walk)</translation>
+    </message>
+    <message>
+        <source>Deletes a layer and every object on it</source>
+        <translation>Apaga um layer e todos os objetos dele</translation>
+    </message>
+    <message>
+        <source>Undoes the last change to layer settings (Layer Previous)</source>
+        <translation>Desfaz a última mudança nos layers (Layer Previous)</translation>
+    </message>
+    <message>
+        <source>How faded external references look (0 to 90%)</source>
+        <translation>Quanto as referências externas ficam esmaecidas (0 a 90%)</translation>
+    </message>
+    <message>
+        <source>Shows or hides the frames of images (0, 1 or 2)</source>
+        <translation>Mostra ou esconde a moldura das imagens (0, 1 ou 2)</translation>
+    </message>
+    <message>
+        <source>Brightness, contrast and fade of an image</source>
+        <translation>Brilho, contraste e esmaecimento de uma imagem</translation>
+    </message>
+    <message>
+        <source>Transparency of new objects (ByLayer, ByBlock or 0 to 90)</source>
+        <translation>Transparência dos objetos novos (ByLayer, ByBlock ou 0 a 90)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -1962,11 +2010,27 @@
     </message>
     <message>
         <source>Arc Dimension</source>
-        <translation type="unfinished" />
+        <translation>Cota de arco</translation>
     </message>
     <message>
         <source>Radial Dimension Large</source>
-        <translation type="unfinished" />
+        <translation>Cota de raio com quebra</translation>
+    </message>
+    <message>
+        <source>3D Solid</source>
+        <translation>Sólido 3D</translation>
+    </message>
+    <message>
+        <source>Region</source>
+        <translation>Região</translation>
+    </message>
+    <message>
+        <source>Body</source>
+        <translation>Corpo</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superfície</translation>
     </message>
 </context>
 <context>
@@ -2452,6 +2516,10 @@
     <message>
         <source>Layer Filters</source>
         <translation>Filtros de layer</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparência</translation>
     </message>
 </context>
 <context>
@@ -6727,6 +6795,279 @@ Restart now?</translation>
         <source>Find and replace text (FIND)</source>
         <translation>Localizar e substituir texto (FIND)</translation>
     </message>
+    <message>
+        <source>Regenerating drawing.</source>
+        <translation>Regerando o desenho.</translation>
+    </message>
+    <message>
+        <source>Regenerating model.</source>
+        <translation>Regerando o model.</translation>
+    </message>
+    <message>
+        <source>Regenerating layout.</source>
+        <translation>Regerando o layout.</translation>
+    </message>
+    <message>
+        <source>Enter new value for XDWGFADECTL &lt;%1&gt;:</source>
+        <translation>Digite o novo valor de XDWGFADECTL &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter new value for CETRANSPARENCY &lt;"%1"&gt;:</source>
+        <translation>Digite o novo valor de CETRANSPARENCY &lt;"%1"&gt;:</translation>
+    </message>
+    <message>
+        <source>Arc Length</source>
+        <translation>Comprimento de arco</translation>
+    </message>
+    <message>
+        <source>Jogged</source>
+        <translation>Quebrada</translation>
+    </message>
+    <message>
+        <source>Match Layer</source>
+        <translation>Igualar layer</translation>
+    </message>
+    <message>
+        <source>Change the layer of selected objects to match a destination layer (LAYMCH)</source>
+        <translation>Muda o layer dos objetos selecionados para o de um objeto de destino (LAYMCH)</translation>
+    </message>
+    <message>
+        <source>Change to Current Layer</source>
+        <translation>Mudar para o layer atual</translation>
+    </message>
+    <message>
+        <source>Move the selected objects to the current layer (LAYCUR)</source>
+        <translation>Passa os objetos selecionados para o layer atual (LAYCUR)</translation>
+    </message>
+    <message>
+        <source>Copy Objects to New Layer</source>
+        <translation>Copiar objetos para outro layer</translation>
+    </message>
+    <message>
+        <source>Copy the selected objects to another layer (COPYTOLAYER)</source>
+        <translation>Copia os objetos selecionados para outro layer (COPYTOLAYER)</translation>
+    </message>
+    <message>
+        <source>Layer Walk</source>
+        <translation>Percorrer layers</translation>
+    </message>
+    <message>
+        <source>Show only the layers picked in a list (LAYWALK)</source>
+        <translation>Mostra só os layers escolhidos numa lista (LAYWALK)</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Anterior</translation>
+    </message>
+    <message>
+        <source>Undo the last change to layer settings (LAYERP)</source>
+        <translation>Desfaz a última mudança nos layers (LAYERP)</translation>
+    </message>
+    <message>
+        <source>Delete a layer and all objects on it (LAYDEL)</source>
+        <translation>Apaga um layer e todos os objetos dele (LAYDEL)</translation>
+    </message>
+    <message>
+        <source>Adjust</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Brightness, contrast and fade of an image (ADJUST)</source>
+        <translation>Brilho, contraste e esmaecimento da imagem (ADJUST)</translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation>Molduras</translation>
+    </message>
+    <message>
+        <source>Image frames (FRAME)</source>
+        <translation>Molduras das imagens (FRAME)</translation>
+    </message>
+    <message>
+        <source>Hide Frames</source>
+        <translation>Esconder molduras</translation>
+    </message>
+    <message>
+        <source>Display and Plot Frames</source>
+        <translation>Mostrar e imprimir molduras</translation>
+    </message>
+    <message>
+        <source>Display but Don't Plot Frames</source>
+        <translation>Mostrar sem imprimir molduras</translation>
+    </message>
+    <message>
+        <source>Xref fading: objects of external references look faded (XDWGFADECTL)</source>
+        <translation>Esmaecimento do XREF: objetos das referências externas ficam mais apagados (XDWGFADECTL)</translation>
+    </message>
+    <message>
+        <source>This drawing has 3D solids. They are kept, but to show them AutoCAD must be installed (its converter makes their shape).</source>
+        <translation>Este desenho tem sólidos 3D. Eles ficam guardados, mas para aparecerem o AutoCAD precisa estar instalado (o conversor dele faz a forma).</translation>
+    </message>
+    <message>
+        <source>Enter new value for FRAME &lt;%1&gt;: (0 = hidden, 1 = shown and plotted, 2 = shown, not plotted)</source>
+        <translation>Digite o novo valor de FRAME &lt;%1&gt;: (0 = escondida, 1 = mostra e imprime, 2 = mostra e não imprime)</translation>
+    </message>
+    <message>
+        <source>Requires an integer between 0 and 2.</source>
+        <translation>Precisa de um número inteiro de 0 a 2.</translation>
+    </message>
+    <message>
+        <source>Image frames hidden.</source>
+        <translation>Molduras das imagens escondidas.</translation>
+    </message>
+    <message>
+        <source>Image frames shown and plotted.</source>
+        <translation>Molduras das imagens visíveis e impressas.</translation>
+    </message>
+    <message>
+        <source>Image frames shown, not plotted.</source>
+        <translation>Molduras das imagens visíveis, sem imprimir.</translation>
+    </message>
+    <message>
+        <source>Select an image to adjust.</source>
+        <translation>Selecione uma imagem para ajustar.</translation>
+    </message>
+    <message>
+        <source>Requires ByLayer, ByBlock or an integer between 0 and 90.</source>
+        <translation>Precisa de ByLayer, ByBlock ou um número inteiro de 0 a 90.</translation>
+    </message>
+    <message>
+        <source>Transparency of new objects: %1</source>
+        <translation>Transparência dos objetos novos: %1</translation>
+    </message>
+    <message>
+        <source>Xref fading: %1</source>
+        <translation>Esmaecimento do XREF: %1</translation>
+    </message>
+    <message>
+        <source>Enter layer name:</source>
+        <translation>Digite o nome do layer:</translation>
+    </message>
+    <message>
+        <source>Layer "%1" not found.</source>
+        <translation>Layer "%1" não encontrado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) changed to layer "%1" (the current layer).</source>
+        <translation><numerusform>%n objeto(s) mudado(s) para o layer "%1" (o layer atual).</numerusform><numerusform>%n objeto(s) mudado(s) para o layer "%1" (o layer atual).</numerusform></translation>
+    </message>
+    <message>
+        <source>Select objects to copy:</source>
+        <translation>Selecione os objetos para copiar:</translation>
+    </message>
+    <message>
+        <source>Select objects to be changed:</source>
+        <translation>Selecione os objetos para mudar:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
+    </message>
+    <message>
+        <source>Select object on destination layer or [Name] &lt;Name&gt;:</source>
+        <translation>Selecione um objeto no layer de destino ou [Nome] &lt;Nome&gt;:</translation>
+    </message>
+    <message>
+        <source>Select object on destination layer or [Name]:</source>
+        <translation>Selecione um objeto no layer de destino ou [Nome]:</translation>
+    </message>
+    <message>
+        <source>Copy to Layer</source>
+        <translation>Copiar para layer</translation>
+    </message>
+    <message>
+        <source>Layer Match</source>
+        <translation>Igualar layer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) copied and placed on layer "%1".</source>
+        <translation><numerusform>%n objeto(s) copiado(s) para o layer "%1".</numerusform><numerusform>%n objeto(s) copiado(s) para o layer "%1".</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) changed to layer "%1".</source>
+        <translation><numerusform>%n objeto(s) mudado(s) para o layer "%1".</numerusform><numerusform>%n objeto(s) mudado(s) para o layer "%1".</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>******** WARNING ********
+You are about to delete layer "%1" from this drawing (%n object(s) on it).
+Do you wish to continue? [Yes/No] &lt;No&gt;:</source>
+        <translation><numerusform>******** ATENÇÃO ********
+Você vai apagar o layer "%1" deste desenho (%n objeto(s) nele).
+Deseja continuar? [Sim/Não] &lt;Não&gt;:</numerusform><numerusform>******** ATENÇÃO ********
+Você vai apagar o layer "%1" deste desenho (%n objeto(s) nele).
+Deseja continuar? [Sim/Não] &lt;Não&gt;:</numerusform></translation>
+    </message>
+    <message>
+        <source>Delete Layer</source>
+        <translation>Apagar layer</translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleting layer "%1".
+%n object(s) deleted.</source>
+        <translation><numerusform>Apagando o layer "%1".
+%n objeto(s) apagado(s).</numerusform><numerusform>Apagando o layer "%1".
+%n objeto(s) apagado(s).</numerusform></translation>
+    </message>
+    <message>
+        <source>Layer "%1" cannot be deleted (layer 0, Defpoints and the current layer stay).</source>
+        <translation>O layer "%1" não pode ser apagado (o layer 0, o Defpoints e o layer atual ficam).</translation>
+    </message>
+    <message>
+        <source>Selected layers: %1</source>
+        <translation>Layers selecionados: %1</translation>
+    </message>
+    <message>
+        <source>Select object on layer to delete or [Name]:</source>
+        <translation>Selecione um objeto no layer a apagar ou [Nome]:</translation>
+    </message>
+    <message>
+        <source>Select object on layer to delete or [Name/Undo]:</source>
+        <translation>Selecione um objeto no layer a apagar ou [Nome/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Enter name of layer to delete:</source>
+        <translation>Digite o nome do layer a apagar:</translation>
+    </message>
+    <message>
+        <source>*No previous layer states*</source>
+        <translation>*Nenhum estado de layer anterior*</translation>
+    </message>
+    <message>
+        <source>Layer Previous</source>
+        <translation>Layer anterior</translation>
+    </message>
+    <message>
+        <source>Restored previous layer states.</source>
+        <translation>Estado anterior dos layers restaurado.</translation>
+    </message>
+    <message>
+        <source>Image Adjust</source>
+        <translation>Ajuste da imagem</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Brilho</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Contraste</translation>
+    </message>
+    <message>
+        <source>Fade</source>
+        <translation>Esmaecer</translation>
+    </message>
+    <message>
+        <source>LayerWalk - %1 Layers</source>
+        <translation>LayerWalk - %1 layers</translation>
+    </message>
+    <message>
+        <source>Restore on exit</source>
+        <translation>Restaurar ao sair</translation>
+    </message>
+    <message>
+        <source>Click a layer to show only it; Ctrl or Shift + click to show several.</source>
+        <translation>Clique num layer para mostrar só ele; Ctrl ou Shift + clique para mostrar vários.</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -8213,6 +8554,10 @@ Restart now?</translation>
     <message>
         <source>Alt tolerance suppress trailing zeros</source>
         <translation>Tol. alt.: suprimir zeros à direita</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparência</translation>
     </message>
 </context>
 <context>
@@ -11683,31 +12028,31 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
     <message>
         <source>Select arc or polyline arc segment:</source>
-        <translation type="unfinished" />
+        <translation>Selecione o arco ou o trecho em arco da polilinha:</translation>
     </message>
     <message>
         <source>Specify first point for arc length dimension:</source>
-        <translation type="unfinished" />
+        <translation>Indique o primeiro ponto da cota de comprimento de arco:</translation>
     </message>
     <message>
         <source>Specify second point for arc length dimension:</source>
-        <translation type="unfinished" />
+        <translation>Indique o segundo ponto da cota de comprimento de arco:</translation>
     </message>
     <message>
         <source>Specify arc length dimension location, or [Mtext/Text/Angle/Partial]:</source>
-        <translation type="unfinished" />
+        <translation>Indique a posição da cota de comprimento de arco ou [Mtexto/Texto/Ângulo/Parcial]:</translation>
     </message>
     <message>
         <source>Specify center location override:</source>
-        <translation type="unfinished" />
+        <translation>Indique a posição do centro deslocado:</translation>
     </message>
     <message>
         <source>Specify jog location:</source>
-        <translation type="unfinished" />
+        <translation>Indique a posição da quebra:</translation>
     </message>
     <message>
         <source>Object selected is not an arc or polyline arc segment.</source>
-        <translation type="unfinished" />
+        <translation>O objeto selecionado não é um arco nem um trecho em arco de polilinha.</translation>
     </message>
 </context>
 <context>

@@ -1,4 +1,5 @@
 #include "DrawingView.h"
+#include "Modeler.h"
 
 #include <QOpenGLTexture>
 #include <set>
@@ -611,6 +612,13 @@ QPointF DrawingView::worldToScreenZ(const WorldPoint& world, double z) const
 
 void DrawingView::screenSegments(const Entity& e, std::vector<std::pair<QPointF, QPointF>>& out) const
 {
+    if (e.type() == EntityType::Modeler) {
+        std::vector<std::pair<ModelerEntity::V3, ModelerEntity::V3>> edges;
+        static_cast<const ModelerEntity&>(e).edges3d(edges);
+        for (const auto& [a, b] : edges)
+            out.push_back({worldToScreenZ({a.x, a.y}, a.z), worldToScreenZ({b.x, b.y}, b.z)});
+        return;
+    }
     std::vector<Segment> segs;
     e.hitSegments(segs, m_pixelsPerMeter);
     out.reserve(out.size() + segs.size());
@@ -1389,6 +1397,21 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         inner.depth = ctx.depth + 1;
         for (const EntityPtr& child : *parts)
             addEntity(out, *child, inner, overrideColor);
+        return;
+    }
+    if (e.type() == EntityType::Modeler) {
+        // Sólido 3D: as arestas da malha, cada ponta na sua altura (vistas giradas mostram o volume).
+        std::vector<std::pair<ModelerEntity::V3, ModelerEntity::V3>> edges;
+        static_cast<const ModelerEntity&>(e).edges3d(edges);
+        const float r = drawColor.redF(), g = drawColor.greenF(), bl = drawColor.blueF(), al = drawColor.alphaF();
+        for (const auto& [a, b] : edges) {
+            const WorldPoint pa = ctx.transform.apply({a.x, a.y}), pb = ctx.transform.apply({b.x, b.y});
+            float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
+            project(pa.x, pa.y, a.z + ctx.z, ax, ay);
+            project(pb.x, pb.y, b.z + ctx.z, bx, by);
+            out.push_back({ax, ay, r, g, bl, al});
+            out.push_back({bx, by, r, g, bl, al});
+        }
         return;
     }
 

@@ -1,4 +1,5 @@
 #include "ClipboardData.h"
+#include "Modeler.h"
 
 #include <QCoreApplication>
 
@@ -35,6 +36,13 @@ std::vector<quint64> paste(Document& doc, const Data& data, const WorldPoint& to
         if (error && error->isEmpty())
             *error = QCoreApplication::translate("Clipboard", "Nothing to paste.");
         return {};
+    }
+    if (!data.satDxf.isEmpty() || !data.meshDxf.isEmpty()) {
+        std::vector<EntityPtr> all = in.entities;
+        for (const auto& [name, def] : in.tables.blocks)
+            if (def)
+                all.insert(all.end(), def->entities.begin(), def->entities.end());
+        modeler::attach(all, modeler::readSat(data.satDxf), modeler::readMeshes(data.meshDxf));
     }
     DocTables tables = doc.tables();
     bool tablesChanged = false;
