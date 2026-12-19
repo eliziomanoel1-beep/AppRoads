@@ -2680,6 +2680,26 @@
         <source>Transparency</source>
         <translation>Transparência</translation>
     </message>
+    <message>
+        <source>Set current</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Marcar todos</translation>
+    </message>
+    <message>
+        <source>Select All but Current</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Clear All</source>
+        <translation>Desmarcar todos</translation>
+    </message>
 </context>
 <context>
     <name>LayerSheet</name>

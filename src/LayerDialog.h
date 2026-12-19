@@ -13,6 +13,7 @@ class QTreeWidget;
 class QTreeWidgetItem;
 class QLineEdit;
 class QCheckBox;
+class QEvent;
 
 // Gerenciador de layers (LA), como o "Layer Properties Manager" do AutoCAD:
 // criar, renomear, apagar, layer atual, ligar/desligar, congelar, travar,
@@ -46,6 +47,14 @@ private:
     void importSheet();
     bool apply();
     int selectedRow() const;
+    // Seleção múltipla (Shift = intervalo, Ctrl = um a um): a mudança feita numa
+    // linha selecionada vale para todas as selecionadas, como no AutoCAD.
+    std::vector<int> selectedRows() const;
+    std::vector<int> targetRows(int row) const;
+    void selectRows(const std::vector<int>& rows);
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    std::vector<int> m_pressSelection; // seleção no momento do clique (o clique numa caixa a desfaz)
+    bool m_pressModifiers = false;
     // Filtros (painel da esquerda): Todos, Usados, por referência externa e os do usuário.
     void rebuildFilters();
     void applyFilter();

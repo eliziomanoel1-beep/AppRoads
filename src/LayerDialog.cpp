@@ -30,6 +30,14 @@
 #include <QTreeWidget>
 #include <QSplitter>
 #include <QVBoxLayout>
+#include <QItemSelection>
+#include <QItemSelectionModel>
+#include <QMouseEvent>
+#include <QTimer>
+#include <QMenu>
+#include <QShortcut>
+
+#include <algorithm>
 
 #include <map>
 
@@ -81,7 +89,8 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
                                         tr("Color"), tr("Linetype"), tr("Lineweight"), tr("Transparency"), tr("Description")});
     m_table->verticalHeader()->setVisible(false);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_table->viewport()->installEventFilter(this);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->setColumnWidth(Status, 55);
     m_table->setColumnWidth(Name, 200);
@@ -149,6 +158,42 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     connect(currentButton, &QPushButton::clicked, this, &LayerDialog::setCurrent);
     connect(m_table, &QTableWidget::cellChanged, this, &LayerDialog::onItemChanged);
     connect(m_table, &QTableWidget::cellClicked, this, &LayerDialog::onCellClicked);
+    // Menu do botão direito, como no AutoCAD: seleção de várias layers e ações.
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        menu.addAction(tr("Set current"), this, &LayerDialog::setCurrent)->setEnabled(selectedRows().size() == 1);
+        menu.addAction(tr("New Layer"), this, &LayerDialog::newLayer);
+        menu.addAction(tr("Delete Layer"), this, &LayerDialog::deleteLayer)->setEnabled(!selectedRows().empty());
+        menu.addSeparator();
+        menu.addAction(tr("Select All"), this, [this] {
+            std::vector<int> rows;
+            for (int r = 0; r < m_table->rowCount(); ++r)
+                if (!m_table->isRowHidden(r))
+                    rows.push_back(r);
+            selectRows(rows);
+        });
+        menu.addAction(tr("Select All but Current"), this, [this] {
+            std::vector<int> rows;
+            for (int r = 0; r < m_table->rowCount(); ++r)
+                if (!m_table->isRowHidden(r) && m_rows[size_t(r)].layer.name.compare(m_current, Qt::CaseInsensitive) != 0)
+                    rows.push_back(r);
+            selectRows(rows);
+        });
+        menu.addAction(tr("Invert Selection"), this, [this] {
+            const std::vector<int> sel = selectedRows();
+            std::vector<int> rows;
+            for (int r = 0; r < m_table->rowCount(); ++r)
+                if (!m_table->isRowHidden(r) && std::find(sel.begin(), sel.end(), r) == sel.end())
+                    rows.push_back(r);
+            selectRows(rows);
+        });
+        menu.addAction(tr("Clear All"), this, [this] { m_table->clearSelection(); });
+        menu.exec(m_table->viewport()->mapToGlobal(pos));
+    });
+    auto* del = new QShortcut(QKeySequence::Delete, m_table);
+    del->setContext(Qt::WidgetShortcut);
+    connect(del, &QShortcut::activated, this, &LayerDialog::deleteLayer);
     connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int row, int column) {
         if (column == Status) {
             m_table->selectRow(row);
@@ -180,7 +225,7 @@ void LayerDialog::load()
 void LayerDialog::rebuild()
 {
     m_updating = true;
-    const int selected = selectedRow();
+    const std::vector<int> selected = selectedRows();
     m_table->setRowCount(int(m_rows.size()));
     for (int r = 0; r < int(m_rows.size()); ++r) {
         const Layer& l = m_rows[size_t(r)].layer;
@@ -217,7 +262,11 @@ void LayerDialog::rebuild()
             linetype->addItem(lt.name);
         linetype->setCurrentText(l.linetype);
         connect(linetype, &QComboBox::currentTextChanged, this, [this, r](const QString& text) {
-            m_rows[size_t(r)].layer.linetype = text;
+            const auto rows = targetRows(r);
+            for (int t : rows)
+                m_rows[size_t(t)].layer.linetype = text;
+            if (rows.size() > 1)
+                QTimer::singleShot(0, this, [this] { rebuild(); });
         });
         m_table->setCellWidget(r, Linetype, linetype);
 
@@ -227,7 +276,11 @@ void LayerDialog::rebuild()
             lineweight->addItem(lineweightName(lw), lw);
         lineweight->setCurrentIndex(std::max(0, lineweight->findData(l.lineweight)));
         connect(lineweight, &QComboBox::currentIndexChanged, this, [this, r, lineweight](int) {
-            m_rows[size_t(r)].layer.lineweight = lineweight->currentData().toInt();
+            const auto rows = targetRows(r);
+            for (int t : rows)
+                m_rows[size_t(t)].layer.lineweight = lineweight->currentData().toInt();
+            if (rows.size() > 1)
+                QTimer::singleShot(0, this, [this] { rebuild(); });
         });
         m_table->setCellWidget(r, Lineweight, lineweight);
 
@@ -236,13 +289,23 @@ void LayerDialog::rebuild()
         transparency->setRange(0, 90);
         transparency->setValue(l.transparency);
         transparency->setFrame(false);
-        connect(transparency, &QSpinBox::valueChanged, this, [this, r](int v) { m_rows[size_t(r)].layer.transparency = v; });
+        connect(transparency, &QSpinBox::valueChanged, this, [this, r](int v) {
+            const auto rows = targetRows(r);
+            for (int t : rows)
+                m_rows[size_t(t)].layer.transparency = v;
+            // As outras caixas acompanham sem recriar a que está sendo usada.
+            for (int t : rows)
+                if (t != r)
+                    if (auto* box = qobject_cast<QSpinBox*>(m_table->cellWidget(t, Transparency))) {
+                        const QSignalBlocker block(box);
+                        box->setValue(v);
+                    }
+        });
         m_table->setCellWidget(r, Transparency, transparency);
 
         m_table->setItem(r, Description, new QTableWidgetItem(l.description));
     }
-    if (selected >= 0 && selected < int(m_rows.size()))
-        m_table->selectRow(selected);
+    selectRows(selected);
     m_updating = false;
     rebuildFilters();
 }
@@ -428,8 +491,53 @@ void LayerDialog::deleteFilter()
 
 int LayerDialog::selectedRow() const
 {
-    const auto ranges = m_table->selectedRanges();
-    return ranges.isEmpty() ? -1 : ranges.first().topRow();
+    if (const QModelIndex cur = m_table->currentIndex(); cur.isValid() && m_table->selectionModel()->isRowSelected(cur.row(), {}))
+        return cur.row();
+    const auto rows = selectedRows();
+    return rows.empty() ? -1 : rows.front();
+}
+
+std::vector<int> LayerDialog::selectedRows() const
+{
+    std::vector<int> rows;
+    for (const QModelIndex& i : m_table->selectionModel()->selectedRows())
+        if (!m_table->isRowHidden(i.row()))
+            rows.push_back(i.row());
+    std::sort(rows.begin(), rows.end());
+    return rows;
+}
+
+std::vector<int> LayerDialog::targetRows(int row) const
+{
+    // Clique numa caixa: vale a seleção de antes do clique (o clique a reduz para uma linha).
+    std::vector<int> sel = m_pressSelection.empty() ? selectedRows() : m_pressSelection;
+    if (!m_pressModifiers && sel.size() > 1 && std::find(sel.begin(), sel.end(), row) != sel.end())
+        return sel;
+    return {row};
+}
+
+void LayerDialog::selectRows(const std::vector<int>& rows)
+{
+    QItemSelection selection;
+    for (int r : rows)
+        if (r >= 0 && r < m_table->rowCount())
+            selection.select(m_table->model()->index(r, 0), m_table->model()->index(r, ColumnCount - 1));
+    m_table->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect);
+}
+
+bool LayerDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_table->viewport()) {
+        if (event->type() == QEvent::MouseButtonPress) {
+            const auto* me = static_cast<QMouseEvent*>(event);
+            m_pressSelection = selectedRows();
+            m_pressModifiers = (me->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier)) != 0;
+        } else if (event->type() == QEvent::MouseButtonRelease) {
+            // A seleção guardada só vale para o clique (caixas e cor tratam tudo dentro dele).
+            QTimer::singleShot(0, this, [this] { m_pressSelection.clear(); });
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void LayerDialog::onItemChanged(int row, int column)
@@ -460,19 +568,45 @@ void LayerDialog::onItemChanged(int row, int column)
         l.name = name;
         break;
     }
-    case On: l.on = item->checkState() == Qt::Checked; break;
-    case Freeze:
-        if (item->checkState() == Qt::Checked && l.name.compare(m_current, Qt::CaseInsensitive) == 0) {
+    case On:
+    case Lock:
+    case Plot:
+    case Freeze: {
+        const bool on = item->checkState() == Qt::Checked;
+        const std::vector<int> rows = targetRows(row);
+        if (rows.size() > 1) {
+            m_updating = true;
+            for (int t : rows) {
+                Layer& o = m_rows[size_t(t)].layer;
+                if (column == Freeze && on && o.name.compare(m_current, Qt::CaseInsensitive) == 0) {
+                    if (QTableWidgetItem* it = m_table->item(t, column))
+                        it->setCheckState(Qt::Unchecked); // o layer atual não congela
+                    continue;
+                }
+                (column == On ? o.on : column == Lock ? o.locked : column == Plot ? o.plot : o.frozen) = on;
+                if (QTableWidgetItem* it = m_table->item(t, column))
+                    it->setCheckState(on ? Qt::Checked : Qt::Unchecked);
+            }
+            m_updating = false;
+            // O clique reduziu a seleção para uma linha: volta a seleção de todas.
+            QTimer::singleShot(0, this, [this, rows] { selectRows(rows); });
+            m_pressSelection.clear();
+            return;
+        }
+        if (column != Freeze) {
+            (column == On ? l.on : column == Lock ? l.locked : l.plot) = on;
+            break;
+        }
+        if (on && l.name.compare(m_current, Qt::CaseInsensitive) == 0) {
             QMessageBox::information(this, windowTitle(), tr("The current layer cannot be frozen."));
             m_updating = true;
             item->setCheckState(Qt::Unchecked);
             m_updating = false;
             return;
         }
-        l.frozen = item->checkState() == Qt::Checked;
+        l.frozen = on;
         break;
-    case Lock: l.locked = item->checkState() == Qt::Checked; break;
-    case Plot: l.plot = item->checkState() == Qt::Checked; break;
+    }
     case Description: l.description = item->text(); break;
     default: break;
     }
@@ -482,9 +616,14 @@ void LayerDialog::onCellClicked(int row, int column)
 {
     if (column != ColorCol || row < 0 || row >= int(m_rows.size()))
         return;
+    const std::vector<int> rows = targetRows(row);
+    m_pressSelection.clear();
+    if (rows.size() > 1)
+        selectRows(rows);
     Color c = m_rows[size_t(row)].layer.color;
     if (ColorDialog::choose(c, false, this)) {
-        m_rows[size_t(row)].layer.color = c;
+        for (int t : rows)
+            m_rows[size_t(t)].layer.color = c;
         rebuild();
     }
 }
@@ -519,23 +658,32 @@ void LayerDialog::newLayer()
 
 void LayerDialog::deleteLayer()
 {
-    const int row = selectedRow();
-    if (row < 0)
+    // Apaga todas as selecionadas que podem ser apagadas; as outras ficam, com o motivo.
+    const std::vector<int> rows = selectedRows();
+    if (rows.empty())
         return;
-    const Row& r = m_rows[size_t(row)];
-    QString reason;
-    if (r.layer.name == QLatin1String("0"))
-        reason = tr("Layer 0 cannot be deleted.");
-    else if (r.layer.name.compare(m_current, Qt::CaseInsensitive) == 0)
-        reason = tr("The current layer cannot be deleted.");
-    else if (!r.originalName.isEmpty() && m_doc->isLayerUsed(r.originalName))
-        reason = tr("The layer has objects (or is used inside blocks).");
-    if (!reason.isEmpty()) {
-        QMessageBox::information(this, windowTitle(), reason);
-        return;
+    QStringList kept;
+    std::vector<int> remove;
+    for (int row : rows) {
+        const Row& r = m_rows[size_t(row)];
+        QString reason;
+        if (r.layer.name == QLatin1String("0"))
+            reason = tr("Layer 0 cannot be deleted.");
+        else if (r.layer.name.compare(m_current, Qt::CaseInsensitive) == 0)
+            reason = tr("The current layer cannot be deleted.");
+        else if (!r.originalName.isEmpty() && m_doc->isLayerUsed(r.originalName))
+            reason = tr("The layer has objects (or is used inside blocks).");
+        if (reason.isEmpty())
+            remove.push_back(row);
+        else
+            kept << QStringLiteral("%1: %2").arg(r.layer.name, reason);
     }
-    m_rows.erase(m_rows.begin() + row);
+    for (auto it = remove.rbegin(); it != remove.rend(); ++it)
+        m_rows.erase(m_rows.begin() + *it);
+    m_table->clearSelection();
     rebuild();
+    if (!kept.isEmpty())
+        QMessageBox::information(this, windowTitle(), kept.join(QLatin1Char('\n')));
 }
 
 void LayerDialog::mergeLayer()
