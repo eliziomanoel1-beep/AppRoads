@@ -1814,6 +1814,8 @@ void MainWindow::createRibbon()
         vpMenu->addAction(Icons::get(QStringLiteral("vp_") + c.toLower()), label, this,
                           [this, c] { runFromMenu(QStringLiteral("VPORTS ") + c); });
     }
+    vpMenu->addSeparator();
+    vpMenu->addAction(Icons::get(QStringLiteral("vp_4")), tr("Viewports..."), this, [this] { runFromMenu(QStringLiteral("VPORTS")); });
     vpConfig->setMenu(vpMenu);
     vpConfig->setPopupMode(QToolButton::InstantPopup);
     modelVp->addSmall(icon("vp_1"), tr("Join"), tr("Back to one window (VPORTS 1)"), run("VPORTS 1"));
@@ -3311,8 +3313,12 @@ bool MainWindow::runLayoutCommand(const QString& name, const QString& args)
     }
     if (isOneOf(name, {"VPORTS", "-VPORTS", "VIEWPORTS", "JANELAS"})) {
         const QString a = args.trimmed();
-        if (a.isEmpty() && name.compare(QLatin1String("-VPORTS"), Qt::CaseInsensitive) != 0) {
-            m_commandLine->print(tr("VPORTS options: 1, 2V, 2H, 3R, 3L, 3A, 3B, 3V, 3H, 4. Example: VPORTS 4"));
+        if (a.isEmpty() && name.compare(QLatin1String("-VPORTS"), Qt::CaseInsensitive) == 0) {
+            m_commandLine->print(tr("Enter an option [SIngle/2/3/4] <3>: type -VPORTS followed by the option, e.g. -VPORTS 2 H or -VPORTS 3 L"));
+            return true;
+        }
+        if (a.isEmpty()) {
+            viewportsDialog();
             return true;
         }
         if (setViewportConfig(a))
@@ -3821,10 +3827,79 @@ void MainWindow::setActiveView(DrawingView* view)
     updateScaleLabel(view->pixelsPerMeter());
 }
 
+// Janela do VPORTS: escolher a arrumação com uma prévia grande.
+void MainWindow::viewportsDialog()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Viewports"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* row = new QHBoxLayout;
+    auto* list = new QListWidget;
+    list->setIconSize(QSize(24, 24));
+    const std::pair<const char*, QString> configs[] = {
+        {"1", tr("Single")},          {"2V", tr("Two: Vertical")},  {"2H", tr("Two: Horizontal")},
+        {"3R", tr("Three: Right")},   {"3L", tr("Three: Left")},    {"3A", tr("Three: Above")},
+        {"3B", tr("Three: Below")},   {"3V", tr("Three: Vertical")}, {"3H", tr("Three: Horizontal")},
+        {"4", tr("Four: Equal")}};
+    for (const auto& [code, label] : configs) {
+        auto* item = new QListWidgetItem(Icons::get(QStringLiteral("vp_") + QString::fromLatin1(code).toLower()), label, list);
+        item->setData(Qt::UserRole, QString::fromLatin1(code));
+    }
+    list->setCurrentRow(m_views.size() == 1 ? 0 : m_views.size() == 2 ? 1 : m_views.size() == 3 ? 3 : 9);
+    auto* preview = new QLabel;
+    preview->setFixedSize(220, 170);
+    preview->setAlignment(Qt::AlignCenter);
+    preview->setFrameShape(QFrame::StyledPanel);
+    auto update = [&] {
+        if (QListWidgetItem* item = list->currentItem())
+            preview->setPixmap(Icons::get(QStringLiteral("vp_") + item->data(Qt::UserRole).toString().toLower()).pixmap(150, 150));
+    };
+    connect(list, &QListWidget::currentRowChanged, &dialog, update);
+    connect(list, &QListWidget::itemDoubleClicked, &dialog, &QDialog::accept);
+    update();
+    auto* left = new QVBoxLayout;
+    left->addWidget(new QLabel(tr("Standard viewports:")));
+    left->addWidget(list);
+    row->addLayout(left);
+    auto* right = new QVBoxLayout;
+    right->addWidget(new QLabel(tr("Preview")));
+    right->addWidget(preview);
+    right->addStretch();
+    row->addLayout(right);
+    layout->addLayout(row);
+    auto* note = new QLabel(tr("Each window keeps its own zoom; click a window to make it active."));
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(box, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(box);
+    if (dialog.exec() == QDialog::Accepted && list->currentItem())
+        setViewportConfig(list->currentItem()->data(Qt::UserRole).toString());
+    m_commandLine->focusInput();
+}
+
 // VPORTS: 1, 2V, 2H, 3L, 3R, 3A, 3B, 3V, 3H, 4 (como o "Viewport Configuration" do Model).
 bool MainWindow::setViewportConfig(const QString& config)
 {
-    const QString c = config.trimmed().toUpper();
+    // Também como o -VPORTS: "2" (vertical), "2 H", "3" (direita), "3 L", "SI"/"SINGLE".
+    QString c = config.trimmed().toUpper();
+    c.remove(QLatin1Char(' '));
+    if (c == QLatin1String("SI") || c == QLatin1String("S"))
+        c = QStringLiteral("1");
+    else if (c == QLatin1String("2"))
+        c = QStringLiteral("2V");
+    else if (c == QLatin1String("3"))
+        c = QStringLiteral("3R");
+    else if (c.size() > 2 && (c.startsWith(QLatin1Char('2')) || c.startsWith(QLatin1Char('3'))))
+        c = c.left(2); // 2HORIZONTAL, 3LEFT...
+    // Português: Esquerda, Direita, aCima, aBaixo.
+    if (c == QLatin1String("3E"))
+        c = QStringLiteral("3L");
+    else if (c == QLatin1String("3D"))
+        c = QStringLiteral("3R");
+    else if (c == QLatin1String("3C"))
+        c = QStringLiteral("3A");
     int n = 0;
     if (c == QLatin1String("1") || c == QLatin1String("SINGLE") || c == QLatin1String("UNICA"))
         n = 1;

@@ -139,6 +139,7 @@ private:
     void connectView(DrawingView* view);
     void setActiveView(DrawingView* view);
     bool setViewportConfig(const QString& config);
+    void viewportsDialog(); // VPORTS sem opção
     CommandLine* m_commandLine = nullptr;
     Ribbon* m_ribbon = nullptr;
     PropertiesPanel* m_properties = nullptr;

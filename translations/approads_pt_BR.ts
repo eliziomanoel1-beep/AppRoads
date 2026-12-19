@@ -5031,6 +5031,30 @@ Restart now?</translation>
         <source>Bring blocks, layers and text styles from other drawings (ADCENTER, Ctrl+2)</source>
         <translation>Trazer blocos, layers e estilos de texto de outros desenhos (ADCENTER, Ctrl+2)</translation>
     </message>
+    <message>
+        <source>Viewports...</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Enter an option [SIngle/2/3/4] &lt;3&gt;: type -VPORTS followed by the option, e.g. -VPORTS 2 H or -VPORTS 3 L</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Viewports</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Standard viewports:</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Each window keeps its own zoom; click a window to make it active.</source>
+        <translation type="unfinished" />
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
