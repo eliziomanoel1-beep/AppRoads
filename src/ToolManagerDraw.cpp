@@ -352,6 +352,7 @@ void ToolManager::drawBegin()
     m_xlSource = 0;
     m_divideId = 0;
     m_revMode = 0;
+    m_splineCV = false;
 }
 
 // Menu Arco: aplica a opção planejada no passo certo.

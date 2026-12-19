@@ -82,9 +82,29 @@ bool ToolManager::draw2Prompt(QString& text) const
     case Tool::Boundary:
         text = tr("Pick internal point (Enter = finish):");
         return true;
+    case Tool::Spline:
+        if (m_points.empty())
+            text = m_splineCV ? tr("Specify first control vertex or [Method]:") : tr("Specify first point or [Method]:");
+        else if (m_points.size() < 3)
+            text = tr("Enter next point or [Undo] (Enter = finish):");
+        else
+            text = tr("Enter next point or [Close/Undo] (Enter = finish):");
+        return true;
     default:
         return false;
     }
+}
+
+std::shared_ptr<SplineEntity> ToolManager::splineFromPoints(bool closed) const
+{
+    if (m_points.size() < 2)
+        return nullptr;
+    if (!m_splineCV)
+        return SplineEntity::throughPoints(m_points, closed);
+    std::vector<WorldPoint> cv = m_points;
+    if (closed)
+        cv.push_back(cv.front());
+    return SplineEntity::fromControlPoints(cv, 3);
 }
 
 std::shared_ptr<PolylineEntity> ToolManager::cloudFrom(const std::vector<WorldPoint>& input) const
@@ -200,6 +220,12 @@ bool ToolManager::draw2Point(const WorldPoint& p)
         m_step = int(m_points.size());
         prompt();
         return true;
+    case Tool::Spline:
+        if (m_points.empty() || distance(m_points.back(), p) > 0)
+            m_points.push_back(p);
+        m_step = int(m_points.size());
+        prompt();
+        return true;
     case Tool::Boundary: {
         std::vector<Segment> segs;
         const double ppm = std::max(m_viewScale, 1e-9) * 2.0;
@@ -279,6 +305,24 @@ bool ToolManager::draw2Input(const QString& upper, double value, bool number)
         finish();
         return true;
     }
+    case Tool::Spline:
+        if (isOpt(upper, {"M", "METHOD", "METODO"}) && m_points.empty()) {
+            m_splineCV = !m_splineCV;
+            emit message(m_splineCV ? tr("Method: control vertices (CV).") : tr("Method: fit points."));
+            prompt();
+            return true;
+        }
+        if (isOpt(upper, {"U", "UNDO", "DESFAZER"}) && !m_points.empty()) {
+            m_points.pop_back();
+            m_step = int(m_points.size());
+            prompt();
+            return true;
+        }
+        if (isOpt(upper, {"C", "CLOSE", "FECHAR"}) && m_points.size() >= 3) {
+            addDrawn(splineFromPoints(true), tr("Spline"));
+            return true;
+        }
+        return false;
     case Tool::Revcloud:
         if (m_step == 10) {
             if (number && value > 0) {
@@ -319,6 +363,13 @@ bool ToolManager::draw2Input(const QString& upper, double value, bool number)
 
 bool ToolManager::draw2Enter()
 {
+    if (m_tool == Tool::Spline) {
+        if (m_points.size() >= 2)
+            addDrawn(splineFromPoints(false), tr("Spline"));
+        else
+            finish();
+        return true;
+    }
     if (m_tool == Tool::Donut && m_step < 2) {
         return draw2Input(QString(), m_step == 0 ? m_donutInner : m_donutOuter, true);
     }
@@ -337,6 +388,18 @@ bool ToolManager::draw2Enter()
 void ToolManager::draw2Preview(std::vector<EntityPtr>& out) const
 {
     const WorldPoint& c = m_cursor;
+    if (m_tool == Tool::Spline && !m_points.empty()) {
+        std::vector<WorldPoint> pts = m_points;
+        if (distance(pts.back(), c) > 0)
+            pts.push_back(c);
+        if (pts.size() >= 2) {
+            auto s = m_splineCV ? SplineEntity::fromControlPoints(pts, 3) : SplineEntity::throughPoints(pts);
+            out.push_back(s);
+            if (m_splineCV) // polígono de controle
+                out.push_back(std::make_shared<PolylineEntity>(pts, false));
+        }
+        return;
+    }
     if (m_tool == Tool::Donut && m_step == 2) {
         out.push_back(std::make_shared<CircleEntity>(c, m_donutOuter / 2));
         if (m_donutInner > 0)

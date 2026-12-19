@@ -411,6 +411,38 @@ CornerResult cornerOp(const Entity& e1, const WorldPoint& pick1, const Entity& e
 
 } // namespace
 
+// ---------------------------------------------------------------- curvas livres
+
+namespace {
+// Elipse e spline: os comandos de modificar trabalham numa polilinha bem dividida
+// (o resultado vira polilinha, como acontece em muitos casos no CAD).
+std::shared_ptr<PolylineEntity> curveAsPolyline(const Entity& e)
+{
+    if (e.type() != EntityType::Ellipse && e.type() != EntityType::Spline)
+        return nullptr;
+    std::vector<Segment> segs;
+    const Box b = e.bounds(1.0);
+    const double size = std::max({b.maxX - b.minX, b.maxY - b.minY, 1e-6});
+    e.segments(segs, 2000.0 / size);
+    std::vector<WorldPoint> pts;
+    for (const Segment& sg : segs) {
+        if (pts.empty())
+            pts.push_back(sg.a);
+        pts.push_back(sg.b);
+    }
+    bool closed = pts.size() > 3 && distance(pts.front(), pts.back()) < 1e-9;
+    if (closed)
+        pts.pop_back();
+    if (pts.size() < 2)
+        return nullptr;
+    auto pl = std::make_shared<PolylineEntity>(pts, closed);
+    pl->props = e.props;
+    pl->elevation = e.elevation;
+    pl->space = e.space;
+    return pl;
+}
+} // namespace
+
 // ---------------------------------------------------------------- arestas
 
 void primitives(const Entity& e, std::vector<Prim>& out, double pixelsPerMeter)
@@ -458,6 +490,8 @@ void primitives(const Entity& e, std::vector<Prim>& out, double pixelsPerMeter)
 
 TrimResult trim(const Entity& target, const WorldPoint& pick, const std::vector<Prim>& edges)
 {
+    if (const auto pl = curveAsPolyline(target))
+        return trim(*pl, pick, edges);
     TrimResult r;
     switch (target.type()) {
     case EntityType::Line: {
@@ -641,6 +675,8 @@ TrimResult trim(const Entity& target, const WorldPoint& pick, const std::vector<
 
 std::shared_ptr<Entity> extend(const Entity& target, const WorldPoint& pick, const std::vector<Prim>& edges)
 {
+    if (const auto pl = curveAsPolyline(target))
+        return extend(*pl, pick, edges);
     // Ponta de uma reta: o primeiro limite depois dela, seguindo a direção dir.
     auto rayHit = [&](const WorldPoint& from, const WorldPoint& dir) -> std::optional<WorldPoint> {
         const Prim ray = segPrim(from, from + dir);
@@ -732,6 +768,8 @@ std::shared_ptr<Entity> extend(const Entity& target, const WorldPoint& pick, con
 
 double offsetDistance(const Entity& e, const WorldPoint& through)
 {
+    if (const auto pl = curveAsPolyline(e))
+        return offsetDistance(*pl, through);
     switch (e.type()) {
     case EntityType::Line: {
         const auto& l = static_cast<const LineEntity&>(e);
@@ -765,6 +803,17 @@ std::shared_ptr<Entity> offset(const Entity& e, double dist, const WorldPoint& s
 {
     if (dist <= 0.0)
         return nullptr;
+    if (e.type() == EntityType::XLine) {
+        const auto& x = static_cast<const XLineEntity&>(e);
+        const double s = cross(x.dir, side - x.base);
+        if (std::abs(s) < kDistEps)
+            return nullptr;
+        auto copy = std::static_pointer_cast<XLineEntity>(e.clone());
+        copy->base = x.base + WorldPoint{-x.dir.y, x.dir.x} * (s > 0.0 ? dist : -dist);
+        return copy;
+    }
+    if (const auto pl = curveAsPolyline(e))
+        return offset(*pl, dist, side);
     switch (e.type()) {
     case EntityType::Line: {
         const auto& l = static_cast<const LineEntity&>(e);

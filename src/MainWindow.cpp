@@ -443,6 +443,7 @@ void MainWindow::createMenus()
         {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
         {tr("Circle (C)"), QStringLiteral("CIRCLE")},
         {tr("Ellipse (EL)"), QStringLiteral("ELLIPSE")},
+        {tr("Spline (SPL)"), QStringLiteral("SPLINE")},
         {tr("Construction Line (XL)"), QStringLiteral("XLINE")},
         {tr("Donut (DO)"), QStringLiteral("DONUT")},
         {tr("Revision Cloud"), QStringLiteral("REVCLOUD")},
@@ -1297,6 +1298,14 @@ void MainWindow::createRibbon()
         menu->addAction(icon("ellipsearc"), tr("Elliptical Arc"), this, [this] { runFromMenu(QStringLiteral("ELLIPSE")); m_tools->setEllipseMode(QStringLiteral("A")); });
         el->setMenu(menu);
         el->setPopupMode(QToolButton::MenuButtonPopup);
+    }
+    {
+        QToolButton* sp = draw->addSmall(icon("spline"), tr("Spline"), tr("Spline (SPL): smooth curve"), run("SPLINE"));
+        auto* menu = new QMenu(sp);
+        menu->addAction(icon("spline"), tr("Spline Fit"), this, [this] { runFromMenu(QStringLiteral("SPLINE")); });
+        menu->addAction(icon("spline"), tr("Spline CV"), this, [this] { runFromMenu(QStringLiteral("SPLINE")); m_tools->setSplineMethod(true); });
+        sp->setMenu(menu);
+        sp->setPopupMode(QToolButton::MenuButtonPopup);
     }
     draw->addSmall(icon("xline"), tr("Construction Line"), tr("Construction Line (XL): infinite line; options Hor, Ver, Ang, Bisect, Offset"), run("XLINE"));
     draw->addSmall(icon("ray"), tr("Ray"), tr("Ray: line from a point to infinity"), run("RAY"));

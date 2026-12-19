@@ -27,6 +27,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("ELLIPSE"), L({"EL", "ELIPSE"}), QCoreApplication::translate("CommandCatalog", "Draws an ellipse or elliptical arc: axis, center, arc"), QStringLiteral("ellipse")},
         {QStringLiteral("XLINE"), L({"XL"}), QCoreApplication::translate("CommandCatalog", "Infinite construction line: Hor, Ver, Ang, Bisect, Offset"), QStringLiteral("xline")},
         {QStringLiteral("RAY"), {}, QCoreApplication::translate("CommandCatalog", "Line from a point to infinity"), QStringLiteral("ray")},
+        {QStringLiteral("SPLINE"), L({"SPL"}), QCoreApplication::translate("CommandCatalog", "Smooth curve through points or by control vertices"), QStringLiteral("spline")},
         {QStringLiteral("DONUT"), L({"DO", "ROSCA"}), QCoreApplication::translate("CommandCatalog", "Filled ring or disc"), QStringLiteral("donut")},
         {QStringLiteral("REVCLOUD"), L({"NUVEM"}), QCoreApplication::translate("CommandCatalog", "Revision cloud: rectangular, polygonal or from an object"), QStringLiteral("revcloud")},
         {QStringLiteral("DIVIDE"), L({"DIV", "DIVIDIR"}), QCoreApplication::translate("CommandCatalog", "Places points dividing an object in equal parts"), QStringLiteral("divide")},

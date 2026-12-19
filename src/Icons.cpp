@@ -71,6 +71,12 @@ void paint(QPainter& p, const QString& name)
         dot(p, {10, 36});
         dot(p, {32, 14});
         dot(p, {54, 36});
+    } else if (name == QLatin1String("spline")) {
+        QPainterPath path(QPointF(6, 46));
+        path.cubicTo(QPointF(18, 4), QPointF(40, 62), QPointF(58, 16));
+        p.drawPath(path);
+        dot(p, {6, 46});
+        dot(p, {58, 16});
     } else if (name == QLatin1String("revcloud")) {
         for (int i = 0; i < 4; ++i) {
             p.drawArc(QRectF(6 + i * 13, 10, 14, 14), 0, 180 * 16);

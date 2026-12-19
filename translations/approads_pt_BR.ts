@@ -530,6 +530,10 @@
         <source>Creates a closed polyline around a point inside an area</source>
         <translation>Cria uma polilinha fechada em volta de um ponto dentro de uma área</translation>
     </message>
+    <message>
+        <source>Smooth curve through points or by control vertices</source>
+        <translation>Curva suave pelos pontos ou pelos vértices de controle</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -893,6 +897,10 @@
     <message>
         <source>Construction Line</source>
         <translation>Linha de construção</translation>
+    </message>
+    <message>
+        <source>Spline</source>
+        <translation>Spline</translation>
     </message>
 </context>
 <context>
@@ -3953,6 +3961,26 @@ Restart now?</translation>
         <source>Boundary</source>
         <translation>Contorno</translation>
     </message>
+    <message>
+        <source>Spline (SPL)</source>
+        <translation>Spline (SPL)</translation>
+    </message>
+    <message>
+        <source>Spline</source>
+        <translation>Spline</translation>
+    </message>
+    <message>
+        <source>Spline (SPL): smooth curve</source>
+        <translation>Spline (SPL): curva suave</translation>
+    </message>
+    <message>
+        <source>Spline Fit</source>
+        <translation>Spline por pontos</translation>
+    </message>
+    <message>
+        <source>Spline CV</source>
+        <translation>Spline por vértices de controle</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -4671,6 +4699,22 @@ Restart now?</translation>
     <message>
         <source>Radius ratio</source>
         <translation>Razão dos raios</translation>
+    </message>
+    <message>
+        <source>Method</source>
+        <translation>Método</translation>
+    </message>
+    <message>
+        <source>Control vertices</source>
+        <translation>Vértices de controle</translation>
+    </message>
+    <message>
+        <source>Fit points</source>
+        <translation>Pontos de ajuste</translation>
+    </message>
+    <message>
+        <source>Degree</source>
+        <translation>Grau</translation>
     </message>
 </context>
 <context>
@@ -6242,6 +6286,34 @@ Restart now?</translation>
     <message>
         <source>Enter a number from 2 to 32767.</source>
         <translation>Digite um número de 2 a 32767.</translation>
+    </message>
+    <message>
+        <source>Specify first control vertex or [Method]:</source>
+        <translation>Indique o primeiro vértice de controle ou [Método (M)]:</translation>
+    </message>
+    <message>
+        <source>Specify first point or [Method]:</source>
+        <translation>Indique o primeiro ponto ou [Método (M)]:</translation>
+    </message>
+    <message>
+        <source>Enter next point or [Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Desfazer (U)] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Enter next point or [Close/Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Fechar (C)/Desfazer (U)] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Method: control vertices (CV).</source>
+        <translation>Método: vértices de controle (CV).</translation>
+    </message>
+    <message>
+        <source>Method: fit points.</source>
+        <translation>Método: pontos de ajuste.</translation>
+    </message>
+    <message>
+        <source>Spline</source>
+        <translation>Spline</translation>
     </message>
 </context>
 <context>

@@ -873,7 +873,8 @@ std::shared_ptr<Entity> transformedClone(const Entity& e, const Affine& t)
     }
     case EntityType::Circle:
     case EntityType::Arc:
-    case EntityType::Ellipse: {
+    case EntityType::Ellipse:
+    case EntityType::Spline: {
         // Vira uma polilinha (elipse aproximada).
         std::vector<Segment> segs;
         e.segments(segs, 200.0 / std::max(1e-9, e.bounds(1.0).maxX - e.bounds(1.0).minX));
@@ -1635,3 +1636,234 @@ void XLineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
 }
 
 void XLineEntity::scale(const WorldPoint& c, double f) { base = scalePoint(base, c, f); }
+
+// ---------------------------------------------------------------- SPLINE
+
+namespace {
+
+// Funções de base B-spline N(i,p)(u) para todos os i (Cox-de Boor).
+std::vector<double> basisAll(int p, const std::vector<double>& U, int nCtrl, double u)
+{
+    std::vector<double> N(size_t(nCtrl), 0.0);
+    const double uMax = U[size_t(nCtrl)];
+    if (u >= uMax) { // fim: só o último
+        N[size_t(nCtrl - 1)] = 1.0;
+        return N;
+    }
+    std::vector<double> tmp(U.size() - 1, 0.0);
+    for (size_t i = 0; i + 1 < U.size(); ++i)
+        tmp[i] = (u >= U[i] && u < U[i + 1]) ? 1.0 : 0.0;
+    for (int k = 1; k <= p; ++k)
+        for (size_t i = 0; i + size_t(k) + 1 < U.size(); ++i) {
+            double a = 0, b = 0;
+            const double d1 = U[i + size_t(k)] - U[i], d2 = U[i + size_t(k) + 1] - U[i + 1];
+            if (d1 > 0)
+                a = (u - U[i]) / d1 * tmp[i];
+            if (d2 > 0)
+                b = (U[i + size_t(k) + 1] - u) / d2 * tmp[i + 1];
+            tmp[i] = a + b;
+        }
+    for (int i = 0; i < nCtrl; ++i)
+        N[size_t(i)] = tmp[size_t(i)];
+    return N;
+}
+
+// Resolve A·x = b (Gauss com pivô), A n×n.
+bool solve(std::vector<std::vector<double>> A, std::vector<WorldPoint>& b)
+{
+    const size_t n = A.size();
+    for (size_t c = 0; c < n; ++c) {
+        size_t piv = c;
+        for (size_t r = c + 1; r < n; ++r)
+            if (std::abs(A[r][c]) > std::abs(A[piv][c]))
+                piv = r;
+        if (std::abs(A[piv][c]) < 1e-14)
+            return false;
+        std::swap(A[c], A[piv]);
+        std::swap(b[c], b[piv]);
+        for (size_t r = 0; r < n; ++r) {
+            if (r == c || A[r][c] == 0.0)
+                continue;
+            const double f = A[r][c] / A[c][c];
+            for (size_t k = c; k < n; ++k)
+                A[r][k] -= f * A[c][k];
+            b[r] = b[r] - b[c] * f;
+        }
+    }
+    for (size_t i = 0; i < n; ++i)
+        b[i] = b[i] * (1.0 / A[i][i]);
+    return true;
+}
+
+} // namespace
+
+std::shared_ptr<SplineEntity> SplineEntity::fromControlPoints(const std::vector<WorldPoint>& cv, int deg)
+{
+    auto s = std::make_shared<SplineEntity>();
+    const int n = int(cv.size());
+    s->degree = std::max(1, std::min(deg, n - 1));
+    s->control = cv;
+    const int p = s->degree;
+    for (int i = 0; i <= p; ++i)
+        s->knots.push_back(0.0);
+    for (int i = 1; i < n - p; ++i)
+        s->knots.push_back(double(i) / (n - p));
+    for (int i = 0; i <= p; ++i)
+        s->knots.push_back(1.0);
+    return s;
+}
+
+std::shared_ptr<SplineEntity> SplineEntity::throughPoints(const std::vector<WorldPoint>& fitPts, bool isClosed)
+{
+    auto s = std::make_shared<SplineEntity>();
+    s->fit = fitPts;
+    s->closed = isClosed;
+    s->refit();
+    return s;
+}
+
+void SplineEntity::refit()
+{
+    std::vector<WorldPoint> Q = fit;
+    if (closed && Q.size() > 2 && distance(Q.front(), Q.back()) > 1e-12)
+        Q.push_back(Q.front()); // fechada: volta ao começo
+    const int n = int(Q.size());
+    if (n < 2)
+        return;
+    const int p = std::min(3, n - 1);
+    degree = p;
+    // Parâmetros pelo comprimento das cordas.
+    std::vector<double> u(size_t(n), 0.0);
+    double total = 0;
+    for (int i = 1; i < n; ++i)
+        total += distance(Q[size_t(i - 1)], Q[size_t(i)]);
+    for (int i = 1; i < n; ++i)
+        u[size_t(i)] = total > 0 ? u[size_t(i - 1)] + distance(Q[size_t(i - 1)], Q[size_t(i)]) / total : double(i) / (n - 1);
+    u.back() = 1.0;
+    // Nós pela média dos parâmetros.
+    knots.assign(size_t(p + 1), 0.0);
+    for (int j = 1; j < n - p; ++j) {
+        double sum = 0;
+        for (int i = j; i < j + p; ++i)
+            sum += u[size_t(i)];
+        knots.push_back(sum / p);
+    }
+    for (int i = 0; i <= p; ++i)
+        knots.push_back(1.0);
+    std::vector<std::vector<double>> A(static_cast<size_t>(n));
+    for (int k = 0; k < n; ++k)
+        A[size_t(k)] = basisAll(p, knots, n, u[size_t(k)]);
+    std::vector<WorldPoint> P = Q;
+    if (solve(A, P))
+        control = P;
+    else
+        *this = *fromControlPoints(Q, p), fit = Q;
+    weights.clear();
+}
+
+std::vector<WorldPoint> SplineEntity::evaluate(int samplesPerSpan) const
+{
+    const int n = int(control.size());
+    const int p = degree;
+    if (p < 1 || n <= p || int(knots.size()) != n + p + 1)
+        return control;
+    const double t0 = knots[size_t(p)], t1 = knots[size_t(n)];
+    const int samples = std::max(8, (n - p) * samplesPerSpan);
+    std::vector<WorldPoint> out;
+    for (int s = 0; s <= samples; ++s) {
+        const double t = t0 + (t1 - t0) * s / samples;
+        const std::vector<double> N = basisAll(p, knots, n, t);
+        double x = 0, y = 0, w = 0;
+        for (int i = 0; i < n; ++i) {
+            const double wi = weights.size() == control.size() ? weights[size_t(i)] : 1.0;
+            x += N[size_t(i)] * wi * control[size_t(i)].x;
+            y += N[size_t(i)] * wi * control[size_t(i)].y;
+            w += N[size_t(i)] * wi;
+        }
+        out.push_back(w != 0 ? WorldPoint{x / w, y / w} : control.back());
+    }
+    return out;
+}
+
+void SplineEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) const
+{
+    // Mais pontos quando o trecho aparece grande na tela.
+    double size = 0;
+    for (size_t i = 1; i < control.size(); ++i)
+        size += distance(control[i - 1], control[i]);
+    const int spans = std::max(1, int(control.size()) - degree);
+    const int per = std::clamp(int(size * pixelsPerMeter / spans / 6.0), 8, 64);
+    const std::vector<WorldPoint> pts = evaluate(per);
+    for (size_t i = 1; i < pts.size(); ++i)
+        out.push_back({pts[i - 1], pts[i]});
+}
+
+void SplineEntity::snapPoints(std::vector<SnapPoint>& out) const
+{
+    if (control.empty())
+        return;
+    const std::vector<WorldPoint> pts = evaluate(8);
+    out.push_back({SnapType::Endpoint, pts.front()});
+    if (!closed)
+        out.push_back({SnapType::Endpoint, pts.back()});
+    for (const WorldPoint& f : fit)
+        out.push_back({SnapType::Node, f});
+}
+
+void SplineEntity::grips(std::vector<WorldPoint>& out) const
+{
+    for (const WorldPoint& p : fit.empty() ? control : fit)
+        out.push_back(p);
+}
+
+bool SplineEntity::moveGrip(int index, const WorldPoint& to)
+{
+    std::vector<WorldPoint>& v = fit.empty() ? control : fit;
+    if (index < 0 || index >= int(v.size()))
+        return false;
+    v[size_t(index)] = to;
+    if (!fit.empty())
+        refit();
+    return true;
+}
+
+void SplineEntity::move(double dx, double dy)
+{
+    for (WorldPoint& p : control)
+        p = p + WorldPoint{dx, dy};
+    for (WorldPoint& p : fit)
+        p = p + WorldPoint{dx, dy};
+}
+
+void SplineEntity::rotate(const WorldPoint& c, double angle)
+{
+    for (WorldPoint& p : control)
+        p = rotatePoint(p, c, angle);
+    for (WorldPoint& p : fit)
+        p = rotatePoint(p, c, angle);
+}
+
+void SplineEntity::mirror(const WorldPoint& a, const WorldPoint& b)
+{
+    for (WorldPoint& p : control)
+        p = reflectPoint(p, a, b);
+    for (WorldPoint& p : fit)
+        p = reflectPoint(p, a, b);
+}
+
+void SplineEntity::scale(const WorldPoint& c, double f)
+{
+    for (WorldPoint& p : control)
+        p = scalePoint(p, c, f);
+    for (WorldPoint& p : fit)
+        p = scalePoint(p, c, f);
+}
+
+double SplineEntity::length() const
+{
+    const std::vector<WorldPoint> pts = evaluate(64);
+    double l = 0;
+    for (size_t i = 1; i < pts.size(); ++i)
+        l += distance(pts[i - 1], pts[i]);
+    return l;
+}

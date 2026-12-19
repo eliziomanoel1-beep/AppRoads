@@ -7,6 +7,7 @@
 #include "../src/Dxf.h"
 #include "../src/Plot.h"
 #include "../src/ToolManager.h"
+#include "../src/Modify.h"
 
 #include <QGuiApplication>
 #include <QUndoStack>
@@ -1332,6 +1333,52 @@ int main(int argc, char* argv[])
         m->mirror({0, 0}, {1, 0});
         const WorldPoint a0 = m->pointAt(m->startParam), a1 = m->pointAt(m->endParam);
         CHECK((near(a0.y, -5.0) && near(a1.x, 10.0)) || (near(a1.y, -5.0) && near(a0.x, 10.0)));
+    }
+
+    // SPLINE: passa pelos pontos; CV; DXF ida e volta; alça move ponto de ajuste.
+    {
+        Document sd;
+        ToolManager st(&sd);
+        st.start("SPL");
+        st.pointPicked({0, 0});
+        st.pointPicked({10, 5});
+        st.pointPicked({20, 0});
+        st.pointPicked({30, 5});
+        st.enter();
+        auto sp = lastOf<SplineEntity>(sd);
+        CHECK(sp && sp->fit.size() == 4 && sp->control.size() == 4 && sp->degree == 3);
+        // A curva passa pelos pontos.
+        const auto pts = sp->evaluate(4000);
+        for (WorldPoint f : sp->fit) {
+            double best = 1e9;
+            for (WorldPoint q : pts)
+                best = std::min(best, distance(q, f));
+            CHECK(best < 0.05);
+        }
+        CHECK(near(pts.front().x, 0.0) && near(pts.back().x, 30.0));
+        st.start("SPL");
+        st.input("M");
+        st.pointPicked({0, 0});
+        st.pointPicked({10, 10});
+        st.pointPicked({20, 10});
+        st.pointPicked({30, 0});
+        st.pointPicked({40, 0});
+        st.enter();
+        sp = lastOf<SplineEntity>(sd);
+        CHECK(sp && sp->fit.empty() && sp->control.size() == 5 && sp->knots.size() == 9);
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(sd), back, &err));
+        int splines = 0;
+        for (const auto& e : back.entities)
+            if (auto* q = dynamic_cast<const SplineEntity*>(e.get()); q && q->control.size() >= 4)
+                ++splines;
+        CHECK(splines == 2);
+        // Paralela de spline e de elipse vira polilinha.
+        CHECK(modify::offset(*lastOf<SplineEntity>(sd), 1.0, {20, -5}) != nullptr);
+        CHECK(modify::offset(EllipseEntity({0, 0}, {10, 0}, 0.5), 1.0, {20, 0}) != nullptr);
+        auto moved = std::static_pointer_cast<SplineEntity>(lastOf<SplineEntity>(sd)->clone());
+        CHECK(moved->moveGrip(0, {-5, 0}) && near(moved->evaluate(16).front().x, -5.0));
     }
 
     // DONUT, DIVIDE, MEASURE, REVCLOUD, BOUNDARY.

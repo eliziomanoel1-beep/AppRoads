@@ -17,7 +17,7 @@ using EntityPtr = std::shared_ptr<const Entity>;
 enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
-    Ellipse, XLine
+    Ellipse, XLine, Spline
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.
@@ -152,6 +152,40 @@ public:
     WorldPoint start;
     WorldPoint end;
     double endZ = 0.0; // Z do fim (o do início é elevation)
+};
+
+// B-spline (SPLINE): pontos de controle (CV) e nós; se tiver pontos de ajuste
+// (fit), a curva passa por eles e os pontos de controle são recalculados.
+class SplineEntity : public Entity
+{
+public:
+    SplineEntity() = default;
+    EntityType type() const override { return EntityType::Spline; }
+    QString typeName() const override { return QCoreApplication::translate("Entity", "Spline"); }
+    std::shared_ptr<Entity> clone() const override { return std::make_shared<SplineEntity>(*this); }
+    void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    void snapPoints(std::vector<SnapPoint>& out) const override;
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& to) override;
+    void move(double dx, double dy) override;
+    void rotate(const WorldPoint& center, double angle) override;
+    void mirror(const WorldPoint& a, const WorldPoint& b) override;
+    void scale(const WorldPoint& center, double factor) override;
+
+    // Curva que passa pelos pontos (interpolação cúbica, parâmetro pelo comprimento das cordas).
+    static std::shared_ptr<SplineEntity> throughPoints(const std::vector<WorldPoint>& fit, bool closed = false);
+    // Curva pelos vértices de controle (grau 3, presa nas pontas).
+    static std::shared_ptr<SplineEntity> fromControlPoints(const std::vector<WorldPoint>& cv, int degree = 3);
+    void refit(); // recalcula os pontos de controle a partir dos pontos de ajuste
+    std::vector<WorldPoint> evaluate(int samplesPerSpan) const;
+    double length() const;
+
+    int degree = 3;
+    std::vector<double> knots;
+    std::vector<WorldPoint> control;
+    std::vector<double> weights; // vazio = todos 1
+    std::vector<WorldPoint> fit;  // pontos de ajuste (opcional)
+    bool closed = false;
 };
 
 // Linha de construção infinita (XLINE) ou semi-infinita (RAY): ponto base e direção.

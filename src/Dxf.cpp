@@ -932,10 +932,26 @@ private:
                 else if (x.first == 21 && !fit.empty())
                     fit.back().y = toNum(x.second);
             }
-            std::vector<WorldPoint> pts = !ctrl.empty() ? evaluateSpline(r.integer(71, 3), knots, ctrl, weights) : fit;
-            const bool closed = r.integer(70) & 1;
-            if (pts.size() >= 2)
-                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, false);
+            // Spline de verdade (sem virar polilinha).
+            std::shared_ptr<SplineEntity> sp;
+            const int deg = r.integer(71, 3);
+            if (ctrl.size() > size_t(deg) && knots.size() == ctrl.size() + size_t(deg) + 1) {
+                sp = std::make_shared<SplineEntity>();
+                sp->degree = deg;
+                sp->knots = knots;
+                sp->control = ctrl;
+                if (weights.size() == ctrl.size())
+                    sp->weights = weights;
+                sp->fit = fit;
+            } else if (fit.size() >= 2) {
+                sp = SplineEntity::throughPoints(fit);
+            } else if (ctrl.size() >= 2) {
+                sp = SplineEntity::fromControlPoints(ctrl, deg);
+            }
+            if (sp) {
+                sp->closed = r.integer(70) & 1;
+                add(out, sp, r, false);
+            }
         } else if (t == QLatin1String("LEADER")) {
             std::vector<WorldPoint> pts;
             for (size_t k = 0; k < r.g.size(); ++k) {
@@ -1706,6 +1722,31 @@ private:
                 if (x.bulge(k) != 0.0)
                     p(42, x.bulge(k));
             }
+            break;
+        }
+        case EntityType::Spline: {
+            const auto& x = static_cast<const SplineEntity&>(e);
+            common(QStringLiteral("SPLINE"), e, owner);
+            p(100, QStringLiteral("AcDbSpline"));
+            p(210, 0.0);
+            p(220, 0.0);
+            p(230, 1.0);
+            pi(70, 8 + (x.weights.empty() ? 0 : 4)); // plana (+ racional)
+            pi(71, x.degree);
+            pi(72, int(x.knots.size()));
+            pi(73, int(x.control.size()));
+            pi(74, int(x.fit.size()));
+            p(42, 1e-10);
+            p(43, 1e-10);
+            p(44, 1e-10);
+            for (double k : x.knots)
+                p(40, k);
+            for (double w : x.weights)
+                p(41, w);
+            for (const WorldPoint& c : x.control)
+                pt(10, c, x.elevation);
+            for (const WorldPoint& f : x.fit)
+                pt(11, f, x.elevation);
             break;
         }
         case EntityType::XLine: {

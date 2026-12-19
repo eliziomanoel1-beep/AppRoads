@@ -116,6 +116,8 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("BACTIONROTATE"), Tool::BAction}, {QStringLiteral("BACTIONFLIP"), Tool::BAction}, {QStringLiteral("BACTIONARRAY"), Tool::BAction},
         {QStringLiteral("BVHIDE"), Tool::BVisHide}, {QStringLiteral("BVSHOW"), Tool::BVisShow},
         {QStringLiteral("BASE"), Tool::BBase}, {QStringLiteral("BPOINTBASE"), Tool::BBase},
+        {QStringLiteral("SPLINE"), Tool::Spline}, {QStringLiteral("SPL"), Tool::Spline},
+        {QStringLiteral("SPLINECV"), Tool::Spline},
         {QStringLiteral("DONUT"), Tool::Donut}, {QStringLiteral("DO"), Tool::Donut}, {QStringLiteral("ROSCA"), Tool::Donut},
         {QStringLiteral("DIVIDE"), Tool::Divide}, {QStringLiteral("DIV"), Tool::Divide}, {QStringLiteral("DIVIDIR"), Tool::Divide},
         {QStringLiteral("MEASURE"), Tool::Measure}, {QStringLiteral("ME"), Tool::Measure}, {QStringLiteral("MEDIR"), Tool::Measure},

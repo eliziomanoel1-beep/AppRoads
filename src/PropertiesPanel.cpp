@@ -432,6 +432,16 @@ void PropertiesPanel::addGeometry(const Entity& e)
         });
         break;
     }
+    case EntityType::Spline: {
+        const auto& sp = static_cast<const SplineEntity&>(e);
+        addReadOnly(geo, tr("Method"), sp.fit.empty() ? tr("Control vertices") : tr("Fit points"));
+        addReadOnly(geo, tr("Degree"), QString::number(sp.degree));
+        addReadOnly(geo, tr("Control vertices"), QString::number(sp.control.size()));
+        if (!sp.fit.empty())
+            addReadOnly(geo, tr("Fit points"), QString::number(sp.fit.size()));
+        addReadOnly(geo, tr("Length"), fmt(sp.length(), d));
+        break;
+    }
     case EntityType::Ellipse: {
         const auto& el = static_cast<const EllipseEntity&>(e);
         addNumber(geo, tr("Center X (E)"), el.center.x, d, edit([](Entity& x, double v) { static_cast<EllipseEntity&>(x).center.x = v; }));
