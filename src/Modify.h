@@ -64,4 +64,42 @@ CornerResult chamfer(const Entity& e1, const WorldPoint& pick1, const Entity& e2
 // STRETCH: move os vértices dentro da janela. Nulo se o objeto não é afetado.
 std::shared_ptr<Entity> stretch(const Entity& e, const Box& window, double dx, double dy);
 
+// ---- ModifyEdit.cpp: BREAK, JOIN, LENGTHEN, REVERSE, PEDIT, OVERKILL
+
+// Elipse ou spline como polilinha bem dividida (nulo para outros tipos).
+std::shared_ptr<PolylineEntity> curveToPolyline(const Entity& e);
+
+// BREAK: tira o trecho entre p1 e p2 (pontos iguais = só divide em dois).
+// Círculo e polilinha fechada: tira de p1 até p2 no sentido anti-horário / dos vértices.
+TrimResult breakAt(const Entity& e, const WorldPoint& p1, const WorldPoint& p2);
+
+// JOIN: list[0] é o objeto de origem. Linhas na mesma reta viram uma linha, arcos
+// do mesmo círculo viram um arco (ou círculo), o resto vira polilinha pelas pontas.
+struct JoinResult
+{
+    bool ok = false;
+    QString error;
+    std::shared_ptr<Entity> joined;
+    std::vector<size_t> used; // índices da lista que entraram (inclui o 0)
+};
+JoinResult join(const std::vector<const Entity*>& list);
+
+// Comprimento de um objeto (negativo se não tiver).
+double curveLength(const Entity& e);
+// LENGTHEN: muda o comprimento pela ponta mais perto do clique (delta pode ser negativo).
+std::shared_ptr<Entity> lengthen(const Entity& e, const WorldPoint& pick, double delta, QString* error = nullptr);
+// Muda o ângulo incluído do arco pela ponta mais perto do clique (radianos).
+std::shared_ptr<Entity> lengthenAngle(const Entity& e, const WorldPoint& pick, double deltaAngle, QString* error = nullptr);
+
+// REVERSE: inverte o sentido (linha, polilinha, spline). Nulo se não der.
+std::shared_ptr<Entity> reversed(const Entity& e);
+
+// PEDIT: Ajustar (arcos pelos vértices), Spline (curva suave) e Desfazer curvas.
+std::shared_ptr<PolylineEntity> fitPolyline(const PolylineEntity& p);
+std::shared_ptr<PolylineEntity> splinePolyline(const PolylineEntity& p);
+std::shared_ptr<PolylineEntity> asPolyline(const Entity& e); // linha / arco / polilinha
+
+// OVERKILL: chave da geometria + propriedades (vazia = não compara).
+QString duplicateKey(const Entity& e, double tolerance);
+
 } // namespace modify

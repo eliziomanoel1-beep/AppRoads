@@ -231,10 +231,6 @@
         <translation>Copia as propriedades de um objeto para outros</translation>
     </message>
     <message>
-        <source>Brings objects to the front or sends them to the back</source>
-        <translation>Traz objetos para a frente ou manda para trás</translation>
-    </message>
-    <message>
         <source>Measures the distance between two points</source>
         <translation>Mede a distância entre dois pontos</translation>
     </message>
@@ -537,6 +533,46 @@
     <message>
         <source>Area that hides the objects under it</source>
         <translation>Área que esconde os objetos embaixo dela</translation>
+    </message>
+    <message>
+        <source>Changes the draw order: above or under other objects, front or back</source>
+        <translation>Muda a ordem de desenho: acima ou abaixo de outros objetos, frente ou fundo</translation>
+    </message>
+    <message>
+        <source>Breaks an object between two points</source>
+        <translation>Quebra um objeto entre dois pontos</translation>
+    </message>
+    <message>
+        <source>Breaks an object in two at one point</source>
+        <translation>Divide um objeto em dois num ponto</translation>
+    </message>
+    <message>
+        <source>Joins lines, arcs and polylines whose ends touch</source>
+        <translation>Une linhas, arcos e polilinhas cujas pontas se tocam</translation>
+    </message>
+    <message>
+        <source>Changes the length of lines, arcs and polylines (Delta, Percent, Total, Dynamic)</source>
+        <translation>Muda o comprimento de linhas, arcos e polilinhas (Delta, Percentual, Total, Dinâmico)</translation>
+    </message>
+    <message>
+        <source>Reverses the direction of lines, polylines and splines</source>
+        <translation>Inverte o sentido de linhas, polilinhas e splines</translation>
+    </message>
+    <message>
+        <source>Edits polylines: close, join, fit, spline, decurve, reverse</source>
+        <translation>Edita polilinhas: fechar, unir, ajustar, spline, retificar, inverter</translation>
+    </message>
+    <message>
+        <source>Deletes duplicate objects and merges overlapping lines</source>
+        <translation>Apaga objetos duplicados e junta linhas sobrepostas</translation>
+    </message>
+    <message>
+        <source>Brings all texts to the front</source>
+        <translation>Traz todos os textos para a frente</translation>
+    </message>
+    <message>
+        <source>Sets color, linetype and lineweight of the selected objects to ByLayer</source>
+        <translation>Põe cor, tipo e espessura de linha dos objetos selecionados como ByLayer</translation>
     </message>
 </context>
 <context>
@@ -4027,6 +4063,42 @@ Restart now?</translation>
         <source>New drawing from the template %1.</source>
         <translation>Desenho novo a partir do modelo %1.</translation>
     </message>
+    <message>
+        <source>More modify tools</source>
+        <translation>Mais ferramentas de modificar</translation>
+    </message>
+    <message>
+        <source>Bring Text to Front</source>
+        <translation>Texto para a frente</translation>
+    </message>
+    <message>
+        <source>Lengthen</source>
+        <translation>Alongar</translation>
+    </message>
+    <message>
+        <source>Edit Polyline</source>
+        <translation>Editar polilinha</translation>
+    </message>
+    <message>
+        <source>Break at Point</source>
+        <translation>Quebrar no ponto</translation>
+    </message>
+    <message>
+        <source>Break</source>
+        <translation>Quebrar</translation>
+    </message>
+    <message>
+        <source>Reverse</source>
+        <translation>Inverter</translation>
+    </message>
+    <message>
+        <source>Set to ByLayer</source>
+        <translation>Mudar para ByLayer</translation>
+    </message>
+    <message>
+        <source>Delete Duplicate Objects</source>
+        <translation>Apagar duplicados</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6676,6 +6748,242 @@ Restart now?</translation>
         <source>Undo</source>
         <translation>Desfazer</translation>
     </message>
+    <message>
+        <source>Select object:</source>
+        <translation>Selecione o objeto:</translation>
+    </message>
+    <message>
+        <source>Specify second break point or [First point]:</source>
+        <translation>Indique o segundo ponto de quebra ou [Primeiro ponto(F)]:</translation>
+    </message>
+    <message>
+        <source>Specify first break point:</source>
+        <translation>Indique o primeiro ponto de quebra:</translation>
+    </message>
+    <message>
+        <source>Specify second break point:</source>
+        <translation>Indique o segundo ponto de quebra:</translation>
+    </message>
+    <message>
+        <source>Specify break point:</source>
+        <translation>Indique o ponto de quebra:</translation>
+    </message>
+    <message>
+        <source>DElta</source>
+        <translation>Delta</translation>
+    </message>
+    <message>
+        <source>Percent</source>
+        <translation>Percentual</translation>
+    </message>
+    <message>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>DYnamic</source>
+        <translation>Dinâmico</translation>
+    </message>
+    <message>
+        <source>Select an object to measure or [DElta/Percent/Total/DYnamic] &lt;%1&gt;:</source>
+        <translation>Selecione um objeto para medir ou [Delta(DE)/Percentual(P)/Total(T)/Dinâmico(DY)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter delta angle &lt;%1&gt;:</source>
+        <translation>Digite o ângulo a somar &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter delta length or [Angle] &lt;%1&gt;:</source>
+        <translation>Digite o comprimento a somar ou [Ângulo(A)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter percentage of length &lt;%1&gt;:</source>
+        <translation>Digite a porcentagem do comprimento &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify total angle &lt;%1&gt;:</source>
+        <translation>Indique o ângulo total &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify total length or [Angle] &lt;%1&gt;:</source>
+        <translation>Indique o comprimento total ou [Ângulo(A)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select an object to change or [Undo]:</source>
+        <translation>Selecione um objeto para alterar ou [Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Specify new end point:</source>
+        <translation>Indique o novo ponto final:</translation>
+    </message>
+    <message>
+        <source>Select polyline:</source>
+        <translation>Selecione a polilinha:</translation>
+    </message>
+    <message>
+        <source>Object selected is not a polyline. Do you want to turn it into one? &lt;Y&gt;</source>
+        <translation>O objeto não é uma polilinha. Deseja transformá-lo em uma? [Sim(Y)/Não(N)] &lt;Sim&gt;</translation>
+    </message>
+    <message>
+        <source>Select objects to join (Enter = join):</source>
+        <translation>Selecione os objetos para unir (Enter = unir):</translation>
+    </message>
+    <message>
+        <source>Enter an option [Open/Join/Fit/Spline/Decurve/Reverse/Undo]:</source>
+        <translation>Digite uma opção [Abrir(O)/Unir(J)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Close/Join/Fit/Spline/Decurve/Reverse/Undo]:</source>
+        <translation>Digite uma opção [Fechar(C)/Unir(J)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Enter object ordering option [Above objects/Under objects/Front/Back] &lt;Back&gt;:</source>
+        <translation>Digite a opção de ordem [Acima de objetos(A)/Abaixo de objetos(U)/Frente(F)/Fundo(B)] &lt;Fundo&gt;:</translation>
+    </message>
+    <message>
+        <source>Select reference object:</source>
+        <translation>Selecione o objeto de referência:</translation>
+    </message>
+    <message>
+        <source>Reverse</source>
+        <translation>Inverter</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) direction has been reversed.</source>
+        <translation><numerusform>%n objeto teve o sentido invertido.</numerusform><numerusform>%n objetos tiveram o sentido invertido.</numerusform></translation>
+    </message>
+    <message>
+        <source>Set to ByLayer</source>
+        <translation>Mudar para ByLayer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) changed to ByLayer.</source>
+        <translation><numerusform>%n objeto mudado para ByLayer.</numerusform><numerusform>%n objetos mudados para ByLayer.</numerusform></translation>
+    </message>
+    <message>
+        <source>Bring Text to Front</source>
+        <translation>Texto para a frente</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n text object(s) brought to front.</source>
+        <translation><numerusform>%n texto trazido para a frente.</numerusform><numerusform>%n textos trazidos para a frente.</numerusform></translation>
+    </message>
+    <message>
+        <source>Draw Order</source>
+        <translation>Ordem de desenho</translation>
+    </message>
+    <message>
+        <source>Placed above the reference object.</source>
+        <translation>Colocado acima do objeto de referência.</translation>
+    </message>
+    <message>
+        <source>Placed under the reference object.</source>
+        <translation>Colocado abaixo do objeto de referência.</translation>
+    </message>
+    <message>
+        <source>Brought to front.</source>
+        <translation>Trazido para a frente.</translation>
+    </message>
+    <message>
+        <source>Sent to back.</source>
+        <translation>Enviado para trás.</translation>
+    </message>
+    <message>
+        <source>Select at least two objects to join.</source>
+        <translation>Selecione pelo menos dois objetos para unir.</translation>
+    </message>
+    <message>
+        <source>No objects were joined.</source>
+        <translation>Nenhum objeto foi unido.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Juntar</translation>
+    </message>
+    <message>
+        <source>%1 objects joined into 1 %2.</source>
+        <translation>%1 objetos unidos em 1 %2.</translation>
+    </message>
+    <message>
+        <source>Delete Duplicate Objects</source>
+        <translation>Apagar duplicados</translation>
+    </message>
+    <message>
+        <source>%1 duplicate(s) deleted, %2 overlapping object(s) or segment(s) deleted.</source>
+        <translation>%1 duplicado(s) apagado(s), %2 objeto(s) ou trecho(s) sobreposto(s) apagado(s).</translation>
+    </message>
+    <message>
+        <source>The new length must be greater than zero.</source>
+        <translation>O novo comprimento precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>This object cannot be lengthened.</source>
+        <translation>Este objeto não pode ser alongado.</translation>
+    </message>
+    <message>
+        <source>Lengthen</source>
+        <translation>Alongar</translation>
+    </message>
+    <message>
+        <source>Break</source>
+        <translation>Quebrar</translation>
+    </message>
+    <message>
+        <source>This object has no length.</source>
+        <translation>Este objeto não tem comprimento.</translation>
+    </message>
+    <message>
+        <source>Current length: %1, included angle: %2</source>
+        <translation>Comprimento atual: %1, ângulo incluído: %2</translation>
+    </message>
+    <message>
+        <source>Current length: %1</source>
+        <translation>Comprimento atual: %1</translation>
+    </message>
+    <message>
+        <source>Select a polyline, a line or an arc.</source>
+        <translation>Selecione uma polilinha, uma linha ou um arco.</translation>
+    </message>
+    <message>
+        <source>The percentage must be greater than zero.</source>
+        <translation>A porcentagem precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>The value must be greater than zero.</source>
+        <translation>O valor precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>A closed polyline cannot be joined.</source>
+        <translation>Uma polilinha fechada não pode ser unida.</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Decurve</source>
+        <translation>Retificar</translation>
+    </message>
+    <message>
+        <source>Edit Polyline</source>
+        <translation>Editar polilinha</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n segment(s) added to polyline</source>
+        <translation><numerusform>%n trecho acrescentado à polilinha</numerusform><numerusform>%n trechos acrescentados à polilinha</numerusform></translation>
+    </message>
+    <message>
+        <source>0 segments added to polyline</source>
+        <translation>0 trechos acrescentados à polilinha</translation>
+    </message>
 </context>
 <context>
     <name>modify</name>
@@ -6722,6 +7030,54 @@ Restart now?</translation>
     <message>
         <source>This object cannot be trimmed (use lines, polylines, circles or arcs).</source>
         <translation>Esse objeto não pode ser aparado (use linhas, polilinhas, círculos ou arcos).</translation>
+    </message>
+    <message>
+        <source>The break point is at the end of the object.</source>
+        <translation>O ponto de quebra está na ponta do objeto.</translation>
+    </message>
+    <message>
+        <source>Arc cannot be full 360 degrees.</source>
+        <translation>O arco não pode ter 360 graus.</translation>
+    </message>
+    <message>
+        <source>A closed object needs two different break points.</source>
+        <translation>Um objeto fechado precisa de dois pontos de quebra diferentes.</translation>
+    </message>
+    <message>
+        <source>This object cannot be broken (use lines, polylines, circles, arcs, ellipses or splines).</source>
+        <translation>Este objeto não pode ser quebrado (use linhas, polilinhas, círculos, arcos, elipses ou splines).</translation>
+    </message>
+    <message>
+        <source>The source object cannot be joined (closed objects cannot be joined).</source>
+        <translation>O objeto de origem não pode ser unido (objetos fechados não podem ser unidos).</translation>
+    </message>
+    <message>
+        <source>No objects were joined (the ends must touch).</source>
+        <translation>Nenhum objeto foi unido (as pontas precisam se tocar).</translation>
+    </message>
+    <message>
+        <source>The new length must be greater than zero.</source>
+        <translation>O novo comprimento precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>A closed polyline cannot be lengthened.</source>
+        <translation>Uma polilinha fechada não pode ser alongada.</translation>
+    </message>
+    <message>
+        <source>The arc would be longer than a full circle.</source>
+        <translation>O arco ficaria maior que um círculo inteiro.</translation>
+    </message>
+    <message>
+        <source>This object cannot be lengthened (use lines, arcs or open polylines).</source>
+        <translation>Este objeto não pode ser alongado (use linhas, arcos ou polilinhas abertas).</translation>
+    </message>
+    <message>
+        <source>The Angle option works only on arcs.</source>
+        <translation>A opção Ângulo só funciona em arcos.</translation>
+    </message>
+    <message>
+        <source>The arc angle must stay between 0 and 360 degrees.</source>
+        <translation>O ângulo do arco precisa ficar entre 0 e 360 graus.</translation>
     </message>
 </context>
 </TS>

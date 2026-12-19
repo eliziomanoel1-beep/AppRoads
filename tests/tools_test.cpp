@@ -1861,6 +1861,108 @@ int main(int argc, char* argv[])
         bd.closeBlockEditor();
     }
 
+    // BREAK, JOIN, LENGTHEN, REVERSE, PEDIT, OVERKILL, DRAWORDER
+    {
+        const double E = 500000.0, N = 7400000.0;
+        Document d;
+        ToolManager t(&d);
+        auto add = [&](std::shared_ptr<Entity> e) { return d.addEntities({e}, "add").front(); };
+        auto count = [&](EntityType ty) { int n = 0; for (const auto& [id, e] : d.entities()) n += e->type() == ty; return n; };
+
+        // BREAK numa linha: clica em E+3 e segundo ponto E+7 -> 2 linhas.
+        const quint64 l1 = add(std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 10, N}));
+        CHECK(t.start("BR"));
+        t.pointPicked({E + 3, N});
+        t.pointPicked({E + 7, N});
+        CHECK(!t.isActive() && count(EntityType::Line) == 2);
+        const auto* first = dynamic_cast<const LineEntity*>(d.entity(l1).get());
+        CHECK(first && near(first->end.x, E + 3));
+        // JOIN as duas de volta (mesma reta, com espaço): uma linha de 10.
+        d.clearSelection();
+        for (const auto& [id, e] : d.entities()) d.select({id});
+        CHECK(t.start("J"));
+        CHECK(count(EntityType::Line) == 1);
+        const auto* joined = lastOf<LineEntity>(d);
+        CHECK(joined && near(std::abs(joined->end.x - joined->start.x), 10.0));
+        // BREAKATPOINT em círculo não vale (360); em arco divide.
+        const quint64 arc = add(std::make_shared<ArcEntity>(WorldPoint{E + 100, N}, 10.0, 0.0, kPi));
+        CHECK(t.start("BREAKATPOINT"));
+        t.pointPicked({E + 100, N + 10});
+        t.pointPicked({E + 100, N + 10});
+        CHECK(count(EntityType::Arc) == 2);
+        const auto* half = dynamic_cast<const ArcEntity*>(d.entity(arc).get());
+        CHECK(half && near(half->sweep, kPi / 2, 1e-6));
+        // JOIN de linha + arco que se tocam -> polilinha.
+        d.clearSelection();
+        const quint64 a = add(std::make_shared<LineEntity>(WorldPoint{E + 200, N}, WorldPoint{E + 210, N}));
+        const quint64 b = add(std::make_shared<LineEntity>(WorldPoint{E + 210, N}, WorldPoint{E + 210, N + 10}));
+        d.select({a, b});
+        CHECK(t.start("JOIN"));
+        const auto* pl = dynamic_cast<const PolylineEntity*>(d.entity(a).get());
+        CHECK(pl && pl->points.size() == 3 && !d.entity(b));
+        // REVERSE da polilinha.
+        d.select({a});
+        CHECK(t.start("REVERSE"));
+        pl = dynamic_cast<const PolylineEntity*>(d.entity(a).get());
+        CHECK(pl && near(pl->points.front().y, N + 10));
+        // LENGTHEN Delta 5 na ponta perto de E+200 (agora o fim).
+        CHECK(t.start("LEN"));
+        t.input("DE");
+        t.input("5");
+        t.pointPicked({E + 201, N});
+        pl = dynamic_cast<const PolylineEntity*>(d.entity(a).get());
+        CHECK(pl && near(pl->points.back().x, E + 195));
+        t.input("U");
+        pl = dynamic_cast<const PolylineEntity*>(d.entity(a).get());
+        CHECK(pl && near(pl->points.back().x, E + 200));
+        t.enter();
+        CHECK(!t.isActive());
+        // LENGTHEN Total 50 numa linha.
+        const quint64 l2 = add(std::make_shared<LineEntity>(WorldPoint{E + 300, N}, WorldPoint{E + 320, N}));
+        t.start("LEN");
+        t.input("T");
+        t.input("50");
+        t.pointPicked({E + 319, N});
+        t.enter();
+        const auto* l2p = dynamic_cast<const LineEntity*>(d.entity(l2).get());
+        CHECK(l2p && near(l2p->end.x, E + 350));
+        // PEDIT: linha vira polilinha, Fechar não (só 2 pontos), Ajustar, Desfazer curvas.
+        t.start("PE");
+        t.pointPicked({E + 330, N});
+        t.enter(); // <Y>
+        CHECK(d.entity(l2)->type() == EntityType::Polyline);
+        t.enter();
+        const quint64 sq = add(std::make_shared<PolylineEntity>(
+            std::vector<WorldPoint>{{E + 400, N}, {E + 410, N}, {E + 410, N + 10}, {E + 400, N + 10}}, false));
+        t.start("PE");
+        t.pointPicked({E + 405, N});
+        t.input("C");
+        CHECK(static_cast<const PolylineEntity&>(*d.entity(sq)).closed);
+        t.input("F");
+        CHECK(static_cast<const PolylineEntity&>(*d.entity(sq)).hasArcs());
+        t.input("D");
+        CHECK(!static_cast<const PolylineEntity&>(*d.entity(sq)).hasArcs());
+        t.input("U");
+        CHECK(static_cast<const PolylineEntity&>(*d.entity(sq)).hasArcs());
+        t.enter();
+        // OVERKILL: círculo duplicado e linhas sobrepostas.
+        Document o;
+        ToolManager to(&o);
+        const auto c1 = o.addEntities({std::make_shared<CircleEntity>(WorldPoint{E, N}, 5.0)}, "a").front();
+        const auto c2 = o.addEntities({std::make_shared<CircleEntity>(WorldPoint{E, N}, 5.0)}, "a").front();
+        o.addEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 10, N})}, "a");
+        o.addEntities({std::make_shared<LineEntity>(WorldPoint{E + 5, N}, WorldPoint{E + 15, N})}, "a");
+        for (const auto& [id, e] : o.entities()) o.select({id});
+        CHECK(to.start("OVERKILL"));
+        CHECK(o.entities().size() == 2 && o.entity(c1) && !o.entity(c2));
+        // DRAWORDER: o primeiro círculo vai para frente (fica por último).
+        o.clearSelection();
+        o.select({c1});
+        CHECK(to.start("DRAWORDER"));
+        to.input("F");
+        CHECK(!to.isActive() && std::prev(o.entities().end())->second->type() == EntityType::Circle);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

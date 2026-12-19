@@ -443,6 +443,8 @@ std::shared_ptr<PolylineEntity> curveAsPolyline(const Entity& e)
 }
 } // namespace
 
+std::shared_ptr<PolylineEntity> curveToPolyline(const Entity& e) { return curveAsPolyline(e); }
+
 // ---------------------------------------------------------------- arestas
 
 void primitives(const Entity& e, std::vector<Prim>& out, double pixelsPerMeter)

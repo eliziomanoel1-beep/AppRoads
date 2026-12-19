@@ -1,0 +1,763 @@
+// Mais comandos do painel Modificar, como no CAD: BREAK, BREAKATPOINT, JOIN, LENGTHEN,
+// REVERSE, PEDIT, OVERKILL, DRAWORDER, TEXTTOFRONT e SETBYLAYER.
+#include "ToolManager.h"
+
+#include "Document.h"
+#include "Modify.h"
+
+#include <QLocale>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <set>
+
+namespace {
+
+bool number(const QString& text, double& value)
+{
+    bool ok = false;
+    value = QLocale::c().toDouble(QString(text.trimmed()).replace(QLatin1Char(','), QLatin1Char('.')), &ok);
+    return ok;
+}
+
+QString fmt(double v, int decimals = 4) { return QLocale().toString(v, 'f', decimals); }
+
+bool isOption(const QString& upper, std::initializer_list<const char*> words)
+{
+    for (const char* w : words)
+        if (upper == QString::fromUtf8(w))
+            return true;
+    return false;
+}
+
+} // namespace
+
+bool ToolManager::editTool() const
+{
+    switch (m_tool) {
+    case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
+    case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool ToolManager::editPickStep() const
+{
+    switch (m_tool) {
+    case Tool::Break:
+    case Tool::BreakAtPoint: return m_step == 0;
+    case Tool::Lengthen: return m_step == 0 || m_step == 5;
+    case Tool::Pedit: return m_step == 0 || m_step == 3;
+    case Tool::DrawOrder: return m_step == 1;
+    default: return false;
+    }
+}
+
+bool ToolManager::editValueStep() const
+{
+    switch (m_tool) {
+    case Tool::Lengthen: return m_step >= 1 && m_step <= 3;
+    case Tool::Pedit: return m_step == 1 || m_step == 2;
+    case Tool::DrawOrder: return m_step == 0;
+    default: return false;
+    }
+}
+
+bool ToolManager::editPrompt(QString& text) const
+{
+    switch (m_tool) {
+    case Tool::Break:
+        text = m_step == 0 ? tr("Select object:")
+               : m_step == 1 ? tr("Specify second break point or [First point]:")
+               : m_step == 2 ? tr("Specify first break point:")
+                             : tr("Specify second break point:");
+        return true;
+    case Tool::BreakAtPoint:
+        text = m_step == 0 ? tr("Select object:") : tr("Specify break point:");
+        return true;
+    case Tool::Lengthen: {
+        static const char* modes[] = {QT_TR_NOOP("DElta"), QT_TR_NOOP("Percent"), QT_TR_NOOP("Total"), QT_TR_NOOP("DYnamic")};
+        switch (m_step) {
+        case 0:
+            text = tr("Select an object to measure or [DElta/Percent/Total/DYnamic] <%1>:").arg(tr(modes[m_lenMode]));
+            break;
+        case 1:
+            text = m_lenAngle ? tr("Enter delta angle <%1>:").arg(fmt(m_lenAngleDeg))
+                              : tr("Enter delta length or [Angle] <%1>:").arg(fmt(m_lenDelta));
+            break;
+        case 2: text = tr("Enter percentage of length <%1>:").arg(fmt(m_lenPercent)); break;
+        case 3:
+            text = m_lenAngle ? tr("Specify total angle <%1>:").arg(fmt(m_lenAngleDeg))
+                              : tr("Specify total length or [Angle] <%1>:").arg(fmt(m_lenTotal));
+            break;
+        case 5: text = tr("Select an object to change or [Undo]:"); break;
+        default: text = tr("Specify new end point:"); break;
+        }
+        return true;
+    }
+    case Tool::Pedit: {
+        if (m_step == 0) {
+            text = tr("Select polyline:");
+        } else if (m_step == 1) {
+            text = tr("Object selected is not a polyline. Do you want to turn it into one? <Y>");
+        } else if (m_step == 3) {
+            text = tr("Select objects to join (Enter = join):");
+        } else {
+            const EntityPtr e = m_doc->entity(m_editId);
+            const bool closed = e && e->type() == EntityType::Polyline && static_cast<const PolylineEntity&>(*e).closed;
+            text = closed ? tr("Enter an option [Open/Join/Fit/Spline/Decurve/Reverse/Undo]:")
+                          : tr("Enter an option [Close/Join/Fit/Spline/Decurve/Reverse/Undo]:");
+        }
+        return true;
+    }
+    case Tool::DrawOrder:
+        text = m_step == 0 ? tr("Enter object ordering option [Above objects/Under objects/Front/Back] <Back>:")
+                           : tr("Select reference object:");
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Objetos selecionados (JOIN, REVERSE, OVERKILL...) ou que não pedem nada (TEXTTOFRONT).
+bool ToolManager::editAfterSelection()
+{
+    if (!editTool())
+        return false;
+    const std::vector<quint64> sel(m_doc->selection().begin(), m_doc->selection().end());
+    switch (m_tool) {
+    case Tool::Join: editJoin(sel); break;
+    case Tool::Reverse: {
+        std::vector<std::pair<quint64, EntityPtr>> changes;
+        for (quint64 id : sel)
+            if (const EntityPtr e = m_doc->entity(id))
+                if (auto r = modify::reversed(*e))
+                    changes.push_back({id, r});
+        if (!changes.empty())
+            m_doc->replaceEntities(changes, tr("Reverse"));
+        emit message(tr("%n object(s) direction has been reversed.", nullptr, int(changes.size())));
+        break;
+    }
+    case Tool::Overkill: editOverkill(sel); break;
+    case Tool::SetByLayer: {
+        std::vector<std::pair<quint64, EntityPtr>> changes;
+        for (quint64 id : sel)
+            if (const EntityPtr e = m_doc->entity(id)) {
+                auto c = e->clone();
+                c->props.color = Color::byLayer();
+                c->props.linetype = QStringLiteral("ByLayer");
+                c->props.lineweight = kLineweightByLayer;
+                if (!(c->props == e->props))
+                    changes.push_back({id, c});
+            }
+        if (!changes.empty())
+            m_doc->replaceEntities(changes, tr("Set to ByLayer"));
+        emit message(tr("%n object(s) changed to ByLayer.", nullptr, int(changes.size())));
+        break;
+    }
+    case Tool::TextToFront: {
+        std::vector<quint64> texts;
+        for (const auto& [id, e] : m_doc->entities())
+            if (e->space == m_doc->editSpace()
+                && (e->type() == EntityType::Text || e->type() == EntityType::AttributeDefinition))
+                texts.push_back(id);
+        reorderToTop(texts, tr("Bring Text to Front"));
+        emit message(tr("%n text object(s) brought to front.", nullptr, int(texts.size())));
+        break;
+    }
+    case Tool::DrawOrder:
+        prompt();
+        return true;
+    default:
+        return false;
+    }
+    m_doc->clearSelection();
+    finish();
+    return true;
+}
+
+std::vector<quint64> ToolManager::reorderToTop(const std::vector<quint64>& ids, const QString& description)
+{
+    std::vector<EntityPtr> copies;
+    std::vector<quint64> present;
+    for (quint64 id : ids)
+        if (const EntityPtr e = m_doc->entity(id)) {
+            copies.push_back(e->clone());
+            present.push_back(id);
+        }
+    if (present.empty())
+        return {};
+    std::vector<std::pair<quint64, EntityPtr>> removed;
+    for (quint64 id : present)
+        removed.push_back({id, nullptr});
+    // A ordem de desenho é a ordem dos objetos: quem entra por último fica por cima.
+    return m_doc->modifyEntities(removed, copies, description);
+}
+
+void ToolManager::editDrawOrder(int option, quint64 reference)
+{
+    const std::set<quint64> sel = m_doc->selection();
+    std::vector<quint64> chosen(sel.begin(), sel.end());
+    std::vector<quint64> tail = chosen;
+    const int space = m_doc->editSpace();
+    if (option == 3) { // Back: todos os outros passam para cima
+        tail.clear();
+        for (const auto& [id, e] : m_doc->entities())
+            if (!sel.count(id) && e->space == space)
+                tail.push_back(id);
+    } else if (option == 0 || option == 1) { // Acima / abaixo do objeto de referência
+        for (const auto& [id, e] : m_doc->entities())
+            if (!sel.count(id) && e->space == space && (option == 0 ? id > reference : id >= reference))
+                tail.push_back(id);
+    }
+    const QString desc = tr("Draw Order");
+    const std::vector<quint64> fresh = reorderToTop(tail, desc);
+    m_doc->clearSelection();
+    if (option != 3 && fresh.size() >= chosen.size())
+        m_doc->select(std::vector<quint64>(fresh.begin(), fresh.begin() + long(chosen.size())));
+    static const char* done[] = {QT_TR_NOOP("Placed above the reference object."), QT_TR_NOOP("Placed under the reference object."),
+                                 QT_TR_NOOP("Brought to front."), QT_TR_NOOP("Sent to back.")};
+    emit message(tr(done[option]));
+    finish();
+}
+
+void ToolManager::editJoin(const std::vector<quint64>& ids)
+{
+    std::vector<EntityPtr> keep;
+    std::vector<const Entity*> list;
+    for (quint64 id : ids)
+        if (const EntityPtr e = m_doc->entity(id)) {
+            keep.push_back(e);
+            list.push_back(e.get());
+        }
+    if (list.size() < 2) {
+        emit message(tr("Select at least two objects to join."));
+        return;
+    }
+    // Tenta cada objeto como origem até juntar o máximo.
+    modify::JoinResult best;
+    size_t bestSource = 0;
+    for (size_t s = 0; s < list.size() && best.used.size() < list.size(); ++s) {
+        std::vector<const Entity*> order = list;
+        std::swap(order[0], order[s]);
+        modify::JoinResult r = modify::join(order);
+        if (r.ok && r.used.size() > best.used.size()) {
+            best = r;
+            bestSource = s;
+        }
+    }
+    if (!best.ok) {
+        emit message(best.error.isEmpty() ? tr("No objects were joined.") : best.error);
+        return;
+    }
+    std::vector<quint64> order(ids.begin(), ids.end());
+    std::swap(order[0], order[bestSource]);
+    std::vector<std::pair<quint64, EntityPtr>> changes{{order[best.used[0]], best.joined}};
+    for (size_t k = 1; k < best.used.size(); ++k)
+        changes.push_back({order[best.used[k]], nullptr});
+    m_doc->modifyEntities(changes, {}, tr("Join"));
+    emit message(tr("%1 objects joined into 1 %2.").arg(best.used.size()).arg(best.joined->typeName().toLower()));
+}
+
+void ToolManager::editOverkill(const std::vector<quint64>& ids)
+{
+    std::map<QString, quint64> seen;
+    std::vector<std::pair<quint64, EntityPtr>> changes;
+    std::set<quint64> gone;
+    int duplicates = 0, overlaps = 0;
+    for (quint64 id : ids) {
+        const EntityPtr e = m_doc->entity(id);
+        if (!e)
+            continue;
+        const QString key = modify::duplicateKey(*e, 1e-6);
+        if (key.isEmpty())
+            continue;
+        if (seen.count(key)) {
+            changes.push_back({id, nullptr});
+            gone.insert(id);
+            ++duplicates;
+        } else {
+            seen[key] = id;
+        }
+    }
+    // Linhas na mesma reta que se sobrepõem viram uma só.
+    struct L { quint64 id; std::shared_ptr<LineEntity> line; bool alive = true; bool changed = false; };
+    std::vector<L> lines;
+    for (quint64 id : ids)
+        if (!gone.count(id))
+            if (const EntityPtr e = m_doc->entity(id); e && e->type() == EntityType::Line)
+                lines.push_back({id, std::static_pointer_cast<LineEntity>(e->clone())});
+    const double tol = 1e-6;
+    bool merged = true;
+    while (merged) {
+        merged = false;
+        for (size_t i = 0; i < lines.size(); ++i) {
+            if (!lines[i].alive)
+                continue;
+            for (size_t j = i + 1; j < lines.size(); ++j) {
+                if (!lines[j].alive || !(lines[i].line->props == lines[j].line->props))
+                    continue;
+                const LineEntity& a = *lines[i].line;
+                const LineEntity& b = *lines[j].line;
+                const WorldPoint d = a.end - a.start;
+                const double len = std::hypot(d.x, d.y);
+                if (len <= 0)
+                    continue;
+                const WorldPoint u{d.x / len, d.y / len};
+                auto off = [&](const WorldPoint& p) { return std::abs(u.x * (p.y - a.start.y) - u.y * (p.x - a.start.x)); };
+                if (off(b.start) > tol || off(b.end) > tol)
+                    continue;
+                auto t = [&](const WorldPoint& p) { return u.x * (p.x - a.start.x) + u.y * (p.y - a.start.y); };
+                const double b0 = std::min(t(b.start), t(b.end)), b1 = std::max(t(b.start), t(b.end));
+                if (b0 > len + tol || b1 < -tol)
+                    continue; // não se tocam
+                const double lo = std::min(0.0, b0), hi = std::max(len, b1);
+                lines[i].line->start = a.start + u * lo;
+                lines[i].line->end = a.start + u * hi;
+                lines[i].changed = true;
+                lines[j].alive = false;
+                ++overlaps;
+                merged = true;
+            }
+        }
+    }
+    for (const L& l : lines) {
+        if (!l.alive)
+            changes.push_back({l.id, nullptr});
+        else if (l.changed)
+            changes.push_back({l.id, l.line});
+    }
+    if (!changes.empty())
+        m_doc->modifyEntities(changes, {}, tr("Delete Duplicate Objects"));
+    emit message(tr("%1 duplicate(s) deleted, %2 overlapping object(s) or segment(s) deleted.").arg(duplicates).arg(overlaps));
+}
+
+void ToolManager::editLengthenApply(quint64 id, const WorldPoint& pick, std::optional<WorldPoint> dynamicEnd)
+{
+    const EntityPtr e = m_doc->entity(id);
+    if (!e)
+        return;
+    QString error;
+    EntityPtr out;
+    const double L = modify::curveLength(*e);
+    const bool arc = e->type() == EntityType::Arc;
+    if (dynamicEnd) {
+        // Novo fim: até a projeção do ponto na direção da ponta.
+        double target = -1;
+        if (e->type() == EntityType::Line) {
+            const auto& l = static_cast<const LineEntity&>(*e);
+            const bool atEnd = distance(pick, l.end) <= distance(pick, l.start);
+            const WorldPoint fixed = atEnd ? l.start : l.end, moving = atEnd ? l.end : l.start;
+            const WorldPoint d = moving - fixed;
+            const double len = std::hypot(d.x, d.y);
+            if (len > 0)
+                target = ((dynamicEnd->x - fixed.x) * d.x + (dynamicEnd->y - fixed.y) * d.y) / len;
+        } else if (arc) {
+            const auto& a = static_cast<const ArcEntity&>(*e);
+            const WorldPoint s = a.pointAt(a.startAngle), f = a.pointAt(a.startAngle + a.sweep);
+            const double ang = std::atan2(dynamicEnd->y - a.center.y, dynamicEnd->x - a.center.x);
+            const double sweep = distance(pick, f) <= distance(pick, s) ? normalizeAngle(ang - a.startAngle)
+                                                                         : normalizeAngle(a.startAngle + a.sweep - ang);
+            out = modify::lengthenAngle(*e, pick, sweep - a.sweep, &error);
+        } else {
+            const auto& p = static_cast<const PolylineEntity&>(*e);
+            if (p.segmentCount() > 0) {
+                const WorldPoint end = distance(pick, p.points.front()) < distance(pick, p.points.back()) ? p.points.front() : p.points.back();
+                target = L + distance(end, *dynamicEnd) * (distance(*dynamicEnd, pick) > distance(end, pick) ? 1.0 : -1.0);
+            }
+        }
+        if (!out && target > 0)
+            out = modify::lengthen(*e, pick, target - L, &error);
+        else if (!out && error.isEmpty())
+            error = tr("The new length must be greater than zero.");
+    } else if (m_lenAngle && (m_lenMode == 0 || m_lenMode == 2)) {
+        const auto* a = arc ? static_cast<const ArcEntity*>(e.get()) : nullptr;
+        const double rad = m_lenAngleDeg * kPi / 180.0;
+        out = modify::lengthenAngle(*e, pick, m_lenMode == 0 ? rad : (a ? rad - a->sweep : 0.0), &error);
+    } else {
+        double delta = 0;
+        if (m_lenMode == 0)
+            delta = m_lenDelta;
+        else if (m_lenMode == 1)
+            delta = L * (m_lenPercent / 100.0 - 1.0);
+        else
+            delta = m_lenTotal - L;
+        out = modify::lengthen(*e, pick, delta, &error);
+    }
+    if (!out) {
+        emit message(error.isEmpty() ? tr("This object cannot be lengthened.") : error);
+        return;
+    }
+    const auto before = snapshot({id});
+    m_doc->replaceEntities({{id, out}}, tr("Lengthen"));
+    recordStep(before, {});
+}
+
+bool ToolManager::editPoint(const WorldPoint& p)
+{
+    if (!editTool())
+        return false;
+    auto pickObject = [&]() -> quint64 {
+        const quint64 id = pickAt(p);
+        if (!id)
+            emit message(tr("No object found there."));
+        return id;
+    };
+    auto applyBreak = [&](const WorldPoint& a, const WorldPoint& b) {
+        const EntityPtr e = m_doc->entity(m_editId);
+        if (!e) {
+            finish();
+            return;
+        }
+        const modify::TrimResult r = modify::breakAt(*e, a, b);
+        if (!r.ok) {
+            emit message(r.error);
+            finish();
+            return;
+        }
+        std::vector<std::pair<quint64, EntityPtr>> rep;
+        std::vector<EntityPtr> add;
+        if (r.pieces.empty())
+            rep.push_back({m_editId, nullptr});
+        else
+            rep.push_back({m_editId, r.pieces[0]});
+        for (size_t i = 1; i < r.pieces.size(); ++i)
+            add.push_back(r.pieces[i]);
+        m_doc->modifyEntities(rep, add, tr("Break"));
+        finish();
+    };
+    switch (m_tool) {
+    case Tool::Break:
+        if (m_step == 0) {
+            if (!(m_editId = pickObject()))
+                return true;
+            m_breakFirst = p; // o ponto do clique é o primeiro ponto, como no CAD
+            m_step = 1;
+        } else if (m_step == 2) {
+            m_breakFirst = p;
+            m_step = 3;
+        } else {
+            applyBreak(m_breakFirst, p);
+            return true;
+        }
+        prompt();
+        return true;
+    case Tool::BreakAtPoint:
+        if (m_step == 0) {
+            if (!(m_editId = pickObject()))
+                return true;
+            m_step = 1;
+            prompt();
+        } else {
+            applyBreak(p, p);
+        }
+        return true;
+    case Tool::Lengthen: {
+        if (m_step == 6) {
+            editLengthenApply(m_editId, m_breakFirst, p);
+            m_step = 5;
+            prompt();
+            return true;
+        }
+        const quint64 id = pickObject();
+        if (!id)
+            return true;
+        const EntityPtr e = m_doc->entity(id);
+        if (m_step == 0) {
+            const double L = modify::curveLength(*e);
+            if (L < 0) {
+                emit message(tr("This object has no length."));
+            } else if (e->type() == EntityType::Arc) {
+                emit message(tr("Current length: %1, included angle: %2")
+                                 .arg(fmt(L), fmt(static_cast<const ArcEntity&>(*e).sweep * 180.0 / kPi)));
+            } else {
+                emit message(tr("Current length: %1").arg(fmt(L)));
+            }
+        } else if (m_lenMode == 3) {
+            m_editId = id;
+            m_breakFirst = p;
+            m_step = 6;
+        } else {
+            editLengthenApply(id, p, std::nullopt);
+        }
+        prompt();
+        return true;
+    }
+    case Tool::Pedit: {
+        const quint64 id = pickObject();
+        if (!id)
+            return true;
+        const EntityPtr e = m_doc->entity(id);
+        if (m_step == 3) {
+            if (id != m_editId && std::find(m_peditJoin.begin(), m_peditJoin.end(), id) == m_peditJoin.end()) {
+                m_peditJoin.push_back(id);
+                m_doc->select({id});
+            }
+            return true;
+        }
+        m_editId = id;
+        if (e->type() == EntityType::Polyline) {
+            m_step = 2;
+        } else if (e->type() == EntityType::Line || e->type() == EntityType::Arc) {
+            m_step = 1;
+        } else {
+            emit message(tr("Select a polyline, a line or an arc."));
+            return true;
+        }
+        prompt();
+        return true;
+    }
+    case Tool::DrawOrder: {
+        const quint64 id = pickObject();
+        if (id)
+            editDrawOrder(m_drawOrderOption, id);
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+bool ToolManager::editInput(const QString& text, const QString& upper)
+{
+    if (!editTool())
+        return false;
+    double v = 0;
+    const bool num = number(text, v);
+    switch (m_tool) {
+    case Tool::Break:
+        if (m_step == 1 && isOption(upper, {"F", "FIRST", "P", "PRIMEIRO"})) {
+            m_step = 2;
+            prompt();
+            return true;
+        }
+        if ((m_step == 1 || m_step == 3) && upper == QLatin1String("@")) {
+            editPoint(m_breakFirst); // mesmo ponto: só divide
+            return true;
+        }
+        return false;
+    case Tool::Lengthen:
+        if (m_step == 0 || m_step == 5) {
+            if (m_step == 5 && isOption(upper, {"U", "UNDO", "DESFAZER"})) {
+                undoStep();
+                prompt();
+                return true;
+            }
+            int mode = -1;
+            if (isOption(upper, {"DE", "DELTA"}))
+                mode = 0;
+            else if (isOption(upper, {"P", "PERCENT", "PORCENTAGEM", "PERCENTUAL"}))
+                mode = 1;
+            else if (isOption(upper, {"T", "TOTAL"}))
+                mode = 2;
+            else if (isOption(upper, {"DY", "DYNAMIC", "DI", "DINAMICO", "DINÂMICO"}))
+                mode = 3;
+            if (mode < 0)
+                return false;
+            m_lenMode = mode;
+            m_lenAngle = false;
+            m_step = mode == 0 ? 1 : mode == 1 ? 2 : mode == 2 ? 3 : 5;
+            prompt();
+            return true;
+        }
+        if ((m_step == 1 || m_step == 3) && !m_lenAngle && isOption(upper, {"A", "ANGLE", "ANGULO", "ÂNGULO"})) {
+            m_lenAngle = true;
+            prompt();
+            return true;
+        }
+        if (!num) {
+            emit message(tr("Enter a number."));
+            return true;
+        }
+        if (m_step == 1) {
+            (m_lenAngle ? m_lenAngleDeg : m_lenDelta) = v;
+        } else if (m_step == 2) {
+            if (v <= 0) {
+                emit message(tr("The percentage must be greater than zero."));
+                return true;
+            }
+            m_lenPercent = v;
+        } else {
+            if (v <= 0) {
+                emit message(tr("The value must be greater than zero."));
+                return true;
+            }
+            (m_lenAngle ? m_lenAngleDeg : m_lenTotal) = v;
+        }
+        m_step = 5;
+        prompt();
+        return true;
+    case Tool::Pedit:
+        if (m_step == 1) {
+            if (isOption(upper, {"N", "NO", "NAO", "NÃO"})) {
+                finish();
+                return true;
+            }
+            if (isOption(upper, {"Y", "YES", "S", "SIM"}))
+                return editEnter();
+            return false;
+        }
+        if (m_step == 2)
+            return editPeditOption(upper);
+        return false;
+    case Tool::DrawOrder:
+        if (m_step != 0)
+            return false;
+        if (isOption(upper, {"A", "ABOVE", "ACIMA"})) {
+            m_drawOrderOption = 0;
+        } else if (isOption(upper, {"U", "UNDER", "AB", "ABAIXO"})) {
+            m_drawOrderOption = 1;
+        } else if (isOption(upper, {"F", "FRONT", "FR", "FRENTE"})) {
+            editDrawOrder(2, 0);
+            return true;
+        } else if (isOption(upper, {"B", "BACK", "T", "TRAS", "TRÁS", "FUNDO"})) {
+            editDrawOrder(3, 0);
+            return true;
+        } else {
+            return false;
+        }
+        m_step = 1;
+        prompt();
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool ToolManager::editPeditOption(const QString& upper)
+{
+    const EntityPtr e = m_doc->entity(m_editId);
+    if (!e || e->type() != EntityType::Polyline) {
+        finish();
+        return true;
+    }
+    const auto& pl = static_cast<const PolylineEntity&>(*e);
+    std::shared_ptr<Entity> out;
+    QString desc;
+    if (isOption(upper, {"C", "CLOSE", "FECHAR"}) && !pl.closed) {
+        auto c = std::static_pointer_cast<PolylineEntity>(pl.clone());
+        c->closed = true;
+        out = c;
+        desc = tr("Close");
+    } else if (isOption(upper, {"O", "OPEN", "ABRIR"}) && pl.closed) {
+        auto c = std::static_pointer_cast<PolylineEntity>(pl.clone());
+        c->closed = false;
+        out = c;
+        desc = tr("Open");
+    } else if (isOption(upper, {"J", "JOIN", "UNIR"})) {
+        if (pl.closed) {
+            emit message(tr("A closed polyline cannot be joined."));
+            return true;
+        }
+        m_peditJoin.clear();
+        m_step = 3;
+        prompt();
+        return true;
+    } else if (isOption(upper, {"F", "FIT", "AJUSTAR"})) {
+        out = modify::fitPolyline(pl);
+        desc = tr("Fit");
+    } else if (isOption(upper, {"S", "SPLINE"})) {
+        out = modify::splinePolyline(pl);
+        desc = tr("Spline");
+    } else if (isOption(upper, {"D", "DECURVE", "RETIFICAR"})) {
+        auto c = std::static_pointer_cast<PolylineEntity>(pl.clone());
+        c->bulges.assign(c->bulges.size(), 0.0);
+        out = c;
+        desc = tr("Decurve");
+    } else if (isOption(upper, {"R", "REVERSE", "INVERTER"})) {
+        out = modify::reversed(pl);
+        desc = tr("Reverse");
+    } else if (isOption(upper, {"U", "UNDO", "DESFAZER"})) {
+        undoStep();
+        prompt();
+        return true;
+    } else {
+        return false;
+    }
+    if (out) {
+        const auto before = snapshot({m_editId});
+        m_doc->replaceEntities({{m_editId, out}}, tr("Edit Polyline") + QStringLiteral(" (") + desc + QLatin1Char(')'));
+        recordStep(before, {});
+    }
+    prompt();
+    return true;
+}
+
+bool ToolManager::editEnter()
+{
+    if (!editTool())
+        return false;
+    switch (m_tool) {
+    case Tool::Lengthen:
+        if (m_step == 0) {
+            m_lenMode = 2;
+            m_lenAngle = false;
+            m_step = 3;
+            prompt();
+        } else if (m_step >= 1 && m_step <= 3) {
+            m_step = 5; // mantém o valor sugerido
+            prompt();
+        } else {
+            finish();
+        }
+        return true;
+    case Tool::Pedit:
+        if (m_step == 1) {
+            const EntityPtr e = m_doc->entity(m_editId);
+            if (auto pl = e ? modify::asPolyline(*e) : nullptr) {
+                const auto before = snapshot({m_editId});
+                m_doc->replaceEntities({{m_editId, pl}}, tr("Edit Polyline"));
+                recordStep(before, {});
+            }
+            m_step = 2;
+            prompt();
+        } else if (m_step == 3) {
+            std::vector<quint64> ids{m_editId};
+            ids.insert(ids.end(), m_peditJoin.begin(), m_peditJoin.end());
+            m_doc->clearSelection();
+            std::vector<EntityPtr> keep;
+            std::vector<const Entity*> list;
+            for (quint64 id : ids)
+                if (const EntityPtr e = m_doc->entity(id)) {
+                    keep.push_back(e);
+                    list.push_back(e.get());
+                }
+            const modify::JoinResult r = modify::join(list);
+            if (r.ok && r.used.size() > 1) {
+                auto pl = modify::asPolyline(*r.joined);
+                if (!pl) // círculo de arcos juntos: fica como está
+                    pl = nullptr;
+                const auto before = snapshot(ids);
+                std::vector<std::pair<quint64, EntityPtr>> changes{{ids[0], pl ? EntityPtr(pl) : r.joined}};
+                for (size_t k = 1; k < r.used.size(); ++k)
+                    changes.push_back({ids[r.used[k]], nullptr});
+                m_doc->modifyEntities(changes, {}, tr("Join"));
+                recordStep(before, {});
+                emit message(tr("%n segment(s) added to polyline", nullptr, int(r.used.size() - 1)));
+            } else {
+                emit message(tr("0 segments added to polyline"));
+            }
+            m_peditJoin.clear();
+            m_step = 2;
+            prompt();
+        } else {
+            finish();
+        }
+        return true;
+    case Tool::DrawOrder:
+        if (m_step == 0) {
+            editDrawOrder(3, 0);
+            return true;
+        }
+        return true;
+    case Tool::Break:
+    case Tool::BreakAtPoint:
+        finish();
+        return true;
+    default:
+        return false;
+    }
+}

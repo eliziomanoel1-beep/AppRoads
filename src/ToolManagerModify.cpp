@@ -35,6 +35,8 @@ bool ToolManager::wantsObjectPick() const
         return false;
     if (drawWantsObjectPick())
         return true;
+    if (editPickStep())
+        return true;
     switch (m_tool) {
     case Tool::BAction: return m_actionKindSet && m_step == 1;
     case Tool::Trim:
@@ -53,6 +55,8 @@ bool ToolManager::isValueStep() const
     if (!isActive() || m_selecting)
         return false;
     if (drawIsValueStep())
+        return true;
+    if (editValueStep())
         return true;
     switch (m_tool) {
     case Tool::BParameter: return !m_paramKindSet;

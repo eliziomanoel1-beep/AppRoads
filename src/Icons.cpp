@@ -78,6 +78,58 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("break")) {
+        p.drawLine(QPointF(4, 40), QPointF(24, 26));
+        p.drawLine(QPointF(40, 18), QPointF(60, 4));
+        dot(p, {24, 26});
+        dot(p, {40, 18});
+        p.drawLine(QPointF(20, 54), QPointF(44, 54));
+    } else if (name == QLatin1String("breakatpoint")) {
+        p.drawLine(QPointF(4, 44), QPointF(60, 20));
+        dot(p, {32, 32});
+        p.drawLine(QPointF(32, 46), QPointF(32, 60));
+    } else if (name == QLatin1String("join")) {
+        p.drawLine(QPointF(4, 46), QPointF(28, 46));
+        p.drawLine(QPointF(36, 46), QPointF(60, 46));
+        p.drawLine(QPointF(24, 22), QPointF(32, 34));
+        p.drawLine(QPointF(40, 22), QPointF(32, 34));
+        p.drawLine(QPointF(32, 8), QPointF(32, 34));
+    } else if (name == QLatin1String("lengthen")) {
+        p.drawLine(QPointF(4, 32), QPointF(40, 32));
+        QPen dash = p.pen();
+        dash.setStyle(Qt::DashLine);
+        p.setPen(dash);
+        p.drawLine(QPointF(40, 32), QPointF(60, 32));
+        dash.setStyle(Qt::SolidLine);
+        p.setPen(dash);
+        p.drawLine(QPointF(52, 24), QPointF(60, 32));
+        p.drawLine(QPointF(52, 40), QPointF(60, 32));
+    } else if (name == QLatin1String("reverse")) {
+        p.drawLine(QPointF(6, 22), QPointF(58, 22));
+        p.drawLine(QPointF(48, 14), QPointF(58, 22));
+        p.drawLine(QPointF(48, 30), QPointF(58, 22));
+        p.drawLine(QPointF(6, 44), QPointF(58, 44));
+        p.drawLine(QPointF(16, 36), QPointF(6, 44));
+        p.drawLine(QPointF(16, 52), QPointF(6, 44));
+    } else if (name == QLatin1String("pedit")) {
+        p.drawPolyline(QPolygonF({QPointF(4, 52), QPointF(20, 18), QPointF(40, 40), QPointF(60, 10)}));
+        p.drawRect(QRectF(16, 14, 8, 8));
+        p.drawRect(QRectF(36, 36, 8, 8));
+    } else if (name == QLatin1String("overkill")) {
+        p.drawLine(QPointF(4, 24), QPointF(60, 24));
+        p.drawLine(QPointF(4, 30), QPointF(60, 30));
+        p.drawLine(QPointF(20, 42), QPointF(44, 62));
+        p.drawLine(QPointF(44, 42), QPointF(20, 62));
+    } else if (name == QLatin1String("draworder")) {
+        p.drawRect(QRectF(6, 6, 30, 30));
+        p.setBrush(QColor(47, 111, 214));
+        p.drawRect(QRectF(26, 26, 32, 32));
+        p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("bylayer")) {
+        p.drawRect(QRectF(6, 10, 52, 12));
+        p.drawRect(QRectF(6, 28, 52, 12));
+        p.drawRect(QRectF(6, 46, 52, 12));
+        p.drawLine(QPointF(40, 52), QPointF(46, 58));
     } else if (name == QLatin1String("spline")) {
         QPainterPath path(QPointF(6, 46));
         path.cubicTo(QPointF(18, 4), QPointF(40, 62), QPointF(58, 16));

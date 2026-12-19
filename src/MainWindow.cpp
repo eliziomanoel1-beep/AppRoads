@@ -1370,6 +1370,29 @@ void MainWindow::createRibbon()
     modify->addSmall(icon("chamfer"), tr("Chamfer"), tr("Chamfer (CHA)"), run("CHAMFER"));
     modify->addSmall(icon("array"), tr("Array"), tr("Array (AR)"), run("ARRAY"));
     modify->addSmall(icon("stretch"), tr("Stretch"), tr("Stretch (S)"), run("STRETCH"));
+    {
+        // Parte que abre para baixo no painel Modificar.
+        QToolButton* more = modify->addSmall(icon("pedit"), tr("More"), tr("More modify tools"), [] {});
+        auto* menu = new QMenu(more);
+        auto item = [this, menu, icon](const char* ic, const QString& text, const char* cmd) {
+            const QString c = QString::fromLatin1(cmd);
+            menu->addAction(icon(ic), text, this, [this, c] { runFromMenu(c); });
+        };
+        item("draworder", tr("Draw Order"), "DRAWORDER");
+        item("text", tr("Bring Text to Front"), "TEXTTOFRONT");
+        item("lengthen", tr("Lengthen"), "LENGTHEN");
+        item("pedit", tr("Edit Polyline"), "PEDIT");
+        menu->addSeparator();
+        item("breakatpoint", tr("Break at Point"), "BREAKATPOINT");
+        item("break", tr("Break"), "BREAK");
+        item("join", tr("Join"), "JOIN");
+        item("reverse", tr("Reverse"), "REVERSE");
+        menu->addSeparator();
+        item("bylayer", tr("Set to ByLayer"), "SETBYLAYER");
+        item("overkill", tr("Delete Duplicate Objects"), "OVERKILL");
+        more->setMenu(menu);
+        more->setPopupMode(QToolButton::InstantPopup);
+    }
 
     RibbonPanel* annotation = m_ribbon->addPanel(home, tr("Annotation"));
     annotation->addLarge(icon("text"), tr("Text"), tr("Text (T)"), run("TEXT"));
