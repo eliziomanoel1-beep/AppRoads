@@ -20,6 +20,11 @@ const char* clipboardMime() { return "application/x-approads-dxf"; }
 #include <QPlainTextEdit>
 #include <QScrollBar>
 #include <QVBoxLayout>
+#include <QListWidget>
+#include <QRegularExpression>
+
+#include "CommandCatalog.h"
+#include "Icons.h"
 
 CommandLine::CommandLine(QWidget* parent)
     : QWidget(parent)
@@ -27,7 +32,9 @@ CommandLine::CommandLine(QWidget* parent)
     // Aparência de linha de comando flutuante (estilo em main.cpp).
     setObjectName(QStringLiteral("CommandLine"));
     setAttribute(Qt::WA_StyledBackground);
-    const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    // Fonte moderna (a do programa), um pouco maior que a da interface.
+    QFont mono = font();
+    mono.setPointSizeF(10.0);
 
     m_history = new QPlainTextEdit(this);
     m_history->setReadOnly(true);
@@ -39,12 +46,26 @@ CommandLine::CommandLine(QWidget* parent)
     m_history->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
     m_prompt = new QLabel(tr("Command:"), this);
-    m_prompt->setFont(mono);
+    QFont bold = mono;
+    bold.setWeight(QFont::DemiBold);
+    m_prompt->setFont(bold);
+    m_prompt->setObjectName(QStringLiteral("CommandPrompt"));
+    m_prompt->setTextFormat(Qt::RichText);
+    m_prompt->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
+    // Clicar numa opção [Fechar/Desfazer] é o mesmo que digitá-la.
+    connect(m_prompt, &QLabel::linkActivated, this, [this](const QString& keyword) {
+        m_input->clear();
+        emit commandEntered(keyword);
+        m_input->setFocus();
+    });
 
     m_input = new QLineEdit(this);
     m_input->setFont(mono);
     m_input->setPlaceholderText(tr("Type a command (HELP for the list)"));
     m_input->installEventFilter(this);
+    m_input->setObjectName(QStringLiteral("CommandInput"));
+    m_input->setMinimumHeight(26);
+    connect(m_input, &QLineEdit::textEdited, this, [this] { updateSuggestions(); });
 
     auto* inputRow = new QHBoxLayout;
     inputRow->setContentsMargins(0, 0, 0, 0);
@@ -74,6 +95,9 @@ CommandLine::CommandLine(QWidget* parent)
     setMouseTracking(true);
 
     connect(m_input, &QLineEdit::returnPressed, this, [this] {
+        if (handleEnter())
+            return;
+        hideSuggestions();
         const QString text = m_input->text();
         m_input->clear();
         emit commandEntered(text.trimmed());
@@ -130,6 +154,24 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
     }
     if (watched == m_input && event->type() == QEvent::KeyPress) {
         auto* key = static_cast<QKeyEvent*>(event);
+        if (m_suggest && m_suggest->isVisible()) {
+            const int n = m_suggest->count();
+            if (key->key() == Qt::Key_Down || key->key() == Qt::Key_Up) {
+                int row = m_suggest->currentRow();
+                row = key->key() == Qt::Key_Down ? (m_suggestNavigated ? row + 1 : 0) : row - 1;
+                m_suggest->setCurrentRow((row + n) % n);
+                m_suggestNavigated = true;
+                return true;
+            }
+            if (key->key() == Qt::Key_Tab) {
+                acceptSuggestion(m_suggestNavigated ? m_suggest->currentRow() : 0);
+                return true;
+            }
+            if (key->key() == Qt::Key_Escape) {
+                hideSuggestions();
+                return true;
+            }
+        }
         if (key->key() == Qt::Key_Escape) {
             m_input->clear();
             emit escapePressed();
@@ -137,6 +179,9 @@ bool CommandLine::eventFilter(QObject* watched, QEvent* event)
         }
         if (key->key() == Qt::Key_Space && key->modifiers() == Qt::NoModifier
             && (!m_spaceAsEnter || m_spaceAsEnter())) {
+            if (handleEnter())
+                return true;
+            hideSuggestions();
             const QString text = m_input->text();
             m_input->clear();
             emit commandEntered(text.trimmed());
@@ -320,4 +365,149 @@ void CommandLine::mouseReleaseEvent(QMouseEvent* event)
 void CommandLine::mouseDoubleClickEvent(QMouseEvent* event)
 {
     QWidget::mouseDoubleClickEvent(event);
+}
+
+// ---------------------------------------------------------------- linha inteligente
+
+void CommandLine::setActivePrompt(const QString& text)
+{
+    if (text.isEmpty()) {
+        m_prompt->setText(tr("Command:"));
+        return;
+    }
+    // Pedido do comando: as opções entre colchetes viram links.
+    QString t = text.trimmed();
+    const int open = t.lastIndexOf(QLatin1Char('[')), close = t.lastIndexOf(QLatin1Char(']'));
+    if (t.size() > 90 && (open < 0 || close < open)) {
+        t = t.left(87) + QStringLiteral("...");
+    }
+    if (open < 0 || close < open) {
+        m_prompt->setText(t.toHtmlEscaped());
+        return;
+    }
+    QStringList links;
+    for (const QString& option : t.mid(open + 1, close - open - 1).split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+        const QString o = option.trimmed();
+        // Palavra-chave: a letra entre parênteses (L), as maiúsculas de "chord Length", ou a 1ª palavra.
+        QString keyword;
+        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("\\(([A-Z0-9]{1,4})\\)")).match(o);
+        if (m.hasMatch()) {
+            keyword = m.captured(1);
+        } else {
+            const QString first = o.section(QLatin1Char(' '), 0, 0);
+            if (!o.isEmpty() && o.at(0).isLower()) {
+                for (const QChar c : o)
+                    if (c.isUpper())
+                        keyword += c;
+            }
+            if (keyword.isEmpty())
+                keyword = first;
+        }
+        links << QStringLiteral("<a href=\"%1\" style=\"color:#60a5fa; text-decoration:none;\">%2</a>")
+                     .arg(keyword.toUpper().toHtmlEscaped(), o.toHtmlEscaped());
+    }
+    QString before = t.left(open).trimmed();
+    if (before.size() > 60)
+        before = before.left(57) + QStringLiteral("...");
+    m_prompt->setText(before.toHtmlEscaped() + QStringLiteral(" [") + links.join(QStringLiteral(" / ")) + QStringLiteral("]")
+                      + t.mid(close + 1).toHtmlEscaped());
+}
+
+void CommandLine::hideSuggestions()
+{
+    if (m_suggest)
+        m_suggest->hide();
+    m_suggestNavigated = false;
+}
+
+bool CommandLine::handleEnter()
+{
+    if (!m_suggest || !m_suggest->isVisible() || !(m_suggestNavigated || m_suggestFirstOnEnter))
+        return false;
+    acceptSuggestion(m_suggest->currentRow());
+    return true;
+}
+
+void CommandLine::acceptSuggestion(int row)
+{
+    if (!m_suggest || row < 0 || row >= m_suggest->count())
+        return;
+    const QString name = m_suggest->item(row)->data(Qt::UserRole).toString();
+    hideSuggestions();
+    m_input->clear();
+    emit commandEntered(name);
+    m_input->setFocus();
+}
+
+void CommandLine::updateSuggestions()
+{
+    const QString typed = m_input->text().trimmed().toUpper();
+    if (typed.isEmpty() || typed.contains(QLatin1Char(' ')) || typed.contains(QLatin1Char(','))
+        || (m_suggestWhen && !m_suggestWhen())) {
+        hideSuggestions();
+        return;
+    }
+    if (!m_suggest) {
+        m_suggest = new QListWidget(window());
+        m_suggest->setObjectName(QStringLiteral("CommandSuggest"));
+        m_suggest->setFocusPolicy(Qt::NoFocus);
+        m_suggest->setIconSize(QSize(20, 20));
+        m_suggest->setUniformItemSizes(true);
+        m_suggest->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        connect(m_suggest, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) { acceptSuggestion(m_suggest->row(item)); });
+    }
+    // Começa com o que foi digitado primeiro; depois os que contêm o texto.
+    struct Hit { int rank; QString shown; const CommandInfo* info; };
+    std::vector<Hit> hits;
+    for (const CommandInfo& c : commandCatalog()) {
+        int rank = 99;
+        QString shown = c.name;
+        auto consider = [&](const QString& n, int base) {
+            const QString u = n.toUpper();
+            int r = u == typed ? 0 : u.startsWith(typed) ? 1 : u.contains(typed) ? 3 : 99;
+            if (r > 0 && r < 99)
+                r += base; // nome exato ou atalho exato valem o mesmo
+            if (r < rank) {
+                rank = r;
+                shown = n;
+            }
+        };
+        consider(c.name, 0);
+        for (const QString& a : c.aliases)
+            consider(a, 1);
+        if (rank < 99)
+            hits.push_back({rank, shown, &c});
+    }
+    std::stable_sort(hits.begin(), hits.end(), [](const Hit& a, const Hit& b) { return a.rank < b.rank; });
+    if (hits.empty()) {
+        hideSuggestions();
+        return;
+    }
+    m_suggest->clear();
+    for (size_t i = 0; i < hits.size() && i < 10; ++i) {
+        const CommandInfo& c = *hits[i].info;
+        QString label = c.name;
+        if (!c.aliases.isEmpty())
+            label += QStringLiteral(" (") + c.aliases.mid(0, 2).join(QStringLiteral(", ")) + QStringLiteral(")");
+        label += QStringLiteral("  —  ") + c.description;
+        auto* item = new QListWidgetItem(c.icon.isEmpty() ? QIcon() : Icons::get(c.icon), label, m_suggest);
+        item->setData(Qt::UserRole, c.name);
+    }
+    m_suggest->setCurrentRow(0);
+    m_suggestNavigated = false;
+    m_suggestFirstOnEnter = hits.front().rank == 1 || hits.front().rank == 2;
+    // Logo acima da linha de comando, na mesma largura.
+    const int rowH = std::max(18, m_suggest->sizeHintForRow(0));
+    const int h = rowH * m_suggest->count() + 8;
+    const QPoint topLeft = mapTo(window(), QPoint(0, 0));
+    int w = std::max(width(), 420);
+    m_suggest->setGeometry(topLeft.x(), std::max(0, topLeft.y() - h - 4), w, h);
+    m_suggest->show();
+    m_suggest->raise();
+}
+
+void CommandLine::simulateTyping(const QString& text)
+{
+    m_input->setText(text);
+    updateSuggestions();
 }

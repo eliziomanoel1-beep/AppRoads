@@ -6,6 +6,7 @@
 
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QPlainTextEdit;
 
 // Linha de comando no estilo CAD: histórico em cima, campo de digitação embaixo.
@@ -25,6 +26,12 @@ public:
     // Espaço funciona como Enter (como no AutoCAD), exceto quando isto
     // devolve falso (ao digitar um texto com espaços).
     void setSpaceAsEnter(std::function<bool()> predicate) { m_spaceAsEnter = std::move(predicate); }
+    // Sugestões de comandos enquanto digita (só quando nenhum comando está rodando).
+    void setSuggestWhen(std::function<bool()> predicate) { m_suggestWhen = std::move(predicate); }
+    // Pedido do comando com as opções [A/B/C] clicáveis; vazio = "Comando:".
+    void setActivePrompt(const QString& text);
+    // Testes por script: digita o texto como se fosse no teclado (mostra as sugestões).
+    void simulateTyping(const QString& text);
     // Flutua sobre o desenho: arrastar pela alça da esquerda move; as bordas mudam o tamanho.
     // A posição fica guardada (relativa à área de desenho).
     void makeFloating();
@@ -58,4 +65,12 @@ private:
     QLabel* m_prompt = nullptr;
     QLineEdit* m_input = nullptr;
     std::function<bool()> m_spaceAsEnter;
+    std::function<bool()> m_suggestWhen;
+    QListWidget* m_suggest = nullptr;
+    bool m_suggestNavigated = false;
+    bool m_suggestFirstOnEnter = false; // nada bate exato: Enter usa a 1ª sugestão (começa igual)
+    void updateSuggestions();
+    void hideSuggestions();
+    void acceptSuggestion(int row);
+    bool handleEnter(); // Enter/Espaço com uma sugestão escolhida pelas setas
 };

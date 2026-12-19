@@ -92,7 +92,11 @@ void applyDarkTheme(QApplication& app)
         QWidget#CommandGrip { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #56606e, stop:0.3 #56606e, stop:0.31 transparent, stop:0.69 transparent, stop:0.7 #56606e, stop:1 #56606e); margin: 2px 2px; }
         QWidget#CommandLine { background: rgba(27, 31, 36, 232); border: 1px solid #3f4752; border-radius: 10px; }
         QPlainTextEdit#CommandHistory { background: transparent; border: none; color: #b9c2ce; }
-        QWidget#CommandLine QLineEdit { background: rgba(18, 21, 25, 210); border: 1px solid #3a424d; border-radius: 6px; color: white; }
+        QWidget#CommandLine QLineEdit#CommandInput { background: #10284a; border: 1px solid #2f6fd6; border-radius: 6px; color: white; padding: 2px 6px; selection-background-color: #3b82f6; }
+        QWidget#CommandLine QLineEdit#CommandInput:focus { border: 1px solid #60a5fa; background: #12305a; }
+        QListWidget#CommandSuggest { background: #1f242b; border: 1px solid #3b82f6; border-radius: 8px; color: #e2e8f0; padding: 3px; outline: none; }
+        QListWidget#CommandSuggest::item { padding: 3px 6px; border-radius: 5px; }
+        QListWidget#CommandSuggest::item:selected, QListWidget#CommandSuggest::item:hover { background: #2b4f86; color: white; }
         QWidget#CommandLine QLabel { color: #e8edf3; }
 
         QStatusBar { background: #1b1f24; border-top: 1px solid #2a3038; }

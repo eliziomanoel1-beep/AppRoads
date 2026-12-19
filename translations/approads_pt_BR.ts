@@ -133,6 +133,369 @@
     </message>
 </context>
 <context>
+    <name>CommandCatalog</name>
+    <message>
+        <source>Draws straight line segments</source>
+        <translation>Desenha trechos de linha reta</translation>
+    </message>
+    <message>
+        <source>Draws a polyline (connected segments)</source>
+        <translation>Desenha uma polilinha (trechos ligados)</translation>
+    </message>
+    <message>
+        <source>Draws a circle: center, 2P, 3P, Ttr, TTT</source>
+        <translation>Desenha um círculo: centro, 2P, 3P, Ttr, TTT</translation>
+    </message>
+    <message>
+        <source>Draws an arc: 3 points, start/center/end, continue</source>
+        <translation>Desenha um arco: 3 pontos, início/centro/fim, continuar</translation>
+    </message>
+    <message>
+        <source>Draws a rectangle by two corners</source>
+        <translation>Desenha um retângulo por dois cantos</translation>
+    </message>
+    <message>
+        <source>Draws a regular polygon</source>
+        <translation>Desenha um polígono regular</translation>
+    </message>
+    <message>
+        <source>Places points</source>
+        <translation>Coloca pontos</translation>
+    </message>
+    <message>
+        <source>Writes a text</source>
+        <translation>Escreve um texto</translation>
+    </message>
+    <message>
+        <source>Fills a closed area with a pattern</source>
+        <translation>Preenche uma área fechada com um padrão</translation>
+    </message>
+    <message>
+        <source>Moves objects</source>
+        <translation>Move objetos</translation>
+    </message>
+    <message>
+        <source>Copies objects</source>
+        <translation>Copia objetos</translation>
+    </message>
+    <message>
+        <source>Rotates objects around a point</source>
+        <translation>Gira objetos em volta de um ponto</translation>
+    </message>
+    <message>
+        <source>Mirrors objects about a line</source>
+        <translation>Espelha objetos em relação a uma linha</translation>
+    </message>
+    <message>
+        <source>Enlarges or reduces objects</source>
+        <translation>Aumenta ou diminui objetos</translation>
+    </message>
+    <message>
+        <source>Erases objects</source>
+        <translation>Apaga objetos</translation>
+    </message>
+    <message>
+        <source>Breaks polylines and blocks into pieces</source>
+        <translation>Quebra polilinhas e blocos em partes</translation>
+    </message>
+    <message>
+        <source>Trims objects at the edges of others</source>
+        <translation>Corta objetos nas bordas de outros</translation>
+    </message>
+    <message>
+        <source>Extends objects to meet others</source>
+        <translation>Estende objetos até encontrar outros</translation>
+    </message>
+    <message>
+        <source>Creates a parallel copy at a distance</source>
+        <translation>Cria uma cópia paralela a uma distância</translation>
+    </message>
+    <message>
+        <source>Rounds the corner between two objects</source>
+        <translation>Arredonda o canto entre dois objetos</translation>
+    </message>
+    <message>
+        <source>Cuts the corner between two objects</source>
+        <translation>Corta o canto entre dois objetos</translation>
+    </message>
+    <message>
+        <source>Copies objects in rows and columns or around a center</source>
+        <translation>Copia objetos em linhas e colunas ou em volta de um centro</translation>
+    </message>
+    <message>
+        <source>Stretches objects crossed by a window</source>
+        <translation>Estica os objetos cruzados por uma janela</translation>
+    </message>
+    <message>
+        <source>Copies the properties of one object to others</source>
+        <translation>Copia as propriedades de um objeto para outros</translation>
+    </message>
+    <message>
+        <source>Brings objects to the front or sends them to the back</source>
+        <translation>Traz objetos para a frente ou manda para trás</translation>
+    </message>
+    <message>
+        <source>Measures the distance between two points</source>
+        <translation>Mede a distância entre dois pontos</translation>
+    </message>
+    <message>
+        <source>Shows information about the selected objects</source>
+        <translation>Mostra as informações dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Counts the selected objects by type</source>
+        <translation>Conta os objetos selecionados por tipo</translation>
+    </message>
+    <message>
+        <source>Opens the calculator</source>
+        <translation>Abre a calculadora</translation>
+    </message>
+    <message>
+        <source>Calculates an expression in the command line</source>
+        <translation>Calcula uma expressão na linha de comando</translation>
+    </message>
+    <message>
+        <source>Creates a block from the selected objects</source>
+        <translation>Cria um bloco com os objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Inserts a block</source>
+        <translation>Insere um bloco</translation>
+    </message>
+    <message>
+        <source>Defines a block attribute</source>
+        <translation>Define um atributo de bloco</translation>
+    </message>
+    <message>
+        <source>Opens the block editor</source>
+        <translation>Abre o editor de blocos</translation>
+    </message>
+    <message>
+        <source>Layer Properties Manager</source>
+        <translation>Gerenciador de propriedades de layers</translation>
+    </message>
+    <message>
+        <source>Isolates the layers of the selected objects</source>
+        <translation>Isola os layers dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Turns on the layers turned off by LAYISO</source>
+        <translation>Liga os layers desligados pelo LAYISO</translation>
+    </message>
+    <message>
+        <source>Turns off the layer of the selected objects</source>
+        <translation>Desliga o layer dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Turns on all layers</source>
+        <translation>Liga todos os layers</translation>
+    </message>
+    <message>
+        <source>Freezes the layer of the selected objects</source>
+        <translation>Congela o layer dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Thaws all layers</source>
+        <translation>Descongela todos os layers</translation>
+    </message>
+    <message>
+        <source>Locks the layer of the selected objects</source>
+        <translation>Trava o layer dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Unlocks the layer of the selected objects</source>
+        <translation>Destrava o layer dos objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Shows the Properties palette</source>
+        <translation>Mostra o painel de Propriedades</translation>
+    </message>
+    <message>
+        <source>Changes the global linetype scale</source>
+        <translation>Muda a escala geral dos tipos de linha</translation>
+    </message>
+    <message>
+        <source>Removes unused layers, blocks and styles</source>
+        <translation>Remove layers, blocos e estilos sem uso</translation>
+    </message>
+    <message>
+        <source>Selects all objects</source>
+        <translation>Seleciona todos os objetos</translation>
+    </message>
+    <message>
+        <source>Selects objects like the selected one</source>
+        <translation>Seleciona objetos parecidos com o selecionado</translation>
+    </message>
+    <message>
+        <source>Quick select by type and property</source>
+        <translation>Seleção rápida por tipo e propriedade</translation>
+    </message>
+    <message>
+        <source>Copies to the clipboard (Ctrl+C)</source>
+        <translation>Copia para a área de transferência (Ctrl+C)</translation>
+    </message>
+    <message>
+        <source>Cuts to the clipboard (Ctrl+X)</source>
+        <translation>Recorta para a área de transferência (Ctrl+X)</translation>
+    </message>
+    <message>
+        <source>Copies with a base point (Ctrl+Shift+C)</source>
+        <translation>Copia com ponto base (Ctrl+Shift+C)</translation>
+    </message>
+    <message>
+        <source>Pastes from the clipboard (Ctrl+V)</source>
+        <translation>Cola da área de transferência (Ctrl+V)</translation>
+    </message>
+    <message>
+        <source>Pastes at the original coordinates</source>
+        <translation>Cola nas coordenadas originais</translation>
+    </message>
+    <message>
+        <source>Pastes as a block</source>
+        <translation>Cola como bloco</translation>
+    </message>
+    <message>
+        <source>Shows only the selected objects</source>
+        <translation>Mostra só os objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Hides the selected objects</source>
+        <translation>Esconde os objetos selecionados</translation>
+    </message>
+    <message>
+        <source>Shows the hidden objects again</source>
+        <translation>Mostra de novo os objetos escondidos</translation>
+    </message>
+    <message>
+        <source>Zoom: E = extents, + / - , I = initial</source>
+        <translation>Zoom: E = tudo, + / - , I = inicial</translation>
+    </message>
+    <message>
+        <source>Moves the view</source>
+        <translation>Move a vista</translation>
+    </message>
+    <message>
+        <source>Goes to an E,N coordinate</source>
+        <translation>Vai para uma coordenada E,N</translation>
+    </message>
+    <message>
+        <source>Rotates the view (north arrow)</source>
+        <translation>Gira a vista (seta do Norte)</translation>
+    </message>
+    <message>
+        <source>Orbits the view in 3D</source>
+        <translation>Gira a vista em 3D</translation>
+    </message>
+    <message>
+        <source>Back to the plan view</source>
+        <translation>Volta para a vista de cima</translation>
+    </message>
+    <message>
+        <source>Ready views: TOP, FRONT, SWISO...</source>
+        <translation>Vistas prontas: TOP, FRONT, SWISO...</translation>
+    </message>
+    <message>
+        <source>Splits the screen in windows</source>
+        <translation>Divide a tela em janelas</translation>
+    </message>
+    <message>
+        <source>Creates, renames or deletes layouts</source>
+        <translation>Cria, renomeia ou apaga layouts</translation>
+    </message>
+    <message>
+        <source>Creates a viewport on the layout</source>
+        <translation>Cria uma viewport no layout</translation>
+    </message>
+    <message>
+        <source>Works inside the viewport</source>
+        <translation>Trabalha dentro da viewport</translation>
+    </message>
+    <message>
+        <source>Works on the sheet</source>
+        <translation>Trabalha na folha</translation>
+    </message>
+    <message>
+        <source>Locks or unlocks a viewport</source>
+        <translation>Trava ou destrava uma viewport</translation>
+    </message>
+    <message>
+        <source>Changes the viewport scale</source>
+        <translation>Muda a escala da viewport</translation>
+    </message>
+    <message>
+        <source>Page setup of the layout</source>
+        <translation>Configuração de página do layout</translation>
+    </message>
+    <message>
+        <source>Prints or saves a PDF</source>
+        <translation>Imprime ou salva um PDF</translation>
+    </message>
+    <message>
+        <source>Saves several layouts in one PDF</source>
+        <translation>Salva vários layouts num PDF</translation>
+    </message>
+    <message>
+        <source>Exports the current layout to PDF</source>
+        <translation>Exporta o layout atual para PDF</translation>
+    </message>
+    <message>
+        <source>New drawing</source>
+        <translation>Novo desenho</translation>
+    </message>
+    <message>
+        <source>Opens a DXF drawing</source>
+        <translation>Abre um desenho DXF</translation>
+    </message>
+    <message>
+        <source>Saves the drawing</source>
+        <translation>Salva o desenho</translation>
+    </message>
+    <message>
+        <source>Saves with another name</source>
+        <translation>Salva com outro nome</translation>
+    </message>
+    <message>
+        <source>Undoes the last action (Ctrl+Z)</source>
+        <translation>Desfaz a última ação (Ctrl+Z)</translation>
+    </message>
+    <message>
+        <source>Redoes (Ctrl+Y)</source>
+        <translation>Refaz (Ctrl+Y)</translation>
+    </message>
+    <message>
+        <source>Object snap settings</source>
+        <translation>Configuração do snap de objetos</translation>
+    </message>
+    <message>
+        <source>Turns the grid on or off (F7)</source>
+        <translation>Liga ou desliga a grade (F7)</translation>
+    </message>
+    <message>
+        <source>Ortho mode (F8)</source>
+        <translation>Modo orto (F8)</translation>
+    </message>
+    <message>
+        <source>Grid snap (F9)</source>
+        <translation>Snap na grade (F9)</translation>
+    </message>
+    <message>
+        <source>Shows lineweights on screen</source>
+        <translation>Mostra as espessuras de linha na tela</translation>
+    </message>
+    <message>
+        <source>Runs a script file</source>
+        <translation>Roda um arquivo de script</translation>
+    </message>
+    <message>
+        <source>Shows the list of commands</source>
+        <translation>Mostra a lista de comandos</translation>
+    </message>
+    <message>
+        <source>Closes the program</source>
+        <translation>Fecha o programa</translation>
+    </message>
+</context>
+<context>
     <name>CommandLine</name>
     <message>
         <source>Command:</source>

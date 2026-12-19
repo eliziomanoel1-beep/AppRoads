@@ -243,6 +243,22 @@ MainWindow::MainWindow(QWidget* parent)
 
     connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
     connect(m_commandLine, &CommandLine::commandEntered, this, &MainWindow::runCommand);
+    // Linha inteligente: sugestões só fora de um comando; o pedido do comando com opções clicáveis.
+    m_commandLine->setSuggestWhen([this] { return !m_tools->isActive() && !m_calPending; });
+    auto syncPrompt = [this] {
+        if (!m_tools->isActive())
+            m_commandLine->setActivePrompt(QString());
+    };
+    connect(m_tools, &ToolManager::message, this, [this](const QString& text) {
+        const QString t = text.trimmed();
+        if (m_tools->isActive() && (t.endsWith(QLatin1Char(':')) || t.endsWith(QLatin1Char('?'))))
+            m_commandLine->setActivePrompt(t);
+        else if (!m_tools->isActive())
+            m_commandLine->setActivePrompt(QString());
+    });
+    connect(m_commandLine, &CommandLine::commandEntered, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
+    connect(m_commandLine, &CommandLine::escapePressed, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
+    connect(m_doc, &Document::changed, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
     m_commandLine->setSpaceAsEnter([this] {
         return !m_tools->spaceIsText() && m_pendingCommand != QLatin1String("-LAYER");
     });
@@ -842,6 +858,10 @@ bool MainWindow::runScript(const QString& path)
         const QString line = in.readLine().trimmed();
         if (line.startsWith(QLatin1Char(';')))
             continue; // comment
+        if (line.startsWith(QLatin1String("@TYPE "))) {
+            m_commandLine->simulateTyping(line.mid(6));
+            continue;
+        }
         if (line.startsWith(QLatin1Char('@'))) {
             // Teste: @PRESS x y / @MOVE x y / @RELEASE x y / @DBL x y (mouse esquerdo, pixels da vista).
             const QStringList f = line.mid(1).split(QLatin1Char(' '), Qt::SkipEmptyParts);
