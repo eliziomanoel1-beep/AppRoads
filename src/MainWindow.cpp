@@ -1368,6 +1368,8 @@ void MainWindow::runCommand(const QString& text)
         }
         if (target)
             editEntity(target);
+        else if (m_doc->selection().empty())
+            askSelection([this, name] { runCommand(name); });
         else
             m_commandLine->print(tr("Double-click a text or a block with attributes to edit it (or select one object and run ED)."));
     } else if (isOneOf(name, {"NEW", "QNEW", "NOVO"})) {

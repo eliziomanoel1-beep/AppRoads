@@ -2810,6 +2810,57 @@ int main(int argc, char* argv[])
         }
     }
 
+    // As duas ordens: objeto selecionado antes do comando (PICKFIRST) e comando antes.
+    {
+        Document d;
+        ToolManager t(&d);
+        t.setViewScale(10.0);
+        auto add = [&](std::shared_ptr<Entity> e) { return d.addEntities({e}, "add").front(); };
+        auto count = [&](EntityType ty) { int n = 0; for (const auto& [id, e] : d.entities()) n += e->type() == ty; return n; };
+        // DIVIDE com a linha já selecionada: vai direto ao número de segmentos.
+        const quint64 l = add(std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{10, 0}));
+        d.select({l});
+        CHECK(t.start("DIVIDE"));
+        t.input("5");
+        CHECK(count(EntityType::Point) == 4 && !t.isActive());
+        // BREAK com a linha selecionada: pede o primeiro e o segundo ponto.
+        d.clearSelection();
+        d.select({l});
+        CHECK(t.start("BREAK"));
+        t.pointPicked({2, 0});
+        t.pointPicked({4, 0});
+        CHECK(count(EntityType::Line) == 2 && !t.isActive());
+        // PEDIT com a polilinha selecionada: vai direto às opções (Close).
+        auto pl = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{0, 20}, {10, 20}, {10, 30}}, false);
+        const quint64 plId = add(pl);
+        d.clearSelection();
+        d.select({plId});
+        CHECK(t.start("PEDIT"));
+        t.input("C");
+        const auto* closed = dynamic_cast<const PolylineEntity*>(d.entity(plId).get());
+        CHECK(closed && closed->closed);
+        t.cancel();
+        // MATCHPROP com a origem selecionada: o próximo clique já é destino.
+        auto red = std::make_shared<LineEntity>(WorldPoint{0, 50}, WorldPoint{10, 50});
+        red->props.layer = QStringLiteral("VERMELHO");
+        const quint64 redId = add(red);
+        const quint64 other = add(std::make_shared<LineEntity>(WorldPoint{0, 60}, WorldPoint{10, 60}));
+        d.clearSelection();
+        d.select({redId});
+        CHECK(t.start("MATCHPROP"));
+        d.select({other});
+        t.enter();
+        CHECK(d.entity(other)->props.layer == QStringLiteral("VERMELHO"));
+        // Comando de janela sem seleção: pede objetos e roda no Enter.
+        d.clearSelection();
+        bool ran = false;
+        t.startSelectObjects([&] { ran = !d.selection().empty(); });
+        CHECK(t.isActive());
+        d.select({other});
+        t.enter();
+        CHECK(ran && !t.isActive());
+    }
+
     // Geodésia: UTM/LTM, datums, conversão do desenho
     {
         using namespace geo;

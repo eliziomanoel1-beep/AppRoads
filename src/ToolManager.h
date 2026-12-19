@@ -78,6 +78,8 @@ public:
     void startPickWindow(std::function<void(const WorldPoint&, const WorldPoint&)> done);
     // Pede pontos (um por mensagem) e chama done com todos (ex.: calculadora).
     void startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done);
+    // Pede para selecionar objetos (clique ou janela) e, no Enter, chama done com a seleção feita.
+    void startSelectObjects(std::function<void()> done);
     // Último ponto do comando (para ORTO e perpendicular).
     std::optional<WorldPoint> referencePoint() const;
     // Ponto de referência do ORTO (o retângulo não usa ORTO, como no AutoCAD).
@@ -113,7 +115,8 @@ private:
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
         Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
         MLeader, MLeaderEdit, MLeaderAlign,
-        Table, TableCell
+        Table, TableCell,
+        SelectThen // "Selecione objetos" de um comando da janela; no Enter chama a função
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -405,6 +408,9 @@ private:
     double m_actionColumnSpacing = 0.0;
     double m_actionRowSpacing = 0.0;
     bool m_textByCommandLine = false;
+    std::function<void()> m_selectDone;
+    // Seleção feita antes do comando (PICKFIRST) nos comandos de um objeto só.
+    bool pickfirstBegin();
 
     // Multileader (ToolManagerMLeader.cpp): MLEADER, MLEADEREDIT, MLEADERALIGN.
     void mlBegin(const QString& upperName);

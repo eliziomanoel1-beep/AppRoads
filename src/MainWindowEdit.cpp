@@ -348,6 +348,16 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         m_commandLine->print(tr("Locked layer fading: %1").arg(v > 0 ? QStringLiteral("%1%").arg(v) : tr("off")));
         return true;
     }
+    if (isAny(name, {"HATCHEDIT", "EDITARHACHURA"})) {
+        // Seleciona a hachura (antes ou depois) e abre a aba de edição dela.
+        if (askSelection([this, name] { runEditCommand(name, QString()); }))
+            return true;
+        if (selectedHatches().empty())
+            m_commandLine->print(tr("Select a hatch first."));
+        else
+            refreshHatchUi();
+        return true;
+    }
     if (isAny(name, {"COPYCLIP", "CTRL+C"})) {
         copyToClipboard(false, false);
     } else if (isAny(name, {"CUTCLIP", "RECORTAR"})) {
@@ -386,10 +396,25 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
     return true;
 }
 
+bool MainWindow::askSelection(std::function<void()> again)
+{
+    if (!m_doc->selection().empty())
+        return false;
+    if (m_tools->isActive())
+        m_tools->cancel();
+    m_tools->startSelectObjects([this, again] {
+        if (!m_doc->selection().empty())
+            again();
+    });
+    return true;
+}
+
 void MainWindow::copyToClipboard(bool cut, bool askBase)
 {
     if (m_tools->isActive())
         m_tools->cancel();
+    if (askSelection([this, cut, askBase] { copyToClipboard(cut, askBase); }))
+        return;
     const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
     if (ids.empty()) {
         m_commandLine->print(tr("Select the objects first, then copy."));
@@ -488,7 +513,7 @@ void MainWindow::selectSimilar()
         if (const EntityPtr e = m_doc->entity(id))
             keys.insert({typeKey(*e), e->props.layer.toUpper()});
     if (keys.empty()) {
-        m_commandLine->print(tr("Select an object first: SELECTSIMILAR picks every object of the same type and layer."));
+        askSelection([this] { selectSimilar(); });
         return;
     }
     std::vector<quint64> ids;
@@ -609,10 +634,8 @@ void MainWindow::isolateObjects(int mode)
         m_view->update();
         return;
     }
-    if (m_doc->selection().empty()) {
-        m_commandLine->print(tr("Select the objects first."));
+    if (askSelection([this, mode] { isolateObjects(mode); }))
         return;
-    }
     std::vector<EntityPtr> hidden;
     if (mode == 1) {
         for (quint64 id : m_doc->selection())
@@ -635,10 +658,8 @@ void MainWindow::isolateObjects(int mode)
 
 void MainWindow::drawOrder(bool front)
 {
-    if (m_doc->selection().empty()) {
-        m_commandLine->print(tr("Select the objects first."));
+    if (askSelection([this, front] { drawOrder(front); }))
         return;
-    }
     // A ordem de desenho é a ordem dos objetos: quem é recriado por último fica por cima.
     std::vector<quint64> move;
     if (front) {
@@ -772,7 +793,7 @@ void MainWindow::layerTool(const QString& name)
         if (const EntityPtr e = m_doc->entity(id))
             chosen.insert(e->props.layer.toUpper());
     if (chosen.empty()) {
-        m_commandLine->print(tr("Select objects on the layers first, then run %1 again.").arg(name));
+        askSelection([this, name] { layerTool(name); });
         return;
     }
     const bool hasCurrent = chosen.count(current.toUpper()) > 0;

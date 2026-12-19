@@ -119,6 +119,8 @@ private:
     bool runEditCommand(const QString& name, const QString& args);
     // Ferramentas de layer pelo objeto (LAYISO, LAYOFF, LAYFRZ, LAYLCK...).
     void layerTool(const QString& name);
+    // Sem nada selecionado: pede "Selecione objetos" e roda again() no Enter (as duas ordens, como no CAD).
+    bool askSelection(std::function<void()> again);
     std::vector<Layer> m_layIsoSaved; // estado antes do LAYISO (para o LAYUNISO)
     void showDrawingContextMenu(const QPoint& globalPos);
     void copyToClipboard(bool cut, bool askBase);

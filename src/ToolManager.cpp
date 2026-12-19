@@ -200,7 +200,7 @@ bool ToolManager::needsSelection(Tool tool)
            || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
            || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List
            || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::DrawOrder
-           || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign;
+           || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign || tool == Tool::SelectThen;
 }
 
 bool ToolManager::expectsText() const
@@ -236,6 +236,12 @@ void ToolManager::startPickWindow(std::function<void(const WorldPoint&, const Wo
 {
     begin(Tool::PickWindow);
     m_windowDone = std::move(done);
+}
+
+void ToolManager::startSelectObjects(std::function<void()> done)
+{
+    begin(Tool::SelectThen);
+    m_selectDone = std::move(done);
 }
 
 void ToolManager::startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done)
@@ -362,8 +368,19 @@ void ToolManager::begin(Tool tool)
         m_insertRotation = 0.0;
         m_insertValues.clear();
     }
-    if (tool == Tool::MatchProp)
+    if (tool == Tool::MatchProp) {
+        // Um objeto já selecionado é a origem (como no CAD); depois escolhe os destinos.
+        const EntityPtr source = m_doc->selection().size() == 1 ? m_doc->entity(*m_doc->selection().begin()) : nullptr;
         m_doc->clearSelection();
+        if (source) {
+            m_matchProps = source->props;
+            emit message(tr("Source: %1 (layer %2, color %3, linetype %4).")
+                             .arg(source->typeName(), source->props.layer, source->props.color.displayName(), source->props.linetype));
+            m_selecting = true;
+            prompt();
+            return;
+        }
+    }
     if (tool == Tool::Hatch) {
         m_hatchLoops.clear();
         m_hatchBoundaryIds.clear();
@@ -378,6 +395,8 @@ void ToolManager::begin(Tool tool)
         mlBegin(QString());
     if (tool == Tool::Table || tool == Tool::TableCell)
         tbBegin(tool == Tool::TableCell ? m_tbOpName : QString());
+    if (pickfirstBegin())
+        return;
     if (tool == Tool::ImageAttach)
         return; // startImageAttach pergunta depois de ler a imagem
     prompt();
@@ -1115,6 +1134,14 @@ void ToolManager::enter()
             return;
         }
         m_selecting = false;
+        if (m_tool == Tool::SelectThen) {
+            auto done = std::move(m_selectDone);
+            m_selectDone = nullptr;
+            finish();
+            if (done)
+                done();
+            return;
+        }
         if (m_tool == Tool::Erase) {
             eraseSelection();
             return;
@@ -1337,6 +1364,76 @@ void ToolManager::setCursor(const WorldPoint& p)
     m_cursor = p;
     if (wantsPoint() && (!m_points.empty() || m_tool == Tool::Insert || m_tool == Tool::Offset))
         emit previewChanged();
+}
+
+bool ToolManager::pickfirstBegin()
+{
+    const std::set<quint64>& sel = m_doc->selection();
+    if (sel.empty())
+        return false;
+    const quint64 id = *sel.begin();
+    const EntityPtr e = m_doc->entity(id);
+    if (!e)
+        return false;
+    switch (m_tool) {
+    case Tool::Break:
+    case Tool::BreakAtPoint:
+        if (sel.size() != 1)
+            return false;
+        m_editId = id;
+        m_doc->clearSelection();
+        m_step = m_tool == Tool::Break ? 2 : 1; // falta o primeiro ponto de quebra
+        prompt();
+        return true;
+    case Tool::Pedit:
+        if (sel.size() != 1)
+            return false;
+        if (e->type() == EntityType::Polyline)
+            m_step = 2;
+        else if (e->type() == EntityType::Line || e->type() == EntityType::Arc)
+            m_step = 1;
+        else
+            return false;
+        m_editId = id;
+        prompt();
+        return true;
+    case Tool::Divide:
+    case Tool::Measure:
+        if (sel.size() != 1 || e->type() == EntityType::Text || e->type() == EntityType::Point
+            || e->type() == EntityType::BlockReference || e->type() == EntityType::Hatch || e->type() == EntityType::XLine)
+            return false;
+        m_divideId = id;
+        m_doc->clearSelection();
+        m_step = 1;
+        prompt();
+        return true;
+    case Tool::LayMrg:
+        // Os layers dos objetos selecionados são os que vão ser juntados.
+        for (quint64 sid : sel)
+            if (const EntityPtr x = m_doc->entity(sid))
+                addMergeLayer(x->props.layer);
+        m_doc->clearSelection();
+        m_step = 2;
+        prompt();
+        return true;
+    case Tool::AttSync:
+    case Tool::AttEdit: {
+        const auto* ref = e->type() == EntityType::BlockReference ? static_cast<const BlockReference*>(e.get()) : nullptr;
+        if (sel.size() != 1 || !ref || !ref->block || ref->block->attributeDefinitions().empty())
+            return false;
+        if (m_tool == Tool::AttEdit) {
+            finish();
+            emit attributeEditRequested(id);
+            return true;
+        }
+        m_syncBlock = ref->block->name;
+        m_step = 3;
+        prompt();
+        return true;
+    }
+    default:
+        return false;
+    }
 }
 
 void ToolManager::addHatchLoopsFromSelection()

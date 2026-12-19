@@ -161,6 +161,10 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 - Linha de centro / marca de centro 🔜
 - Markup ❌ (é do serviço de nuvem da Autodesk)
 
+**Seleção nas duas ordens (PICKFIRST)**
+- Selecionar antes ou depois do comando ✅: MOVE, COPY, ROTATE, SCALE, MIRROR, ERASE, ARRAY, EXPLODE, LIST, JOIN, REVERSE, OVERKILL, OFFSET, BLOCK, MATCHPROP (selecionado = origem), DIVIDE, MEASURE, BREAK, BREAKATPOINT, PEDIT, LAYMRG, ATTEDIT, ATTSYNC, TEXTEDIT, HATCHEDIT, COPYCLIP/CUTCLIP/COPYBASE, ISOLATEOBJECTS/HIDEOBJECTS, SELECTSIMILAR, DRAWORDER, LAYISO/LAYOFF/LAYFRZ/LAYLCK/LAYULK, MLEADEREDIT, MLEADERALIGN
+- Como no CAD, TRIM/EXTEND, FILLET/CHAMFER, LENGTHEN, cotas e STRETCH (janela cruzada) pedem os objetos dentro do comando
+
 **Paramétrico**
 - Restrições geométricas e de cota (paralelo, perpendicular, tangente, fixo...) 🔜 depois dos itens acima (é grande)
 
