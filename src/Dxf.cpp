@@ -378,6 +378,30 @@ public:
         for (const Raw& r : m_modelEntities)
             convert(r, out.entities);
         readLayouts(out);
+        // Hachuras associativas: os objetos do contorno viram ids do desenho
+        // (Document::load numera na ordem: id = posição + 1).
+        {
+            std::map<const Entity*, quint64> ids;
+            for (size_t k = 0; k < out.entities.size(); ++k)
+                ids[out.entities[k].get()] = quint64(k + 1);
+            for (const PendingHatch& ph : m_pendingHatches) {
+                std::vector<quint64> bound;
+                for (const QString& handle : ph.handles) {
+                    const auto e = m_byHandle.find(handle);
+                    const auto id = e != m_byHandle.end() ? ids.find(e->second) : ids.end();
+                    if (id == ids.end()) {
+                        bound.clear();
+                        break;
+                    }
+                    if (std::find(bound.begin(), bound.end(), id->second) == bound.end())
+                        bound.push_back(id->second);
+                }
+                ph.hatch->boundaryIds = bound;
+                ph.hatch->associative = !bound.empty();
+                if (bound.empty())
+                    ph.hatch->seeds.clear();
+            }
+        }
         for (const auto& [key, raw] : m_rawBlocks)
             block(key);
         for (const auto& [key, def] : m_blocks)
@@ -675,6 +699,8 @@ private:
 
     void add(std::vector<EntityPtr>& out, std::shared_ptr<Entity> e, const Raw& r, bool ocs) const
     {
+        if (const QString handle = r.str(5).trimmed().toUpper(); !handle.isEmpty())
+            m_byHandle[handle] = e.get();
         setProps(*e, r);
         if (ocs)
             fixOcs(*e, r);
@@ -1073,6 +1099,29 @@ private:
                                                       {0, 0}, hatch->patternAngle);
                 hatch->origin = WorldPoint{r.num(43), r.num(44)} - famBase;
             }
+            if (r.integer(71) == 1) { // associativa: objetos do contorno (330 depois de cada 97)
+                PendingHatch ph{hatch, {}};
+                bool afterCount = false;
+                int seedsLeft = -1;
+                WorldPoint seed;
+                for (const auto& [code, value] : r.g) {
+                    if (code == 97)
+                        afterCount = true;
+                    else if (code == 330 && afterCount)
+                        ph.handles.push_back(value.trimmed().toUpper());
+                    else if (code == 98)
+                        seedsLeft = value.trimmed().toInt();
+                    else if (seedsLeft > 0 && code == 10)
+                        seed.x = toNum(value);
+                    else if (seedsLeft > 0 && code == 20) {
+                        seed.y = toNum(value);
+                        hatch->seeds.push_back(seed);
+                        --seedsLeft;
+                    }
+                }
+                if (!ph.handles.empty())
+                    m_pendingHatches.push_back(std::move(ph));
+            }
             if (r.integer(450) == 1) { // gradiente
                 static const std::map<QString, QString> names = {
                     {QStringLiteral("LINEAR"), QStringLiteral("GR_LINEAR")}, {QStringLiteral("CYLINDER"), QStringLiteral("GR_CYLIN")},
@@ -1424,6 +1473,13 @@ private:
     std::map<QString, BlockDefPtr> m_blocks;
     std::vector<LayerState> m_layerStates;
     std::vector<LayerFilter> m_layerFilters;
+    mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
+    struct PendingHatch
+    {
+        std::shared_ptr<HatchEntity> hatch;
+        std::vector<QString> handles;
+    };
+    std::vector<PendingHatch> m_pendingHatches;
     std::map<QString, QString> m_imageDefs; // handle do IMAGEDEF -> arquivo
     std::map<QString, QString> m_dynJson; // bloco -> parâmetros e ações (XDATA APPROADS_DYN)
     std::set<QString> m_dynAnon;          // *U só usados por blocos dinâmicos (somem ao abrir)
@@ -1501,6 +1557,28 @@ public:
         m_hAppidDyn = h();
         m_hLayerStates = h();
         m_hLayerFilters = h();
+        // Hachuras associativas: handles fixos da hachura e do contorno (que aponta de volta).
+        for (const auto& [id, e] : m_doc.entities()) {
+            if (e->type() != EntityType::Hatch)
+                continue;
+            const auto& x = static_cast<const HatchEntity&>(*e);
+            if (!x.associative || x.boundaryIds.empty() || x.wipeout)
+                continue;
+            std::vector<const Entity*> bound;
+            for (quint64 b : x.boundaryIds)
+                if (const EntityPtr be = m_doc.entity(b); be && be->space == e->space)
+                    bound.push_back(be.get());
+            if (bound.size() != x.boundaryIds.size())
+                continue;
+            if (!m_fixedHandle.count(e.get()))
+                m_fixedHandle[e.get()] = h();
+            for (const Entity* be : bound) {
+                if (!m_fixedHandle.count(be))
+                    m_fixedHandle[be] = h();
+                m_reactors[be].push_back(m_fixedHandle[e.get()]);
+            }
+            m_hatchSources[e.get()] = bound;
+        }
         // Imagens: um IMAGEDEF por arquivo.
         auto noteImage = [&](const Entity& e) {
             if (e.type() == EntityType::Image) {
@@ -1644,7 +1722,21 @@ private:
         p(2, QStringLiteral("AcDbWipeout"));
         p(3, QStringLiteral("WipeOut|Product Desc: Object Enabler for WipeOut entity | Company: Autodesk, Inc. | WEB Address: www.autodesk.com"));
         pi(90, 2175);
-        pi(91, 0);
+        pi(280, 0); // (o grupo 91 só existe a partir da versão 2004)
+        pi(281, 1);
+        // Imagens (IMAGE / IMAGEDEF).
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("IMAGEDEF"));
+        p(2, QStringLiteral("AcDbRasterImageDef"));
+        p(3, QStringLiteral("ISM"));
+        pi(90, 0);
+        pi(280, 0);
+        pi(281, 0);
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("IMAGE"));
+        p(2, QStringLiteral("AcDbRasterImage"));
+        p(3, QStringLiteral("ISM"));
+        pi(90, 127);
         pi(280, 0);
         pi(281, 1);
         p(0, QStringLiteral("ENDSEC"));
@@ -1981,9 +2073,16 @@ private:
 
     QString common(const QString& type, const Entity& e, const QString& owner, const QString& layer = QString())
     {
-        const QString handle = h();
+        const auto fixed = m_fixedHandle.find(&e);
+        const QString handle = fixed != m_fixedHandle.end() ? fixed->second : h();
         p(0, type);
         p(5, handle);
+        if (const auto r = m_reactors.find(&e); r != m_reactors.end()) {
+            p(102, QStringLiteral("{ACAD_REACTORS"));
+            for (const QString& hatch : r->second)
+                p(330, hatch);
+            p(102, QStringLiteral("}"));
+        }
         p(330, owner);
         p(100, QStringLiteral("AcDbEntity"));
         if (m_paper)
@@ -2295,7 +2394,37 @@ private:
             p(230, 1.0);
             p(2, solid ? QStringLiteral("SOLID") : x.pattern.toUpper());
             pi(70, solid ? 1 : 0);
-            pi(71, 0);
+            const auto sources = m_hatchSources.find(&e);
+            const bool assoc = sources != m_hatchSources.end();
+            pi(71, assoc ? 1 : 0);
+            // Cada objeto do contorno vai para o contorno (loop) mais perto dele.
+            std::vector<std::vector<QString>> loopSources(x.loops.size());
+            if (assoc) {
+                const auto& objs = sources->second;
+                if (x.seeds.empty() && objs.size() == x.loops.size()) {
+                    for (size_t k = 0; k < objs.size(); ++k)
+                        loopSources[k].push_back(m_fixedHandle[objs[k]]);
+                } else {
+                    for (const Entity* obj : objs) {
+                        std::vector<WorldPoint> pts;
+                        obj->grips(pts);
+                        size_t best = 0;
+                        double bestD = 1e300;
+                        for (size_t k = 0; k < x.loops.size(); ++k) {
+                            const auto& loop = x.loops[k];
+                            for (const WorldPoint& q : pts)
+                                for (size_t s = 0; s < loop.size(); ++s) {
+                                    const double d = distanceToSegment(q, loop[s], loop[(s + 1) % loop.size()]);
+                                    if (d < bestD) {
+                                        bestD = d;
+                                        best = k;
+                                    }
+                                }
+                        }
+                        loopSources[best].push_back(m_fixedHandle[obj]);
+                    }
+                }
+            }
             pi(91, int(x.loops.size()));
             for (size_t k = 0; k < x.loops.size(); ++k) {
                 pi(92, k == 0 ? 3 : 2); // polilinha (+ externa no primeiro)
@@ -2306,7 +2435,9 @@ private:
                     p(10, v.x);
                     p(20, v.y);
                 }
-                pi(97, 0);
+                pi(97, int(loopSources[k].size()));
+                for (const QString& handle : loopSources[k])
+                    p(330, handle);
             }
             pi(75, 0);
             pi(76, 1);
@@ -2333,7 +2464,11 @@ private:
                         p(49, d * x.patternScale);
                 }
             }
-            pi(98, 0);
+            pi(98, int(x.seeds.size())); // pontos clicados dentro (para refazer o contorno)
+            for (const WorldPoint& s : x.seeds) {
+                p(10, s.x);
+                p(20, s.y);
+            }
             if (x.isGradient()) {
                 static const std::map<QString, QString> names = {
                     {QStringLiteral("GR_LINEAR"), QStringLiteral("LINEAR")}, {QStringLiteral("GR_CYLIN"), QStringLiteral("CYLINDER")},
@@ -2579,6 +2714,9 @@ private:
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
     QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters;
+    std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
+    std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras
+    std::map<const Entity*, std::vector<const Entity*>> m_hatchSources; // hachura -> contorno
     std::map<QString, QString> m_hTextStyle;
     std::map<QString, QString> m_hImageDef; // arquivo -> handle do IMAGEDEF
     QString m_hImageDict;

@@ -567,6 +567,35 @@ int main(int argc, char* argv[])
                 d.replaceEntities({{cid, c}}, QStringLiteral("move"));
                 const auto* hh = static_cast<const HatchEntity*>(d.entity(firstId).get());
                 CHECK(hh->contains({E + 10, N + 5}) && !hh->contains({E + 15, N + 5}));
+                // Gravar e abrir de novo: continua associativa (contorno + ponto clicado).
+                {
+                    DxfDrawing back;
+                    QString err;
+                    CHECK(readDxfData(writeDxfData(d), back, &err));
+                    Document re;
+                    re.load(back.tables, back.entities, back.ltscale);
+                    quint64 rh = 0, rc = 0;
+                    for (const auto& [id, e] : re.entities()) {
+                        if (e->type() == EntityType::Hatch && static_cast<const HatchEntity&>(*e).loops.size() == 2)
+                            rh = id;
+                        if (e->type() == EntityType::Circle)
+                            rc = id;
+                    }
+                    const auto* rhh = rh ? static_cast<const HatchEntity*>(re.entity(rh).get()) : nullptr;
+                    CHECK(rhh && rhh->associative && rhh->boundaryIds.size() == 2 && rhh->seeds.size() == 1);
+                    int assocCount = 0;
+                    for (const auto& [id, e] : re.entities())
+                        if (e->type() == EntityType::Hatch && static_cast<const HatchEntity&>(*e).associative)
+                            ++assocCount;
+                    CHECK(assocCount >= 2); // a do "selecionar objetos" também
+                    if (rhh && rc) {
+                        auto c2 = re.entity(rc)->clone();
+                        c2->move(-5, 0);
+                        re.replaceEntities({{rc, c2}}, QStringLiteral("move"));
+                        const auto* moved = static_cast<const HatchEntity*>(re.entity(rh).get());
+                        CHECK(moved->contains({E + 15, N + 5}) && !moved->contains({E + 10, N + 5}));
+                    }
+                }
                 // Apagar o contorno: a hachura fica, mas deixa de ser associativa.
                 d.removeEntities({cid}, QStringLiteral("erase"));
                 hh = static_cast<const HatchEntity*>(d.entity(firstId).get());
