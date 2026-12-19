@@ -75,6 +75,8 @@ const std::vector<CommandInfo>& commandCatalog()
         // Blocos
         {QStringLiteral("BLOCK"), L({"B", "BLOCO"}), QCoreApplication::translate("CommandCatalog", "Creates a block from the selected objects"), QStringLiteral("blockcreate")},
         {QStringLiteral("INSERT"), L({"I", "INSERIR"}), QCoreApplication::translate("CommandCatalog", "Inserts a block"), QStringLiteral("insert")},
+        {QStringLiteral("COORDSYS"), L({"SISCOORD", "SISTEMACOORD"}), QCoreApplication::translate("CommandCatalog", "Coordinate system of the drawing: datum and UTM/LTM zone; converts the drawing"), QStringLiteral("coordsys")},
+        {QStringLiteral("CONVCOORD"), L({"CONVERTCOORD", "CONVERTERCOORD"}), QCoreApplication::translate("CommandCatalog", "Converts a point between datums, zones and latitude/longitude"), QStringLiteral("convcoord")},
         {QStringLiteral("ADCENTER"), L({"ADC", "DC", "DCENTER", "CENTRODEPROJETO"}), QCoreApplication::translate("CommandCatalog", "DesignCenter: bring blocks, layers and text styles from other drawings (Ctrl+2)"), QStringLiteral("designcenter")},
         {QStringLiteral("ADCCLOSE"), L({}), QCoreApplication::translate("CommandCatalog", "Closes the DesignCenter"), QStringLiteral("designcenter")},
         {QStringLiteral("XATTACH"), L({"XA", "ANEXARXREF"}), QCoreApplication::translate("CommandCatalog", "Attaches a DXF drawing as an external reference"), QStringLiteral("xattach")},

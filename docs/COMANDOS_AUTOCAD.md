@@ -113,7 +113,7 @@ Legenda: ✅ feito · 🔜 próximo lote · ⏳ depois
 | Menu do botão direito, SELECTSIMILAR, QSELECT, COUNT, ISOLATE/HIDE OBJECTS, DRAWORDER | ✅ |
 | MVIEW Poligonal e Objeto, alças na viewport | ✅ |
 | Imagens (colar, IMAGEATTACH, georreferência .jgw/.pgw/.tfw) | ✅ |
-| Sistema de coordenadas: UTM zonas 1 a 60 N/S, LTM, datums (SIRGAS 2000, SAD69, WGS84, Córrego Alegre), conversão entre zonas e sistemas | 🔜 |
+| Sistema de coordenadas: UTM zonas 1 a 60 N/S, LTM, datums (SIRGAS 2000, SAD69, WGS84, Córrego Alegre), conversão entre zonas e sistemas (COORDSYS/SISCOORD, CONVCOORD; lat/long na barra de status) | ✅ |
 | Abas de arquivo (vários projetos abertos) e página inicial com recentes e miniaturas | 🔜 |
 | Conector MCP local (Claude do usuário desenha no AppRoads; desligado por padrão) | 🔜 |
 | Instalador | ⏳ |
@@ -201,7 +201,7 @@ visual próprios. ✅ já tem · 🔜 fazer · ❌ não vale a pena (explicado).
 2. Visual moderno do ribbon e painéis no lugar certo (Grupos, Utilitários, Área de transferência)
 3. Vista: dividir a tela, vistas prontas e orbitar 3D, elevação e Z
 3b. Painéis expandidos: Desenho, Modificar, Layers e estilos de Anotação (lista acima)
-4. Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão); depois, emendar fusos LTM (rodovia que cruza vários fusos aparece contínua, cada trecho com as coordenadas originais do seu fuso no cursor e na exportação)
+4. ✅ Sistema de coordenadas (UTM 1-60 N/S, LTM, datums, conversão). Falta: emendar fusos LTM (rodovia que cruza vários fusos aparece contínua, cada trecho com as coordenadas originais do seu fuso no cursor e na exportação)
 5. Abas de arquivo com página inicial, imagens, XREF, DesignCenter (Ctrl+2: pastas, desenhos abertos, histórico; trazer blocos, layers, layouts, estilos de outro DXF); filtros no gerenciador de layers (Todos, Layers usados, um filtro por XREF) ✅ (layouts do DesignCenter ficam para depois)
 6. Modificar que falta (Quebrar, Unir, Alongar, Alinhar, Dividir), camadas (isolar, congelar...), grupos
 7. Cotas, estilos de texto e de cota, chamadas, tabelas, linha de centro

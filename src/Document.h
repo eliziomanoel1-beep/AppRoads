@@ -63,6 +63,7 @@ struct DocTables
     QString currentLayer = QStringLiteral("0");
     std::vector<LayerState> layerStates;
     std::vector<LayerFilter> layerFilters;
+    QString coordSystem; // sistema de coordenadas (geo::CoordSystem::key; vazio = não definido)
     std::vector<TextStyle> textStyles{TextStyle()};
     QString currentTextStyle = QStringLiteral("Standard");
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
@@ -151,6 +152,11 @@ public:
     void setLayerStates(const std::vector<LayerState>& states, const QString& description);
     const std::vector<LayerFilter>& layerFilters() const { return m_tables.layerFilters; }
     void setLayerFilters(const std::vector<LayerFilter>& filters, const QString& description);
+    // Sistema de coordenadas (COORDSYS). reproject passa todo o Model por f (ex.: trocar
+    // de datum ou de fuso) e grava o sistema novo, num passo de desfazer.
+    QString coordSystem() const { return m_tables.coordSystem; }
+    void setCoordSystem(const QString& key, const QString& description);
+    void reproject(const std::function<WorldPoint(const WorldPoint&)>& f, const QString& key, const QString& description);
     // Volta os layers ao estado guardado (o que o "restore" dele manda).
     bool restoreLayerState(const QString& name);
     // Estado com a configuração atual dos layers.

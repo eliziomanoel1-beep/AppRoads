@@ -145,6 +145,7 @@ QString xdataText(const Raw& r, const QString& app)
 const QString kDynApp = QStringLiteral("APPROADS_DYN");
 const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
 const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
+const QString kCoordSysKey = QStringLiteral("APPROADS_COORDSYS");
 
 // Estados de layer em JSON (guardados num XRECORD do dicionário principal).
 QString colorText(const Color& c)
@@ -428,6 +429,7 @@ public:
         out.tables.layers = m_layers;
         out.tables.layerStates = m_layerStates;
         out.tables.layerFilters = m_layerFilters;
+        out.tables.coordSystem = m_coordSystem;
         out.tables.currentLayer = m_currentLayer;
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
@@ -1307,7 +1309,7 @@ private:
                         continue;
                     if (key.isEmpty()) {
                         key = x.second.trimmed();
-                        if (key != kLayerStatesKey && key != kLayerFiltersKey)
+                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey)
                             break;
                         continue;
                     }
@@ -1318,6 +1320,8 @@ private:
                     m_layerStates = layerStatesFromJson(decoded);
                 else if (key == kLayerFiltersKey)
                     m_layerFilters = layerFiltersFromJson(decoded);
+                else if (key == kCoordSysKey)
+                    m_coordSystem = decoded;
                 continue;
             }
             if (!atZero(QStringLiteral("LAYOUT"))) {
@@ -1473,6 +1477,7 @@ private:
     std::map<QString, BlockDefPtr> m_blocks;
     std::vector<LayerState> m_layerStates;
     std::vector<LayerFilter> m_layerFilters;
+    QString m_coordSystem;
     mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
     struct PendingHatch
     {
@@ -1557,6 +1562,7 @@ public:
         m_hAppidDyn = h();
         m_hLayerStates = h();
         m_hLayerFilters = h();
+        m_hCoordSys = h();
         // Hachuras associativas: handles fixos da hachura e do contorno (que aponta de volta).
         for (const auto& [id, e] : m_doc.entities()) {
             if (e->type() != EntityType::Hatch)
@@ -2521,6 +2527,10 @@ private:
             p(3, kLayerFiltersKey);
             p(350, m_hLayerFilters);
         }
+        if (!m_doc.coordSystem().isEmpty()) {
+            p(3, kCoordSysKey);
+            p(350, m_hCoordSys);
+        }
         if (!m_hImageDef.empty()) {
             p(3, QStringLiteral("ACAD_IMAGE_DICT"));
             p(350, m_hImageDict);
@@ -2702,6 +2712,15 @@ private:
             for (int i = 0; i < json.size(); i += 200)
                 p(1, json.mid(i, 200));
         }
+        if (!m_doc.coordSystem().isEmpty()) {
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hCoordSys);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kCoordSysKey);
+            p(1, QString::fromLatin1(m_doc.coordSystem().toUtf8().toBase64()));
+        }
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -2713,7 +2732,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters;
+    QString m_hAppidDyn, m_hLayerStates, m_hLayerFilters, m_hCoordSys;
     std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
     std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras
     std::map<const Entity*, std::vector<const Entity*>> m_hatchSources; // hachura -> contorno

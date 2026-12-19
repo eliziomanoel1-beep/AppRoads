@@ -233,6 +233,10 @@ private:
     QComboBox* m_annoScaleCombo = nullptr;
     QToolButton* m_unitsButton = nullptr;
     int m_coordDecimals = 3;
+    int m_coordMode = 0; // barra de status: 0 = E/N, 1 = E/N e lat/long, 2 = lat/long
+    // Sistema de coordenadas (COORDSYS / CONVCOORD).
+    void coordSystemDialog();
+    void convertCoordsDialog(const WorldPoint* picked = nullptr);
     void listSelection();
     QAction* m_commandLineAction = nullptr;
     QList<QAction*> m_languageActions;

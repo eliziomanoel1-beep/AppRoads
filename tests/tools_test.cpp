@@ -6,6 +6,7 @@
 #include "../src/LayerSheet.h"
 #include "../src/Dxf.h"
 #include "../src/Xref.h"
+#include "../src/Geodesy.h"
 #include "../src/Plot.h"
 #include "../src/ToolManager.h"
 #include "../src/Modify.h"
@@ -2269,6 +2270,91 @@ int main(int argc, char* argv[])
         QString err;
         CHECK(readDxfData(data, back, &err));
         CHECK(back.tables.layerFilters.size() == 2 && back.tables.layerFilters[0] == f && back.tables.layerFilters[1] == g);
+    }
+
+    // Geodésia: UTM/LTM, datums, conversão do desenho
+    {
+        using namespace geo;
+        CoordSystem utm; // SIRGAS 2000 / UTM 23S
+        // No meridiano central e no equador.
+        WorldPoint p = fromGeographic(utm, 0.0, -45.0);
+        CHECK(near(p.x, 500000.0, 1e-6) && near(p.y, 10000000.0, 1e-6));
+        // No meridiano central: norte = falso norte - k0 * arco de meridiano (série independente).
+        {
+            const Ellipsoid el = ellipsoid(Datum::Sirgas2000);
+            const double e2 = el.f * (2 - el.f), e4 = e2 * e2, e6 = e4 * e2;
+            const double phi = -23.5 * kPi / 180.0;
+            const double M = el.a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi
+                                     - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * std::sin(2 * phi)
+                                     + (15 * e4 / 256 + 45 * e6 / 1024) * std::sin(4 * phi) - (35 * e6 / 3072) * std::sin(6 * phi));
+            p = fromGeographic(utm, -23.5, -45.0);
+            CHECK(near(p.x, 500000.0, 1e-6) && near(p.y, 10000000.0 + 0.9996 * M, 0.001));
+        }
+        // Fora do meridiano central: série de Snyder (precisa a poucos mm a 2-3°).
+        {
+            const Ellipsoid el = ellipsoid(Datum::Sirgas2000);
+            const double e2 = el.f * (2 - el.f), ep2 = e2 / (1 - e2), k0 = 0.9996;
+            const double phi = -23.55 * kPi / 180.0, dl = (-46.63 + 45.0) * kPi / 180.0;
+            const double N = el.a / std::sqrt(1 - e2 * std::sin(phi) * std::sin(phi));
+            const double T = std::tan(phi) * std::tan(phi), C = ep2 * std::cos(phi) * std::cos(phi), A = dl * std::cos(phi);
+            const double e4 = e2 * e2, e6 = e4 * e2;
+            const double M = el.a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi
+                                     - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * std::sin(2 * phi)
+                                     + (15 * e4 / 256 + 45 * e6 / 1024) * std::sin(4 * phi) - (35 * e6 / 3072) * std::sin(6 * phi));
+            const double x = k0 * N * (A + (1 - T + C) * A * A * A / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * std::pow(A, 5) / 120);
+            const double y = k0 * (M + N * std::tan(phi) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * std::pow(A, 4) / 24
+                                                           + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * std::pow(A, 6) / 720));
+            p = fromGeographic(utm, -23.55, -46.63);
+            CHECK(near(p.x, 500000.0 + x, 0.005) && near(p.y, 10000000.0 + y, 0.005));
+            double lat = 0, lon = 0;
+            toGeographic(utm, p, lat, lon);
+            CHECK(near(lat, -23.55, 1e-10) && near(lon, -46.63, 1e-10));
+        }
+        // Fusos: zona 23 tem meridiano central -45; LTM com fator 0,999995 e falso leste 200 km.
+        CHECK(utmZoneFor(-46.6) == 23 && utmZoneFor(-40.0) == 24 && near(ltmCentralMeridianFor(-46.63), -46.5));
+        CoordSystem ltm;
+        ltm.projection = Projection::Ltm;
+        ltm.centralMeridian = -46.5;
+        p = fromGeographic(ltm, -23.55, -46.5);
+        CHECK(near(p.x, 200000.0, 1e-6) && p.y > 5000000.0 - 2700000.0 && p.y < 5000000.0 - 2500000.0);
+        // Datum: SAD 69 -> SIRGAS -> SAD 69 volta igual; o deslocamento tem dezenas de metros.
+        CoordSystem sad = utm;
+        sad.datum = Datum::Sad69;
+        const WorldPoint a0{333000.0, 7395000.0};
+        const WorldPoint s1 = transform(sad, utm, a0);
+        const WorldPoint back = transform(utm, sad, s1);
+        CHECK(near(back.x, a0.x, 1e-4) && near(back.y, a0.y, 1e-4));
+        const double shift = std::hypot(s1.x - a0.x, s1.y - a0.y);
+        CHECK(shift > 30.0 && shift < 90.0);
+        // Troca de fuso: 23S -> 22S e de volta.
+        CoordSystem z22 = utm;
+        z22.zone = 22;
+        const WorldPoint z = transform(utm, z22, a0);
+        const WorldPoint zb = transform(z22, utm, z);
+        CHECK(near(zb.x, a0.x, 1e-4) && near(zb.y, a0.y, 1e-4) && z.x > 900000.0);
+        // Graus.
+        double d = 0;
+        CHECK(parseAngle(QStringLiteral("23°33'00\"S"), d) && near(d, -23.55));
+        CHECK(parseAngle(QStringLiteral("-46,63"), d) && near(d, -46.63));
+        CHECK(formatDms(-23.55, true, 1) == QStringLiteral("23°33'00,0\"S"));
+        CoordSystem k;
+        CHECK(CoordSystem::fromKey(ltm.key(), k) && k == ltm);
+        // Desenho: o sistema fica no DXF; converter move os objetos.
+        Document dd;
+        dd.addEntities({std::make_shared<LineEntity>(a0, WorldPoint{a0.x + 100, a0.y}),
+                        std::make_shared<CircleEntity>(a0, 5.0)}, QStringLiteral("t"));
+        dd.setCoordSystem(sad.key(), QStringLiteral("t"));
+        DxfDrawing rd;
+        QString err;
+        CHECK(readDxfData(writeDxfData(dd), rd, &err) && rd.tables.coordSystem == sad.key());
+        dd.reproject([&](const WorldPoint& q) { return transform(sad, utm, q); }, utm.key(), QStringLiteral("t"));
+        const auto* ln = lastOf<LineEntity>(dd);
+        const auto* ci = lastOf<CircleEntity>(dd);
+        CHECK(ln && near(ln->start.x, s1.x, 1e-6) && near(ln->start.y, s1.y, 1e-6));
+        CHECK(ci && near(ci->center.x, s1.x, 1e-3) && near(ci->center.y, s1.y, 1e-3) && near(ci->radius, 5.0, 1e-4));
+        CHECK(dd.coordSystem() == utm.key());
+        dd.undoStack()->undo();
+        CHECK(dd.coordSystem() == sad.key() && near(lastOf<LineEntity>(dd)->start.x, a0.x));
     }
 
     // DesignCenter: trazer blocos (com blocos de dentro e layers), layers e estilos

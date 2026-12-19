@@ -788,6 +788,14 @@
         <source>Closes the DesignCenter</source>
         <translation>Fecha o DesignCenter</translation>
     </message>
+    <message>
+        <source>Coordinate system of the drawing: datum and UTM/LTM zone; converts the drawing</source>
+        <translation>Sistema de coordenadas do desenho: datum e fuso UTM/LTM; converte o desenho</translation>
+    </message>
+    <message>
+        <source>Converts a point between datums, zones and latitude/longitude</source>
+        <translation>Converte um ponto entre datums, fusos e latitude/longitude</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -802,6 +810,175 @@
     <message>
         <source>Drag to move the command line. Drag the edges to resize. Double-click to reset.</source>
         <translation>Arraste para mover a linha de comando. Arraste as bordas para mudar o tamanho. Duplo clique volta ao padrão.</translation>
+    </message>
+</context>
+<context>
+    <name>CoordConvertDialog</name>
+    <message>
+        <source>Convert Coordinates</source>
+        <translation>Converter Coordenadas</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>De</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>Para</translation>
+    </message>
+    <message>
+        <source>Latitude:</source>
+        <translation>Latitude:</translation>
+    </message>
+    <message>
+        <source>E (X):</source>
+        <translation>E (X):</translation>
+    </message>
+    <message>
+        <source>Longitude:</source>
+        <translation>Longitude:</translation>
+    </message>
+    <message>
+        <source>N (Y):</source>
+        <translation>N (Y):</translation>
+    </message>
+    <message>
+        <source>e.g. -23.55 or 23°33'S</source>
+        <translation>ex.: -23,55 ou 23°33'S</translation>
+    </message>
+    <message>
+        <source>e.g. -46.63 or 46°38'W</source>
+        <translation>ex.: -46,63 ou 46°38'O</translation>
+    </message>
+    <message>
+        <source>Pick point in drawing</source>
+        <translation>Pegar ponto no desenho</translation>
+    </message>
+    <message>
+        <source>Set the drawing coordinate system first (COORDSYS)</source>
+        <translation>Defina antes o sistema de coordenadas do desenho (SISCOORD)</translation>
+    </message>
+    <message>
+        <source>Add point to drawing</source>
+        <translation>Criar ponto no desenho</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Type the coordinates on the left.</source>
+        <translation>Digite as coordenadas à esquerda.</translation>
+    </message>
+    <message>
+        <source>Latitude: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;Longitude: &lt;b&gt;%2&lt;/b&gt;&lt;br&gt;(%3 ; %4)</source>
+        <translation>Latitude: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;Longitude: &lt;b&gt;%2&lt;/b&gt;&lt;br&gt;(%3 ; %4)</translation>
+    </message>
+    <message>
+        <source>E: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;N: &lt;b&gt;%2&lt;/b&gt;&lt;br&gt;Latitude %3, Longitude %4</source>
+        <translation>E: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;N: &lt;b&gt;%2&lt;/b&gt;&lt;br&gt;Latitude %3, Longitude %4</translation>
+    </message>
+</context>
+<context>
+    <name>CoordSysDialog</name>
+    <message>
+        <source>Drawing Coordinate System</source>
+        <translation>Sistema de Coordenadas do Desenho</translation>
+    </message>
+    <message>
+        <source>Current: &lt;b&gt;%1&lt;/b&gt;</source>
+        <translation>Atual: &lt;b&gt;%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Current: not set (the drawing has plain coordinates)</source>
+        <translation>Atual: não definido (o desenho tem coordenadas simples)</translation>
+    </message>
+    <message>
+        <source>e.g. -46.6 or 46°38'W</source>
+        <translation>ex.: -46,6 ou 46°38'O</translation>
+    </message>
+    <message>
+        <source>Find zone</source>
+        <translation>Achar fuso</translation>
+    </message>
+    <message>
+        <source>Longitude of the area:</source>
+        <translation>Longitude da área:</translation>
+    </message>
+    <message>
+        <source>When changing the system</source>
+        <translation>Ao trocar o sistema</translation>
+    </message>
+    <message>
+        <source>Only set the system (the coordinates of the objects stay as they are)</source>
+        <translation>Só definir o sistema (as coordenadas dos objetos ficam como estão)</translation>
+    </message>
+    <message>
+        <source>Convert the drawing to the new system (moves every object: datum or zone change)</source>
+        <translation>Converter o desenho para o sistema novo (move todos os objetos: troca de datum ou de fuso)</translation>
+    </message>
+    <message>
+        <source>Center of the view: %1  %2</source>
+        <translation>Centro da tela: %1  %2</translation>
+    </message>
+    <message>
+        <source>The coordinates of the view do not fit this zone.</source>
+        <translation>As coordenadas da tela não combinam com este fuso.</translation>
+    </message>
+    <message>
+        <source>A point at the center moves %1 m E and %2 m N.</source>
+        <translation>Um ponto no centro anda %1 m em E e %2 m em N.</translation>
+    </message>
+</context>
+<context>
+    <name>CoordSystemEditor</name>
+    <message>
+        <source>UTM (6° zones)</source>
+        <translation>UTM (fusos de 6°)</translation>
+    </message>
+    <message>
+        <source>LTM (1° zones)</source>
+        <translation>LTM (fusos de 1°)</translation>
+    </message>
+    <message>
+        <source>Latitude / Longitude</source>
+        <translation>Latitude / Longitude</translation>
+    </message>
+    <message>
+        <source>South</source>
+        <translation>Sul</translation>
+    </message>
+    <message>
+        <source>North</source>
+        <translation>Norte</translation>
+    </message>
+    <message>
+        <source>Datum:</source>
+        <translation>Datum:</translation>
+    </message>
+    <message>
+        <source>Projection:</source>
+        <translation>Projeção:</translation>
+    </message>
+    <message>
+        <source>UTM zone:</source>
+        <translation>Fuso UTM:</translation>
+    </message>
+    <message>
+        <source>Central meridian:</source>
+        <translation>Meridiano central:</translation>
+    </message>
+    <message>
+        <source>Hemisphere:</source>
+        <translation>Hemisfério:</translation>
+    </message>
+    <message>
+        <source>Coordinates in degrees (latitude and longitude).</source>
+        <translation>Coordenadas em graus (latitude e longitude).</translation>
+    </message>
+    <message>
+        <source>Central meridian %1°, scale factor %2, false easting %3 m, false northing %4 m</source>
+        <translation>Meridiano central %1°, fator de escala %2, falso leste %3 m, falso norte %4 m</translation>
     </message>
 </context>
 <context>
@@ -5033,27 +5210,67 @@ Restart now?</translation>
     </message>
     <message>
         <source>Viewports...</source>
-        <translation type="unfinished" />
+        <translation>Janelas...</translation>
     </message>
     <message>
         <source>Enter an option [SIngle/2/3/4] &lt;3&gt;: type -VPORTS followed by the option, e.g. -VPORTS 2 H or -VPORTS 3 L</source>
-        <translation type="unfinished" />
+        <translation>Digite uma opção [Única(SI)/2/3/4] &lt;3&gt;: escreva -VPORTS e a opção, ex.: -VPORTS 2 H ou -VPORTS 3 E</translation>
     </message>
     <message>
         <source>Viewports</source>
-        <translation type="unfinished" />
+        <translation>Janelas</translation>
     </message>
     <message>
         <source>Standard viewports:</source>
-        <translation type="unfinished" />
+        <translation>Janelas padrão:</translation>
     </message>
     <message>
         <source>Preview</source>
-        <translation type="unfinished" />
+        <translation>Prévia</translation>
     </message>
     <message>
         <source>Each window keeps its own zoom; click a window to make it active.</source>
-        <translation type="unfinished" />
+        <translation>Cada janela tem o seu próprio zoom; clique numa janela para deixá-la ativa.</translation>
+    </message>
+    <message>
+        <source>Click to switch: E/N, E/N + latitude/longitude, latitude/longitude (COORDSYS sets the datum and zone)</source>
+        <translation>Clique para alternar: E/N, E/N + latitude/longitude, latitude/longitude (SISCOORD define o datum e o fuso)</translation>
+    </message>
+    <message>
+        <source>   (lat/long: set COORDSYS)</source>
+        <translation>   (lat/long: defina SISCOORD)</translation>
+    </message>
+    <message>
+        <source>Convert Coordinates</source>
+        <translation>Converter Coordenadas</translation>
+    </message>
+    <message>
+        <source>Drawing converted from %1 to %2.</source>
+        <translation>Desenho convertido de %1 para %2.</translation>
+    </message>
+    <message>
+        <source>Coordinate System</source>
+        <translation>Sistema de Coordenadas</translation>
+    </message>
+    <message>
+        <source>Drawing coordinate system: %1</source>
+        <translation>Sistema de coordenadas do desenho: %1</translation>
+    </message>
+    <message>
+        <source>Specify point:</source>
+        <translation>Indique o ponto:</translation>
+    </message>
+    <message>
+        <source>Point added at E %1  N %2</source>
+        <translation>Ponto criado em E %1  N %2</translation>
+    </message>
+    <message>
+        <source>Datum (SIRGAS 2000, WGS 84, SAD 69, Córrego Alegre) and zone (UTM 1-60 N/S, LTM) of the drawing; can convert the whole drawing (COORDSYS)</source>
+        <translation>Datum (SIRGAS 2000, WGS 84, SAD 69, Córrego Alegre) e fuso (UTM 1-60 N/S, LTM) do desenho; pode converter o desenho inteiro (SISCOORD)</translation>
+    </message>
+    <message>
+        <source>Convert a point between datums, zones and latitude/longitude (CONVCOORD)</source>
+        <translation>Converte um ponto entre datums, fusos e latitude/longitude (CONVCOORD)</translation>
     </message>
 </context>
 <context>

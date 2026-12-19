@@ -451,6 +451,85 @@ void Document::setLayerFilters(const std::vector<LayerFilter>& filters, const QS
     commit({}, tables, description);
 }
 
+void Document::setCoordSystem(const QString& key, const QString& description)
+{
+    if (key == m_tables.coordSystem)
+        return;
+    DocTables tables = m_tables;
+    tables.coordSystem = key;
+    commit({}, tables, description);
+}
+
+void Document::reproject(const std::function<WorldPoint(const WorldPoint&)>& f, const QString& key,
+                         const QString& description)
+{
+    DocTables tables = m_tables;
+    tables.coordSystem = key;
+    std::vector<EntityChange> changes;
+    for (const auto& [id, e] : m_entities) {
+        std::shared_ptr<Entity> c = e->clone();
+        if (e->space != 0) {
+            // Folhas: só o que a viewport mostra do Model muda.
+            if (e->type() != EntityType::Viewport)
+                continue;
+            auto& vp = static_cast<ViewportEntity&>(*c);
+            vp.viewCenter = f(vp.viewCenter);
+            changes.push_back({id, e, c});
+            continue;
+        }
+        switch (c->type()) {
+        case EntityType::Point: {
+            auto& x = static_cast<PointEntity&>(*c);
+            x.position = f(x.position);
+            break;
+        }
+        case EntityType::Line: {
+            auto& x = static_cast<LineEntity&>(*c);
+            x.start = f(x.start);
+            x.end = f(x.end);
+            break;
+        }
+        case EntityType::Polyline: {
+            auto& x = static_cast<PolylineEntity&>(*c);
+            for (WorldPoint& p : x.points)
+                p = f(p);
+            break;
+        }
+        case EntityType::Hatch: {
+            auto& x = static_cast<HatchEntity&>(*c);
+            for (auto& loop : x.loops)
+                for (WorldPoint& p : loop)
+                    p = f(p);
+            for (WorldPoint& p : x.seeds)
+                p = f(p);
+            x.origin = f(x.origin);
+            break;
+        }
+        default: {
+            // Demais objetos: movem e giram como o terreno em volta do seu ponto principal.
+            std::vector<WorldPoint> grips;
+            c->grips(grips);
+            const WorldPoint p0 = grips.empty() ? WorldPoint{(c->bounds(1.0).minX + c->bounds(1.0).maxX) / 2.0,
+                                                             (c->bounds(1.0).minY + c->bounds(1.0).maxY) / 2.0}
+                                                : grips.front();
+            const WorldPoint p1 = f(p0);
+            const WorldPoint px = f({p0.x + 10.0, p0.y});
+            const double angle = std::atan2(px.y - p1.y, px.x - p1.x);
+            const double scale = std::hypot(px.x - p1.x, px.y - p1.y) / 10.0;
+            c->move(p1.x - p0.x, p1.y - p0.y);
+            if (std::abs(angle) > 1e-12)
+                c->rotate(p1, angle);
+            const bool keepSize = c->type() == EntityType::Text || c->type() == EntityType::BlockReference;
+            if (!keepSize && std::abs(scale - 1.0) > 1e-9)
+                c->scale(p1, scale);
+            break;
+        }
+        }
+        changes.push_back({id, e, c});
+    }
+    commit(std::move(changes), tables, description);
+}
+
 LayerState Document::captureLayerState(const QString& name, const QString& description) const
 {
     LayerState s;

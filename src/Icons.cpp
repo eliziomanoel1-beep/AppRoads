@@ -81,6 +81,23 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(40, 44, 52));
         p.drawPolygon(poly);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("coordsys") || name == QLatin1String("convcoord")) {
+        // Globo com meridianos.
+        p.drawEllipse(QPointF(32, 32), 22, 22);
+        p.drawEllipse(QPointF(32, 32), 10, 22);
+        p.drawLine(QPointF(10, 32), QPointF(54, 32));
+        p.drawLine(QPointF(14, 21), QPointF(50, 21));
+        p.drawLine(QPointF(14, 43), QPointF(50, 43));
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        p.setPen(accent);
+        if (name == QLatin1String("convcoord")) {
+            p.drawLine(QPointF(40, 56), QPointF(60, 56));
+            p.drawLine(QPointF(54, 50), QPointF(60, 56));
+            p.drawLine(QPointF(54, 62), QPointF(60, 56));
+        } else {
+            p.drawLine(QPointF(32, 10), QPointF(32, 54));
+        }
     } else if (name == QLatin1String("designcenter")) {
         // Pasta aberta com um bloco saindo dela.
         QPainterPath folder;

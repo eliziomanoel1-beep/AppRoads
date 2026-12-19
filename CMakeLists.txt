@@ -34,6 +34,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerModify.cpp
     src/ToolManagerDraw.cpp
     src/Xref.cpp
+    src/Geodesy.cpp
     src/ToolManagerEdit.cpp
     src/ModifyEdit.cpp
     src/ToolManagerXform.cpp
@@ -67,6 +68,7 @@ qt_add_executable(AppRoads WIN32
     src/LayerDialog.cpp
     src/XrefDialogs.cpp
     src/DesignCenter.cpp
+    src/CoordSysDialogs.cpp
     src/LayerStatesDialog.h
     src/LayerStatesDialog.cpp
     src/BlockDialogs.h
@@ -133,6 +135,7 @@ qt_add_executable(tools_test
     src/ToolManagerModify.cpp
     src/ToolManagerDraw.cpp
     src/Xref.cpp
+    src/Geodesy.cpp
     src/ToolManagerEdit.cpp
     src/ModifyEdit.cpp
     src/ToolManagerXform.cpp

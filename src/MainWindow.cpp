@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 #include "DesignCenter.h"
+#include "CoordSysDialogs.h"
+#include "Geodesy.h"
 #include "StartPage.h"
 #include <QStackedWidget>
 #include <QGraphicsOpacityEffect>
@@ -601,6 +603,10 @@ void MainWindow::createStatusBar()
     m_coordLabel = new QLabel(this);
     m_coordLabel->setObjectName(QStringLiteral("CoordLabel"));
     m_coordLabel->setMinimumWidth(250);
+    m_coordLabel->setToolTip(tr("Click to switch: E/N, E/N + latitude/longitude, latitude/longitude (COORDSYS sets the datum and zone)"));
+    m_coordLabel->setCursor(Qt::PointingHandCursor);
+    m_coordLabel->installEventFilter(this);
+    m_coordMode = QSettings().value(QStringLiteral("coordMode"), 0).toInt();
     m_selectionLabel = new QLabel(this);
     m_scaleLabel = new QLabel(this);
 
@@ -886,7 +892,68 @@ void MainWindow::updateCursorLabel(double east, double north)
         m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));
         return;
     }
-    m_coordLabel->setText(tr("E: %1   N: %2").arg(locale.toString(east, 'f', m_coordDecimals), locale.toString(north, 'f', m_coordDecimals)));
+    const QString en = tr("E: %1   N: %2").arg(locale.toString(east, 'f', m_coordDecimals), locale.toString(north, 'f', m_coordDecimals));
+    geo::CoordSystem cs;
+    if (m_coordMode == 0 || !geo::CoordSystem::fromKey(m_doc->coordSystem(), cs)) {
+        m_coordLabel->setText(m_coordMode == 0 ? en : en + tr("   (lat/long: set COORDSYS)"));
+        return;
+    }
+    double lat = 0, lon = 0;
+    geo::toGeographic(cs, {east, north}, lat, lon);
+    const QString ll = std::isfinite(lat) && std::abs(lat) <= 90
+                           ? QStringLiteral("%1  %2").arg(geo::formatDms(lat, true, 2), geo::formatDms(lon, false, 2))
+                           : QStringLiteral("--");
+    m_coordLabel->setText(m_coordMode == 1 ? en + QStringLiteral("   ") + ll : ll + QStringLiteral("   (") + cs.name() + QLatin1Char(')'));
+}
+
+void MainWindow::coordSystemDialog()
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    const Box b = m_view->visibleBox();
+    const WorldPoint sample = b.valid() ? WorldPoint{(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2} : WorldPoint{500000, 7500000};
+    CoordSysDialog dialog(m_doc->coordSystem(), sample, this);
+    if (dialog.exec() != QDialog::Accepted) {
+        m_commandLine->focusInput();
+        return;
+    }
+    const geo::CoordSystem cs = dialog.system();
+    if (dialog.convertDrawing()) {
+        geo::CoordSystem old;
+        geo::CoordSystem::fromKey(m_doc->coordSystem(), old);
+        m_doc->reproject([old, cs](const WorldPoint& p) { return geo::transform(old, cs, p); }, cs.key(),
+                         tr("Convert Coordinates"));
+        m_commandLine->print(tr("Drawing converted from %1 to %2.").arg(old.name(), cs.name()));
+        m_view->zoomExtents();
+    } else {
+        m_doc->setCoordSystem(cs.key(), tr("Coordinate System"));
+        m_commandLine->print(tr("Drawing coordinate system: %1").arg(cs.name()));
+    }
+    m_commandLine->focusInput();
+}
+
+void MainWindow::convertCoordsDialog(const WorldPoint* picked)
+{
+    geo::CoordSystem cs;
+    const bool has = geo::CoordSystem::fromKey(m_doc->coordSystem(), cs);
+    CoordConvertDialog::Actions actions;
+    actions.pick = [this] {
+        m_tools->startPickPoints({tr("Specify point:")}, [this](const std::vector<WorldPoint>& pts) {
+            if (!pts.empty()) {
+                const WorldPoint p = pts.front();
+                QTimer::singleShot(0, this, [this, p] { convertCoordsDialog(&p); });
+            }
+        });
+    };
+    actions.addPoint = [this](const WorldPoint& p) {
+        m_doc->addNewEntities({std::make_shared<PointEntity>(p)}, tr("Point"));
+        m_commandLine->print(tr("Point added at E %1  N %2").arg(QLocale().toString(p.x, 'f', 3), QLocale().toString(p.y, 'f', 3)));
+    };
+    CoordConvertDialog dialog(has ? &cs : nullptr, actions, this);
+    if (has && picked)
+        dialog.setInput(cs, *picked);
+    dialog.exec();
+    m_commandLine->focusInput();
 }
 
 void MainWindow::updateScaleLabel(double pixelsPerMeter)
@@ -1282,6 +1349,10 @@ void MainWindow::runCommand(const QString& text)
         blockClose();
     } else if (isOneOf(name, {"BVSTATE"})) {
         blockVisibilityStates();
+    } else if (isOneOf(name, {"COORDSYS", "SISCOORD", "SISTEMACOORD"})) {
+        coordSystemDialog();
+    } else if (isOneOf(name, {"CONVCOORD", "CONVERTCOORD", "CONVERTERCOORD"})) {
+        convertCoordsDialog();
     } else if (isOneOf(name, {"ADCENTER", "ADC", "DC", "DCENTER", "CENTRODEPROJETO"})) {
         showDesignCenter();
         QString file = args.trimmed();
@@ -1851,6 +1922,12 @@ void MainWindow::createRibbon()
     const QString manage = tr("Manage");
     RibbonPanel* cleanup = m_ribbon->addPanel(manage, tr("Cleanup"));
     cleanup->addLarge(icon("purge"), tr("Purge"), tr("Remove unused blocks and layers (PU)"), run("PURGE"));
+    RibbonPanel* geoPanel = m_ribbon->addPanel(manage, tr("Coordinates"));
+    geoPanel->addLarge(icon("coordsys"), tr("Coordinate System"),
+                       tr("Datum (SIRGAS 2000, WGS 84, SAD 69, Córrego Alegre) and zone (UTM 1-60 N/S, LTM) of the drawing; "
+                          "can convert the whole drawing (COORDSYS)"), run("COORDSYS"));
+    geoPanel->addLarge(icon("convcoord"), tr("Convert Coordinates"),
+                       tr("Convert a point between datums, zones and latitude/longitude (CONVCOORD)"), run("CONVCOORD"));
     RibbonPanel* settings = m_ribbon->addPanel(manage, tr("Settings"));
     QToolButton* language = settings->addLarge(icon("language"), tr("Language"), tr("Language / Idioma"), [] {});
     auto* languageMenu = new QMenu(language);
@@ -3723,6 +3800,15 @@ void MainWindow::blockVisibilityStates()
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_coordLabel && event->type() == QEvent::MouseButtonPress) {
+        m_coordMode = (m_coordMode + 1) % 3;
+        QSettings().setValue(QStringLiteral("coordMode"), m_coordMode);
+        const WorldPoint c = m_view->visibleBox().valid() ? WorldPoint{(m_view->visibleBox().minX + m_view->visibleBox().maxX) / 2,
+                                                                       (m_view->visibleBox().minY + m_view->visibleBox().maxY) / 2}
+                                                          : WorldPoint{};
+        updateCursorLabel(c.x, c.y);
+        return true;
+    }
     // Abas de layout: Ctrl + clique marca/desmarca; Shift + clique marca do último ao clicado.
     if (event->type() == QEvent::Resize && m_layoutTabs && !m_updatingTabs && qobject_cast<QStatusBar*>(watched))
         QTimer::singleShot(0, this, &MainWindow::refreshLayoutTabs);
