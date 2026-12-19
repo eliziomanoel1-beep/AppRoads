@@ -450,6 +450,7 @@ void MainWindow::createMenus()
         {tr("Divide (DIV)"), QStringLiteral("DIVIDE")},
         {tr("Measure (ME)"), QStringLiteral("MEASURE")},
         {tr("Boundary (BO)"), QStringLiteral("BOUNDARY")},
+        {tr("Wipeout"), QStringLiteral("WIPEOUT")},
         {tr("Ray"), QStringLiteral("RAY")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
         {tr("Hatch (H)"), QStringLiteral("HATCH")},
@@ -574,6 +575,10 @@ void MainWindow::createStatusBar()
     });
     connect(m_layoutTabs, &QTabBar::customContextMenuRequested, this, &MainWindow::showLayoutTabMenu);
     connect(m_doc, &Document::tablesChanged, this, &MainWindow::refreshLayoutTabs);
+    connect(m_doc, &Document::selectionChanged, this, [this] {
+        if (m_doc->currentSpace() != 0)
+            refreshViewportScale();
+    });
     connect(m_doc, &Document::spaceChanged, this, [this] {
         refreshLayoutTabs();
         refreshViewportScale();
@@ -651,6 +656,16 @@ void MainWindow::createStatusBar()
     connect(m_vpScaleCombo->lineEdit(), &QLineEdit::returnPressed, this, [this] { applyViewportScale(m_vpScaleCombo->currentText()); });
     m_vpScaleCombo->setVisible(false);
     // Cadeado: trava a vista da viewport (como o "Viewport lock" do AutoCAD).
+    {
+        // Versões antigas gravavam "escondido" para o cadeado e a escala da viewport;
+        // limpa uma vez, para eles voltarem a aparecer nos layouts.
+        QSettings st;
+        if (!st.value(QStringLiteral("statusBar/vpItemsReset")).toBool()) {
+            st.remove(QStringLiteral("statusBar/vplock"));
+            st.remove(QStringLiteral("statusBar/vpscale"));
+            st.setValue(QStringLiteral("statusBar/vpItemsReset"), true);
+        }
+    }
     m_vpLockButton = new QToolButton(this);
     m_vpLockButton->setAutoRaise(true);
     m_vpLockButton->setFocusPolicy(Qt::NoFocus);
@@ -938,10 +953,15 @@ void MainWindow::onEscape()
     }
     if (m_view->cancelSelectionWindow())
         return;
-    if (m_tools->isActive())
+    if (m_tools->isActive()) {
         m_tools->cancel();
-    else
+    } else if (m_doc->selection().empty() && m_doc->activeViewport()) {
+        // Esc sem nada selecionado dentro da viewport: volta para a folha (como PS).
+        m_doc->setActiveViewport(0);
+        m_commandLine->print(tr("Back to the sheet (PSPACE)."));
+    } else {
         m_doc->clearSelection();
+    }
 }
 
 bool MainWindow::runModeCommand(const QString& name, const QString& args)
@@ -1319,6 +1339,7 @@ void MainWindow::createRibbon()
         menu->addAction(icon("divide"), tr("Divide"), this, [this] { runFromMenu(QStringLiteral("DIVIDE")); });
         menu->addAction(icon("measure"), tr("Measure"), this, [this] { runFromMenu(QStringLiteral("MEASURE")); });
         menu->addAction(icon("boundary"), tr("Boundary"), this, [this] { runFromMenu(QStringLiteral("BOUNDARY")); });
+        menu->addAction(icon("wipeout"), tr("Wipeout"), this, [this] { runFromMenu(QStringLiteral("WIPEOUT")); });
         more->setMenu(menu);
         more->setPopupMode(QToolButton::InstantPopup);
     }
@@ -2590,9 +2611,11 @@ void MainWindow::refreshViewportScale()
     if (!m_vpScaleCombo)
         return;
     const bool paper = m_doc->currentSpace() != 0;
-    // Só aparecem nos layouts (no Model não há viewport), quando marcados no ☰.
-    m_vpScaleCombo->setVisible(paper && statusItemShown(QStringLiteral("vpscale")));
-    m_vpLockButton->setVisible(paper && statusItemShown(QStringLiteral("vplock")));
+    // Só aparecem nos layouts, quando uma viewport foi clicada (selecionada ou ativa),
+    // e se estiverem marcados no ☰.
+    const bool hasVp = paper && targetViewport() != 0;
+    m_vpScaleCombo->setVisible(hasVp && statusItemShown(QStringLiteral("vpscale")));
+    m_vpLockButton->setVisible(hasVp && statusItemShown(QStringLiteral("vplock")));
     if (!paper) {
         m_vpScaleCombo->setEnabled(false);
         m_vpLockButton->setEnabled(false);

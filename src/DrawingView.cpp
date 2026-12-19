@@ -1218,6 +1218,19 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     if (e.type() == EntityType::Hatch) {
         const auto& hatch = static_cast<const HatchEntity&>(e);
         m_lineWidthPx = 0.0;
+        if (hatch.wipeout) {
+            // Cor do fundo (do Model ou da folha); a moldura na cor do objeto.
+            const QColor bg = inPaper() ? QColor(255, 255, 255) : kBackground;
+            addSolidFill(out, hatch, ctx.transform, bg);
+            if (hatch.wipeoutFrame || overrideColor) {
+                std::vector<Segment> frame;
+                for (const auto& loop : hatch.loops)
+                    for (size_t i = 0; i < loop.size(); ++i)
+                        frame.push_back({ctx.transform.apply(loop[i]), ctx.transform.apply(loop[(i + 1) % loop.size()])});
+                addSegments(out, frame, nullptr, 1.0, drawColor);
+            }
+            return;
+        }
         if (hatch.isSolid()) {
             addSolidFill(out, hatch, ctx.transform, drawColor);
             return;

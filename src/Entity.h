@@ -583,7 +583,10 @@ public:
     HatchEntity(std::vector<std::vector<WorldPoint>> l, const QString& p, double s, double a)
         : loops(std::move(l)), pattern(p), patternScale(s), patternAngle(a) {}
     EntityType type() const override { return EntityType::Hatch; }
-    QString typeName() const override { return QCoreApplication::translate("Entity", "Hatch"); }
+    QString typeName() const override
+    {
+        return wipeout ? QCoreApplication::translate("Entity", "Wipeout") : QCoreApplication::translate("Entity", "Hatch");
+    }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<HatchEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
@@ -606,6 +609,9 @@ public:
 
     // Associativa: acompanha os objetos do contorno quando eles mudam.
     bool associative = false;
+    // WIPEOUT: área que esconde o que está embaixo (pinta com a cor do fundo), com moldura.
+    bool wipeout = false;
+    bool wipeoutFrame = true;
     std::vector<quint64> boundaryIds; // objetos do contorno
     std::vector<WorldPoint> seeds;    // pontos clicados (vazio = feita com "Selecionar objetos")
 };

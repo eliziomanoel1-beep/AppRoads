@@ -71,6 +71,13 @@ void paint(QPainter& p, const QString& name)
         dot(p, {10, 36});
         dot(p, {32, 14});
         dot(p, {54, 36});
+    } else if (name == QLatin1String("wipeout")) {
+        p.drawLine(QPointF(4, 20), QPointF(60, 20));
+        p.drawLine(QPointF(4, 44), QPointF(60, 44));
+        QPolygonF poly({QPointF(14, 10), QPointF(52, 14), QPointF(46, 54), QPointF(18, 50)});
+        p.setBrush(QColor(40, 44, 52));
+        p.drawPolygon(poly);
+        p.setBrush(Qt::NoBrush);
     } else if (name == QLatin1String("spline")) {
         QPainterPath path(QPointF(6, 46));
         path.cubicTo(QPointF(18, 4), QPointF(40, 62), QPointF(58, 16));

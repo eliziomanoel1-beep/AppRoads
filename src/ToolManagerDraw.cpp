@@ -320,6 +320,8 @@ bool ToolManager::drawWantsObjectPick() const
         return true;
     if (m_tool == Tool::Revcloud && m_revMode == 2 && m_step == 0)
         return true;
+    if (m_tool == Tool::Wipeout && m_wipeMode == 1)
+        return true;
     return m_tool == Tool::Circle && (m_circleMode == CircleMode::TTR || m_circleMode == CircleMode::TTT)
            && m_step < (m_circleMode == CircleMode::TTR ? 2 : 3);
 }
@@ -333,6 +335,8 @@ bool ToolManager::drawIsValueStep() const
     if (m_tool == Tool::Donut && m_step < 2)
         return true;
     if (m_tool == Tool::Revcloud && m_step == 10)
+        return true;
+    if (m_tool == Tool::Wipeout && m_wipeMode == 2)
         return true;
     return m_tool == Tool::Circle && m_circleMode == CircleMode::TTR && m_step == 2;
 }
@@ -353,6 +357,7 @@ void ToolManager::drawBegin()
     m_divideId = 0;
     m_revMode = 0;
     m_splineCV = false;
+    m_wipeMode = 0;
 }
 
 // Menu Arco: aplica a opção planejada no passo certo.

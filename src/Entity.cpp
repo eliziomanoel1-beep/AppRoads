@@ -981,6 +981,8 @@ const HatchPattern* findHatchPattern(const QString& name)
 
 bool HatchEntity::isSolid() const
 {
+    if (wipeout)
+        return true;
     const HatchPattern* p = findHatchPattern(pattern);
     return p ? p->families.empty() : pattern.compare(QLatin1String("SOLID"), Qt::CaseInsensitive) == 0;
 }

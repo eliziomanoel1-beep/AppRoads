@@ -534,6 +534,10 @@
         <source>Smooth curve through points or by control vertices</source>
         <translation>Curva suave pelos pontos ou pelos vértices de controle</translation>
     </message>
+    <message>
+        <source>Area that hides the objects under it</source>
+        <translation>Área que esconde os objetos embaixo dela</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -901,6 +905,10 @@
     <message>
         <source>Spline</source>
         <translation>Spline</translation>
+    </message>
+    <message>
+        <source>Wipeout</source>
+        <translation>Máscara (wipeout)</translation>
     </message>
 </context>
 <context>
@@ -3981,6 +3989,14 @@ Restart now?</translation>
         <source>Spline CV</source>
         <translation>Spline por vértices de controle</translation>
     </message>
+    <message>
+        <source>Wipeout</source>
+        <translation>Máscara (wipeout)</translation>
+    </message>
+    <message>
+        <source>Back to the sheet (PSPACE).</source>
+        <translation>De volta à folha (PSPACE).</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -6314,6 +6330,42 @@ Restart now?</translation>
     <message>
         <source>Spline</source>
         <translation>Spline</translation>
+    </message>
+    <message>
+        <source>Select a closed polyline:</source>
+        <translation>Selecione uma polilinha fechada:</translation>
+    </message>
+    <message>
+        <source>Enter frame mode [ON/OFF]:</source>
+        <translation>Molduras [Ligadas (ON)/Desligadas (OFF)]:</translation>
+    </message>
+    <message>
+        <source>Specify first point or [Frames/Polyline]:</source>
+        <translation>Indique o primeiro ponto ou [Molduras (F)/Polilinha (P)]:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Desfazer (U)] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Pick a closed polyline (only straight segments).</source>
+        <translation>Escolha uma polilinha fechada (só trechos retos).</translation>
+    </message>
+    <message>
+        <source>Wipeout</source>
+        <translation>Máscara (wipeout)</translation>
+    </message>
+    <message>
+        <source>Wipeout frames</source>
+        <translation>Molduras das máscaras</translation>
+    </message>
+    <message>
+        <source>Wipeout frames are on.</source>
+        <translation>Molduras das máscaras ligadas.</translation>
+    </message>
+    <message>
+        <source>Wipeout frames are off.</source>
+        <translation>Molduras das máscaras desligadas.</translation>
     </message>
 </context>
 <context>

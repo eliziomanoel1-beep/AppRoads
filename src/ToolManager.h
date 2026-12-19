@@ -80,7 +80,7 @@ private:
         Block, Insert, AttDef, Explode, MatchProp, Hatch,
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
-        List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline
+        List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -166,7 +166,8 @@ private:
     double m_revArc = 0.0; // comprimento do arco da nuvem (0 = automático)
     int m_revMode = 0;     // 0 = retangular, 1 = poligonal, 2 = objeto
     quint64 m_divideId = 0;
-    bool m_splineCV = false; // SPLINE pelos vértices de controle (senão, passa pelos pontos)
+    bool m_splineCV = false;
+    int m_wipeMode = 0; // 0 = pontos, 1 = escolher polilinha, 2 = molduras // SPLINE pelos vértices de controle (senão, passa pelos pontos)
     std::shared_ptr<SplineEntity> splineFromPoints(bool closed) const;
     // Menu Spline: "CV" = vértices de controle, "FIT" = pontos de ajuste.
 public:

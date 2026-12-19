@@ -280,7 +280,7 @@ private:
                 }
                 path.closeSubpath();
             }
-            m_p.fillPath(path, color);
+            m_p.fillPath(path, hatch.wipeout ? QColor(Qt::white) : color); // wipeout: cobre com o papel
             return;
         }
 

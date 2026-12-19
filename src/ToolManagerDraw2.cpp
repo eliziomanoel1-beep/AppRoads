@@ -82,6 +82,12 @@ bool ToolManager::draw2Prompt(QString& text) const
     case Tool::Boundary:
         text = tr("Pick internal point (Enter = finish):");
         return true;
+    case Tool::Wipeout:
+        text = m_wipeMode == 1 ? tr("Select a closed polyline:")
+               : m_wipeMode == 2 ? tr("Enter frame mode [ON/OFF]:")
+               : m_points.empty() ? tr("Specify first point or [Frames/Polyline]:")
+                                  : tr("Specify next point or [Undo] (Enter = finish):");
+        return true;
     case Tool::Spline:
         if (m_points.empty())
             text = m_splineCV ? tr("Specify first control vertex or [Method]:") : tr("Specify first point or [Method]:");
@@ -220,6 +226,30 @@ bool ToolManager::draw2Point(const WorldPoint& p)
         m_step = int(m_points.size());
         prompt();
         return true;
+    case Tool::Wipeout:
+        if (m_wipeMode == 1) {
+            const quint64 id = pickAt(p);
+            const EntityPtr e = m_doc->entity(id);
+            std::vector<WorldPoint> loop;
+            if (e && e->type() == EntityType::Polyline) {
+                const PolylineEntity pl = static_cast<const PolylineEntity&>(*e).flattened();
+                if (pl.closed)
+                    loop = pl.points;
+            }
+            if (loop.size() < 3) {
+                emit message(tr("Pick a closed polyline (only straight segments)."));
+                return true;
+            }
+            auto h = std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0);
+            h->wipeout = true;
+            m_doc->removeEntities({id}, tr("Wipeout"));
+            addDrawn(h, tr("Wipeout"));
+            return true;
+        }
+        if (m_wipeMode == 0 && (m_points.empty() || distance(m_points.back(), p) > 0))
+            m_points.push_back(p);
+        prompt();
+        return true;
     case Tool::Spline:
         if (m_points.empty() || distance(m_points.back(), p) > 0)
             m_points.push_back(p);
@@ -305,6 +335,42 @@ bool ToolManager::draw2Input(const QString& upper, double value, bool number)
         finish();
         return true;
     }
+    case Tool::Wipeout:
+        if (m_wipeMode == 2) {
+            const bool on = isOpt(upper, {"ON", "LIGADO", "SIM", "S", "Y"});
+            const bool off = isOpt(upper, {"OFF", "DESLIGADO", "NAO", "N"});
+            if (!on && !off)
+                return false;
+            // Vale para todas as máscaras do desenho (como a variável do CAD).
+            std::vector<std::pair<quint64, EntityPtr>> changes;
+            for (const auto& [id, e] : m_doc->entities())
+                if (auto* h = dynamic_cast<const HatchEntity*>(e.get()); h && h->wipeout && h->wipeoutFrame != on) {
+                    auto c = std::static_pointer_cast<HatchEntity>(h->clone());
+                    c->wipeoutFrame = on;
+                    changes.push_back({id, c});
+                }
+            if (!changes.empty())
+                m_doc->replaceEntities(changes, tr("Wipeout frames"));
+            emit message(on ? tr("Wipeout frames are on.") : tr("Wipeout frames are off."));
+            finish();
+            return true;
+        }
+        if (m_points.empty() && isOpt(upper, {"F", "FRAMES", "MOLDURAS"})) {
+            m_wipeMode = 2;
+            prompt();
+            return true;
+        }
+        if (m_points.empty() && isOpt(upper, {"P", "POLYLINE", "POLILINHA"})) {
+            m_wipeMode = 1;
+            prompt();
+            return true;
+        }
+        if (!m_points.empty() && isOpt(upper, {"U", "UNDO", "DESFAZER"})) {
+            m_points.pop_back();
+            prompt();
+            return true;
+        }
+        return false;
     case Tool::Spline:
         if (isOpt(upper, {"M", "METHOD", "METODO"}) && m_points.empty()) {
             m_splineCV = !m_splineCV;
@@ -363,6 +429,16 @@ bool ToolManager::draw2Input(const QString& upper, double value, bool number)
 
 bool ToolManager::draw2Enter()
 {
+    if (m_tool == Tool::Wipeout && m_wipeMode == 0) {
+        if (m_points.size() >= 3) {
+            auto h = std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{m_points}, QStringLiteral("SOLID"), 1.0, 0.0);
+            h->wipeout = true;
+            addDrawn(h, tr("Wipeout"));
+        } else {
+            finish();
+        }
+        return true;
+    }
     if (m_tool == Tool::Spline) {
         if (m_points.size() >= 2)
             addDrawn(splineFromPoints(false), tr("Spline"));
@@ -388,6 +464,12 @@ bool ToolManager::draw2Enter()
 void ToolManager::draw2Preview(std::vector<EntityPtr>& out) const
 {
     const WorldPoint& c = m_cursor;
+    if (m_tool == Tool::Wipeout && m_wipeMode == 0 && !m_points.empty()) {
+        std::vector<WorldPoint> pts = m_points;
+        pts.push_back(c);
+        out.push_back(std::make_shared<PolylineEntity>(pts, pts.size() > 2));
+        return;
+    }
     if (m_tool == Tool::Spline && !m_points.empty()) {
         std::vector<WorldPoint> pts = m_points;
         if (distance(pts.back(), c) > 0)

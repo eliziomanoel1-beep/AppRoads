@@ -1381,6 +1381,34 @@ int main(int argc, char* argv[])
         CHECK(moved->moveGrip(0, {-5, 0}) && near(moved->evaluate(16).front().x, -5.0));
     }
 
+    // WIPEOUT: pontos; DXF ida e volta com o contorno certo; molduras.
+    {
+        Document wd;
+        ToolManager wt(&wd);
+        wt.start("WIPEOUT");
+        wt.pointPicked({100, 200});
+        wt.pointPicked({110, 200});
+        wt.pointPicked({110, 205});
+        wt.pointPicked({100, 207});
+        wt.enter();
+        auto w = lastOf<HatchEntity>(wd);
+        CHECK(w && w->wipeout && w->loops.front().size() == 4);
+        DxfDrawing back;
+        QString err;
+        const QByteArray data = writeDxfData(wd);
+        CHECK(data.contains("WIPEOUT") && data.contains("AcDbWipeout"));
+        CHECK(readDxfData(data, back, &err));
+        const HatchEntity* rb = nullptr;
+        for (const auto& e : back.entities)
+            if (auto* h = dynamic_cast<const HatchEntity*>(e.get()); h && h->wipeout)
+                rb = h;
+        CHECK(rb && rb->loops.front().size() == 4 && near(rb->loops.front()[3].y, 207.0) && near(rb->loops.front()[1].x, 110.0));
+        wt.start("WIPEOUT");
+        wt.input("F");
+        wt.input("OFF");
+        CHECK(!lastOf<HatchEntity>(wd)->wipeoutFrame);
+    }
+
     // DONUT, DIVIDE, MEASURE, REVCLOUD, BOUNDARY.
     {
         Document dd;

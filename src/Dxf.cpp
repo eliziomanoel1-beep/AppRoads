@@ -708,6 +708,29 @@ private:
             line->elevation = r.num(30);
             line->endZ = r.num(31);
             add(out, line, r, false);
+        } else if (t == QLatin1String("WIPEOUT")) {
+            const WorldPoint ins = r.point(10), u = r.point(11), v = r.point(12);
+            std::vector<WorldPoint> loop;
+            for (size_t k = 0; k < r.g.size(); ++k) {
+                if (r.g[k].first == 14)
+                    loop.push_back({toNum(r.g[k].second), 0.0});
+                else if (r.g[k].first == 24 && !loop.empty())
+                    loop.back().y = toNum(r.g[k].second);
+            }
+            // Retangular (2 cantos) vira 4 pontos.
+            if (loop.size() == 2)
+                loop = {loop[0], {loop[1].x, loop[0].y}, loop[1], {loop[0].x, loop[1].y}};
+            if (loop.size() > 3 && distance(loop.front(), loop.back()) < 1e-12)
+                loop.pop_back();
+            std::vector<WorldPoint> world;
+            for (const WorldPoint& q : loop)
+                world.push_back(ins + u * (q.x + 0.5) + v * (0.5 - q.y));
+            if (world.size() >= 3) {
+                auto h = std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{world}, QStringLiteral("SOLID"), 1.0, 0.0);
+                h->wipeout = true;
+                h->wipeoutFrame = (r.integer(70, 7) & 1) != 0;
+                add(out, h, r, false);
+            }
         } else if (t == QLatin1String("XLINE") || t == QLatin1String("RAY")) {
             auto x = std::make_shared<XLineEntity>(r.point(10), r.point(11, {1, 0}), t == QLatin1String("RAY"));
             x->elevation = r.num(30);
@@ -1338,6 +1361,15 @@ private:
     {
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("CLASSES"));
+        // WIPEOUT precisa da classe declarada (como o CAD grava).
+        p(0, QStringLiteral("CLASS"));
+        p(1, QStringLiteral("WIPEOUT"));
+        p(2, QStringLiteral("AcDbWipeout"));
+        p(3, QStringLiteral("WipeOut|Product Desc: Object Enabler for WipeOut entity | Company: Autodesk, Inc. | WEB Address: www.autodesk.com"));
+        pi(90, 2175);
+        pi(91, 0);
+        pi(280, 0);
+        pi(281, 1);
         p(0, QStringLiteral("ENDSEC"));
     }
 
@@ -1888,6 +1920,40 @@ private:
             break;
         }
         case EntityType::Hatch: {
+            if (static_cast<const HatchEntity&>(e).wipeout && !static_cast<const HatchEntity&>(e).loops.empty()) {
+                // WIPEOUT como o CAD grava: quadrado do tamanho da maior medida, contorno em
+                // coordenadas da "imagem" (-0,5 a 0,5, Y para baixo).
+                const auto& x = static_cast<const HatchEntity&>(e);
+                const auto& loop = x.loops.front();
+                Box b;
+                for (const WorldPoint& q : loop)
+                    b.add(q);
+                const double size = std::max({b.maxX - b.minX, b.maxY - b.minY, 1e-9});
+                common(QStringLiteral("WIPEOUT"), e, owner);
+                p(100, QStringLiteral("AcDbWipeout"));
+                pi(90, 0);
+                pt(10, {b.minX, b.minY}, x.elevation);
+                pt(11, {size, 0.0});
+                pt(12, {0.0, size});
+                p(13, 1.0);
+                p(23, 1.0);
+                p(340, QStringLiteral("0"));
+                pi(70, x.wipeoutFrame ? 7 : 6);
+                pi(280, 1);
+                pi(281, 50);
+                pi(282, 50);
+                pi(283, 0);
+                pi(290, 0);
+                p(360, QStringLiteral("0"));
+                pi(71, 2);
+                pi(91, int(loop.size()) + 1);
+                for (size_t k = 0; k <= loop.size(); ++k) {
+                    const WorldPoint& q = loop[k % loop.size()];
+                    p(14, (q.x - b.minX) / size - 0.5);
+                    p(24, 0.5 - (q.y - b.minY) / size);
+                }
+                break;
+            }
             const auto& x = static_cast<const HatchEntity&>(e);
             const HatchPattern* pat = findHatchPattern(x.pattern);
             const bool solid = x.isSolid();
