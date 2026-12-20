@@ -336,6 +336,8 @@ public:
     bool hatchActive() const { return m_tool == Tool::Hatch; }
     // Cores do gradiente (GRADIENT): ficam para o próximo uso.
     Color gradColor1 = Color::fromIndex(5);
+    // Cor da hachura de padrão escolhida na aba Hatch (Color 1); vazio = a cor atual (ByLayer...).
+    std::optional<Color> hatchColor;
     Color gradColor2 = Color::fromIndex(2);
     void finishHatch() { if (m_tool == Tool::Hatch) commitHatch(); }
 private:

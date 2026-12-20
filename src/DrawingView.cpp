@@ -2321,7 +2321,7 @@ void DrawingView::drawCompass(QPainter& painter) const
     right.lineTo(c - north * (h * 0.55) + east * w);
     right.lineTo(c);
     right.closeSubpath();
-    painter.setPen(QPen(QColor(230, 230, 230), 1.2));
+    painter.setPen(QPen(lightBackground() ? QColor(40, 48, 60) : QColor(230, 230, 230), 1.2));
     painter.setBrush(QColor(230, 90, 80));
     painter.drawPath(left);
     painter.setBrush(Qt::NoBrush);
@@ -2339,7 +2339,11 @@ void DrawingView::drawCompass(QPainter& painter) const
         painter.setPen(Qt::NoPen);
         painter.setBrush(kBackground);
         painter.drawEllipse(box);
-        painter.setPen(i == 0 ? QColor(255, 255, 255) : QColor(170, 180, 195));
+        // Fundo claro: letras escuras (o N mais forte), senão somem no branco.
+        if (lightBackground())
+            painter.setPen(i == 0 ? QColor(17, 24, 39) : QColor(59, 71, 90));
+        else
+            painter.setPen(i == 0 ? QColor(255, 255, 255) : QColor(170, 180, 195));
         painter.drawText(box, Qt::AlignCenter, letters[i]);
     }
     // Ângulo da vista, quando girada.
@@ -2348,7 +2352,7 @@ void DrawingView::drawCompass(QPainter& painter) const
         small.setPointSizeF(8.0);
         small.setBold(false);
         painter.setFont(small);
-        painter.setPen(QColor(170, 180, 195));
+        painter.setPen(lightBackground() ? QColor(59, 71, 90) : QColor(170, 180, 195));
         painter.drawText(QRectF(c.x() - 50, c.y() + r + 10, 100, 16), Qt::AlignCenter,
                          QStringLiteral("%1°").arg(QLocale().toString(upAzimuthDegrees(), 'f', 1)));
     }

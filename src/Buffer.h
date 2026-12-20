@@ -23,4 +23,9 @@ struct Options {
 // Contornos fechados do resultado (externos e furos).
 std::vector<std::vector<WorldPoint>> compute(const std::vector<const Entity*>& objects, const Options& options);
 
+// Contorno fechado com as voltas redondas como arcos de verdade: devolve os vértices e o
+// bulge de cada trecho (0 = reta), para uma polilinha fechada.
+void withArcs(const std::vector<WorldPoint>& ring, const std::vector<const Entity*>& objects, const Options& options,
+              std::vector<WorldPoint>& points, std::vector<double>& bulges);
+
 }

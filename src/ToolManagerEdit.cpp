@@ -360,8 +360,18 @@ void ToolManager::editBuffer()
     o.dissolve = m_bufDissolve;
     const auto rings = buffer::compute(objects, o);
     std::vector<EntityPtr> added;
-    for (const auto& ring : rings)
-        added.push_back(std::make_shared<PolylineEntity>(ring, true));
+    for (const auto& ring : rings) {
+        // Voltas redondas como arcos de verdade (bulge), não pedacinhos retos.
+        std::vector<WorldPoint> pts;
+        std::vector<double> bulges;
+        buffer::withArcs(ring, objects, o, pts, bulges);
+        auto pl = std::make_shared<PolylineEntity>(pts, true);
+        pl->bulges = bulges;
+        pl->bulges.resize(pl->segmentCount(), 0.0);
+        if (!pl->hasArcs())
+            pl->bulges.clear();
+        added.push_back(pl);
+    }
     if (!added.empty())
         m_doc->addNewEntities(added, tr("Buffer"));
     if (added.empty())

@@ -2666,6 +2666,7 @@ void MainWindow::createRibbon()
     m_hatchScaleSpin->setRange(0.0001, 1e6);
     m_hatchScaleSpin->setPrefix(tr("Scale "));
     m_hatchScaleSpin->setToolTip(tr("Pattern scale"));
+    m_hatchScaleSpin->setKeyboardTracking(false); // aplica no Enter, nas setas e ao sair
     hProps->addWidget(m_hatchScaleSpin, 2);
     m_hatchAngleSpin = new QDoubleSpinBox(this);
     m_hatchAngleSpin->setDecimals(2);
@@ -2673,11 +2674,14 @@ void MainWindow::createRibbon()
     m_hatchAngleSpin->setPrefix(tr("Angle "));
     m_hatchAngleSpin->setSuffix(QStringLiteral("\u00B0"));
     m_hatchAngleSpin->setToolTip(tr("Pattern angle"));
+    m_hatchAngleSpin->setKeyboardTracking(false);
     hProps->addWidget(m_hatchAngleSpin, 2);
     RibbonPanel* hGradient = m_ribbon->addPanel(m_hatchTab, tr("Gradient"));
     for (int k = 0; k < 2; ++k) {
         m_gradButtons[k] = hGradient->addSmall(QIcon(), k == 0 ? tr("Color 1") : tr("Color 2"),
-                                               tr("Gradient color (patterns GR_...)"), [this, k] { pickGradientColor(k); });
+                                               k == 0 ? tr("Hatch color (first gradient color in GR_... patterns)")
+                                                      : tr("Second gradient color (two-color gradients GR_...)"),
+                                               [this, k] { pickGradientColor(k); });
     }
     RibbonPanel* hOrigin = m_ribbon->addPanel(m_hatchTab, tr("Origin"));
     hOrigin->addLarge(icon("point"), tr("Set Origin"), tr("Click the point where the pattern starts"), [this] {
@@ -2711,6 +2715,8 @@ void MainWindow::createRibbon()
     });
     m_ribbon->setTabShown(m_hatchTab, false);
     connect(m_hatchPatternCombo, &QComboBox::activated, this, [this] { applyHatchOptions(); });
+    connect(m_hatchScaleSpin, &QDoubleSpinBox::valueChanged, this, [this] { applyHatchOptions(); });
+    connect(m_hatchAngleSpin, &QDoubleSpinBox::valueChanged, this, [this] { applyHatchOptions(); });
     connect(m_hatchScaleSpin, &QDoubleSpinBox::editingFinished, this, [this] { applyHatchOptions(); });
     connect(m_hatchAngleSpin, &QDoubleSpinBox::editingFinished, this, [this] { applyHatchOptions(); });
     connect(m_hatchAssocCheck, &QCheckBox::toggled, this, [this] { applyHatchOptions(); });
@@ -2728,6 +2734,31 @@ void MainWindow::createRibbon()
 void MainWindow::pickGradientColor(int which)
 {
     const std::vector<quint64> ids = m_tools->hatchActive() ? std::vector<quint64>{} : selectedHatches();
+    const QString pattern = ids.empty() ? m_tools->hatchPattern()
+                                        : static_cast<const HatchEntity&>(*m_doc->entity(ids.front())).pattern;
+    if (which == 0 && !pattern.startsWith(QLatin1String("GR_"), Qt::CaseInsensitive)) {
+        // Hachura de padrão: Color 1 é a cor da hachura (ByLayer, índice ou RGB), como no AutoCAD.
+        Color c = m_tools->hatchColor.value_or(m_doc->currentProps().color);
+        if (!ids.empty())
+            c = m_doc->entity(ids.front())->props.color;
+        if (!ColorDialog::choose(c, true, this))
+            return;
+        if (ids.empty()) {
+            m_tools->hatchColor = c;
+            emit m_tools->previewChanged();
+        } else {
+            std::vector<std::pair<quint64, EntityPtr>> changes;
+            for (quint64 id : ids) {
+                auto h = m_doc->entity(id)->clone();
+                h->props.color = c;
+                changes.push_back({id, EntityPtr(h)});
+            }
+            m_doc->replaceEntities(changes, tr("Hatch color"));
+            m_doc->select(ids);
+        }
+        refreshHatchUi();
+        return;
+    }
     Color c = which == 0 ? m_tools->gradColor1 : m_tools->gradColor2;
     if (!ids.empty()) {
         const auto& h = static_cast<const HatchEntity&>(*m_doc->entity(ids.front()));
@@ -2786,8 +2817,11 @@ void MainWindow::refreshHatchUi()
         assoc = h.associative;
     }
     m_hatchPatternCombo->setCurrentIndex(std::max(0, m_hatchPatternCombo->findText(pattern, Qt::MatchFixedString)));
-    m_hatchScaleSpin->setValue(scale);
-    m_hatchAngleSpin->setValue(angle * 180.0 / 3.14159265358979323846);
+    // Não troca o número enquanto a pessoa está digitando nele.
+    if (!m_hatchScaleSpin->hasFocus())
+        m_hatchScaleSpin->setValue(scale);
+    if (!m_hatchAngleSpin->hasFocus())
+        m_hatchAngleSpin->setValue(angle * 180.0 / 3.14159265358979323846);
     m_hatchAssocCheck->setChecked(assoc);
     {
         Color g[2] = {m_tools->gradColor1, m_tools->gradColor2};
@@ -2796,11 +2830,27 @@ void MainWindow::refreshHatchUi()
             g[0] = h.gradColor1;
             g[1] = h.gradColor2;
         }
+        const bool gradient = pattern.startsWith(QLatin1String("GR_"), Qt::CaseInsensitive);
+        if (!gradient) {
+            // Padrão: Color 1 mostra a cor da hachura (a do layer quando ByLayer).
+            Color c = m_tools->hatchColor.value_or(m_doc->currentProps().color);
+            QString layerName = m_doc->currentLayer();
+            if (!ids.empty()) {
+                c = m_doc->entity(ids.front())->props.color;
+                layerName = m_doc->entity(ids.front())->props.layer;
+            }
+            if (c.isByLayer() || c.isByBlock()) {
+                const Layer* l = m_doc->layer(layerName);
+                c = l ? l->color : Color::fromIndex(7);
+            }
+            g[0] = c;
+        }
         for (int k = 0; k < 2; ++k) {
             QPixmap swatch(32, 32);
-            swatch.fill(g[k].toQColor());
+            swatch.fill(k == 1 && !gradient ? QColor(0, 0, 0, 0) : g[k].toQColor());
             m_gradButtons[k]->setIcon(QIcon(swatch));
-            m_gradButtons[k]->setEnabled(pattern.startsWith(QLatin1String("GR_"), Qt::CaseInsensitive));
+            // Color 2 só existe no gradiente de duas cores.
+            m_gradButtons[k]->setEnabled(k == 0 || gradient);
         }
     }
     // Uma hachura que perdeu o contorno não volta a ser associativa por aqui.

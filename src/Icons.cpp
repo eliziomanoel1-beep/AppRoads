@@ -1445,7 +1445,8 @@ private:
         if (m_light.isNull()) {
             QImage img = m_dark.toImage().convertToFormat(QImage::Format_ARGB32);
             const int w = img.width(), h = img.height();
-            // Tema claro: traços cinza viram quase pretos e as cores ficam fechadas e vivas.
+            // Tema claro: traços cinza claros viram cinza médio-escuro (não preto); das cores, só
+            // as claras demais para o fundo branco (amarelo, verde-claro...) escurecem um pouco.
             for (int y = 0; y < h; ++y) {
                 auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
                 for (int x = 0; x < w; ++x) {
@@ -1455,33 +1456,12 @@ private:
                     const int hue = c.hslHue() < 0 ? 0 : c.hslHue();
                     if (c.hslSaturation() <= 120) {
                         if (c.lightness() >= 110)
-                            line[x] = qRgba(0x1f, 0x29, 0x37, c.alpha());
-                    } else if (c.lightness() > 80) {
+                            line[x] = qRgba(0x55, 0x60, 0x70, c.alpha());
+                    } else if (c.lightness() > 130) {
                         const bool yellow = hue >= 35 && hue <= 70; // amarelo some no branco: vira âmbar
-                        const int l = yellow ? 70 : std::min(85, c.lightness());
-                        line[x] = QColor::fromHsl(hue, 255, l, c.alpha()).rgba();
+                        const int l = yellow ? 105 : std::min(120, c.lightness());
+                        line[x] = QColor::fromHsl(hue, std::max(c.hslSaturation(), 200), l, c.alpha()).rgba();
                     }
-                }
-            }
-            // Traços mais grossos: engorda 1 px (no desenho de 64 px) o que é traço,
-            // para não sumir quando o ícone fica pequeno.
-            const QImage src = img;
-            for (int y = 0; y < h; ++y) {
-                auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-                for (int x = 0; x < w; ++x) {
-                    if (qAlpha(line[x]) >= 200)
-                        continue;
-                    QRgb best = line[x];
-                    for (int dy = -1; dy <= 1; ++dy)
-                        for (int dx = -1; dx <= 1; ++dx) {
-                            const int xx = x + dx, yy = y + dy;
-                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || dx * dx + dy * dy > 2)
-                                continue;
-                            const QRgb n = reinterpret_cast<const QRgb*>(src.constScanLine(yy))[xx];
-                            if (qAlpha(n) > qAlpha(best) && qAlpha(n) >= 160)
-                                best = n;
-                        }
-                    line[x] = best;
                 }
             }
             m_light = QPixmap::fromImage(img);

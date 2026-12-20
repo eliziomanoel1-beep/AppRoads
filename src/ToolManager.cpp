@@ -1655,6 +1655,7 @@ void ToolManager::commitHatch()
         auto hatch = std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle);
         hatch->gradColor1 = gradColor1;
         hatch->gradColor2 = gradColor2;
+        const bool colored = hatchColor && !hatch->isGradient();
         // Associativa se o contorno veio só de um jeito (clicando dentro ou selecionando).
         const bool mixed = m_hatchBySelection && !m_hatchSeeds.empty();
         if (m_hatchAssociative && !mixed && !m_hatchBoundaryIds.empty()) {
@@ -1662,7 +1663,16 @@ void ToolManager::commitHatch()
             hatch->boundaryIds = m_hatchBoundaryIds;
             hatch->seeds = m_hatchSeeds;
         }
-        m_doc->addNewEntities({hatch}, tr("Hatch"));
+        if (colored) {
+            // Cor escolhida na aba Hatch: o resto vem das propriedades atuais.
+            hatch->props = m_doc->currentProps();
+            hatch->props.layer = m_doc->currentLayer();
+            hatch->props.color = *hatchColor;
+            hatch->space = m_doc->editSpace();
+            m_doc->addEntities({hatch}, tr("Hatch"));
+        } else {
+            m_doc->addNewEntities({hatch}, tr("Hatch"));
+        }
     }
     m_hatchLoops.clear();
     m_hatchBoundaryIds.clear();
@@ -1701,8 +1711,17 @@ std::vector<EntityPtr> ToolManager::snapGeometry() const
 std::vector<EntityPtr> ToolManager::preview() const
 {
     std::vector<EntityPtr> out;
-    if (m_tool == Tool::Hatch && !m_hatchLoops.empty())
-        out.push_back(std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle));
+    if (m_tool == Tool::Hatch && !m_hatchLoops.empty()) {
+        auto h = std::make_shared<HatchEntity>(m_hatchLoops, m_hatchPattern, m_hatchScale, m_hatchAngle);
+        h->gradColor1 = gradColor1;
+        h->gradColor2 = gradColor2;
+        if (hatchColor && !h->isGradient()) {
+            h->props = m_doc->currentProps();
+            h->props.layer = m_doc->currentLayer();
+            h->props.color = *hatchColor;
+        }
+        out.push_back(h);
+    }
     if (m_tool == Tool::ImageAttach && m_step == 1)
         out.push_back(imagePreview(m_cursor, m_imageScale));
     if (m_tool == Tool::ImageAttach && m_step == 2 && !m_points.empty())

@@ -172,8 +172,16 @@ QTreeWidgetItem* PropertiesPanel::addCategory(const QString& title)
 
 void PropertiesPanel::addReadOnly(QTreeWidgetItem* category, const QString& label, const QString& value)
 {
-    auto* item = new QTreeWidgetItem(category, {label, value});
-    item->setForeground(1, palette().color(QPalette::PlaceholderText));
+    // Só leitura, mas dá para selecionar e copiar (Ctrl+C ou botão direito > Copiar).
+    auto* item = new QTreeWidgetItem(category, {label});
+    auto* edit = new QLineEdit(value, m_tree);
+    edit->setFrame(false);
+    edit->setReadOnly(true);
+    edit->setCursorPosition(0);
+    edit->setToolTip(value);
+    edit->setStyleSheet(QStringLiteral("QLineEdit { background: transparent; color: %1; }")
+                            .arg(palette().color(QPalette::PlaceholderText).name()));
+    m_tree->setItemWidget(item, 1, edit);
 }
 
 void PropertiesPanel::addEdit(QTreeWidgetItem* category, const QString& label, const QString& value,

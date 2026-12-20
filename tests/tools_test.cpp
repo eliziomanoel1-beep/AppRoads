@@ -3743,6 +3743,29 @@ int main(int argc, char* argv[])
                 CHECK(std::abs(static_cast<const PolylineEntity&>(*e).area() - 500) < 1e-3);
             }
         CHECK(polys == 1);
+        // Pontas redondas viram arcos de verdade: 2 retas + 2 meias-voltas.
+        Document rd;
+        ToolManager rt(&rd);
+        rd.select(rd.addEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 100, N})}, QStringLiteral("t")));
+        rt.start(QStringLiteral("BUFFER"));
+        rt.input(QStringLiteral("5"));
+        for (const auto& [id, e] : rd.entities())
+            if (e->type() == EntityType::Polyline) {
+                const auto& pl = static_cast<const PolylineEntity&>(*e);
+                CHECK(pl.points.size() == 4 && pl.hasArcs());
+                CHECK(std::abs(pl.area() - (1000 + pi * 25)) < 1e-3);
+            }
+        // Ponto: um círculo em dois arcos.
+        Document pd;
+        ToolManager pt(&pd);
+        pd.select(pd.addEntities({std::make_shared<PointEntity>(WorldPoint{E, N})}, QStringLiteral("t")));
+        pt.start(QStringLiteral("BUFFER"));
+        pt.input(QStringLiteral("5"));
+        for (const auto& [id, e] : pd.entities())
+            if (e->type() == EntityType::Polyline) {
+                const auto& pl = static_cast<const PolylineEntity&>(*e);
+                CHECK(pl.points.size() == 3 && std::abs(pl.area() - pi * 25) < 1e-3);
+            }
     }
 
     {

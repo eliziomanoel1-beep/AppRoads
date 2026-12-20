@@ -6514,10 +6514,6 @@ Restart now?</translation>
         <translation>Cor 2</translation>
     </message>
     <message>
-        <source>Gradient color (patterns GR_...)</source>
-        <translation>Cor do gradiente (padrões GR_...)</translation>
-    </message>
-    <message>
         <source>Gradient color</source>
         <translation>Cor do gradiente</translation>
     </message>
@@ -8441,6 +8437,18 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Options...</source>
         <translation>Opções...</translation>
+    </message>
+    <message>
+        <source>Hatch color (first gradient color in GR_... patterns)</source>
+        <translation>Cor da hachura (primeira cor do gradiente nos padrões GR_...)</translation>
+    </message>
+    <message>
+        <source>Second gradient color (two-color gradients GR_...)</source>
+        <translation>Segunda cor do gradiente (gradientes de duas cores GR_...)</translation>
+    </message>
+    <message>
+        <source>Hatch color</source>
+        <translation>Cor da hachura</translation>
     </message>
 </context>
 <context>
