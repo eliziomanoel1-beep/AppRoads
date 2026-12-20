@@ -106,12 +106,12 @@ int s_xrefFade = 50;
 QColor modelBackground()
 {
     const QColor c = drawColors().background;
-    return Theme::light() && c == DrawColors().background ? QColor(Qt::white) : c;
+    return Theme::lightDrawing() && c == DrawColors().background ? QColor(Qt::white) : c;
 }
 QColor sheetBackground()
 {
     const QColor c = drawColors().sheetBackground;
-    return Theme::light() && c == DrawColors().sheetBackground ? QColor(0xd5, 0xda, 0xe1) : c;
+    return Theme::lightDrawing() && c == DrawColors().sheetBackground ? QColor(0xd5, 0xda, 0xe1) : c;
 }
 #define kBackground (modelBackground()) // OPTIONS > Display > Colors (e o tema)
 bool lightBackground() { return kBackground.lightness() > 140; }
@@ -2015,6 +2015,8 @@ void DrawingView::buildGrid(std::vector<Vertex>& out) const
 
 void DrawingView::buildCursor(std::vector<Vertex>& out) const
 {
+    if (m_overVpControls)
+        return;
     const QColor cursorColor = inPaper() ? drawColors().sheetCursor : kCursorColor;
     // Na folha o cursor fica escuro sobre o papel branco e claro sobre o fundo escuro em volta,
     // para nunca sumir (cada pedaço da cruz pega a cor certa para o que está embaixo).
@@ -2701,6 +2703,18 @@ void DrawingView::mouseMoveEvent(QMouseEvent* event)
 {
     m_mouse = event->position();
     m_mouseInside = true;
+    {
+        bool over = false;
+        if (!inPaper() && !(event->buttons() & (Qt::LeftButton | Qt::MiddleButton)))
+            for (const QRectF& r : m_vpControls)
+                over = over || r.contains(m_mouse);
+        if (over != m_overVpControls) {
+            m_overVpControls = over;
+            if (!m_orbitMode)
+                setCursor(over ? Qt::ArrowCursor : Qt::BlankCursor);
+            update();
+        }
+    }
 
     // Menu da alça: aparece parado em cima de uma alça de polilinha; some ao sair.
     if (!m_gripHoverTimer) {

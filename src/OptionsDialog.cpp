@@ -112,7 +112,7 @@ OptionsDialog::OptionsDialog(const QString& drawingName, int tab, QWidget* paren
     setWindowTitle(tr("Options"));
     m_o = appOptions();
     m_colors = drawColors();
-    m_light = Theme::light();
+    m_theme = Theme::mode();
     const QSettings s;
     m_xrefFade = s.value(QStringLiteral("xrefFade"), 50).toInt();
     m_lockFade = s.value(QStringLiteral("layLockFade"), 50).toInt();
@@ -165,7 +165,7 @@ void OptionsDialog::apply()
     m_o.save();
     drawColors() = m_colors;
     m_colors.save();
-    Theme::setLight(m_light);
+    Theme::setMode(m_theme);
     QSettings s;
     s.setValue(QStringLiteral("xrefFade"), m_xrefFade);
     s.setValue(QStringLiteral("layLockFade"), m_lockFade);
@@ -264,9 +264,52 @@ QWidget* OptionsDialog::displayTab()
     QGroupBox* win = group(tr("Window Elements"), l);
     auto* theme = new QComboBox(w);
     theme->addItem(tr("Dark"));
+    theme->addItem(tr("Light with dark drawing area"));
     theme->addItem(tr("Light"));
-    theme->setCurrentIndex(m_light ? 1 : 0);
-    connect(theme, &QComboBox::currentIndexChanged, this, [this](int i) { m_light = i == 1; });
+    theme->setCurrentIndex(m_theme);
+    // Prévia: como ficam a interface e a área de desenho em cada tema.
+    auto* themePreview = new QLabel(w);
+    auto paintPreview = [themePreview](int mode) {
+        const bool lightUi = mode != 0, lightDraw = mode == 2;
+        const QColor bar = lightUi ? QColor(0xdd, 0xe3, 0xeb) : QColor(0x0a, 0x0f, 0x1a);
+        const QColor panel = lightUi ? QColor(0xf8, 0xf9, 0xfb) : QColor(0x13, 0x1b, 0x2b);
+        const QColor frame = lightUi ? QColor(0xe4, 0xe8, 0xee) : QColor(0x13, 0x1b, 0x2b);
+        const QColor ink = lightUi ? QColor(0x33, 0x41, 0x55) : QColor(0xcb, 0xd5, 0xe1);
+        const QColor bg = lightDraw ? QColor(Qt::white) : QColor(0x0d, 0x13, 0x20);
+        const QColor gridMinor = lightDraw ? QColor(0xf2, 0xf2, 0xf2) : QColor(0x17, 0x20, 0x33);
+        const QColor gridMajor = lightDraw ? QColor(0xe0, 0xe0, 0xe0) : QColor(0x26, 0x32, 0x4a);
+        const QColor line = lightDraw ? QColor(20, 20, 20) : QColor(235, 235, 235);
+        QPixmap pm(240, 140);
+        pm.fill(frame);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.fillRect(QRect(0, 0, 240, 10), bar);                 // menus
+        p.fillRect(QRect(4, 13, 232, 26), panel);             // faixa de ferramentas
+        p.setPen(QPen(ink, 1.6));
+        for (int i = 0; i < 6; ++i)
+            p.drawRect(QRectF(10 + i * 22, 18, 12, 12));
+        p.fillRect(QRect(186, 44, 50, 92), panel);            // propriedades
+        for (int i = 0; i < 6; ++i)
+            p.drawLine(QPointF(192, 54 + i * 12), QPointF(228, 54 + i * 12));
+        const QRect draw(4, 44, 178, 92);
+        p.fillRect(draw, bg);                                  // área de desenho
+        for (int x = draw.left(); x < draw.right(); x += 9)
+            p.setPen(x % 45 == draw.left() % 45 ? gridMajor : gridMinor), p.drawLine(x, draw.top(), x, draw.bottom());
+        for (int y = draw.top(); y < draw.bottom(); y += 9)
+            p.setPen((y - draw.top()) % 45 == 0 ? gridMajor : gridMinor), p.drawLine(draw.left(), y, draw.right(), y);
+        p.setPen(QPen(line, 1.5));
+        p.drawLine(QPointF(20, 120), QPointF(90, 70));
+        p.drawEllipse(QPointF(130, 92), 22, 22);
+        p.setPen(QPen(QColor(0x2b, 0xc4, 0x6a), 1.5));
+        p.drawLine(QPointF(90, 70), QPointF(160, 60));
+        p.end();
+        themePreview->setPixmap(pm);
+    };
+    paintPreview(m_theme);
+    connect(theme, &QComboBox::currentIndexChanged, this, [this, paintPreview](int i) {
+        m_theme = i;
+        paintPreview(i);
+    });
     add(win, labeled(tr("Color theme:"), theme));
     add(win, check(tr("Display File Tabs"), m_o.fileTabs, w));
     add(win, check(tr("Show ToolTips"), m_o.showTooltips, w));
@@ -284,6 +327,7 @@ QWidget* OptionsDialog::displayTab()
     });
     theme->setObjectName(QStringLiteral("ThemeCombo"));
     add(win, colorRow);
+    add(win, themePreview);
     QGroupBox* lay = group(tr("Layout elements"), l);
     add(lay, check(tr("Display Layout and Model tabs"), m_o.layoutTabs, w));
     l->addStretch();

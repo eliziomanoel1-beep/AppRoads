@@ -8944,6 +8944,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Select Color</source>
         <translation>Selecionar cor</translation>
     </message>
+    <message>
+        <source>Light with dark drawing area</source>
+        <translation>Claro com área de desenho escura</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>

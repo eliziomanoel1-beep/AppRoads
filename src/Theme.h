@@ -7,8 +7,11 @@
 class QWidget;
 
 namespace Theme {
-bool light();
-void setLight(bool on);                       // grava e aplica no app inteiro na hora
+// 0 = Escuro, 1 = Claro com desenho escuro, 2 = Claro (desenho branco).
+int mode();
+bool light();          // interface clara (modos 1 e 2)
+bool lightDrawing();   // área de desenho clara (modo 2)
+void setMode(int mode); // grava e aplica no app inteiro na hora
 QString css(const QString& darkCss);          // estilo nas cores do tema atual
 QColor color(const QColor& dark);             // cor do tema atual
 void setAppStyle(const QString& darkCss);     // estilo do app (main.cpp)

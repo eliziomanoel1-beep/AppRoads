@@ -7,9 +7,11 @@
 #include <QSettings>
 #include <QWidget>
 
+#include <algorithm>
+
 namespace {
 
-bool s_light = false;
+int s_mode = 0;
 bool s_loaded = false;
 QString s_appCss;
 
@@ -44,7 +46,8 @@ void load()
     if (s_loaded)
         return;
     s_loaded = true;
-    s_light = QSettings().value(QStringLiteral("options/theme")).toString() == QLatin1String("light");
+    const QString v = QSettings().value(QStringLiteral("options/theme")).toString();
+    s_mode = v == QLatin1String("light") ? 2 : v == QLatin1String("lightdark") ? 1 : 0;
 }
 
 QPalette palette()
@@ -82,7 +85,19 @@ const char* kDarkCssProperty = "themeDarkCss";
 bool Theme::light()
 {
     load();
-    return s_light;
+    return s_mode != 0;
+}
+
+int Theme::mode()
+{
+    load();
+    return s_mode;
+}
+
+bool Theme::lightDrawing()
+{
+    load();
+    return s_mode == 2;
 }
 
 QString Theme::css(const QString& darkCss)
@@ -143,14 +158,21 @@ void Theme::setStyleSheet(QWidget* w, const QString& darkCss)
     w->setStyleSheet(css(darkCss));
 }
 
-void Theme::setLight(bool on)
+void Theme::setMode(int mode)
 {
     load();
-    QSettings().setValue(QStringLiteral("options/theme"), on ? QStringLiteral("light") : QStringLiteral("dark"));
-    if (on == s_light)
+    mode = std::clamp(mode, 0, 2);
+    static const char* names[] = {"dark", "lightdark", "light"};
+    QSettings().setValue(QStringLiteral("options/theme"), QLatin1String(names[mode]));
+    if (mode == s_mode)
         return;
-    s_light = on;
-    apply();
+    const bool uiChanged = (mode != 0) != (s_mode != 0);
+    s_mode = mode;
+    if (uiChanged)
+        apply();
+    else
+        for (QWidget* w : QApplication::allWidgets())
+            w->update();
 }
 
 void Theme::apply()

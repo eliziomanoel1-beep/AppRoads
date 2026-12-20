@@ -450,6 +450,7 @@ public:
     int presetIndex() const;  // índice em Preset, -1 se for uma vista livre
 private:
     QRectF m_vpControls[3];
+    bool m_overVpControls = false; // mouse em cima de [-][Top][...]: seta em vez da cruz
     bool m_snapOverrideNone = false;
     std::vector<Segment> m_acquired; // retas "marcadas" ao passar o cursor (extensão, paralelo)
 

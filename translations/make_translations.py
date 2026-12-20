@@ -647,6 +647,7 @@ PT.update({
     "Value": "Valor",
     "Use letters, digits and _ in the name (start with a letter).": "Use letras, números e _ no nome (comece com uma letra).",
     "Specify point:": "Indique o ponto:",
+    "Light with dark drawing area": "Claro com área de desenho escura",
     "Customize": "Personalizar",
     "Input Search Options": "Opções de busca da entrada",
     "Enable AutoComplete": "Ativar autocompletar",
