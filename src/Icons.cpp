@@ -428,6 +428,16 @@ void paint(QPainter& p, const QString& name)
         p.setFont(f);
         p.drawText(QRectF(14, 28, 38, 22), Qt::AlignCenter, QStringLiteral("DXF"));
         p.restore();
+    } else if (name == QLatin1String("options")) {
+        // Janela com caixinhas marcadas (configurações).
+        p.drawRoundedRect(QRectF(8, 10, 48, 44), 4, 4);
+        p.drawLine(QPointF(8, 20), QPointF(56, 20));
+        for (int k = 0; k < 3; ++k) {
+            const double y = 27 + k * 9;
+            p.drawRect(QRectF(14, y, 6, 6));
+            p.drawLine(QPointF(25, y + 3), QPointF(50, y + 3));
+        }
+        p.drawPolyline(QPolygonF({QPointF(15, 30), QPointF(17, 32), QPointF(20, 27)}));
     } else if (name == QLatin1String("poly3d")) {
         // Polilinha 3D: base no chão (tracejada) e a linha subindo e descendo.
         QPen dash = p.pen();

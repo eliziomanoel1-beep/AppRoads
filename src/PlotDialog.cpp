@@ -1,5 +1,7 @@
 #include "PlotDialog.h"
 
+#include "AppOptions.h"
+
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -234,7 +236,8 @@ void PlotDialog::setSettings(const PlotSettings& s)
     m_base = s;
     const QSignalBlocker b1(m_device), b2(m_paper), b3(m_orientation), b4(m_area), b5(m_scale), b6(m_fit),
         b7(m_center), b8(m_offsetX), b9(m_offsetY), b10(m_usePens), b11(m_lineweights);
-    int d = m_device->findData(s.device);
+    // Página nova (sem impressora escolhida): a padrão de OPTIONS > Plot and Publish.
+    int d = m_device->findData(s.device.isEmpty() ? appOptions().defaultDevice : s.device);
     m_device->setCurrentIndex(d < 0 ? 0 : d);
     const int p = m_paper->findData(s.paper);
     m_paper->setCurrentIndex(p < 0 ? m_paper->findData(QStringLiteral("A3")) : p);

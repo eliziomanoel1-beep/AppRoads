@@ -1,6 +1,7 @@
 #include "Plot.h"
 
 #include <QImage>
+#include <QSettings>
 
 #include "Entity.h"
 
@@ -42,9 +43,15 @@ PenTable builtinTable(const QString& name)
     return t;
 }
 
+} // namespace
+
 QStringList ctbFolders()
 {
     QStringList folders;
+    // Pasta escolhida em OPTIONS > Files > Plot Style Table Search Path (do usuário).
+    const QString own = QSettings().value(QStringLiteral("options/plotStylePath")).toString();
+    if (!own.isEmpty() && QFileInfo::exists(own))
+        folders << own;
     folders << appPlotStylesFolder();
     // AutoCAD / Civil 3D do usuário: %APPDATA%\Autodesk\<produto>\<idioma>\Plotters\Plot Styles
     const QString roaming = qEnvironmentVariable("APPDATA");
@@ -68,6 +75,7 @@ QStringList ctbFolders()
     }
     return folders;
 }
+namespace {
 
 QColor applyPen(const PenStyle& pen, const QColor& object)
 {

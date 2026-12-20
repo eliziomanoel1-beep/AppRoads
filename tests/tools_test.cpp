@@ -691,7 +691,7 @@ int main(int argc, char* argv[])
         CHECK(ab && near(ab->radius, 5) && near(ab->sweep, kPi, 1e-9) && near(ab->center.x, E + 55, 1e-6));
         const TextEntity* tb = lastOf<TextEntity>(d2);
         CHECK(tb && tb->text == QStringLiteral("Interseção 1/2") && near(tb->angle, kPi / 6) && near(tb->height, 2));
-        CHECK(data.contains("AC1027") && data.contains("\\U+00E7"));
+        CHECK(data.contains("AC1032") && data.contains("\\U+00E7"));
 
         // Texto com várias linhas e outra fonte (vira MTEXT no DXF).
         {
@@ -975,6 +975,77 @@ int main(int argc, char* argv[])
             CHECK(near(lineOf(a1)->end.x, E + 5012));
             t.cancel();
             (void)a2;
+        }
+
+        // FILLET linha + círculo (o círculo fica inteiro), linhas paralelas, dentro da polilinha,
+        // opção Polyline, CHAMFER por ângulo e polilinha + linha virando uma polilinha só.
+        {
+            const quint64 ln = add(std::make_shared<LineEntity>(WorldPoint{E + 6000, N}, WorldPoint{E + 6020, N}));
+            const quint64 ci = add(std::make_shared<CircleEntity>(WorldPoint{E + 6025, N + 8}, 5.0));
+            t.start("F");
+            t.input("R");
+            t.input("2");
+            t.pointPicked({E + 6005, N});
+            t.pointPicked({E + 6025 - 3.5, N + 8 - 3.5});
+            const auto* fa2 = dynamic_cast<const ArcEntity*>(std::prev(d.entities().end())->second.get());
+            CHECK(!t.isActive() && fa2 && near(fa2->radius, 2.0) && near(fa2->center.y, N + 2, 1e-6)
+                  && near(distance(fa2->center, {E + 6025, N + 8}), 7.0, 1e-6));
+            CHECK(lineOf(ln) && near(lineOf(ln)->start.x, E + 6000) && near(lineOf(ln)->end.x, fa2->center.x, 1e-6));
+            CHECK(dynamic_cast<const CircleEntity*>(d.entity(ci).get()));
+
+            const quint64 p1 = add(std::make_shared<LineEntity>(WorldPoint{E + 7000, N}, WorldPoint{E + 7010, N}));
+            const quint64 p2 = add(std::make_shared<LineEntity>(WorldPoint{E + 7000, N + 4}, WorldPoint{E + 7012, N + 4}));
+            t.start("F");
+            t.pointPicked({E + 7008, N});
+            t.pointPicked({E + 7008, N + 4});
+            const auto* half = dynamic_cast<const ArcEntity*>(std::prev(d.entities().end())->second.get());
+            CHECK(half && near(half->radius, 2.0) && near(half->sweep, kPi, 1e-9) && near(half->center.x, E + 7010)
+                  && near(half->center.y, N + 2));
+            CHECK(lineOf(p2) && near(lineOf(p2)->end.x, E + 7010) && near(lineOf(p1)->end.x, E + 7010));
+
+            const quint64 rect = add(std::make_shared<PolylineEntity>(
+                std::vector<WorldPoint>{{E + 7100, N}, {E + 7120, N}, {E + 7120, N + 10}, {E + 7100, N + 10}}, true));
+            t.start("F");
+            t.pointPicked({E + 7110, N});
+            t.pointPicked({E + 7120, N + 5});
+            const auto* rp = dynamic_cast<const PolylineEntity*>(d.entity(rect).get());
+            CHECK(rp && rp->points.size() == 5 && near(rp->points[1].x, E + 7118) && near(rp->points[2].y, N + 2)
+                  && near(rp->bulge(1), std::tan(kPi / 8), 1e-9) && near(rp->area(), 200.0 - (4.0 - kPi), 1e-6));
+
+            const quint64 ell = add(std::make_shared<PolylineEntity>(
+                std::vector<WorldPoint>{{E + 7200, N}, {E + 7210, N}, {E + 7210, N + 10}, {E + 7220, N + 10}}, false));
+            t.start("F");
+            t.input("R");
+            t.input("1");
+            t.input("P");
+            t.pointPicked({E + 7205, N});
+            const auto* ep = dynamic_cast<const PolylineEntity*>(d.entity(ell).get());
+            CHECK(!t.isActive() && ep && ep->points.size() == 6 && ep->hasArcs());
+
+            const quint64 ca = add(std::make_shared<LineEntity>(WorldPoint{E + 8000, N}, WorldPoint{E + 8010, N}));
+            const quint64 cb = add(std::make_shared<LineEntity>(WorldPoint{E + 8010, N}, WorldPoint{E + 8010, N + 10}));
+            t.start("CHA");
+            t.input("A");
+            t.input("2");
+            t.input("45");
+            t.pointPicked({E + 8005, N});
+            t.pointPicked({E + 8010, N + 5});
+            CHECK(!t.isActive() && near(lineOf(ca)->end.x, E + 8008, 1e-9) && near(lineOf(cb)->start.y, N + 2, 1e-9));
+            t.start("CHA");
+            t.input("E");
+            t.input("D"); // volta ao método de distâncias
+            t.cancel();
+
+            const quint64 pl = add(std::make_shared<PolylineEntity>(std::vector<WorldPoint>{{E + 9000, N}, {E + 9010, N}}, false));
+            const quint64 lj = add(std::make_shared<LineEntity>(WorldPoint{E + 9012, N + 2}, WorldPoint{E + 9012, N + 10}));
+            t.start("F");
+            t.input("R");
+            t.input("2");
+            t.pointPicked({E + 9005, N});
+            t.pointPicked({E + 9012, N + 6});
+            const auto* jp = dynamic_cast<const PolylineEntity*>(d.entity(pl).get());
+            CHECK(!d.entity(lj) && jp && jp->points.size() == 4 && near(jp->points[3].y, N + 10)
+                  && near(jp->bulge(1), std::tan(kPi / 8), 1e-9));
         }
 
         // ARRAY retangular 2 x 3 (espaços 10 e 20) de um ponto; polar com 4 itens.

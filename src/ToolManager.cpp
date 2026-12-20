@@ -481,6 +481,8 @@ void ToolManager::cancel()
     if (!isActive())
         return;
     emit message(tr("*Cancel*"));
+    if ((m_tool == Tool::Fillet || m_tool == Tool::Chamfer) && m_firstId)
+        m_doc->clearSelection(); // tira o destaque do primeiro objeto
     finish();
 }
 

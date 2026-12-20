@@ -25,6 +25,7 @@ class QDockWidget;
 class QLabel;
 class QMenu;
 class QTabBar;
+class QTimer;
 class QToolButton;
 class Ribbon;
 class QStackedWidget;
@@ -86,6 +87,9 @@ private:
     void refreshPropertyCombos();
     bool maybeSave();
     void openOsnapSettings();
+    void openOptions(int tab = -1); // OPTIONS (OP)
+    void applyOptions(bool startup = false);
+    void autosaveNow();
     QMenu* createOsnapMenu(bool override);
     bool trySnapOverride(const QString& word);
     void startTextEditor(const WorldPoint& position, quint64 editId);
@@ -349,6 +353,8 @@ private:
     bool m_lastBold = false;
     bool m_lastItalic = false;
     QString m_filePath; // arquivo aberto (vazio = desenho novo ainda sem nome)
+    QTimer* m_autosaveTimer = nullptr;
+    int m_optionsTab = 0;
 
     // Abas de arquivos (como no CAD): a primeira é a tela Start. O desenho da aba ativa
     // fica sempre em m_doc; os outros ficam guardados em DocTab::store.

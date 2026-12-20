@@ -200,6 +200,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("UNDO"), L({"U", "DESFAZER"}), QCoreApplication::translate("CommandCatalog", "Undoes the last action (Ctrl+Z)"), QString()},
         {QStringLiteral("REDO"), L({"REFAZER"}), QCoreApplication::translate("CommandCatalog", "Redoes (Ctrl+Y)"), QString()},
         {QStringLiteral("OSNAP"), L({"OS", "DDOSNAP"}), QCoreApplication::translate("CommandCatalog", "Object snap settings"), QString()},
+        {QStringLiteral("OPTIONS"), L({"OP", "PREFERENCES", "CONFIG", "OPCOES"}), QCoreApplication::translate("CommandCatalog", "Program options (files, display, save version, drafting, selection, profiles)"), QStringLiteral("options")},
         {QStringLiteral("GRID"), L({"GRADE"}), QCoreApplication::translate("CommandCatalog", "Turns the grid on or off (F7)"), QString()},
         {QStringLiteral("ORTHO"), L({"ORTO"}), QCoreApplication::translate("CommandCatalog", "Ortho mode (F8)"), QString()},
         {QStringLiteral("SNAP"), {}, QCoreApplication::translate("CommandCatalog", "Grid snap (F9)"), QString()},

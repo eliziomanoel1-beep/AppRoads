@@ -53,13 +53,21 @@ struct CornerResult
     std::shared_ptr<Entity> first;   // primeiro objeto ajustado
     std::shared_ptr<Entity> second;  // segundo (nulo se for o mesmo objeto)
     std::shared_ptr<Entity> joint;   // arco (FILLET) ou linha (CHAMFER); nulo se raio/distância 0
+    // Polilinha aberta + linha/arco: "first" é a polilinha já unida com tudo; o outro objeto sai.
+    bool removeSecond = false;
+    bool polyIsSecond = false; // a polilinha era o segundo objeto clicado
 };
 // Dois objetos lineares (linha ou segmento de polilinha). Se forem dois
 // segmentos vizinhos da mesma polilinha, a polilinha é ajustada.
+// ModifyCorner.cpp: linhas, arcos, círculos e polilinhas (trechos retos ou em arco).
 CornerResult fillet(const Entity& e1, const WorldPoint& pick1, const Entity& e2, const WorldPoint& pick2,
-                    double radius, bool sameEntity);
+                    double radius, bool sameEntity, bool trim = true);
+// angle (radianos): método Distância + Ângulo (d2 é calculado).
 CornerResult chamfer(const Entity& e1, const WorldPoint& pick1, const Entity& e2, const WorldPoint& pick2,
-                     double d1, double d2, bool sameEntity);
+                     double d1, double d2, bool sameEntity, bool trim = true, std::optional<double> angle = std::nullopt);
+// Opção Polyline: todos os cantos entre trechos retos (nulo se nenhum). tooShort = cantos que não couberam.
+std::shared_ptr<PolylineEntity> cornerPolyline(const PolylineEntity& p, bool isFillet, double a, double b,
+                                               std::optional<double> angle, int& done, int& tooShort);
 
 // STRETCH: move os vértices dentro da janela. Nulo se o objeto não é afetado.
 std::shared_ptr<Entity> stretch(const Entity& e, const Box& window, double dx, double dy);

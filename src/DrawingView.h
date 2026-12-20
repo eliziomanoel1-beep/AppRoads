@@ -111,6 +111,7 @@ public:
     void setClickInterceptor(std::function<bool()> f) { m_clickInterceptor = std::move(f); }
     // Objeto que não é desenhado (o texto que está sendo editado na caixa).
     void setHiddenEntity(quint64 id) { m_hiddenEntity = id; update(); }
+    bool selectionRemoves(Qt::KeyboardModifiers mods); // Shift: tirar ou somar (OPTIONS)
 
     // Modos de desenho (como na barra de status dos programas CAD)
     bool gridVisible() const { return m_gridVisible; }

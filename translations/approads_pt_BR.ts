@@ -1318,6 +1318,10 @@
         <source>Draws a 3D polyline: straight segments, each vertex with its own Z (elevation)</source>
         <translation>Desenha uma polilinha 3D: trechos retos, cada vértice com o seu Z (elevação)</translation>
     </message>
+    <message>
+        <source>Program options (files, display, save version, drafting, selection, profiles)</source>
+        <translation>Opções do programa (arquivos, tela, versão de salvar, desenho, seleção, perfis)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -4296,10 +4300,6 @@
 %2</source>
         <translation>Não foi possível salvar %1:
 %2</translation>
-    </message>
-    <message>
-        <source>Saved %1.</source>
-        <translation>Salvo em %1.</translation>
     </message>
     <message>
         <source>Object Snap Settings...</source>
@@ -8230,6 +8230,425 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>3D Polyline</source>
         <translation>Polilinha 3D</translation>
     </message>
+    <message>
+        <source>Save As DXF Version</source>
+        <translation>Salvar como versão de DXF</translation>
+    </message>
+    <message>
+        <source>Options... (OP)</source>
+        <translation>Opções... (OP)</translation>
+    </message>
+    <message>
+        <source>Automatic save to %1</source>
+        <translation>Salvamento automático em %1</translation>
+    </message>
+    <message>
+        <source>Saved %1 (%2).</source>
+        <translation>Salvo %1 (%2).</translation>
+    </message>
+    <message>
+        <source>R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts.</source>
+        <translation>O R12 guarda só o Model: o que o R12 não tem (MText, cotas, hachuras, splines, tabelas...) foi salvo como linhas, polilinhas e textos.</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsDialog</name>
+    <message>
+        <source>Options</source>
+        <translation>Opções</translation>
+    </message>
+    <message>
+        <source>Current drawing:</source>
+        <translation>Desenho atual:</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Exibir</translation>
+    </message>
+    <message>
+        <source>Open and Save</source>
+        <translation>Abrir e Salvar</translation>
+    </message>
+    <message>
+        <source>Plot and Publish</source>
+        <translation>Plotar e Publicar</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
+        <source>User Preferences</source>
+        <translation>Preferências do usuário</translation>
+    </message>
+    <message>
+        <source>Drafting</source>
+        <translation>Desenho</translation>
+    </message>
+    <message>
+        <source>3D Modeling</source>
+        <translation>Modelagem 3D</translation>
+    </message>
+    <message>
+        <source>Selection</source>
+        <translation>Seleção</translation>
+    </message>
+    <message>
+        <source>Profiles</source>
+        <translation>Perfis</translation>
+    </message>
+    <message>
+        <source>Search paths, file names, and file locations:</source>
+        <translation>Caminhos de busca, nomes e locais de arquivos:</translation>
+    </message>
+    <message>
+        <source>Block Library Folder (Blocks palette)</source>
+        <translation>Pasta da biblioteca de blocos (paleta Blocos)</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>DesignCenter Folder</source>
+        <translation>Pasta do DesignCenter</translation>
+    </message>
+    <message>
+        <source>Automatic Save File Location</source>
+        <translation>Local do salvamento automático</translation>
+    </message>
+    <message>
+        <source>Plot Style Table Search Path</source>
+        <translation>Pasta das tabelas de estilo de plotagem (CTB)</translation>
+    </message>
+    <message>
+        <source>(your own folder: none chosen)</source>
+        <translation>(sua pasta: nenhuma escolhida)</translation>
+    </message>
+    <message>
+        <source>Plot to File Location</source>
+        <translation>Local para plotar em arquivo</translation>
+    </message>
+    <message>
+        <source>(the drawing's folder)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Default Template File Name for QNEW</source>
+        <translation>Modelo padrão para o desenho novo (QNEW)</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Procurar...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remover</translation>
+    </message>
+    <message>
+        <source>DXF drawing (*.dxf)</source>
+        <translation>Desenho DXF (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Window Elements</source>
+        <translation>Elementos da janela</translation>
+    </message>
+    <message>
+        <source>Display File Tabs</source>
+        <translation>Mostrar abas de arquivos</translation>
+    </message>
+    <message>
+        <source>Show ToolTips</source>
+        <translation>Mostrar dicas (tooltips)</translation>
+    </message>
+    <message>
+        <source>Layout elements</source>
+        <translation>Elementos do layout</translation>
+    </message>
+    <message>
+        <source>Display Layout and Model tabs</source>
+        <translation>Mostrar abas Model e Layout</translation>
+    </message>
+    <message>
+        <source>Crosshair size</source>
+        <translation>Tamanho da cruz do cursor</translation>
+    </message>
+    <message>
+        <source>Fade control</source>
+        <translation>Esmaecimento</translation>
+    </message>
+    <message>
+        <source>Xref display (negative = off):</source>
+        <translation>Xref (negativo = desligado):</translation>
+    </message>
+    <message>
+        <source>Locked layer fading (negative = off):</source>
+        <translation>Layer travado (negativo = desligado):</translation>
+    </message>
+    <message>
+        <source>File Save</source>
+        <translation>Salvar arquivo</translation>
+    </message>
+    <message>
+        <source>Save as:</source>
+        <translation>Salvar como:</translation>
+    </message>
+    <message>
+        <source>File Safety Precautions</source>
+        <translation>Segurança dos arquivos</translation>
+    </message>
+    <message>
+        <source>Automatic save</source>
+        <translation>Salvamento automático</translation>
+    </message>
+    <message>
+        <source>Minutes between saves:</source>
+        <translation>Minutos entre salvamentos:</translation>
+    </message>
+    <message>
+        <source>Create backup copy with each save (.bak)</source>
+        <translation>Criar cópia de segurança a cada salvamento (.bak)</translation>
+    </message>
+    <message>
+        <source>File Open</source>
+        <translation>Abrir arquivo</translation>
+    </message>
+    <message>
+        <source>Number of recently-used files:</source>
+        <translation>Quantidade de arquivos recentes:</translation>
+    </message>
+    <message>
+        <source>Display full path in title</source>
+        <translation>Mostrar o caminho completo no título</translation>
+    </message>
+    <message>
+        <source>Default plot settings for new drawings</source>
+        <translation>Plotagem padrão para desenhos novos</translation>
+    </message>
+    <message>
+        <source>Use as default output device:</source>
+        <translation>Impressora/plotter padrão:</translation>
+    </message>
+    <message>
+        <source>PDF file (InfoModel 3D PDF)</source>
+        <translation>Arquivo PDF (InfoModel 3D PDF)</translation>
+    </message>
+    <message>
+        <source>Plot to file</source>
+        <translation>Plotar em arquivo</translation>
+    </message>
+    <message>
+        <source>Default location for plot to file operations:</source>
+        <translation>Local padrão para plotar em arquivo:</translation>
+    </message>
+    <message>
+        <source>General Options</source>
+        <translation>Opções gerais</translation>
+    </message>
+    <message>
+        <source>Beep on error in user input</source>
+        <translation>Bipe quando digitar algo errado</translation>
+    </message>
+    <message>
+        <source>Show the Start tab when the program opens</source>
+        <translation>Mostrar a tela Início ao abrir o programa</translation>
+    </message>
+    <message>
+        <source>Windows Standard Behavior</source>
+        <translation>Comportamento padrão do Windows</translation>
+    </message>
+    <message>
+        <source>Double click editing</source>
+        <translation>Editar com duplo clique</translation>
+    </message>
+    <message>
+        <source>Shortcut menus in drawing area</source>
+        <translation>Menus do botão direito na área de desenho</translation>
+    </message>
+    <message>
+        <source>Right-click: default mode (no objects selected)</source>
+        <translation>Botão direito sem nada selecionado</translation>
+    </message>
+    <message>
+        <source>Shortcut Menu</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>Repeat Last Command</source>
+        <translation>Repetir o último comando</translation>
+    </message>
+    <message>
+        <source>AutoSnap Settings</source>
+        <translation>AutoSnap</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Marcador</translation>
+    </message>
+    <message>
+        <source>Magnet</source>
+        <translation>Ímã</translation>
+    </message>
+    <message>
+        <source>Display AutoSnap tooltip</source>
+        <translation>Mostrar o nome do snap</translation>
+    </message>
+    <message>
+        <source>Display AutoSnap aperture box</source>
+        <translation>Mostrar a caixa de abertura do snap</translation>
+    </message>
+    <message>
+        <source>Object Snap Options</source>
+        <translation>Opções de snap</translation>
+    </message>
+    <message>
+        <source>Ignore hatch objects</source>
+        <translation>Ignorar hachuras</translation>
+    </message>
+    <message>
+        <source>AutoSnap Marker Size</source>
+        <translation>Tamanho do marcador do snap</translation>
+    </message>
+    <message>
+        <source>Aperture Size</source>
+        <translation>Tamanho da abertura do snap</translation>
+    </message>
+    <message>
+        <source>Display Tools in Viewport</source>
+        <translation>Ferramentas na vista</translation>
+    </message>
+    <message>
+        <source>Display the ViewCube</source>
+        <translation>Mostrar o ViewCube e a bússola</translation>
+    </message>
+    <message>
+        <source>Display the UCS Icon</source>
+        <translation>Mostrar o ícone do UCS</translation>
+    </message>
+    <message>
+        <source>3D Navigation</source>
+        <translation>Navegação 3D</translation>
+    </message>
+    <message>
+        <source>Reverse mouse wheel zoom</source>
+        <translation>Inverter o zoom da rodinha</translation>
+    </message>
+    <message>
+        <source>Pickbox size</source>
+        <translation>Tamanho do quadradinho de seleção</translation>
+    </message>
+    <message>
+        <source>Selection modes</source>
+        <translation>Modos de seleção</translation>
+    </message>
+    <message>
+        <source>Use Shift to add to selection</source>
+        <translation>Usar Shift para somar à seleção</translation>
+    </message>
+    <message>
+        <source>Implied windowing</source>
+        <translation>Janela automática (clique no vazio)</translation>
+    </message>
+    <message>
+        <source>Grip size</source>
+        <translation>Tamanho das alças (grips)</translation>
+    </message>
+    <message>
+        <source>Grips</source>
+        <translation>Alças (grips)</translation>
+    </message>
+    <message>
+        <source>Show grips</source>
+        <translation>Mostrar alças</translation>
+    </message>
+    <message>
+        <source>Object selection limit for display of grips:</source>
+        <translation>Limite de objetos selecionados para mostrar alças:</translation>
+    </message>
+    <message>
+        <source>Available profiles:</source>
+        <translation>Perfis:</translation>
+    </message>
+    <message>
+        <source>Set Current</source>
+        <translation>Tornar atual</translation>
+    </message>
+    <message>
+        <source>Add to List...</source>
+        <translation>Adicionar...</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renomear...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportar...</translation>
+    </message>
+    <message>
+        <source>Import...</source>
+        <translation>Importar...</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restaurar</translation>
+    </message>
+    <message>
+        <source>Profile name:</source>
+        <translation>Nome do perfil:</translation>
+    </message>
+    <message>
+        <source>A profile named %1 already exists.</source>
+        <translation>Já existe um perfil chamado %1.</translation>
+    </message>
+    <message>
+        <source>Add Profile</source>
+        <translation>Adicionar perfil</translation>
+    </message>
+    <message>
+        <source>Profile %1</source>
+        <translation>Perfil %1</translation>
+    </message>
+    <message>
+        <source>Change Profile</source>
+        <translation>Renomear perfil</translation>
+    </message>
+    <message>
+        <source>The current profile cannot be deleted.</source>
+        <translation>O perfil atual não pode ser apagado.</translation>
+    </message>
+    <message>
+        <source>Export Profile</source>
+        <translation>Exportar perfil</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D profile (*.ini)</source>
+        <translation>Perfil do InfoModel 3D (*.ini)</translation>
+    </message>
+    <message>
+        <source>Import Profile</source>
+        <translation>Importar perfil</translation>
+    </message>
+    <message>
+        <source>Reset the current profile to the default values?</source>
+        <translation>Voltar o perfil atual aos valores padrão?</translation>
+    </message>
+    <message>
+        <source>Current profile:</source>
+        <translation>Perfil atual:</translation>
+    </message>
+    <message>
+        <source>(current)</source>
+        <translation>(atual)</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -9834,6 +10253,34 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Find and Replace</source>
         <translation>Localizar e substituir</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2018 DXF</source>
+        <translation>AutoCAD 2018 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2013 DXF</source>
+        <translation>AutoCAD 2013 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2010 DXF</source>
+        <translation>AutoCAD 2010 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2007 DXF</source>
+        <translation>AutoCAD 2007 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2004 DXF</source>
+        <translation>AutoCAD 2004 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD 2000 DXF</source>
+        <translation>AutoCAD 2000 DXF</translation>
+    </message>
+    <message>
+        <source>AutoCAD R12/LT2 DXF</source>
+        <translation>AutoCAD R12/LT2 DXF</translation>
     </message>
 </context>
 <context>
@@ -11971,20 +12418,12 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>(modo %1) Chanfro atual Dist1 = %2, Dist2 = %3</translation>
     </message>
     <message>
-        <source>Select first object or [Undo/Radius/Trim/Multiple]:</source>
-        <translation>Selecione o primeiro objeto ou [Desfazer (U)/Raio (R)/Aparar (T)/Múltiplo (M)]:</translation>
-    </message>
-    <message>
         <source>Enter Trim mode option [Trim/No trim] &lt;%1&gt;:</source>
         <translation>Modo de aparar [Aparar (T)/Não aparar (N)] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>No trim</source>
         <translation>Não aparar</translation>
-    </message>
-    <message>
-        <source>Select first line or [Undo/Distance/Trim/Multiple]:</source>
-        <translation>Selecione a primeira linha ou [Desfazer (U)/Distância (D)/Aparar (T)/Múltiplo (M)]:</translation>
     </message>
     <message>
         <source>Everything has been undone.</source>
@@ -13508,6 +13947,74 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <source>3D Polyline</source>
         <translation>Polilinha 3D</translation>
     </message>
+    <message>
+        <source>(%1 mode) Current chamfer Length = %2, Angle = %3</source>
+        <translation>(modo %1) Chanfro atual: Comprimento = %2, Ângulo = %3</translation>
+    </message>
+    <message>
+        <source>Select first object or [Undo/Polyline/Radius/Trim/Multiple]:</source>
+        <translation>Selecione o primeiro objeto ou [Desfazer/Polilinha/Raio/Aparar/Múltiplo]:</translation>
+    </message>
+    <message>
+        <source>Select second object or shift-select to apply corner or [Radius]:</source>
+        <translation>Selecione o segundo objeto ou Shift+clique para canto vivo ou [Raio]:</translation>
+    </message>
+    <message>
+        <source>Select 2D polyline or [Radius]:</source>
+        <translation>Selecione a polilinha 2D ou [Raio]:</translation>
+    </message>
+    <message>
+        <source>Select first line or [Undo/Polyline/Distance/Angle/Trim/mEthod/Multiple]:</source>
+        <translation>Selecione a primeira linha ou [Desfazer/Polilinha/Distância/Ângulo/Aparar/mÉtodo/Múltiplo]:</translation>
+    </message>
+    <message>
+        <source>Select second line or shift-select to apply corner or [Distance/Angle/Method]:</source>
+        <translation>Selecione a segunda linha ou Shift+clique para canto vivo ou [Distância/Ângulo/Método]:</translation>
+    </message>
+    <message>
+        <source>Select 2D polyline or [Distance/Angle/Method]:</source>
+        <translation>Selecione a polilinha 2D ou [Distância/Ângulo/Método]:</translation>
+    </message>
+    <message>
+        <source>Specify chamfer length on the first line &lt;%1&gt;:</source>
+        <translation>Comprimento do chanfro na primeira linha &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify chamfer angle from the first line &lt;%1&gt;:</source>
+        <translation>Ângulo do chanfro a partir da primeira linha &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter trim method [Distance/Angle] &lt;%1&gt;:</source>
+        <translation>Método [Distância/Ângulo] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Distância</translation>
+    </message>
+    <message>
+        <source>Select a 2D polyline.</source>
+        <translation>Selecione uma polilinha 2D.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) were filleted</source>
+        <translation><numerusform>%n canto(s) arredondado(s)</numerusform><numerusform>%n canto(s) arredondado(s)</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) were chamfered</source>
+        <translation><numerusform>%n canto(s) chanfrado(s)</numerusform><numerusform>%n canto(s) chanfrado(s)</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n were too short</source>
+        <translation><numerusform>%n trecho(s) curto(s) demais</numerusform><numerusform>%n trecho(s) curto(s) demais</numerusform></translation>
+    </message>
+    <message>
+        <source>The angle must be between 0 and 180.</source>
+        <translation>O ângulo tem de estar entre 0 e 180.</translation>
+    </message>
 </context>
 <context>
     <name>WblockDialog</name>
@@ -13929,36 +14436,16 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>modify</name>
     <message>
-        <source>Only an end segment of an open polyline can be changed. Use EXPLODE (X) first.</source>
-        <translation>Só dá para mudar o segmento da ponta de uma polilinha aberta. Use EXPLODIR (X) antes.</translation>
-    </message>
-    <message>
         <source>The lines are parallel.</source>
         <translation>As linhas são paralelas.</translation>
-    </message>
-    <message>
-        <source>Select lines or polyline segments.</source>
-        <translation>Selecione linhas ou segmentos de polilinha.</translation>
     </message>
     <message>
         <source>Select two different segments.</source>
         <translation>Selecione dois segmentos diferentes.</translation>
     </message>
     <message>
-        <source>Radius too large for these lines.</source>
-        <translation>Raio grande demais para essas linhas.</translation>
-    </message>
-    <message>
-        <source>Distance too large for these lines.</source>
-        <translation>Distância grande demais para essas linhas.</translation>
-    </message>
-    <message>
         <source>The two segments must be next to each other.</source>
         <translation>Os dois segmentos têm que ser vizinhos.</translation>
-    </message>
-    <message>
-        <source>Rounded corners inside a polyline are not supported yet. Use EXPLODE (X) first.</source>
-        <translation>Canto arredondado dentro de polilinha ainda não. Use EXPLODIR (X) antes.</translation>
     </message>
     <message>
         <source>A circle needs two cutting edges to be trimmed.</source>
@@ -14019,6 +14506,54 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>The arc angle must stay between 0 and 360 degrees.</source>
         <translation>O ângulo do arco precisa ficar entre 0 e 360 graus.</translation>
+    </message>
+    <message>
+        <source>3D polylines cannot be filleted or chamfered.</source>
+        <translation>Polilinha 3D não pode ter FILLET nem CHAMFER.</translation>
+    </message>
+    <message>
+        <source>Select lines, arcs, circles or polylines.</source>
+        <translation>Selecione linhas, arcos, círculos ou polilinhas.</translation>
+    </message>
+    <message>
+        <source>The objects do not meet, even extended.</source>
+        <translation>Os objetos não se encontram, nem prolongados.</translation>
+    </message>
+    <message>
+        <source>The lines are on top of each other.</source>
+        <translation>As linhas estão uma em cima da outra.</translation>
+    </message>
+    <message>
+        <source>The second line does not reach the arc.</source>
+        <translation>A segunda linha não chega até o arco.</translation>
+    </message>
+    <message>
+        <source>Radius is too large.</source>
+        <translation>Raio grande demais.</translation>
+    </message>
+    <message>
+        <source>CHAMFER works on lines and straight polyline segments.</source>
+        <translation>O CHAMFER funciona em linhas e trechos retos de polilinha.</translation>
+    </message>
+    <message>
+        <source>Invalid chamfer angle for these lines.</source>
+        <translation>Ângulo de chanfro inválido para essas linhas.</translation>
+    </message>
+    <message>
+        <source>Distance is too large.</source>
+        <translation>Distância grande demais.</translation>
+    </message>
+    <message>
+        <source>Nothing to do: the objects already meet there.</source>
+        <translation>Nada a fazer: os objetos já se encontram aí.</translation>
+    </message>
+    <message>
+        <source>Only an end segment of an open polyline can be joined. Pick the polyline near one of its ends.</source>
+        <translation>Só o trecho da ponta de uma polilinha aberta pode ser unido. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+    <message>
+        <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
+        <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
     </message>
 </context>
 </TS>

@@ -261,6 +261,9 @@ private:
     quint64 pickAt(const WorldPoint& p) const;
     void trimOrExtendAt(const WorldPoint& p);
     void applyCorner(quint64 secondId, const WorldPoint& secondPick);
+    modify::CornerResult cornerResult(quint64 secondId, const WorldPoint& secondPick, bool zero) const;
+    void cornerPreview(std::vector<EntityPtr>& out) const;
+    void applyCornerPolyline(quint64 id);
     void commitArray();
     void commitStretch(const WorldPoint& to);
 
@@ -443,6 +446,14 @@ private:
     double m_filletRadius = 0.0;
     double m_chamferD1 = 0.0;
     double m_chamferD2 = 0.0;
+    double m_chamferLen = 0.0;      // CHAMFER Angle: comprimento na primeira linha (CHAMFERC)
+    double m_chamferAng = 0.0;      // CHAMFER Angle: ângulo em graus (CHAMFERD)
+    bool m_chamferByAngle = false;  // CHAMMODE: Distance (falso) ou Angle
+    int m_cornerBack = 0;           // passo a que volta depois de digitar raio/distância
+    mutable quint64 m_cornerCacheId = 0;
+    mutable WorldPoint m_cornerCachePoint;
+    mutable bool m_cornerCacheShift = false;
+    mutable std::vector<EntityPtr> m_cornerCache;
     quint64 m_firstId = 0;
     WorldPoint m_firstPick;
     bool m_arrayPolar = false;

@@ -26,6 +26,8 @@
 #include "MLeaderStyleDialog.h"
 #include "TableStyleDialog.h"
 #include "OsnapDialog.h"
+#include "OptionsDialog.h"
+#include "AppOptions.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
 #include "TextEditor.h"
@@ -492,6 +494,7 @@ MainWindow::MainWindow(QWidget* parent)
             m_commandLine->setActivePrompt(QString());
     });
     connect(m_commandLine, &CommandLine::commandEntered, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
+    QTimer::singleShot(0, this, [this] { applyOptions(true); }); // OPTIONS: aplica o que está gravado
     connect(m_commandLine, &CommandLine::escapePressed, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
     connect(m_doc, &Document::changed, this, [syncPrompt, this] { QTimer::singleShot(0, this, syncPrompt); });
     m_commandLine->setSpaceAsEnter([this] {
@@ -795,6 +798,8 @@ void MainWindow::createMenus()
     toolsMenu->addSeparator();
     toolsMenu->addAction(m_osnapAction);
     toolsMenu->addAction(tr("Object Snap Settings..."), this, &MainWindow::openOsnapSettings);
+    toolsMenu->addSeparator();
+    toolsMenu->addAction(Icons::get(QStringLiteral("options")), tr("Options... (OP)"), this, [this] { runFromMenu(QStringLiteral("OPTIONS")); });
     toolsMenu->addAction(m_orthoAction);
     toolsMenu->addAction(m_snapAction);
     toolsMenu->addSeparator();
@@ -1367,6 +1372,10 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         toggle(m_cycleAction);
     } else if (isOneOf(name, {"OSNAP", "OS", "DDOSNAP", "-OSNAP"})) {
         openOsnapSettings();
+    } else if (isOneOf(name, {"OPTIONS", "OP", "PREFERENCES", "CONFIG", "OPCOES", "OPÇÕES"})) {
+        bool ok = false;
+        const int tab = args.toInt(&ok); // "OPTIONS 3": abre já na 3ª aba
+        openOptions(ok ? tab - 1 : -1);
     } else if (name == QLatin1String("SNAP")) {
         bool ok = false;
         const double spacing = QLocale::c().toDouble(args, &ok);
@@ -1722,6 +1731,8 @@ void MainWindow::runCommand(const QString& text)
         close();
     } else {
         m_commandLine->print(tr("Unknown command: %1. Type HELP.").arg(name));
+        if (appOptions().beepOnError)
+            QApplication::beep();
     }
 }
 
@@ -3211,7 +3222,8 @@ void MainWindow::updateTitle()
     const QString name = currentDocName();
     const bool modified = !m_doc->undoStack()->isClean();
     setWindowTitle(startShown() ? QStringLiteral("InfoModel 3D - Start")
-                                : QStringLiteral("InfoModel 3D - [%1%2]").arg(name, modified ? QStringLiteral("*") : QString()));
+                                : QStringLiteral("InfoModel 3D - [%1%2]").arg(appOptions().fullPathTitle && !m_filePath.isEmpty() ? QDir::toNativeSeparators(m_filePath) : name,
+                                                                             modified ? QStringLiteral("*") : QString()));
     setWindowModified(modified && !startShown());
     refreshFileTabs();
 }
@@ -3252,7 +3264,92 @@ void MainWindow::newDrawing()
     if (m_tools->isActive())
         m_tools->cancel();
     addDocTab();
+    // OPTIONS > Files > Default Template File Name for QNEW: o desenho novo começa do modelo.
+    const QString tpl = appOptions().qnewTemplate;
+    if (!tpl.isEmpty() && QFileInfo::exists(tpl)) {
+        DxfDrawing drawing;
+        QString error;
+        if (readDxfFile(tpl, drawing, &error)) {
+            m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
+            m_doc->undoStack()->setClean();
+            m_view->zoomExtents();
+        }
+    }
     m_commandLine->print(tr("New drawing."));
+}
+
+void MainWindow::openOptions(int tab)
+{
+    if (m_tools->isActive())
+        m_tools->cancel();
+    if (tab < 0)
+        tab = m_optionsTab;
+    for (;;) {
+        OptionsDialog dialog(currentDocName(), tab, this);
+        connect(&dialog, &OptionsDialog::applied, this, [this] { applyOptions(); });
+        const int result = dialog.exec();
+        m_optionsTab = tab = dialog.currentTab();
+        if (result != OptionsDialog::kReopen)
+            break;
+    }
+    m_commandLine->focusInput();
+}
+
+namespace {
+// OPTIONS > Display > Show ToolTips desligado: as dicas não aparecem.
+class TooltipBlocker : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject*, QEvent* e) override { return e->type() == QEvent::ToolTip && !appOptions().showTooltips; }
+};
+} // namespace
+
+void MainWindow::applyOptions(bool startup)
+{
+    const AppOptions& o = appOptions();
+    static TooltipBlocker* blocker = nullptr;
+    if (!blocker) {
+        blocker = new TooltipBlocker(qApp);
+        qApp->installEventFilter(blocker);
+    }
+    if (!startup) {
+        setXrefFade(QSettings().value(QStringLiteral("xrefFade"), 50).toInt());
+        setLockFade(QSettings().value(QStringLiteral("layLockFade"), 50).toInt());
+    }
+    if (m_fileTabs && m_fileTabs->parentWidget())
+        m_fileTabs->parentWidget()->setVisible(o.fileTabs);
+    if (m_layoutTabs)
+        m_layoutTabs->setVisible(o.layoutTabs);
+    if (!m_autosaveTimer) {
+        m_autosaveTimer = new QTimer(this);
+        connect(m_autosaveTimer, &QTimer::timeout, this, &MainWindow::autosaveNow);
+    }
+    if (o.autosave)
+        m_autosaveTimer->start(o.autosaveMinutes * 60 * 1000);
+    else
+        m_autosaveTimer->stop();
+    if (startup && !o.showStart && startShown())
+        showDrawing();
+    for (DrawingView* v : m_views)
+        v->update();
+    updateTitle();
+}
+
+// Salvamento automático (como o .sv$ do AutoCAD): uma cópia na pasta de OPTIONS > Files,
+// sem mexer no arquivo do usuário nem no "salvo/não salvo" do desenho.
+void MainWindow::autosaveNow()
+{
+    if (startShown() || m_doc->undoStack()->isClean())
+        return;
+    QString folder = appOptions().autosavePath;
+    if (folder.isEmpty())
+        folder = AppOptions::defaultAutosavePath();
+    QDir().mkpath(folder);
+    const QString name = QFileInfo(currentDocName()).completeBaseName() + QStringLiteral("_autosave.dxf");
+    QString error;
+    if (writeDxfFile(QDir(folder).filePath(name), *m_doc, &error))
+        m_commandLine->print(tr("Automatic save to %1").arg(QDir::toNativeSeparators(QDir(folder).filePath(name))));
 }
 
 static QString lastFolder()
@@ -3364,6 +3461,12 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
     path = QFileInfo(path).absoluteFilePath();
     QString error;
     const DxfVersion saveVersion = version.value_or(dxfDefaultVersion());
+    // OPTIONS > Open and Save > Create backup copy: o arquivo anterior vira .bak.
+    if (appOptions().backup && QFileInfo::exists(path)) {
+        const QString bak = QFileInfo(path).absolutePath() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".bak");
+        QFile::remove(bak);
+        QFile::copy(path, bak);
+    }
     if (!writeDxfFile(path, *m_doc, &error, saveVersion)) {
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
@@ -3847,7 +3950,8 @@ void MainWindow::pageSetup(int layoutId)
 QString MainWindow::suggestedPdfPath(const QString& suffix) const
 {
     const QFileInfo info(m_filePath.isEmpty() ? QDir::home().filePath(tr("Drawing1.dxf")) : m_filePath);
-    return info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1Char('-') + suffix + QStringLiteral(".pdf");
+    const QString folder = appOptions().plotFilePath; // OPTIONS > Plot and Publish
+    return (folder.isEmpty() ? info.absolutePath() : folder) + QLatin1Char('/') + info.completeBaseName() + QLatin1Char('-') + suffix + QStringLiteral(".pdf");
 }
 
 void MainWindow::plotDialog(int space, const PlotSettings* restore, bool pageSetupMode)

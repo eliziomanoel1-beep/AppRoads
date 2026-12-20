@@ -68,5 +68,6 @@ bool plotToPdf(const QString& path, const Document& doc, const std::vector<PlotJ
 bool plotToPrinter(const QString& printerName, const Document& doc, const std::vector<PlotJob>& jobs,
                    QString* error = nullptr);
 QStringList printerNames();
+QStringList ctbFolders(); // pastas onde as CTB são procuradas
 // Prévia (fundo branco), com a maior medida em pixels.
 QImage plotPreview(const Document& doc, const PlotJob& job, int maxPixels);

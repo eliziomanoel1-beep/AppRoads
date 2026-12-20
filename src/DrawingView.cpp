@@ -1,4 +1,6 @@
 #include "DrawingView.h"
+
+#include "AppOptions.h"
 #include "Modeler.h"
 
 #include <QOpenGLTexture>
@@ -87,8 +89,9 @@ void main()
 
 constexpr double kMinPixelsPerMeter = 1e-4; // ~10 km por pixel
 constexpr double kMaxPixelsPerMeter = 1e4;  // 0,1 mm por pixel
-constexpr double kPickTolerancePx = 6.0;
-constexpr double kSnapAperturePx = 10.0;
+// Tamanhos da janela OPTIONS (Selection > Pickbox, Drafting > Aperture).
+#define kPickTolerancePx double(appOptions().pickbox)
+#define kSnapAperturePx double(appOptions().apertureSize)
 
 // Vista inicial: um ponto típico de coordenada UTM no Brasil.
 constexpr WorldPoint kHomeCenter{500000.0, 7500000.0};
@@ -417,8 +420,9 @@ void DrawingView::updateCursorPoint()
         // vértices da polilinha que está sendo desenhada), como no AutoCAD.
         std::vector<EntityPtr> snapSources;
         snapSources.reserve(m_doc->entities().size() + 2);
+        const bool ignoreHatch = appOptions().ignoreHatch; // OPTIONS > Drafting
         for (const auto& [id, e] : m_doc->entities())
-            if (m_doc->isVisible(*e))
+            if (m_doc->isVisible(*e) && !(ignoreHatch && e->type() == EntityType::Hatch))
                 snapSources.push_back(e);
         for (const EntityPtr& e : m_tools->snapGeometry())
             snapSources.push_back(e);
@@ -815,6 +819,18 @@ std::vector<quint64> DrawingView::entitiesAt(const WorldPoint& p) const
     return ids;
 }
 
+bool DrawingView::selectionRemoves(Qt::KeyboardModifiers mods)
+{
+    // OPTIONS > Selection > "Use Shift to add to selection" (PICKADD 0): sem Shift a seleção nova
+    // substitui a anterior; com Shift, soma. Desligado (padrão): soma sempre; Shift tira.
+    const bool shift = mods & Qt::ShiftModifier;
+    if (!appOptions().shiftToAdd || m_tools->isActive())
+        return shift;
+    if (!shift)
+        m_doc->clearSelection();
+    return false;
+}
+
 void DrawingView::pickAt(const QPointF& screen, bool remove)
 {
     // Ciclo de seleção: com objetos sobrepostos, abre a lista "Seleção" para escolher qual.
@@ -1076,9 +1092,12 @@ void DrawingView::paintGL()
     if (!paper) {
         if (m_gridVisible && m_gridLabelsVisible && m_viewAngle == 0.0 && m_tilt == 0.0)
             drawGridLabels(painter);
-        drawCompass(painter);
-        drawViewCube(painter);
-        drawUcsIcon(painter);
+        if (appOptions().viewCube) {
+            drawCompass(painter);
+            drawViewCube(painter);
+        }
+        if (appOptions().ucsIcon)
+            drawUcsIcon(painter);
     }
     if (paper)
         drawActiveViewport(painter);
@@ -1985,15 +2004,26 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
         }
     };
     // Cruz de 25 px; quadradinho de seleção só quando não está pedindo ponto.
-    const double arm = 25.0, box = 4.0;
+    // Tamanho da cruz em % da tela e do quadradinho (OPTIONS > Display / Selection).
+    const AppOptions& opt = appOptions();
+    const double arm = std::max(4.0, std::max(width(), height()) * opt.crosshairSize / 200.0);
+    const double box = std::max(2.0, opt.pickbox * 0.7);
     // Grudado num ponto de objeto elevado: a cruz vai para onde o ponto aparece (vista 3D).
-    const QPointF m = worldToScreenZ(m_cursorPoint, m_cursorZ);
+    // Sem o "ímã" (Magnet) a cruz fica com o mouse; o ponto pego continua o do snap.
+    const QPointF m = opt.snapMagnet || !m_activeSnap ? worldToScreenZ(m_cursorPoint, m_cursorZ) : m_mouse;
     const double mx = m.x(), my = m.y();
     auto w = [&](double sx, double sy) { return screenToWorld(QPointF(sx, sy)); };
 
     if (m_tools->wantsPoint() && !m_tools->wantsObjectPick()) {
         addLine(out, w(mx - arm, my), w(mx + arm, my), cursorColor);
         addLine(out, w(mx, my - arm), w(mx, my + arm), cursorColor);
+        if (opt.apertureBox && (m_osnapEnabled || m_snapOverride) && !m_snapOverrideNone) {
+            const double a = opt.apertureSize, ax = m_mouse.x(), ay = m_mouse.y();
+            addLine(out, w(ax - a, ay - a), w(ax + a, ay - a), cursorColor);
+            addLine(out, w(ax + a, ay - a), w(ax + a, ay + a), cursorColor);
+            addLine(out, w(ax + a, ay + a), w(ax - a, ay + a), cursorColor);
+            addLine(out, w(ax - a, ay + a), w(ax - a, ay - a), cursorColor);
+        }
         return;
     }
     // Comando pedindo "Select objects" (ou um objeto): só o quadradinho, sem a cruz, como no AutoCAD.
@@ -2435,7 +2465,7 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
     if (!m_activeSnap || !m_mouseInside)
         return;
     const QPointF p = worldToScreenZ(m_activeSnap->point, m_activeSnap->z);
-    const double s = 6.0;
+    const double s = appOptions().markerSize;
     if (m_activeSnapFrom) {
         // Linha de rastreamento pontilhada (extensão, paralelo).
         painter.setPen(QPen(QColor(120, 200, 120), 1, Qt::DotLine));
@@ -2443,7 +2473,10 @@ void DrawingView::drawSnapMarker(QPainter& painter) const
     }
     painter.setPen(QPen(kSnapColor, 2));
     painter.setBrush(Qt::NoBrush);
-    drawSnapGlyph(painter, m_activeSnap->type, p, s);
+    if (appOptions().snapMarker)
+        drawSnapGlyph(painter, m_activeSnap->type, p, s);
+    if (!appOptions().snapTooltip)
+        return;
 
     QFont font = painter.font();
     font.setPointSizeF(8.5);
@@ -2462,9 +2495,9 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         hideCycleList();
     if (m_clickInterceptor && m_clickInterceptor())
         return;
-    if (event->button() == Qt::LeftButton && !inPaper() && viewCubePress(event->position()))
+    if (event->button() == Qt::LeftButton && !inPaper() && appOptions().viewCube && viewCubePress(event->position()))
         return;
-    if (!m_dragging && !m_panning && !inPaper() && compassPress(event))
+    if (!m_dragging && !m_panning && !inPaper() && appOptions().viewCube && compassPress(event))
         return;
     // Cadeado da viewport ativa: trava/destrava a vista (escala e posição).
     if (event->button() == Qt::LeftButton && inPaper() && m_doc->activeViewport() && m_lockRect.contains(m_mouse)) {
@@ -2532,8 +2565,9 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     } else if (event->button() == Qt::RightButton) {
         if (event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))
             emit snapMenuRequested(event->globalPosition().toPoint());
-        else if (m_tools->isActive())
-            emit enterRequested();
+        else if (m_tools->isActive() || !appOptions().shortcutMenus
+                 || (appOptions().rightRepeat && m_doc->selection().empty()))
+            emit enterRequested(); // Enter (sem comando: repete o último)
         else
             emit contextMenuRequested(event->globalPosition().toPoint()); // menu do botão direito
     } else if (event->button() == Qt::LeftButton) {
@@ -2550,7 +2584,7 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         } else if (m_windowPending) {
             // Segundo clique da janela de seleção (clique, solta, move, clique).
             m_dragging = m_windowPending = false;
-            selectWindow(worldToScreen(m_dragStartWorld), m_mouse, event->modifiers() & Qt::ShiftModifier);
+            selectWindow(worldToScreen(m_dragStartWorld), m_mouse, selectionRemoves(event->modifiers()));
         } else {
             m_dragging = true;
             m_dragStart = m_mouse;
@@ -2659,7 +2693,7 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
 
     if (event->button() == Qt::LeftButton && m_dragging) {
         m_dragging = false;
-        const bool remove = event->modifiers() & Qt::ShiftModifier;
+        const Qt::KeyboardModifiers mods = event->modifiers();
         const QPointF d = event->position() - m_dragStart;
         m_dragFarthest = std::max(m_dragFarthest, std::hypot(d.x(), d.y()));
         // Clique (mesmo com a mão mexendo um pouco no touchpad) ou arrasto de verdade?
@@ -2669,15 +2703,17 @@ void DrawingView::mouseReleaseEvent(QMouseEvent* event)
             // Clique sobre um objeto seleciona; clique no vazio começa uma
             // janela que termina no próximo clique (como no AutoCAD).
             if (entityAt(screenToWorld(event->position()))) {
-                pickAt(event->position(), remove);
-            } else {
+                pickAt(event->position(), selectionRemoves(mods));
+            } else if (appOptions().impliedWindow || m_tools->isActive()) {
                 m_dragging = true;
                 m_windowPending = true;
+            } else if (appOptions().shiftToAdd && !(mods & Qt::ShiftModifier)) {
+                m_doc->clearSelection(); // clique no vazio (sem janela implícita): limpa
             }
         } else {
             m_lasso << event->position();
             if (m_lasso.size() >= 3)
-                selectLasso(m_lasso, lassoCrossing(), remove);
+                selectLasso(m_lasso, lassoCrossing(), selectionRemoves(mods));
             m_lasso.clear();
         }
         update();
@@ -2691,7 +2727,7 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
     else if (event->button() == Qt::LeftButton) {
         // Duplo clique num objeto (sem comando ativo) abre a edição dele.
         const QPointF cd = event->position() - compassCenter();
-        if (!inPaper() && std::hypot(cd.x(), cd.y()) <= 54.0)
+        if (!inPaper() && appOptions().viewCube && std::hypot(cd.x(), cd.y()) <= 54.0)
             return; // duplo clique na bússola: nada
         if (inPaper() && !m_tools->isActive()) {
             m_dragging = m_windowPending = false;
@@ -2719,7 +2755,7 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
                 return;
             }
         }
-        if (!m_tools->isActive()) {
+        if (!m_tools->isActive() && appOptions().dblClickEdit) {
             m_dragging = m_windowPending = false;
             if (const int c = constraintAt(event->position()); c >= 0) {
                 emit constraintDoubleClicked(c);
@@ -2737,7 +2773,9 @@ void DrawingView::mouseDoubleClickEvent(QMouseEvent* event)
 
 void DrawingView::wheelEvent(QWheelEvent* event)
 {
-    const double steps = event->angleDelta().y() / 120.0;
+    double steps = event->angleDelta().y() / 120.0;
+    if (appOptions().reverseWheel)
+        steps = -steps;
     if (steps != 0.0)
         zoomAt(event->position(), std::pow(1.2, steps));
     event->accept();
@@ -3277,7 +3315,8 @@ std::vector<DrawingView::DynGrip> DrawingView::dynGrips() const
 std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
 {
     std::vector<ObjGrip> out;
-    if (m_tools->isActive() || m_doc->selection().empty() || m_doc->selection().size() > 100)
+    if (m_tools->isActive() || m_doc->selection().empty() || !appOptions().showGrips
+        || int(m_doc->selection().size()) > appOptions().gripLimit)
         return out;
     // Bloco dinâmico sozinho: só as alças dele (e a do ponto de inserção).
     for (quint64 id : m_doc->selection()) {
@@ -3318,7 +3357,7 @@ std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
 std::optional<DrawingView::ObjGrip> DrawingView::gripUnderMouse() const
 {
     std::optional<ObjGrip> best;
-    double bestD = 8.0;
+    double bestD = std::max(8.0, appOptions().gripSize * 1.6);
     for (const ObjGrip& g : objectGrips()) {
         const QPointF s = worldToScreenZ(g.world, g.z);
         const double d = std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y());
@@ -3658,10 +3697,12 @@ void DrawingView::drawDynGrips(QPainter& painter) const
                 painter.save();
                 painter.translate(c);
                 painter.rotate(g.dirAngle * 180.0 / kPi);
-                painter.drawRect(QRectF(-7, -3, 14, 6));
+                const double g = appOptions().gripSize;
+                painter.drawRect(QRectF(-g * 1.5, -g * 0.65, g * 3.0, g * 1.3));
                 painter.restore();
             } else {
-                painter.drawRect(QRectF(c.x() - 4.5, c.y() - 4.5, 9, 9));
+                const double g = appOptions().gripSize * 0.9;
+                painter.drawRect(QRectF(c.x() - g, c.y() - g, 2 * g, 2 * g));
             }
         }
         if (m_hotGrip) {

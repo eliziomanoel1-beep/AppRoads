@@ -121,7 +121,7 @@ bool ToolManager::wantsObjectPick() const
     case Tool::Offset: return m_step == 1;
     case Tool::PickOne: return true;
     case Tool::Fillet:
-    case Tool::Chamfer: return m_step == 0 || m_step == 1;
+    case Tool::Chamfer: return m_step == 0 || m_step == 1 || m_step == 8;
     case Tool::Stretch: return m_step == 0 || m_step == 1;
     case Tool::MatchProp: return true;
     default: return false;
@@ -140,7 +140,7 @@ bool ToolManager::isValueStep() const
     case Tool::BParameter: return !m_paramKindSet;
     case Tool::BAction: return !m_actionKindSet || m_step == 4 || m_step == 5;
     case Tool::Fillet: return m_step == 5 || m_step == 7;
-    case Tool::Chamfer: return m_step == 5 || m_step == 6 || m_step == 7;
+    case Tool::Chamfer: return m_step == 5 || m_step == 6 || m_step == 7 || m_step == 9 || m_step == 10 || m_step == 11;
     case Tool::Array: return m_step != 11;
     default: return false;
     }
@@ -174,6 +174,10 @@ void ToolManager::modifyBegin()
     m_offsetCreated.clear();
     m_stepUndo.clear();
     m_cornerMultiple = false;
+    m_cornerBack = 0;
+    m_cornerCacheId = 0;
+    if (m_tool == Tool::Fillet || m_tool == Tool::Chamfer)
+        m_doc->clearSelection(); // FILLET/CHAMFER pedem os objetos um a um
     m_trimErase = false;
     m_trimEdges.clear();
     m_trimSub = 0;
@@ -193,9 +197,14 @@ void ToolManager::modifyBegin()
     if (m_tool == Tool::Fillet)
         emit message(tr("Current settings: Mode = %1, Radius = %2")
                          .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_filletRadius)));
-    if (m_tool == Tool::Chamfer)
-        emit message(tr("(%1 mode) Current chamfer Dist1 = %2, Dist2 = %3")
-                         .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_chamferD1), fmt(m_chamferD2)));
+    if (m_tool == Tool::Chamfer) {
+        if (m_chamferByAngle)
+            emit message(tr("(%1 mode) Current chamfer Length = %2, Angle = %3")
+                             .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_chamferLen), fmt(m_chamferAng)));
+        else
+            emit message(tr("(%1 mode) Current chamfer Dist1 = %2, Dist2 = %3")
+                             .arg(m_cornerTrim ? tr("TRIM") : tr("NOTRIM"), fmt(m_chamferD1), fmt(m_chamferD2)));
+    }
     if (m_tool == Tool::Offset) {
         // Seleção feita antes do comando: um objeto que dá para fazer paralela.
         if (m_doc->selection().size() == 1) {
@@ -310,9 +319,11 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     case Tool::Fillet:
         if (m_step == 0)
-            text = tr("Select first object or [Undo/Radius/Trim/Multiple]:");
+            text = tr("Select first object or [Undo/Polyline/Radius/Trim/Multiple]:");
         else if (m_step == 1)
-            text = tr("Select second object:");
+            text = tr("Select second object or shift-select to apply corner or [Radius]:");
+        else if (m_step == 8)
+            text = tr("Select 2D polyline or [Radius]:");
         else if (m_step == 7)
             text = tr("Enter Trim mode option [Trim/No trim] <%1>:").arg(m_cornerTrim ? tr("Trim") : tr("No trim"));
         else
@@ -320,9 +331,17 @@ bool ToolManager::modifyPrompt(QString& text) const
         return true;
     case Tool::Chamfer:
         if (m_step == 0)
-            text = tr("Select first line or [Undo/Distance/Trim/Multiple]:");
+            text = tr("Select first line or [Undo/Polyline/Distance/Angle/Trim/mEthod/Multiple]:");
         else if (m_step == 1)
-            text = tr("Select second line:");
+            text = tr("Select second line or shift-select to apply corner or [Distance/Angle/Method]:");
+        else if (m_step == 8)
+            text = tr("Select 2D polyline or [Distance/Angle/Method]:");
+        else if (m_step == 9)
+            text = tr("Specify chamfer length on the first line <%1>:").arg(fmt(m_chamferLen));
+        else if (m_step == 10)
+            text = tr("Specify chamfer angle from the first line <%1>:").arg(fmt(m_chamferAng));
+        else if (m_step == 11)
+            text = tr("Enter trim method [Distance/Angle] <%1>:").arg(m_chamferByAngle ? tr("Angle") : tr("Distance"));
         else if (m_step == 7)
             text = tr("Enter Trim mode option [Trim/No trim] <%1>:").arg(m_cornerTrim ? tr("Trim") : tr("No trim"));
         else if (m_step == 5)
@@ -464,10 +483,16 @@ bool ToolManager::modifyPointPicked(const WorldPoint& p)
             prompt();
             return true;
         }
+        if (m_step == 8) {
+            applyCornerPolyline(id);
+            return true;
+        }
         if (m_step == 0) {
             m_firstId = id;
             m_firstPick = p;
             m_step = 1;
+            m_doc->clearSelection();
+            m_doc->select({id}); // o primeiro objeto fica destacado
             prompt();
             return true;
         }
@@ -819,43 +844,62 @@ void ToolManager::trimCrossing(const Box& box)
         emit message(tr("No objects cross the window."));
 }
 
-void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
+modify::CornerResult ToolManager::cornerResult(quint64 secondId, const WorldPoint& secondPick, bool zero) const
 {
+    modify::CornerResult r;
     const EntityPtr e1 = m_doc->entity(m_firstId);
     const EntityPtr e2 = m_doc->entity(secondId);
     if (!e1 || !e2) {
-        finish();
-        return;
+        r.error = tr("No object found there.");
+        return r;
     }
     const bool same = m_firstId == secondId;
     if (same && e1->type() != EntityType::Polyline) {
-        emit message(tr("Select two different objects."));
-        m_step = 1;
+        r.error = tr("Select two different objects.");
+        return r;
+    }
+    // Shift no segundo objeto: canto vivo (raio / distância 0), como no AutoCAD.
+    if (m_tool == Tool::Fillet)
+        return modify::fillet(*e1, m_firstPick, *e2, secondPick, zero ? 0.0 : m_filletRadius, same, m_cornerTrim);
+    if (zero)
+        return modify::chamfer(*e1, m_firstPick, *e2, secondPick, 0.0, 0.0, same, m_cornerTrim);
+    if (m_chamferByAngle)
+        return modify::chamfer(*e1, m_firstPick, *e2, secondPick, m_chamferLen, 0.0, same, m_cornerTrim,
+                               m_chamferAng * kPi / 180.0);
+    return modify::chamfer(*e1, m_firstPick, *e2, secondPick, m_chamferD1, m_chamferD2, same, m_cornerTrim);
+}
+
+void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
+{
+    const bool zero = QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier;
+    const modify::CornerResult r = cornerResult(secondId, secondPick, zero);
+    const bool isFillet = m_tool == Tool::Fillet;
+    if (!r.ok) {
+        emit message(r.error);
+        m_step = 1; // como no AutoCAD: continua pedindo o segundo objeto
         prompt();
         return;
     }
-    const bool isFillet = m_tool == Tool::Fillet;
-    const modify::CornerResult r =
-        isFillet ? modify::fillet(*e1, m_firstPick, *e2, secondPick, m_filletRadius, same)
-                 : modify::chamfer(*e1, m_firstPick, *e2, secondPick, m_chamferD1, m_chamferD2, same);
-    if (!r.ok) {
-        emit message(r.error);
-        finish();
-        return;
-    }
     std::vector<std::pair<quint64, EntityPtr>> replace;
-    // Sem aparar: os originais ficam como estão, só entra o arco/linha (a não ser numa polilinha).
-    if (m_cornerTrim || same) {
-        replace.emplace_back(m_firstId, r.first);
-        if (!same && r.second)
+    if (r.removeSecond) {
+        // Polilinha + linha/arco viraram uma polilinha só.
+        const quint64 polyId = r.polyIsSecond ? secondId : m_firstId;
+        replace.emplace_back(polyId, r.first);
+        replace.emplace_back(r.polyIsSecond ? m_firstId : secondId, nullptr); // o outro entra na polilinha
+    } else {
+        if (r.first)
+            replace.emplace_back(m_firstId, r.first);
+        if (m_firstId != secondId && r.second)
             replace.emplace_back(secondId, r.second);
     }
     std::vector<EntityPtr> add;
     if (r.joint)
         add.push_back(r.joint);
     const auto before = snapshot({m_firstId, secondId});
+    m_doc->clearSelection();
     const auto added = m_doc->modifyEntities(replace, add, isFillet ? tr("Fillet") : tr("Chamfer"));
     recordStep(before, added);
+    m_cornerCacheId = 0;
     if (m_cornerMultiple) {
         m_firstId = 0;
         m_step = 0;
@@ -863,6 +907,66 @@ void ToolManager::applyCorner(quint64 secondId, const WorldPoint& secondPick)
         return;
     }
     finish();
+}
+
+void ToolManager::applyCornerPolyline(quint64 id)
+{
+    const auto pl = std::dynamic_pointer_cast<const PolylineEntity>(m_doc->entity(id));
+    if (!pl || pl->is3D()) {
+        emit message(tr("Select a 2D polyline."));
+        prompt();
+        return;
+    }
+    const bool isFillet = m_tool == Tool::Fillet;
+    int done = 0, tooShort = 0;
+    const auto result = isFillet ? modify::cornerPolyline(*pl, true, m_filletRadius, 0.0, std::nullopt, done, tooShort)
+                        : m_chamferByAngle
+                            ? modify::cornerPolyline(*pl, false, m_chamferLen, 0.0, m_chamferAng * kPi / 180.0, done, tooShort)
+                            : modify::cornerPolyline(*pl, false, m_chamferD1, m_chamferD2, std::nullopt, done, tooShort);
+    if (result) {
+        const auto before = snapshot({id});
+        const auto added = m_doc->modifyEntities({{id, result}}, {}, isFillet ? tr("Fillet") : tr("Chamfer"));
+        recordStep(before, added);
+    }
+    emit message(isFillet ? tr("%n line(s) were filleted", nullptr, done) : tr("%n line(s) were chamfered", nullptr, done));
+    if (tooShort > 0)
+        emit message(tr("%n were too short", nullptr, tooShort));
+    if (m_cornerMultiple) {
+        m_step = 0;
+        prompt();
+        return;
+    }
+    finish();
+}
+
+void ToolManager::cornerPreview(std::vector<EntityPtr>& out) const
+{
+    // Como no AutoCAD: passando o mouse no segundo objeto, aparece como vai ficar.
+    if ((m_tool != Tool::Fillet && m_tool != Tool::Chamfer) || m_step != 1 || !m_firstId)
+        return;
+    const quint64 id = pickAt(m_cursor);
+    if (!id) {
+        m_cornerCacheId = 0;
+        return;
+    }
+    const bool shift = QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier;
+    const double px = 3.0 / std::max(m_viewScale, 1e-12);
+    if (id != m_cornerCacheId || shift != m_cornerCacheShift || distance(m_cursor, m_cornerCachePoint) > px) {
+        m_cornerCacheId = id;
+        m_cornerCacheShift = shift;
+        m_cornerCachePoint = m_cursor;
+        m_cornerCache.clear();
+        const modify::CornerResult r = cornerResult(id, m_cursor, shift);
+        if (r.ok) {
+            for (const EntityPtr& e : {r.first, r.second, r.joint})
+                if (e) {
+                    auto c = e->clone();
+                    c->props.color = Color::fromIndex(4);
+                    m_cornerCache.push_back(c);
+                }
+        }
+    }
+    out.insert(out.end(), m_cornerCache.begin(), m_cornerCache.end());
 }
 
 // ---------------------------------------------------------------- texto digitado
@@ -1080,17 +1184,30 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
     }
 
     case Tool::Fillet:
-    case Tool::Chamfer:
+    case Tool::Chamfer: {
+        const bool fil = m_tool == Tool::Fillet;
+        const bool picking = m_step == 0 || m_step == 1 || m_step == 8;
+        auto go = [&](int step) {
+            if (picking)
+                m_cornerBack = m_step;
+            m_step = step;
+            prompt();
+            return true;
+        };
+        auto back = [&] {
+            m_step = m_cornerBack;
+            prompt();
+            return true;
+        };
         if (m_step == 0 && isOption(upper, {"U", "UNDO", "DESFAZER"})) {
             undoStep();
             prompt();
             return true;
         }
-        if (m_step == 0 && isOption(upper, {"T", "TRIM", "APARAR"})) {
-            m_step = 7;
-            prompt();
-            return true;
-        }
+        if (m_step == 0 && isOption(upper, {"P", "POLYLINE", "POLILINHA"}))
+            return go(8);
+        if (m_step == 0 && isOption(upper, {"T", "TRIM", "APARAR"}))
+            return go(7);
         if (m_step == 0 && isOption(upper, {"M", "MULTIPLE", "MULTIPLO", "MÚLTIPLO"})) {
             m_cornerMultiple = true;
             prompt();
@@ -1099,53 +1216,75 @@ bool ToolManager::modifyInput(const QString& text, const QString& upper)
         if (m_step == 7) {
             if (isOption(upper, {"T", "TRIM", "APARAR"}))
                 m_cornerTrim = true;
-            else if (isOption(upper, {"N", "NO", "NOTRIM", "NAO", "NÃO"}))
+            else if (isOption(upper, {"N", "NO", "NOTRIM", "NO TRIM", "NAO", "NÃO"}))
                 m_cornerTrim = false;
             else
                 return false;
-            m_step = 0;
-            prompt();
-            return true;
+            return back();
         }
-        if (m_tool == Tool::Chamfer)
-            goto chamferOptions;
-        if (m_step == 0 && isOption(upper, {"R", "RADIUS", "RAIO"})) {
-            m_step = 5;
-            prompt();
-            return true;
-        }
-        if (m_step == 5 && isNumber) {
-            if (value >= 0.0) {
+        if (fil) {
+            if (picking && isOption(upper, {"R", "RADIUS", "RAIO"}))
+                return go(5);
+            if (m_step == 5) {
+                if (!isNumber)
+                    return emit message(tr("Enter a number.")), true;
+                if (value < 0.0) {
+                    emit message(tr("The radius cannot be negative."));
+                    prompt();
+                    return true;
+                }
                 m_filletRadius = value;
-                m_step = 0;
-            } else {
-                emit message(tr("The radius cannot be negative."));
+                return back();
             }
-            prompt();
-            return true;
+            return false;
         }
-        return m_step == 5 ? (emit message(tr("Enter a number.")), true) : false;
-
-    chamferOptions:
-        if (m_step == 0 && isOption(upper, {"D", "DISTANCE", "DISTANCIA", "DISTÂNCIA"})) {
-            m_step = 5;
-            prompt();
-            return true;
+        if (picking && isOption(upper, {"D", "DISTANCE", "DISTANCIA", "DISTÂNCIA"})) {
+            m_chamferByAngle = false;
+            return go(5);
         }
-        if ((m_step == 5 || m_step == 6) && isNumber) {
-            if (value < 0.0) {
-                emit message(tr("The distance cannot be negative."));
-            } else if (m_step == 5) {
+        if (picking && isOption(upper, {"A", "ANGLE", "ANGULO", "ÂNGULO"})) {
+            m_chamferByAngle = true;
+            return go(9);
+        }
+        if (picking && isOption(upper, {"E", "METHOD", "METODO", "MÉTODO"}))
+            return go(11);
+        if (m_step == 11) {
+            if (isOption(upper, {"D", "DISTANCE", "DISTANCIA", "DISTÂNCIA"}))
+                m_chamferByAngle = false;
+            else if (isOption(upper, {"A", "ANGLE", "ANGULO", "ÂNGULO"}))
+                m_chamferByAngle = true;
+            else
+                return false;
+            return back();
+        }
+        if (m_step == 5 || m_step == 6 || m_step == 9 || m_step == 10) {
+            if (!isNumber)
+                return emit message(tr("Enter a number.")), true;
+            if (value < 0.0 || (m_step == 10 && value >= 180.0)) {
+                emit message(m_step == 10 ? tr("The angle must be between 0 and 180.") : tr("The distance cannot be negative."));
+                prompt();
+                return true;
+            }
+            if (m_step == 5) {
                 m_chamferD1 = value;
                 m_step = 6;
-            } else {
-                m_chamferD2 = value;
-                m_step = 0;
+                prompt();
+                return true;
             }
-            prompt();
-            return true;
+            if (m_step == 9) {
+                m_chamferLen = value;
+                m_step = 10;
+                prompt();
+                return true;
+            }
+            if (m_step == 6)
+                m_chamferD2 = value;
+            else
+                m_chamferAng = value;
+            return back();
         }
-        return (m_step == 5 || m_step == 6) ? (emit message(tr("Enter a number.")), true) : false;
+        return false;
+    }
 
     case Tool::Array: {
         if (m_step == 0) {
@@ -1298,28 +1437,31 @@ bool ToolManager::modifyEnter()
         return false;
     case Tool::Fillet:
     case Tool::Chamfer:
-        if (m_step == 7) {
-            m_step = 0;
-            prompt();
-            return true;
-        }
-        if (m_step == 0 && m_cornerMultiple) {
-            finish();
-            return true;
-        }
-        if (m_step == 5) {
-            if (m_tool == Tool::Chamfer) {
-                m_step = 6;
-            } else {
-                m_step = 0;
-            }
+        // Enter aceita o valor <padrão> e volta para onde estava.
+        if (m_step == 7 || m_step == 11 || m_step == 10 || (m_step == 5 && m_tool == Tool::Fillet)) {
+            m_step = m_cornerBack;
             prompt();
             return true;
         }
         if (m_step == 6) {
-            m_chamferD2 = m_chamferD1;
+            m_chamferD2 = m_chamferD1; // segunda distância = primeira, como no AutoCAD
+            m_step = m_cornerBack;
+            prompt();
+            return true;
+        }
+        if (m_step == 5 || m_step == 9) {
+            m_step = m_step == 5 ? 6 : 10;
+            prompt();
+            return true;
+        }
+        if (m_step == 8) {
             m_step = 0;
             prompt();
+            return true;
+        }
+        if (m_step == 1 || (m_step == 0 && m_cornerMultiple)) {
+            m_doc->clearSelection(); // Enter: termina (tira o destaque do primeiro objeto)
+            finish();
             return true;
         }
         return false;
@@ -1421,6 +1563,7 @@ void ToolManager::modifyPreview(std::vector<EntityPtr>& out) const
     blockPreview(out);
     if (!isActive())
         return;
+    cornerPreview(out);
     if ((m_tool == Tool::Trim || m_tool == Tool::Extend) && !m_selecting) {
         if (m_trimSub == 10 && !m_points.empty()) { // cerca
             std::vector<WorldPoint> pts = m_points;

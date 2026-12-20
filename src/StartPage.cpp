@@ -1,5 +1,7 @@
 #include "StartPage.h"
 
+#include "AppOptions.h"
+
 #include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
@@ -172,7 +174,7 @@ void StartPage::addRecent(const QString& path)
                list.end());
     list.prepend({abs, QDateTime::currentDateTime(), false});
     // Os fixados nunca saem da lista; dos outros, sai o mais antigo.
-    while (list.size() > kMaxRecent) {
+    while (list.size() > std::min(kMaxRecent, std::max(appOptions().recentCount, 9))) {
         auto it = std::find_if(list.rbegin(), list.rend(), [](const Recent& r) { return !r.pinned; });
         if (it == list.rend())
             break;
