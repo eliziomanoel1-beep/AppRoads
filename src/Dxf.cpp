@@ -884,6 +884,8 @@ private:
         setProps(*e, r);
         if (ocs)
             fixOcs(*e, r);
+        if (const QString x = xdataText(r, kDynApp); x.startsWith(QLatin1String("X;")))
+            e->xinfo = x.mid(2);
         out.push_back(std::move(e));
     }
 
@@ -3689,6 +3691,16 @@ private:
 
     void writeEntity(const Entity& e, const QString& owner)
     {
+        m_xdataWritten = false;
+        writeEntityBody(e, owner);
+        // Informação extra (matriz associativa, chave do caminho): XDATA no fim do objeto.
+        if (!e.xinfo.isEmpty() && !m_xdataWritten)
+            xdata(QStringLiteral("X;") + e.xinfo);
+    }
+    bool m_xdataWritten = false;
+
+    void writeEntityBody(const Entity& e, const QString& owner)
+    {
         switch (e.type()) {
         case EntityType::Modeler: {
             const auto& x = static_cast<const ModelerEntity&>(e);
@@ -4816,6 +4828,7 @@ private:
     // XDATA do AppRoads: o texto em pedaços (código 1000 tem limite de tamanho).
     void xdata(const QString& text)
     {
+        m_xdataWritten = true;
         p(1001, kDynApp);
         for (int i = 0; i < text.size(); i += 200)
             p(1000, encodeDxfText(text.mid(i, 200)));

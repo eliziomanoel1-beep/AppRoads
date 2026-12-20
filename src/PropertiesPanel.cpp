@@ -9,6 +9,7 @@
 
 #include "ColorDialog.h"
 #include "Document.h"
+#include "PathArray.h"
 
 #include <QComboBox>
 #include <QHeaderView>
@@ -1052,6 +1053,52 @@ void PropertiesPanel::addGeometry(const Entity& e)
                     });
                 }
             }
+        }
+        if (const std::optional<PathArrayParams> ap = PathArrayParams::parse(r.xinfo)) {
+            // Matriz no caminho associativa (como a seção "Array" do AutoCAD).
+            QTreeWidgetItem* arr = addCategory(tr("Array"));
+            addReadOnly(arr, tr("Type"), tr("Path"));
+            addReadOnly(arr, tr("Associative"), tr("Yes"));
+            auto setParams = [this](const std::function<void(PathArrayParams&)>& change) {
+                modifySelection(tr("Edit array"), [&](Entity& x) {
+                    if (std::optional<PathArrayParams> p = PathArrayParams::parse(x.xinfo)) {
+                        change(*p);
+                        x.xinfo = p->toString();
+                    }
+                });
+            };
+            double step = ap->spacing, length = 0.0;
+            if (const EntityPtr pathEntity = findArrayPath(*m_doc, ap->key, r.space)) {
+                const PathSamples path = samplePath(*pathEntity);
+                step = ap->step(path);
+                length = path.length();
+            }
+            addCombo(arr, tr("Method"), {tr("Divide"), tr("Measure")}, ap->divide ? 0 : 1, [setParams, step](int i) {
+                setParams([i, step](PathArrayParams& p) {
+                    if (i == 1 && p.divide && step > 0.0)
+                        p.spacing = step; // continua igual, agora medido
+                    p.divide = i == 0;
+                });
+            });
+            addNumber(arr, tr("Items"), ap->count, 0, [setParams](double v) {
+                if (v < 1.0)
+                    return false;
+                setParams([v](PathArrayParams& p) { p.count = std::clamp(int(std::lround(v)), 1, 10000); });
+                return true;
+            });
+            addNumber(arr, tr("Item spacing"), step, d, [setParams](double v) {
+                if (v <= 0.0)
+                    return false;
+                setParams([v](PathArrayParams& p) {
+                    p.spacing = v;
+                    p.divide = false;
+                });
+                return true;
+            });
+            addCombo(arr, tr("Align items"), {tr("Yes"), tr("No")}, ap->align ? 0 : 1, [setParams](int i) {
+                setParams([i](PathArrayParams& p) { p.align = i == 0; });
+            });
+            addReadOnly(arr, tr("Path length"), QLocale().toString(length, 'f', d));
         }
         if (r.block && r.block->isDynamic()) {
             // Bloco dinâmico: valores dos parâmetros (como a seção "Custom" do AutoCAD).

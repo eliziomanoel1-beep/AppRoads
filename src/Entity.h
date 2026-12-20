@@ -109,6 +109,9 @@ public:
     EntityProps props;
     // Espaço: 0 = Model; outro número = id do layout (folha) onde o objeto está.
     int space = 0;
+    // Informação extra gravada no DXF (XDATA): chave de ligação do caminho de uma matriz,
+    // parâmetros da matriz associativa (ARRAYPATH) etc.
+    QString xinfo;
     // Altura (Z): elevação da polilinha, Z do centro do círculo/arco, do ponto,
     // do texto e do bloco; na linha, o Z do início.
     double elevation = 0.0;
@@ -481,7 +484,11 @@ class BlockReference : public Entity
 public:
     BlockReference(BlockDefPtr def, const WorldPoint& pos) : block(std::move(def)), position(pos) {}
     EntityType type() const override { return EntityType::BlockReference; }
-    QString typeName() const override { return QCoreApplication::translate("Entity", "Block Reference"); }
+    QString typeName() const override
+    {
+        return xinfo.startsWith(QLatin1String("AP;")) ? QCoreApplication::translate("Entity", "Array (Path)")
+                                                       : QCoreApplication::translate("Entity", "Block Reference");
+    }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<BlockReference>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;

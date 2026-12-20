@@ -287,6 +287,7 @@ private:
         BlockParameter::Kind kind = BlockParameter::Kind::Linear;
         WorldPoint world;
         double z = 0.0; // elevação do bloco (vista 3D)
+        WorldPoint dir{1.0, 0.0}; // direção da seta (matriz no caminho: tangente do caminho)
     };
     std::vector<DynGrip> dynGrips() const;
     void drawDynGrips(QPainter& painter) const;

@@ -1118,6 +1118,19 @@ bool Document::setLayoutPaper(int id, const QString& paper, bool landscape)
     return true;
 }
 
+void Document::setBlockQuietly(const BlockDefinition& def)
+{
+    DocTables tables = m_tables;
+    tables.blocks[def.name.toUpper()] = std::make_shared<BlockDefinition>(def);
+    std::vector<EntityChange> changes;
+    rewriteAll(tables, nullptr, changes);
+    m_tables = tables;
+    for (const EntityChange& c : changes)
+        if (c.after && m_entities.count(c.id))
+            m_entities[c.id] = c.after;
+    emit changed();
+}
+
 void Document::updateQuietly(quint64 id, const EntityPtr& e)
 {
     if (!e || !m_entities.count(id))
@@ -1746,6 +1759,11 @@ bool Document::bindXref(const QString& name, bool insert, const QString& descrip
 
 bool Document::isBlockUsed(const QString& name) const
 {
+    // Origem de uma matriz associativa (ARRAYPATH): usada pela matriz.
+    const QString srcTag = QStringLiteral(";src=") + name + QLatin1Char(';');
+    for (const auto& [id, e] : m_entities)
+        if (e->xinfo.startsWith(QLatin1String("AP;")) && e->xinfo.contains(srcTag, Qt::CaseInsensitive))
+            return true;
     for (const auto& [id, e] : m_entities) {
         if (e->type() != EntityType::BlockReference)
             continue;
@@ -1777,7 +1795,11 @@ std::pair<int, int> Document::purge()
         for (auto it = tables.blocks.begin(); it != tables.blocks.end();) {
             const QString name = it->second->name;
             bool used = false;
+            const QString srcTag = QStringLiteral(";src=") + name + QLatin1Char(';');
             for (const auto& [id, e] : m_entities) {
+                // Origem de uma matriz associativa (ARRAYPATH).
+                if (e->xinfo.startsWith(QLatin1String("AP;")) && e->xinfo.contains(srcTag, Qt::CaseInsensitive))
+                    used = true;
                 if (e->type() == EntityType::BlockReference) {
                     const auto& ref = static_cast<const BlockReference&>(*e);
                     used |= ref.block && sameName(ref.block->name, name);

@@ -518,6 +518,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshLayerCombo);
     connect(m_doc, &Document::changed, this, &MainWindow::refreshLayerCombo);
     connect(m_doc, &Document::changed, this, &MainWindow::updateNorthArrows);
+    connect(m_doc, &Document::changed, this, &MainWindow::updatePathArrays);
     connect(m_doc, &Document::currentPropsChanged, this, &MainWindow::refreshPropertyCombos);
     connect(m_doc, &Document::selectionChanged, this, &MainWindow::refreshPropertyCombos);
     connect(m_doc, &Document::changed, this, &MainWindow::refreshPropertyCombos);

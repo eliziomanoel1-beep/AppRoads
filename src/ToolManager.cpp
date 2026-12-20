@@ -1050,6 +1050,16 @@ bool ToolManager::input(const QString& raw)
         }
         if (isCommandName(upper.section(QLatin1Char(' '), 0, 0)))
             return false;
+        // Coordenada digitada: escolhe o objeto nesse ponto (como clicar nele).
+        if (WorldPoint at; parsePoint(text, std::nullopt, at)) {
+            if (const quint64 id = pickAt(at)) {
+                m_doc->select({id});
+                emit message(tr("%n found", nullptr, 1));
+            } else {
+                emit message(tr("0 found"));
+            }
+            return true;
+        }
         emit message(tr("Select with the mouse and press Enter to continue."));
         return true;
     }

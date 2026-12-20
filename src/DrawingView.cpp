@@ -5,6 +5,7 @@
 #include <set>
 
 #include "Document.h"
+#include "PathArray.h"
 #include "ToolManager.h"
 
 #include <QDateTime>
@@ -3182,6 +3183,36 @@ std::vector<DrawingView::DynGrip> DrawingView::dynGrips() const
         return out;
     const quint64 id = *m_doc->selection().begin();
     const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id));
+    if (ref && ref->block && ref->space == m_doc->editSpace() && isPathArray(*ref)) {
+        // Matriz no caminho: setinha da distância (2º item) e do número de itens (depois do último).
+        const std::optional<PathArrayParams> params = PathArrayParams::parse(ref->xinfo);
+        const EntityPtr pathEntity = params ? findArrayPath(*m_doc, params->key, ref->space) : nullptr;
+        if (!pathEntity)
+            return out;
+        const PathSamples path = samplePath(*pathEntity);
+        const double L = path.length(), step = params->step(path);
+        auto add = [&](const QString& name, double s) {
+            WorldPoint p;
+            double a = 0.0;
+            path.at(std::clamp(s, 0.0, L), p, a);
+            DynGrip g;
+            g.ref = id;
+            g.param = name;
+            g.kind = BlockParameter::Kind::Linear;
+            g.world = p; // os itens estão sempre sobre o caminho
+            g.dir = {std::cos(a), std::sin(a)};
+            g.z = ref->zAt(g.world);
+            out.push_back(g);
+        };
+        if (params->divide) {
+            add(QStringLiteral("@APN"), params->count > 1 ? step : L);
+        } else {
+            if (params->count > 1)
+                add(QStringLiteral("@APS"), step);
+            add(QStringLiteral("@APN"), step * (params->count - 1) + step * 0.35);
+        }
+        return out;
+    }
     if (!ref || !ref->block || !ref->block->isDynamic() || ref->space != m_doc->editSpace())
         return out;
     const Affine t = ref->transform();
@@ -3211,7 +3242,7 @@ std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
     // Bloco dinâmico sozinho: só as alças dele (e a do ponto de inserção).
     for (quint64 id : m_doc->selection()) {
         const EntityPtr e = m_doc->entity(id);
-        if (!e || e->space != m_doc->editSpace())
+        if (!e || e->space != m_doc->editSpace() || isPathArray(*e)) // matriz no caminho: só as setinhas
             continue;
         std::vector<WorldPoint> pts;
         e->grips(pts);
@@ -3612,10 +3643,16 @@ void DrawingView::drawDynGrips(QPainter& painter) const
         const double r = 6.0;
         QPolygonF shape;
         switch (g.kind) {
-        case BlockParameter::Kind::Linear: // seta
-        case BlockParameter::Kind::Polar:
-            shape << QPointF(c.x() + r, c.y()) << QPointF(c.x() - r * 0.7, c.y() - r) << QPointF(c.x() - r * 0.7, c.y() + r);
+        case BlockParameter::Kind::Linear: // seta (na direção dela, já na tela)
+        case BlockParameter::Kind::Polar: {
+            const QPointF tip = worldToScreenZ(g.world + g.dir * (10.0 / std::max(m_pixelsPerMeter, 1e-12)), g.z);
+            QPointF u(tip.x() - c.x(), tip.y() - c.y());
+            const double len = std::hypot(u.x(), u.y());
+            u = len > 1e-9 ? u / len : QPointF(1.0, 0.0);
+            const QPointF v(-u.y(), u.x());
+            shape << c + u * r << c - u * (r * 0.7) - v * r << c - u * (r * 0.7) + v * r;
             break;
+        }
         case BlockParameter::Kind::Flip: // seta de espelhar
             shape << QPointF(c.x(), c.y() - r) << QPointF(c.x() + r, c.y() + r * 0.6) << QPointF(c.x() - r, c.y() + r * 0.6);
             break;
@@ -3650,6 +3687,14 @@ bool DrawingView::dynGripPress(QMouseEvent* event)
         const QPointF s = worldToScreenZ(g.world, g.z);
         if (std::hypot(s.x() - m_mouse.x(), s.y() - m_mouse.y()) > 9.0)
             continue;
+        if (g.param.startsWith(QLatin1Char('@'))) { // setinha da matriz no caminho
+            m_gripDrag = g;
+            m_hiddenEntity = g.ref;
+            emit message(g.param == QLatin1String("@APS")
+                             ? tr("Drag along the path to change the distance between items (or type it in Properties > Array).")
+                             : tr("Drag along the path to change the number of items (or type it in Properties > Array)."));
+            return true;
+        }
         const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(g.ref));
         const BlockParameter* p = ref && ref->block ? ref->block->parameter(g.param) : nullptr;
         if (!p)
@@ -3688,6 +3733,25 @@ EntityPtr DrawingView::dynGripDragged(const WorldPoint& cursor) const
     if (!m_gripDrag)
         return nullptr;
     const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(m_gripDrag->ref));
+    if (ref && m_gripDrag->param.startsWith(QLatin1Char('@'))) {
+        std::optional<PathArrayParams> params = PathArrayParams::parse(ref->xinfo);
+        const EntityPtr pathEntity = params ? findArrayPath(*m_doc, params->key, ref->space) : nullptr;
+        if (!pathEntity)
+            return nullptr;
+        const PathSamples path = samplePath(*pathEntity);
+        const double L = path.length();
+        const double s = path.project(cursor);
+        if (m_gripDrag->param == QLatin1String("@APS")) {
+            params->spacing = std::max(s, L * 1e-6);
+        } else if (params->divide) {
+            const double d = std::max(s, L * 1e-6);
+            params->count = int(std::lround(L / d)) + (path.closed() ? 0 : 1);
+        } else {
+            params->count = int(std::floor(s / std::max(params->spacing, 1e-12) - 0.35 + 0.5)) + 1;
+        }
+        params->count = std::clamp(params->count, 1, 10000);
+        return rebuiltPathArray(*m_doc, *ref, *params);
+    }
     const BlockParameter* p = ref && ref->block ? ref->block->parameter(m_gripDrag->param) : nullptr;
     Affine inv;
     if (!p || !invert(ref->transform(), inv))
@@ -3702,10 +3766,18 @@ void DrawingView::finishDynGripDrag(const WorldPoint& cursor)
 {
     const EntityPtr result = dynGripDragged(cursor);
     const quint64 id = m_gripDrag ? m_gripDrag->ref : 0;
+    const bool array = m_gripDrag && m_gripDrag->param.startsWith(QLatin1Char('@'));
     m_gripDrag.reset();
     m_hiddenEntity = 0;
-    if (result && id)
+    if (result && id && array) {
+        // Só os parâmetros mudam; os itens são refeitos a partir do caminho.
+        const auto ref = std::static_pointer_cast<BlockReference>(result->clone());
+        if (const auto cur = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(id)))
+            ref->block = cur->block;
+        m_doc->replaceEntities({{id, ref}}, tr("Edit array"));
+    } else if (result && id) {
         m_doc->replaceEntities({{id, result}}, tr("Change block parameter"));
+    }
     update();
 }
 

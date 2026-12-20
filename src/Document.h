@@ -263,6 +263,8 @@ public:
     enum class NamedKind { Block, DimStyle, Layer, MLeaderStyle, TableStyle, TextStyle };
     QStringList namedObjects(NamedKind kind) const;
     // Troca o nome e tudo o que usa esse nome acompanha. Erro em *error (vazio = deu certo).
+    // Troca a definição de um bloco sem passo de desfazer (matriz associativa refeita a partir do caminho).
+    void setBlockQuietly(const BlockDefinition& def);
     bool renameNamed(NamedKind kind, const QString& oldName, const QString& newName, const QString& description,
                      QString* error = nullptr);
     bool deleteLayout(int id);

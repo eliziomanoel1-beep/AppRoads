@@ -22,6 +22,8 @@ class Document;
 // Comandos interativos de desenho e edição (LINHA, CIRCULO, MOVER...).
 // Recebe pontos clicados ou digitados e cria/modifica objetos no documento.
 // Nomes e atalhos seguem o AutoCAD (em português e em inglês).
+struct PathArrayParams;
+
 class ToolManager : public QObject
 {
     Q_OBJECT
@@ -575,13 +577,16 @@ private:
     bool apEnter();
     void apPreview(std::vector<EntityPtr>& out) const;
     std::vector<EntityPtr> apItems(bool includeFirst) const;
+    PathArrayParams apParams() const;
     void apApply();
+    void apApplyAssociative();
     void apDefaults();
     void apFill();
     quint64 m_apPath = 0;
     std::optional<WorldPoint> m_apBase;
     bool m_apDivide = false;
     bool m_apAlign = true;
+    bool m_apAssoc = true;
     int m_apCount = 0;
     double m_apSpacing = 0.0;
     bool alTool() const;

@@ -6,6 +6,7 @@
 #include "Geometry.h"
 
 #include <QMainWindow>
+#include <map>
 #include <memory>
 #include <set>
 #include <vector>
@@ -235,6 +236,10 @@ private:
     void linkNorthArrow(quint64 arrowId, bool link);
     void updateNorthArrows();
     bool m_updatingNorth = false;
+    // Matriz associativa no caminho (MainWindowArray.cpp): refeita quando o caminho muda.
+    void updatePathArrays();
+    bool m_updatingArrays = false;
+    std::map<QString, std::pair<QByteArray, const void*>> m_arraySig;
     void northArrow(int style);  // NORTHARROW
     void scaleBar(int style);    // SCALEBAR
     void layerLegend();          // LEGEND

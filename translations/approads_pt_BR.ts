@@ -2251,6 +2251,18 @@
         <source>%1 constraint (Delete to remove)</source>
         <translation>Restrição %1 (Delete para apagar)</translation>
     </message>
+    <message>
+        <source>Drag along the path to change the distance between items (or type it in Properties &gt; Array).</source>
+        <translation>Arraste ao longo do caminho para mudar a distância entre os itens (ou digite em Propriedades &gt; Array).</translation>
+    </message>
+    <message>
+        <source>Drag along the path to change the number of items (or type it in Properties &gt; Array).</source>
+        <translation>Arraste ao longo do caminho para mudar o número de itens (ou digite em Propriedades &gt; Array).</translation>
+    </message>
+    <message>
+        <source>Edit array</source>
+        <translation>Editar matriz</translation>
+    </message>
 </context>
 <context>
     <name>Entity</name>
@@ -2429,6 +2441,10 @@
     <message>
         <source>Surface</source>
         <translation>Superfície</translation>
+    </message>
+    <message>
+        <source>Array (Path)</source>
+        <translation>Matriz (Caminho)</translation>
     </message>
 </context>
 <context>
@@ -9689,6 +9705,46 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Transparency</source>
         <translation>Transparência</translation>
     </message>
+    <message>
+        <source>Array</source>
+        <translation>Matriz</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation>Caminho</translation>
+    </message>
+    <message>
+        <source>Associative</source>
+        <translation>Associativa</translation>
+    </message>
+    <message>
+        <source>Edit array</source>
+        <translation>Editar matriz</translation>
+    </message>
+    <message>
+        <source>Divide</source>
+        <translation>Dividir</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>Medir</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Itens</translation>
+    </message>
+    <message>
+        <source>Item spacing</source>
+        <translation>Distância entre itens</translation>
+    </message>
+    <message>
+        <source>Align items</source>
+        <translation>Alinhar itens</translation>
+    </message>
+    <message>
+        <source>Path length</source>
+        <translation>Comprimento do caminho</translation>
+    </message>
 </context>
 <context>
     <name>PublishDialog</name>
@@ -13349,16 +13405,8 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <translation>Alinhar</translation>
     </message>
     <message>
-        <source>Type = Path  Associative = No</source>
-        <translation>Tipo = Caminho  Associativa = Não</translation>
-    </message>
-    <message>
         <source>Select path curve:</source>
         <translation>Selecione a curva do caminho:</translation>
-    </message>
-    <message>
-        <source>Select grip to edit array or [Method/Base point/Items/ALign items/eXit] &lt;eXit&gt;:</source>
-        <translation>Selecione um grip para editar a matriz ou [Método/Ponto base/Itens/ALinhar itens/Sair] &lt;Sair&gt;:</translation>
     </message>
     <message>
         <source>Enter path method [Divide/Measure] &lt;%1&gt;:</source>
@@ -13395,6 +13443,34 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>This object cannot be used as a path.</source>
         <translation>Este objeto não pode ser usado como caminho.</translation>
+    </message>
+    <message>
+        <source>0 found</source>
+        <translation>0 encontrado(s)</translation>
+    </message>
+    <message>
+        <source>Type = Path  Associative = %1</source>
+        <translation>Tipo = Caminho  Associativa = %1</translation>
+    </message>
+    <message>
+        <source>Select grip to edit array or [ASsociative/Method/Base point/Items/ALign items/eXit] &lt;eXit&gt;:</source>
+        <translation>Selecione uma alça para editar a matriz ou [ASsociativa/Método/Base/Itens/ALinhar itens/Sair] &lt;Sair&gt;:</translation>
+    </message>
+    <message>
+        <source>Create associative array [Yes/No] &lt;%1&gt;:</source>
+        <translation>Criar matriz associativa [Sim/Não] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Nothing to array along this path.</source>
+        <translation>Nada para distribuir ao longo deste caminho.</translation>
+    </message>
+    <message>
+        <source>Path Array source objects</source>
+        <translation>Objetos de origem da matriz no caminho</translation>
+    </message>
+    <message numerus="yes">
+        <source>Associative path array created (%n item(s)). Select it to adjust with the arrow grips or in Properties.</source>
+        <translation><numerusform>Matriz associativa criada (%n item(ns)). Selecione-a para ajustar pelas setinhas ou nas Propriedades.</numerusform><numerusform>Matriz associativa criada (%n item(ns)). Selecione-a para ajustar pelas setinhas ou nas Propriedades.</numerusform></translation>
     </message>
 </context>
 <context>
