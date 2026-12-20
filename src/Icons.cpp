@@ -16,6 +16,7 @@
 #include <QPixmap>
 #include <QSvgRenderer>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -1432,10 +1433,19 @@ private:
                 auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
                 for (int x = 0; x < img.width(); ++x) {
                     const QColor c = QColor::fromRgba(line[x]);
-                    if (c.alpha() == 0 || c.hslSaturation() > 120 || c.lightness() < 120)
+                    if (c.alpha() == 0)
                         continue;
-                    QColor d = QColor::fromHsl(c.hslHue() < 0 ? 0 : c.hslHue(), c.hslSaturation(), 290 - c.lightness(), c.alpha());
-                    line[x] = d.rgba();
+                    const int hue = c.hslHue() < 0 ? 0 : c.hslHue();
+                    if (c.hslSaturation() <= 120) {
+                        // Traço cinza claro vira cinza escuro.
+                        if (c.lightness() >= 120)
+                            line[x] = QColor::fromHsl(hue, c.hslSaturation(), 290 - c.lightness(), c.alpha()).rgba();
+                    } else if (c.lightness() > 95) {
+                        // Cores vivas (amarelo, verde, azul claro): mais fechadas para aparecer no branco.
+                        const bool yellow = hue >= 35 && hue <= 70; // amarelo some no branco: fecha mais
+                        const int l = yellow ? 78 : 95 + (c.lightness() - 95) / 5;
+                        line[x] = QColor::fromHsl(hue, std::min(255, c.hslSaturation() + 20), l, c.alpha()).rgba();
+                    }
                 }
             }
             m_light = QPixmap::fromImage(img);

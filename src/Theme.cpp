@@ -20,17 +20,18 @@ const QHash<QString, QString>& lightMap()
         {QStringLiteral("#0a0f1a"), QStringLiteral("#dde3eb")}, // fundo mais escuro (barra de menus)
         {QStringLiteral("#0d1320"), QStringLiteral("#ffffff")}, // campos
         {QStringLiteral("#0f2a1f"), QStringLiteral("#dcefe3")},
-        {QStringLiteral("#131b2b"), QStringLiteral("#eef1f5")}, // janelas e faixa
+        {QStringLiteral("#131b2b"), QStringLiteral("#e4e8ee")}, // janelas e faixa (cinza leve, como o CAD claro)
+        {QStringLiteral("#131b2c"), QStringLiteral("#f8f9fb")}, // grupos da faixa: um pouco mais claros que o fundo
         {QStringLiteral("#162034"), QStringLiteral("#e8ecf2")},
         {QStringLiteral("#173a2b"), QStringLiteral("#cdebd8")},
         {QStringLiteral("#1a2438"), QStringLiteral("#ffffff")}, // botões e menus
         {QStringLiteral("#22304a"), QStringLiteral("#dbe3ee")}, // passar o mouse
-        {QStringLiteral("#26324a"), QStringLiteral("#c3ccd8")}, // bordas
+        {QStringLiteral("#26324a"), QStringLiteral("#b9c3d0")}, // bordas
         {QStringLiteral("#33415e"), QStringLiteral("#98a6b9")},
         {QStringLiteral("#e6edf7"), QStringLiteral("#1b2433")}, // texto
         {QStringLiteral("#dfe6ee"), QStringLiteral("#1b2433")},
         {QStringLiteral("#cbd5e1"), QStringLiteral("#334155")},
-        {QStringLiteral("#9aa8bd"), QStringLiteral("#4f5d72")}, // texto secundário
+        {QStringLiteral("#9aa8bd"), QStringLiteral("#3b475a")}, // texto secundário (forte o bastante no claro)
         {QStringLiteral("#6b7a90"), QStringLiteral("#6b7a90")},
         {QStringLiteral("#ffffff"), QStringLiteral("#0f172a")}, // texto branco de destaque
         {QStringLiteral("#2bc46a"), QStringLiteral("#139a4c")}, // verde de destaque (mais fechado no claro)

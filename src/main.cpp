@@ -63,7 +63,7 @@ void applyDarkTheme(QApplication& app)
         QTabWidget#Ribbon > QTabBar::tab:selected { color: #ffffff; border-bottom: 2px solid #2bc46a; font-weight: 600; }
         QTabWidget#Ribbon > QTabBar::tab:hover:!selected { color: #e6edf7; border-bottom: 2px solid #33415e; }
         QWidget#RibbonPage { background: #131b2b; }
-        QFrame#RibbonPanel { background: #131b2b; border: 1px solid #26324a; border-radius: 8px; }
+        QFrame#RibbonPanel { background: #131b2c; border: 1px solid #26324a; border-radius: 8px; }
         QFrame#RibbonPopup { background: #131b2b; border: 1px solid #33415e; border-radius: 8px; }
         QLabel#RibbonPanelTitle { color: #9aa8bd; background: transparent; padding: 1px 2px 2px 2px; font-size: 8pt; }
         QToolButton#RibbonPanelTitle { color: #9aa8bd; background: transparent; border: none; border-radius: 4px; padding: 0px 2px 1px 2px; font-size: 8pt; }
