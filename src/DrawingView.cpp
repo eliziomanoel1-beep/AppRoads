@@ -98,18 +98,29 @@ constexpr double kMaxPixelsPerMeter = 1e4;  // 0,1 mm por pixel
 constexpr WorldPoint kHomeCenter{500000.0, 7500000.0};
 constexpr double kHomePixelsPerMeter = 1.0;
 
-#define kBackground (drawColors().background) // OPTIONS > Display > Colors
 int s_lockFade = 50;
 int s_xrefFade = 50;
 // Fundo claro (ex.: branco): as cores padrão, pensadas para o fundo escuro, viram
 // tons suaves de cinza (grade) e escuros (cursor, rótulos). Cor escolhida pelo usuário fica como está.
-bool lightBackground() { return drawColors().background.lightness() > 140; }
+// Tema Claro: o fundo padrão do Model fica branco e o de fora da folha, cinza claro.
+QColor modelBackground()
+{
+    const QColor c = drawColors().background;
+    return Theme::light() && c == DrawColors().background ? QColor(Qt::white) : c;
+}
+QColor sheetBackground()
+{
+    const QColor c = drawColors().sheetBackground;
+    return Theme::light() && c == DrawColors().sheetBackground ? QColor(0xd5, 0xda, 0xe1) : c;
+}
+#define kBackground (modelBackground()) // OPTIONS > Display > Colors (e o tema)
+bool lightBackground() { return kBackground.lightness() > 140; }
 QColor adaptive(const QColor DrawColors::*field, double towardBlack)
 {
     const QColor c = drawColors().*field;
     if (!lightBackground() || c != DrawColors().*field)
         return c;
-    const QColor bg = drawColors().background;
+    const QColor bg = kBackground;
     const double k = 1.0 - towardBlack;
     return QColor(int(bg.red() * k), int(bg.green() * k), int(bg.blue() * k));
 }
@@ -121,7 +132,7 @@ const QColor kEntityColor(235, 235, 235);
 #define kSelectedColor (drawColors().selection)
 const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
 #define kPreviewColor (drawColors().preview)
-#define kSnapColor (drawColors().snap)
+#define kSnapColor (lightBackground() && drawColors().snap == DrawColors().snap ? QColor(0xd9, 0x8a, 0x00) : drawColors().snap)
 
 
 } // namespace
@@ -974,7 +985,7 @@ void DrawingView::paintGL()
     const qreal dpr = devicePixelRatioF();
     glViewport(0, 0, int(width() * dpr), int(height() * dpr));
     const bool paper = inPaper();
-    const QColor background = paper ? drawColors().sheetBackground : kBackground;
+    const QColor background = paper ? sheetBackground() : kBackground;
     glClearColor(background.redF(), background.greenF(), background.blueF(), 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
