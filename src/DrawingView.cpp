@@ -3406,7 +3406,7 @@ void DrawingView::showGripMenu()
                 copy->setBulge(size_t(grip.segment), 0.0);
                 m_doc->replaceEntities({{grip.id, copy}}, tr("Convert to Line"));
             });
-        else
+        else if (!pl->is3D()) // 3D Polyline: só trechos retos (como no AutoCAD)
             add(tr("Convert to Arc"), [this, grip] { startHotGrip(grip, 2); });
     }
     frame->adjustSize();

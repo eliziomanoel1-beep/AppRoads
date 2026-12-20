@@ -410,6 +410,24 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(0x2b, 0xc4, 0x6a, 70));
         p.drawPath(path);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("dxffile")) {
+        // Folha com o canto dobrado e "DXF".
+        QPainterPath page;
+        page.moveTo(14, 6);
+        page.lineTo(40, 6);
+        page.lineTo(52, 18);
+        page.lineTo(52, 58);
+        page.lineTo(14, 58);
+        page.closeSubpath();
+        p.drawPath(page);
+        p.drawPolyline(QPolygonF({QPointF(40, 6), QPointF(40, 18), QPointF(52, 18)}));
+        QFont f = p.font();
+        f.setPixelSize(13);
+        f.setBold(true);
+        p.save();
+        p.setFont(f);
+        p.drawText(QRectF(14, 28, 38, 22), Qt::AlignCenter, QStringLiteral("DXF"));
+        p.restore();
     } else if (name == QLatin1String("poly3d")) {
         // Polilinha 3D: base no chão (tracejada) e a linha subindo e descendo.
         QPen dash = p.pen();

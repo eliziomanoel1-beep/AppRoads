@@ -666,6 +666,12 @@ void MainWindow::createMenus()
     fileMenu->addAction(Icons::get(QStringLiteral("save")), tr("&Save"), this, &MainWindow::saveDrawing)->setShortcut(QKeySequence::Save);
     fileMenu->addAction(tr("Save &As..."), this, [this] { saveDrawingAs(); })
         ->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+S")));
+    // Salvar como DXF de uma versão (como o menu do AutoCAD): 2018 ... R12.
+    QMenu* asDxf = fileMenu->addMenu(Icons::get(QStringLiteral("dxffile")), tr("Save As DXF Version"));
+    for (DxfVersion v : dxfVersions()) {
+        const QString label = v == DxfVersion::R12 ? QStringLiteral("R12") : dxfVersionLabel(v).section(QLatin1Char(' '), 1, 1);
+        asDxf->addAction(Icons::get(QStringLiteral("dxffile")), label, this, [this, v] { saveDrawingAsVersion(QString(), v); });
+    }
     fileMenu->addSeparator();
     fileMenu->addAction(Icons::get(QStringLiteral("pagesetup")), tr("Page Set&up..."), this, [this] { runFromMenu(QStringLiteral("PAGESETUP")); });
     fileMenu->addAction(Icons::get(QStringLiteral("plot")), tr("&Plot..."), this, [this] { runFromMenu(QStringLiteral("PLOT")); })
@@ -3322,21 +3328,43 @@ bool MainWindow::saveDrawing()
 
 bool MainWindow::saveDrawingAs(QString path)
 {
+    // "SAVEAS 2000 caminho" / "SAVEAS R12 caminho": versão do DXF antes do caminho.
+    path = path.trimmed();
+    const QString first = path.section(QLatin1Char(' '), 0, 0).toUpper();
+    for (DxfVersion v : dxfVersions()) {
+        const QString code = v == DxfVersion::R12 ? QStringLiteral("R12") : dxfVersionLabel(v).section(QLatin1Char(' '), 1, 1);
+        if (!first.isEmpty() && (first == code || first == dxfVersionCode(v)))
+            return saveDrawingAsVersion(path.section(QLatin1Char(' '), 1).trimmed(), v);
+    }
+    return saveDrawingAsVersion(path, std::nullopt);
+}
+
+bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> version)
+{
     path = path.trimmed();
     if (path.size() >= 2 && path.startsWith(QLatin1Char('"')) && path.endsWith(QLatin1Char('"')))
         path = path.mid(1, path.size() - 2); // caminho com espaços, entre aspas
     if (path.isEmpty()) {
         const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + currentDocName()
                                                         : m_filePath;
-        path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), suggestion, tr("DXF drawing (*.dxf)"));
+        // Tipos de arquivo: uma versão de DXF em cada (como o AutoCAD); a padrão já escolhida.
+        QStringList filters;
+        for (DxfVersion v : dxfVersions())
+            filters << dxfVersionLabel(v) + QStringLiteral(" (*.dxf)");
+        QString selected = dxfVersionLabel(version.value_or(dxfDefaultVersion())) + QStringLiteral(" (*.dxf)");
+        path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), suggestion, filters.join(QStringLiteral(";;")), &selected);
         if (path.isEmpty())
             return false;
+        for (DxfVersion v : dxfVersions())
+            if (selected.startsWith(dxfVersionLabel(v)))
+                version = v;
     }
     if (!path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive))
         path += QStringLiteral(".dxf");
     path = QFileInfo(path).absoluteFilePath();
     QString error;
-    if (!writeDxfFile(path, *m_doc, &error)) {
+    const DxfVersion saveVersion = version.value_or(dxfDefaultVersion());
+    if (!writeDxfFile(path, *m_doc, &error, saveVersion)) {
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
@@ -3347,7 +3375,9 @@ bool MainWindow::saveDrawingAs(QString path)
     updateTitle();
     StartPage::addRecent(path);
     saveThumbnail();
-    m_commandLine->print(tr("Saved %1.").arg(QDir::toNativeSeparators(path)));
+    m_commandLine->print(tr("Saved %1 (%2).").arg(QDir::toNativeSeparators(path), dxfVersionLabel(saveVersion)));
+    if (saveVersion == DxfVersion::R12)
+        m_commandLine->print(tr("R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts."));
     return true;
 }
 

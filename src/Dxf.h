@@ -21,8 +21,19 @@ struct DxfDrawing
 bool readDxfData(const QByteArray& data, DxfDrawing& out, QString* error);
 bool readDxfFile(const QString& path, DxfDrawing& out, QString* error);
 
-QByteArray writeDxfData(const Document& doc);
+// Versões de DXF para gravar (SAVEAS e OPTIONS > Open and Save), como no AutoCAD.
+enum class DxfVersion { R2018, R2013, R2010, R2007, R2004, R2000, R12 };
+QString dxfVersionLabel(DxfVersion v);        // "AutoCAD 2018 DXF"
+QString dxfVersionCode(DxfVersion v);         // "AC1032"
+std::vector<DxfVersion> dxfVersions();
+// Versão padrão de gravação (OPTIONS); 2018 se nada foi escolhido.
+DxfVersion dxfDefaultVersion();
+void setDxfDefaultVersion(DxfVersion v);
+
+QByteArray writeDxfData(const Document& doc, DxfVersion version = DxfVersion::R2018);
+QByteArray writeDxfR12(const Document& doc); // DxfR12.cpp
 bool writeDxfFile(const QString& path, const Document& doc, QString* error);
+bool writeDxfFile(const QString& path, const Document& doc, QString* error, DxfVersion version);
 // WBLOCK: grava só estes objetos (já no lugar certo, base em 0,0) num DXF novo,
 // com os layers, tipos de linha e blocos que eles usam.
 bool writeEntitiesDxfFile(const QString& path, const Document& source, const std::vector<EntityPtr>& entities,

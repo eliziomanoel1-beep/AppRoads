@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSettings>
 
 #include <algorithm>
 #include <cmath>
@@ -2544,7 +2545,8 @@ struct PaperSpace
 class DxfWriter
 {
 public:
-    explicit DxfWriter(const Document& doc) : m_doc(doc) {}
+    explicit DxfWriter(const Document& doc, DxfVersion version = DxfVersion::R2018) : m_doc(doc), m_version(version) {}
+    DxfVersion m_version;
 
     QByteArray run()
     {
@@ -2946,8 +2948,11 @@ private:
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("HEADER"));
         p(9, QStringLiteral("$ACADVER"));
-        // Com sólidos 3D grava como 2010 (AC1024): o AutoCAD lê o SAT dentro do objeto só até essa versão.
-        p(1, hasModeler() ? QStringLiteral("AC1024") : QStringLiteral("AC1027"));
+        // Com sólidos 3D grava no máximo como 2010 (AC1024): o AutoCAD lê o SAT dentro do objeto só até essa versão.
+        DxfVersion v = m_version;
+        if (hasModeler() && (v == DxfVersion::R2018 || v == DxfVersion::R2013))
+            v = DxfVersion::R2010;
+        p(1, dxfVersionCode(v));
         p(9, QStringLiteral("$DWGCODEPAGE"));
         p(3, QStringLiteral("ANSI_1252"));
         p(9, QStringLiteral("$INSBASE"));
@@ -2995,7 +3000,8 @@ private:
         p(2, QStringLiteral("AcDbWipeout"));
         p(3, QStringLiteral("WipeOut|Product Desc: Object Enabler for WipeOut entity | Company: Autodesk, Inc. | WEB Address: www.autodesk.com"));
         pi(90, 2175);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 1);
         // Recorte de blocos e referências (XCLIP).
@@ -3004,7 +3010,8 @@ private:
         p(2, QStringLiteral("AcDbSpatialFilter"));
         p(3, QStringLiteral("ObjectDBX Classes"));
         pi(90, 0);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 0);
         // Imagens (IMAGE / IMAGEDEF).
@@ -3013,7 +3020,8 @@ private:
         p(2, QStringLiteral("AcDbRasterImageDef"));
         p(3, QStringLiteral("ISM"));
         pi(90, 0);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 0);
         p(0, QStringLiteral("CLASS"));
@@ -3021,7 +3029,8 @@ private:
         p(2, QStringLiteral("AcDbRasterImage"));
         p(3, QStringLiteral("ISM"));
         pi(90, 127);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 1);
         // Multileader e o estilo dele.
@@ -3030,7 +3039,8 @@ private:
         p(2, QStringLiteral("AcDbMLeaderStyle"));
         p(3, QStringLiteral("ACDB_MLEADERSTYLE_CLASS"));
         pi(90, 4095);
-        pi(91, int(m_doc.mleaderStyles().size()));
+        if (m_version != DxfVersion::R2000)
+            pi(91, int(m_doc.mleaderStyles().size())); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 0);
         p(0, QStringLiteral("CLASS"));
@@ -3038,7 +3048,8 @@ private:
         p(2, QStringLiteral("AcDbMLeader"));
         p(3, QStringLiteral("ACDB_MLEADER_CLASS"));
         pi(90, 1025);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 1);
         // Tabela e o estilo dela.
@@ -3047,7 +3058,8 @@ private:
         p(2, QStringLiteral("AcDbTableStyle"));
         p(3, QStringLiteral("ObjectDBX Classes"));
         pi(90, 4095);
-        pi(91, int(m_doc.tableStyles().size()));
+        if (m_version != DxfVersion::R2000)
+            pi(91, int(m_doc.tableStyles().size())); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 0);
         p(0, QStringLiteral("CLASS"));
@@ -3055,7 +3067,8 @@ private:
         p(2, QStringLiteral("AcDbTable"));
         p(3, QStringLiteral("ObjectDBX Classes"));
         pi(90, 1025);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 1);
         p(0, QStringLiteral("CLASS"));
@@ -3063,7 +3076,8 @@ private:
         p(2, QStringLiteral("AcDbDictionaryVar"));
         p(3, QStringLiteral("ObjectDBX Classes"));
         pi(90, 0);
-        pi(91, 0);
+        if (m_version != DxfVersion::R2000)
+            pi(91, 0); // contagem: só a partir do 2004
         pi(280, 0);
         pi(281, 0);
         p(0, QStringLiteral("ENDSEC"));
@@ -4950,13 +4964,68 @@ bool readDxfFile(const QString& path, DxfDrawing& out, QString* error)
     return true;
 }
 
-QByteArray writeDxfData(const Document& doc)
+QString dxfVersionLabel(DxfVersion v)
 {
-    DxfWriter writer(doc);
+    switch (v) {
+    case DxfVersion::R2018: return QObject::tr("AutoCAD 2018 DXF");
+    case DxfVersion::R2013: return QObject::tr("AutoCAD 2013 DXF");
+    case DxfVersion::R2010: return QObject::tr("AutoCAD 2010 DXF");
+    case DxfVersion::R2007: return QObject::tr("AutoCAD 2007 DXF");
+    case DxfVersion::R2004: return QObject::tr("AutoCAD 2004 DXF");
+    case DxfVersion::R2000: return QObject::tr("AutoCAD 2000 DXF");
+    case DxfVersion::R12: return QObject::tr("AutoCAD R12/LT2 DXF");
+    }
+    return {};
+}
+
+QString dxfVersionCode(DxfVersion v)
+{
+    switch (v) {
+    case DxfVersion::R2018: return QStringLiteral("AC1032");
+    case DxfVersion::R2013: return QStringLiteral("AC1027");
+    case DxfVersion::R2010: return QStringLiteral("AC1024");
+    case DxfVersion::R2007: return QStringLiteral("AC1021");
+    case DxfVersion::R2004: return QStringLiteral("AC1018");
+    case DxfVersion::R2000: return QStringLiteral("AC1015");
+    case DxfVersion::R12: return QStringLiteral("AC1009");
+    }
+    return QStringLiteral("AC1032");
+}
+
+std::vector<DxfVersion> dxfVersions()
+{
+    return {DxfVersion::R2018, DxfVersion::R2013, DxfVersion::R2010, DxfVersion::R2007,
+            DxfVersion::R2004, DxfVersion::R2000, DxfVersion::R12};
+}
+
+DxfVersion dxfDefaultVersion()
+{
+    const QString code = QSettings().value(QStringLiteral("options/saveVersion"), QStringLiteral("AC1032")).toString();
+    for (DxfVersion v : dxfVersions())
+        if (dxfVersionCode(v) == code)
+            return v;
+    return DxfVersion::R2018;
+}
+
+void setDxfDefaultVersion(DxfVersion v)
+{
+    QSettings().setValue(QStringLiteral("options/saveVersion"), dxfVersionCode(v));
+}
+
+QByteArray writeDxfData(const Document& doc, DxfVersion version)
+{
+    if (version == DxfVersion::R12)
+        return writeDxfR12(doc);
+    DxfWriter writer(doc, version);
     return writer.run();
 }
 
 bool writeDxfFile(const QString& path, const Document& doc, QString* error)
+{
+    return writeDxfFile(path, doc, error, dxfDefaultVersion());
+}
+
+bool writeDxfFile(const QString& path, const Document& doc, QString* error, DxfVersion version)
 {
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
@@ -4964,7 +5033,7 @@ bool writeDxfFile(const QString& path, const Document& doc, QString* error)
             *error = f.errorString();
         return false;
     }
-    QByteArray data = writeDxfData(doc);
+    QByteArray data = writeDxfData(doc, version);
     data.replace("\n", "\r\n");
     f.write(data);
     if (!f.commit()) {

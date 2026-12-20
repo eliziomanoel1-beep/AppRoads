@@ -1476,6 +1476,8 @@ void PolylineEntity::grips(std::vector<WorldPoint>& out) const
 {
     for (const WorldPoint& p : points)
         out.push_back(p);
+    if (is3D())
+        return; // 3D Polyline: alças só nos vértices (como no AutoCAD)
     // Meio de cada trecho: estica o trecho (reto) ou muda a curva (arco).
     for (size_t s = 0; s < segmentCount(); ++s)
         out.push_back(segmentMid(s));

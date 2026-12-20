@@ -2,12 +2,14 @@
 
 #include "BlockDialogs.h"
 #include "Document.h"
+#include "Dxf.h"
 #include "DrawingView.h"
 #include "Geometry.h"
 
 #include <QMainWindow>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -47,6 +49,7 @@ public:
     bool openDrawing(QString path = QString());
     bool saveDrawing();
     bool saveDrawingAs(QString path = QString());
+    bool saveDrawingAsVersion(QString path, std::optional<DxfVersion> version);
     void showStartPage() { showStart(); }
 
 signals:

@@ -26,6 +26,7 @@ qt_add_executable(AppRoads WIN32
     src/Boundary.cpp
     src/Dxf.h
     src/Dxf.cpp
+    src/DxfR12.cpp
     src/OsnapDialog.h
     src/OsnapDialog.cpp
     src/TextEditor.h
@@ -167,6 +168,7 @@ qt_add_executable(tools_test
     src/Properties.cpp
     src/Boundary.cpp
     src/Dxf.cpp
+    src/DxfR12.cpp
     src/Entity.cpp
     src/Modeler.cpp
     src/Document.cpp
