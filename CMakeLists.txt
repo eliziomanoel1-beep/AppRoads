@@ -56,6 +56,8 @@ qt_add_executable(AppRoads WIN32
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
+    src/Units.h
+    src/Units.cpp
     src/ToolManagerEdit.cpp
     src/ModifyEdit.cpp
     src/ToolManagerXform.cpp
@@ -99,6 +101,8 @@ qt_add_executable(AppRoads WIN32
     src/BlocksPalette.h
     src/BlocksPalette.cpp
     src/CoordSysDialogs.cpp
+    src/UnitsDialog.h
+    src/UnitsDialog.cpp
     src/DimStyleDialog.cpp
     src/StyleManagerDialog.cpp
     src/MLeaderStyleDialog.cpp
@@ -197,6 +201,8 @@ qt_add_executable(tools_test
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
+    src/Units.h
+    src/Units.cpp
     src/ToolManagerEdit.cpp
     src/ModifyEdit.cpp
     src/ToolManagerXform.cpp

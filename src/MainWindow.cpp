@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "UnitsDialog.h"
 #include "Theme.h"
 
 #include "FindReplaceDialog.h"
@@ -597,7 +598,6 @@ void MainWindow::createActions()
         for (DrawingView* v : m_views)
             v->setDynamicPrompt(text);
     });
-    m_coordDecimals = QSettings().value(QStringLiteral("units/decimals"), 3).toInt();
 
     m_gridLabelsAction = new QAction(tr("N/E coordinates on grid"), this);
     m_gridLabelsAction->setCheckable(true);
@@ -757,6 +757,7 @@ void MainWindow::createMenus()
     QMenu* formatMenu = menuBar()->addMenu(tr("F&ormat"));
     formatMenu->addAction(Icons::get(QStringLiteral("layers")), tr("Layer... (LA)"), this, &MainWindow::openLayerManager);
     formatMenu->addAction(tr("Rename... (REN)"), this, [this] { runFromMenu(QStringLiteral("RENAME")); });
+    formatMenu->addAction(Icons::get(QStringLiteral("units")), tr("Units... (UN)"), this, [this] { runFromMenu(QStringLiteral("UNITS")); });
     formatMenu->addAction(tr("Linetype scale (LTS)..."), this, [this] {
         bool ok = false;
         const double v = QInputDialog::getDouble(this, tr("Linetype scale"), tr("Global linetype scale (LTSCALE):"),
@@ -1057,16 +1058,21 @@ void MainWindow::createStatusBar()
     m_unitsButton->setObjectName(QStringLiteral("StatusToggle"));
     m_unitsButton->setFocusPolicy(Qt::NoFocus);
     m_unitsButton->setPopupMode(QToolButton::InstantPopup);
-    m_unitsButton->setToolTip(tr("Units: meters, decimal. Click to choose the decimal places of the coordinates"));
+    m_unitsButton->setToolTip(tr("Drawing units (UNITS). Click to choose the decimal places or open Drawing Units"));
     auto* unitsMenu = new QMenu(m_unitsButton);
-    for (int d = 0; d <= 4; ++d)
+    for (int d = 0; d <= 8; ++d)
         unitsMenu->addAction(tr("Decimal - %1 decimal places").arg(d), this, [this, d] {
-            m_coordDecimals = d;
-            QSettings().setValue(QStringLiteral("units/decimals"), d);
-            m_unitsButton->setText(tr("m 0.%1").arg(QString(d, QLatin1Char('0'))));
+            DrawingUnits u = m_doc->units();
+            u.lunits = 2;
+            u.luprec = d;
+            m_doc->setUnits(u, tr("Units"));
         });
+    unitsMenu->addSeparator();
+    unitsMenu->addAction(Icons::get(QStringLiteral("units")), tr("Drawing Units..."), this, [this] { runFromMenu(QStringLiteral("UNITS")); });
     m_unitsButton->setMenu(unitsMenu);
-    m_unitsButton->setText(tr("m 0.%1").arg(QString(m_coordDecimals, QLatin1Char('0'))));
+    updateUnitsButton();
+    connect(m_doc, &Document::changed, this, &MainWindow::updateUnitsButton);
+    connect(m_doc, &Document::tablesChanged, this, &MainWindow::updateUnitsButton);
     statusBar()->addPermanentWidget(m_unitsButton);
     statusBar()->addPermanentWidget(m_scaleLabel);
 
@@ -1143,7 +1149,7 @@ void MainWindow::updateCursorLabel(double east, double north)
         m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));
         return;
     }
-    const QString en = tr("E: %1   N: %2").arg(locale.toString(east, 'f', m_coordDecimals), locale.toString(north, 'f', m_coordDecimals));
+    const QString en = tr("E: %1   N: %2").arg(units::formatLength(east), units::formatLength(north));
     geo::CoordSystem cs;
     if (m_coordMode == 0 || !geo::CoordSystem::fromKey(m_doc->coordSystem(), cs)) {
         m_coordLabel->setText(m_coordMode == 0 ? en : en + tr("   (lat/long: set COORDSYS)"));
@@ -1681,6 +1687,8 @@ void MainWindow::runCommand(const QString& text)
         blockClose();
     } else if (isOneOf(name, {"BVSTATE"})) {
         blockVisibilityStates();
+    } else if (isOneOf(name, {"UNITS", "UN", "DDUNITS", "UNIDADES"})) {
+        unitsDialog();
     } else if (isOneOf(name, {"COORDSYS", "SISCOORD", "SISTEMACOORD"})) {
         coordSystemDialog();
     } else if (isOneOf(name, {"CONVCOORD", "CONVERTCOORD", "CONVERTERCOORD"})) {
@@ -5763,4 +5771,27 @@ bool MainWindow::closeDocTab(int index)
     refreshFileTabs();
     updateTitle();
     return true;
+}
+
+void MainWindow::unitsDialog()
+{
+    DrawingUnits u = m_doc->units();
+    if (!editDrawingUnits(u, this))
+        return;
+    m_doc->setUnits(u, tr("Units"));
+    m_commandLine->print(tr("Units: %1, %2; angles %3%4.")
+                             .arg(units::lengthTypeName(u.lunits), units::formatLength(0.0, u), units::angleTypeName(u.aunits),
+                                  u.clockwise ? tr(", clockwise") : QString()));
+}
+
+void MainWindow::updateUnitsButton()
+{
+    if (!m_unitsButton)
+        return;
+    const DrawingUnits& u = m_doc->units();
+    static const char* abbr[] = {"", "in", "ft", "mi", "mm", "cm", "m", "km"};
+    const QString unit = u.insunits >= 1 && u.insunits <= 7 ? QString::fromLatin1(abbr[u.insunits]) + QLatin1Char(' ') : QString();
+    QString text = u.lunits == 2 ? unit + units::formatLength(0.0, u) : units::lengthTypeName(u.lunits);
+    if (m_unitsButton->text() != text)
+        m_unitsButton->setText(text);
 }

@@ -150,6 +150,8 @@ private:
     void countSelection();
     void isolateObjects(int mode);     // 0 = isolar, 1 = esconder, 2 = mostrar tudo
     void drawOrder(bool front);
+    void updateUnitsButton();
+    void unitsDialog();
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;
@@ -335,7 +337,6 @@ private:
     QAction* m_cycleAction = nullptr;
     QComboBox* m_annoScaleCombo = nullptr;
     QToolButton* m_unitsButton = nullptr;
-    int m_coordDecimals = 3;
     int m_coordMode = 0; // barra de status: 0 = E/N, 1 = E/N e lat/long, 2 = lat/long
     // Sistema de coordenadas (COORDSYS / CONVCOORD).
     void coordSystemDialog();

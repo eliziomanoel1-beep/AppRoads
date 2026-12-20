@@ -1330,6 +1330,10 @@
         <source>Sends all hatches to the back</source>
         <translation>Manda todas as hachuras para trás</translation>
     </message>
+    <message>
+        <source>Drawing units: length and angle type and precision, angle direction, insertion units</source>
+        <translation>Unidades do desenho: tipo e precisão de comprimento e ângulo, direção dos ângulos, unidade de inserção</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -6014,16 +6018,8 @@
         <translation>Escala de anotação: %1</translation>
     </message>
     <message>
-        <source>Units: meters, decimal. Click to choose the decimal places of the coordinates</source>
-        <translation>Unidades: metros, decimal. Clique para escolher as casas decimais das coordenadas</translation>
-    </message>
-    <message>
         <source>Decimal - %1 decimal places</source>
         <translation>Decimal - %1 casas</translation>
-    </message>
-    <message>
-        <source>m 0.%1</source>
-        <translation>m 0.%1</translation>
     </message>
     <message>
         <source>Polar Tracking</source>
@@ -8466,6 +8462,26 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>%n hatch object(s) sent to back.</source>
         <translation><numerusform>%n hachura enviada para trás.</numerusform><numerusform>%n hachuras enviadas para trás.</numerusform></translation>
     </message>
+    <message>
+        <source>Units... (UN)</source>
+        <translation>Unidades... (UN)</translation>
+    </message>
+    <message>
+        <source>Drawing units (UNITS). Click to choose the decimal places or open Drawing Units</source>
+        <translation>Unidades do desenho (UNITS). Clique para escolher as casas decimais ou abrir Unidades do desenho</translation>
+    </message>
+    <message>
+        <source>Drawing Units...</source>
+        <translation>Unidades do desenho...</translation>
+    </message>
+    <message>
+        <source>Units: %1, %2; angles %3%4.</source>
+        <translation>Unidades: %1, %2; ângulos %3%4.</translation>
+    </message>
+    <message>
+        <source>, clockwise</source>
+        <translation>, sentido horário</translation>
+    </message>
 </context>
 <context>
     <name>Options</name>
@@ -10609,6 +10625,54 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>AutoCAD R12/LT2 DXF</source>
         <translation>AutoCAD R12/LT2 DXF</translation>
     </message>
+    <message>
+        <source>Direction Control</source>
+        <translation>Controle de direção</translation>
+    </message>
+    <message>
+        <source>Base Angle</source>
+        <translation>Ângulo base</translation>
+    </message>
+    <message>
+        <source>Drawing Units</source>
+        <translation>Unidades do desenho</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Type:</source>
+        <translation>Tipo:</translation>
+    </message>
+    <message>
+        <source>Precision:</source>
+        <translation>Precisão:</translation>
+    </message>
+    <message>
+        <source>Angle</source>
+        <translation>Ângulo</translation>
+    </message>
+    <message>
+        <source>Clockwise</source>
+        <translation>Sentido horário</translation>
+    </message>
+    <message>
+        <source>Insertion scale</source>
+        <translation>Escala de inserção</translation>
+    </message>
+    <message>
+        <source>Units to scale inserted content:</source>
+        <translation>Unidade para escalar o conteúdo inserido:</translation>
+    </message>
+    <message>
+        <source>Sample Output</source>
+        <translation>Exemplo</translation>
+    </message>
+    <message>
+        <source>Direction...</source>
+        <translation>Direção...</translation>
+    </message>
 </context>
 <context>
     <name>QuickCalc</name>
@@ -12640,10 +12704,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>Múltiplo</translation>
     </message>
     <message>
-        <source>Current positive angle in UCS: ANGDIR=counterclockwise ANGBASE=0</source>
-        <translation>Ângulo positivo atual: ANGDIR=anti-horário ANGBASE=0</translation>
-    </message>
-    <message>
         <source>Specify base point or [Displacement] &lt;Displacement&gt;:</source>
         <translation>Indique o ponto base ou [Deslocamento (D)] &lt;Deslocamento&gt;:</translation>
     </message>
@@ -14448,6 +14508,145 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message numerus="yes">
         <source>%n annotation object(s) brought to front.</source>
         <translation><numerusform>%n objeto de anotação trazido para a frente.</numerusform><numerusform>%n objetos de anotação trazidos para a frente.</numerusform></translation>
+    </message>
+    <message>
+        <source>Current positive angle in UCS: ANGDIR=%1 ANGBASE=%2</source>
+        <translation>Ângulo positivo atual no SCU: ANGDIR=%1 ANGBASE=%2</translation>
+    </message>
+    <message>
+        <source>clockwise</source>
+        <translation>horário</translation>
+    </message>
+    <message>
+        <source>counterclockwise</source>
+        <translation>anti-horário</translation>
+    </message>
+</context>
+<context>
+    <name>Units</name>
+    <message>
+        <source>Scientific</source>
+        <translation>Científica</translation>
+    </message>
+    <message>
+        <source>Decimal</source>
+        <translation>Decimal</translation>
+    </message>
+    <message>
+        <source>Engineering</source>
+        <translation>Engenharia</translation>
+    </message>
+    <message>
+        <source>Architectural</source>
+        <translation>Arquitetura</translation>
+    </message>
+    <message>
+        <source>Fractional</source>
+        <translation>Fracionária</translation>
+    </message>
+    <message>
+        <source>Decimal Degrees</source>
+        <translation>Graus decimais</translation>
+    </message>
+    <message>
+        <source>Deg/Min/Sec</source>
+        <translation>Graus/Min/Seg</translation>
+    </message>
+    <message>
+        <source>Grads</source>
+        <translation>Grados</translation>
+    </message>
+    <message>
+        <source>Radians</source>
+        <translation>Radianos</translation>
+    </message>
+    <message>
+        <source>Surveyor's Units</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <source>Unitless</source>
+        <translation>Sem unidade</translation>
+    </message>
+    <message>
+        <source>Inches</source>
+        <translation>Polegadas</translation>
+    </message>
+    <message>
+        <source>Feet</source>
+        <translation>Pés</translation>
+    </message>
+    <message>
+        <source>Miles</source>
+        <translation>Milhas</translation>
+    </message>
+    <message>
+        <source>Millimeters</source>
+        <translation>Milímetros</translation>
+    </message>
+    <message>
+        <source>Centimeters</source>
+        <translation>Centímetros</translation>
+    </message>
+    <message>
+        <source>Meters</source>
+        <translation>Metros</translation>
+    </message>
+    <message>
+        <source>Kilometers</source>
+        <translation>Quilômetros</translation>
+    </message>
+    <message>
+        <source>Microinches</source>
+        <translation>Micropolegadas</translation>
+    </message>
+    <message>
+        <source>Mils</source>
+        <translation>Milésimos de polegada</translation>
+    </message>
+    <message>
+        <source>Yards</source>
+        <translation>Jardas</translation>
+    </message>
+    <message>
+        <source>Angstroms</source>
+        <translation>Angstroms</translation>
+    </message>
+    <message>
+        <source>Nanometers</source>
+        <translation>Nanômetros</translation>
+    </message>
+    <message>
+        <source>Microns</source>
+        <translation>Mícrons</translation>
+    </message>
+    <message>
+        <source>Decimeters</source>
+        <translation>Decímetros</translation>
+    </message>
+    <message>
+        <source>Decameters</source>
+        <translation>Decâmetros</translation>
+    </message>
+    <message>
+        <source>Hectometers</source>
+        <translation>Hectômetros</translation>
+    </message>
+    <message>
+        <source>Gigameters</source>
+        <translation>Gigâmetros</translation>
+    </message>
+    <message>
+        <source>Astronomical Units</source>
+        <translation>Unidades astronômicas</translation>
+    </message>
+    <message>
+        <source>Light Years</source>
+        <translation>Anos-luz</translation>
+    </message>
+    <message>
+        <source>Parsecs</source>
+        <translation>Parsecs</translation>
     </message>
 </context>
 <context>

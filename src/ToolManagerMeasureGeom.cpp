@@ -1,5 +1,6 @@
 // Medições como no AutoCAD: MEASUREGEOM (Distance/Radius/Angle/ARea/Volume/Quick),
 // DIST, ID e AREA, com os mesmos pedidos e respostas na linha de comando.
+#include "Units.h"
 #include "ToolManager.h"
 
 #include "Document.h"
@@ -26,17 +27,16 @@ bool num(const QString& text, double& v)
     return ok;
 }
 
-QString f4(double v) { return QLocale().toString(v, 'f', 4); }
+// Comprimentos no formato do UNITS (tipo e precisão); áreas e volumes em decimal.
+QString f4(double v) { return units::formatLength(v); }
+QString fa(double v) { return QLocale().toString(v, 'f', std::max(units::current().luprec, 0)); }
 
 double deg(double rad) { return rad * 180.0 / kPi; }
 
 // Ângulo como o AutoCAD mostra (graus, sem casas quando é inteiro).
 QString angleText(double degrees)
 {
-    const double r = std::round(degrees);
-    if (std::abs(degrees - r) < 1e-9)
-        return QLocale().toString(r, 'f', 0) + QStringLiteral("°");
-    return QLocale().toString(degrees, 'f', 4) + QStringLiteral("°");
+    return units::formatAngle(degrees * kPi / 180.0);
 }
 
 // Área (com sinal tirado) e perímetro de um contorno fechado de pontos.
@@ -208,17 +208,17 @@ void ToolManager::msReportDistance(const WorldPoint& a, const WorldPoint& b)
     if (az < 0)
         az += 360.0;
     emit message(tr("Distance = %1,  Angle in XY Plane = %2,  Angle from XY Plane = 0")
-                     .arg(f4(std::hypot(dx, dy)), angleText(ang)));
+                     .arg(f4(std::hypot(dx, dy)), units::formatDirection(std::atan2(dy, dx))));
     emit message(tr("Delta X = %1,  Delta Y = %2,  Delta Z = %3").arg(f4(dx), f4(dy), f4(0.0)));
     emit message(tr("Azimuth (from North) = %1").arg(angleText(az)));
 }
 
 void ToolManager::msReportArea(double area, double perimeter)
 {
-    emit message(tr("Area = %1, Perimeter = %2").arg(f4(area), f4(perimeter)));
+    emit message(tr("Area = %1, Perimeter = %2").arg(fa(area), f4(perimeter)));
     if (m_msAdd != 0) {
         m_msTotal += m_msAdd == 1 ? area : -area;
-        emit message(tr("Total area = %1").arg(f4(m_msTotal)));
+        emit message(tr("Total area = %1").arg(fa(m_msTotal)));
     }
     m_lastArea = area;
 }
@@ -526,10 +526,10 @@ bool ToolManager::msInput(const QString& text, const QString& upper)
             if (!num(text, v))
                 return false;
             const double volume = m_msBaseArea * v;
-            emit message(tr("Volume = %1").arg(f4(volume)));
+            emit message(tr("Volume = %1").arg(fa(volume)));
             if (m_msAdd != 0) {
                 m_msTotal += m_msAdd == 1 ? volume : -volume;
-                emit message(tr("Total volume = %1").arg(f4(m_msTotal)));
+                emit message(tr("Total volume = %1").arg(fa(m_msTotal)));
             }
             m_msStep = 0;
             msDone();
@@ -662,7 +662,7 @@ bool ToolManager::msEnter()
         }
         if (m_points.empty()) {
             if (m_msAdd != 0) {
-                emit message(tr("Total area = %1").arg(f4(m_msTotal)));
+                emit message(tr("Total area = %1").arg(fa(m_msTotal)));
                 m_msAdd = 0;
                 if (msSingle())
                     finish();
@@ -720,7 +720,7 @@ void ToolManager::msPreview(std::vector<EntityPtr>& out) const
         out.push_back(pl);
         double a, p;
         polygonAreaPerimeter(pts, a, p);
-        label(m_cursor + WorldPoint{10 * px, -14 * px}, tr("Area = %1").arg(f4(a)));
+        label(m_cursor + WorldPoint{10 * px, -14 * px}, tr("Area = %1").arg(fa(a)));
     } else if (m_msMode == MsMode::Angle && (m_msStep == 11 || m_msStep == 12 || m_msStep == 2)) {
         line(m_msCenter, m_cursor);
         if (!m_points.empty())

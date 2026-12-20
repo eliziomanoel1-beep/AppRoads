@@ -3683,6 +3683,39 @@ int main(int argc, char* argv[])
         QDir(dir).removeRecursively();
     }
 
+    // UNITS: formatos de comprimento e ângulo, e o DXF guarda.
+    {
+        const QLocale previousLocale;
+        QLocale::setDefault(QLocale::c());
+        DrawingUnits u;
+        CHECK(units::formatLength(15.5, u) == "15.5000");
+        u.lunits = 1; u.luprec = 2;
+        CHECK(units::formatLength(1550.0, u) == "1.55E+03");
+        u.lunits = 3; u.luprec = 1;
+        CHECK(units::formatLength(15.5, u) == "1'-3.5\"");
+        u.lunits = 4; u.luprec = 4;
+        CHECK(units::formatLength(15.5, u) == "1'-3 1/2\"");
+        u.lunits = 5;
+        CHECK(units::formatLength(2.75, u) == "2 3/4");
+        u.aunits = 1; u.auprec = 4;
+        CHECK(units::formatAngle(45.5 * kPi / 180.0, u) == "45d30'0\"");
+        u.aunits = 2; u.auprec = 1;
+        CHECK(units::formatAngle(kPi / 2, u) == "100.0g");
+        u.aunits = 4; u.auprec = 2;
+        CHECK(units::formatDirection(kPi / 4, u) == "N 45d0' E" && units::formatDirection(5 * kPi / 4, u) == "S 45d0' W");
+        u.aunits = 0; u.auprec = 0; u.clockwise = true; u.angbase = kPi / 2;
+        CHECK(units::formatDirection(0.0, u) == "90°"); // Leste, contando do Norte no sentido horário
+        Document d;
+        u.lunits = 4; u.insunits = 1;
+        d.setUnits(u, "u");
+        DxfDrawing back;
+        QString error;
+        CHECK(readDxfData(writeDxfData(d), back, &error) && back.tables.units == u);
+        d.undoStack()->undo();
+        CHECK(d.units() == DrawingUnits() && units::current() == DrawingUnits());
+        QLocale::setDefault(previousLocale);
+    }
+
     // DRAWORDER: só a ordem muda (os ids ficam), com desfazer, e vai para o DXF.
     {
         QUndoStack stack;

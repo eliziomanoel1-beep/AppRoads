@@ -5,6 +5,7 @@
 #include "MLeader.h"
 #include "Table.h"
 #include "Constraint.h"
+#include "Units.h"
 
 #include <QObject>
 #include <memory>
@@ -81,6 +82,7 @@ struct DocTables
     std::map<QString, BlockDefPtr> blocks; // chave: nome em maiúsculas
     std::vector<LayoutDef> layouts{LayoutDef()};
     PlotSettings modelPlot = defaultModelPlot();
+    DrawingUnits units; // UNITS (LUNITS, AUNITS, ANGBASE, INSUNITS...)
     int xclipFrame = 2; // XCLIPFRAME: 0 escondido, 1 mostra e plota, 2 mostra e não plota
 };
 
@@ -228,6 +230,9 @@ public:
     // Sistema de coordenadas (COORDSYS). reproject passa todo o Model por f (ex.: trocar
     // de datum ou de fuso) e grava o sistema novo, num passo de desfazer.
     QString coordSystem() const { return m_tables.coordSystem; }
+    // UNITS: um passo de desfazer; a barra de status e as medições acompanham.
+    const DrawingUnits& units() const { return m_tables.units; }
+    void setUnits(const DrawingUnits& u, const QString& description);
     int xclipFrame() const { return m_tables.xclipFrame; }
     void setXclipFrame(int mode) { m_tables.xclipFrame = std::clamp(mode, 0, 2); emit changed(); }
     void setCoordSystem(const QString& key, const QString& description);

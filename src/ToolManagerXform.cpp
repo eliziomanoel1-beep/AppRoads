@@ -55,7 +55,9 @@ bool ToolManager::xformPrompt(QString& text)
         if (m_tool == Tool::Copy)
             emit message(tr("Current settings: Copy mode = %1").arg(m_copySingle ? tr("Single") : tr("Multiple")));
         else if (m_tool == Tool::Rotate)
-            emit message(tr("Current positive angle in UCS: ANGDIR=counterclockwise ANGBASE=0"));
+            emit message(tr("Current positive angle in UCS: ANGDIR=%1 ANGBASE=%2")
+                             .arg(m_doc->units().clockwise ? tr("clockwise") : tr("counterclockwise"),
+                                  units::formatAngle(m_doc->units().angbase, m_doc->units())));
     }
     const bool copied = !m_copyBatches.empty();
     switch (m_step) {

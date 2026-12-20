@@ -87,6 +87,7 @@ void Document::swapContents(Document& o)
     std::swap(m_selection, o.m_selection);
     std::swap(m_nextId, o.m_nextId);
     std::swap(m_drawKey, o.m_drawKey);
+    units::setCurrent(m_tables.units);
     m_drawDirty = o.m_drawDirty = true;
     std::swap(m_tables, o.m_tables);
     std::swap(m_currentProps, o.m_currentProps);
@@ -761,6 +762,15 @@ void Document::setLayerFilters(const std::vector<LayerFilter>& filters, const QS
         return;
     DocTables tables = m_tables;
     tables.layerFilters = filters;
+    commit({}, tables, description);
+}
+
+void Document::setUnits(const DrawingUnits& u, const QString& description)
+{
+    if (u == m_tables.units)
+        return;
+    DocTables tables = m_tables;
+    tables.units = u;
     commit({}, tables, description);
 }
 
@@ -1882,6 +1892,7 @@ void Document::applyTables(const DocTables& tables)
 
 void Document::notifyChanged(bool tablesWereChanged)
 {
+    units::setCurrent(m_tables.units);
     // A viewport ativa ou o layout aberto podem ter sumido (desfazer).
     if (m_activeViewport && !m_entities.count(m_activeViewport))
         m_activeViewport = 0;
@@ -1941,6 +1952,7 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
                      [&](const TextStyle& t) { return t.name.compare(tables.currentTextStyle, Qt::CaseInsensitive) == 0; }))
         tables.currentTextStyle = tables.textStyles.front().name;
     m_tables = std::move(tables);
+    units::setCurrent(m_tables.units);
     for (const EntityPtr& e : entities)
         if (e)
             m_entities.emplace(m_nextId++, e);

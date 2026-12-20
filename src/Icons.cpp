@@ -1027,6 +1027,17 @@ void paint(QPainter& p, const QString& name)
         p.setFont(f);
         p.setPen(kAccent);
         p.drawText(QRectF(0, 6, 64, 28), Qt::AlignCenter, QStringLiteral("12.5"));
+    } else if (name == QLatin1String("units")) {
+        // Régua com marcas e "0.00".
+        p.drawRect(QRectF(6, 36, 52, 16));
+        for (int k = 0; k <= 8; ++k)
+            p.drawLine(QPointF(10 + k * 5.5, 36), QPointF(10 + k * 5.5, k % 2 ? 42 : 46));
+        QFont f(QStringLiteral("Arial"));
+        f.setPixelSize(19);
+        f.setBold(true);
+        p.setFont(f);
+        p.setPen(kAccent);
+        p.drawText(QRectF(0, 4, 64, 28), Qt::AlignCenter, QStringLiteral("0.00"));
     } else if (name == QLatin1String("undo") || name == QLatin1String("redo")) {
         p.save();
         if (name == QLatin1String("redo")) {

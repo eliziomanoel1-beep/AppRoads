@@ -585,6 +585,7 @@ public:
         }
         out.ltscale = m_ltscale;
         out.tables.xclipFrame = m_xclipFrame;
+        out.tables.units = m_units;
         for (const auto& [type, count] : m_skipped)
             out.warnings << QObject::tr("%1 object(s) of type %2 not imported yet.").arg(count).arg(type);
         return true;
@@ -621,6 +622,20 @@ private:
                     m_currentDimStyle = decodeDxfText(m_g[m_i].second.trimmed());
                 else if (var == QLatin1String("$TEXTSTYLE"))
                     m_currentTextStyle = decodeDxfText(m_g[m_i].second.trimmed());
+                else if (var == QLatin1String("$LUNITS"))
+                    m_units.lunits = std::clamp(int(toNum(m_g[m_i].second)), 1, 5);
+                else if (var == QLatin1String("$LUPREC"))
+                    m_units.luprec = std::clamp(int(toNum(m_g[m_i].second)), 0, 8);
+                else if (var == QLatin1String("$AUNITS"))
+                    m_units.aunits = std::clamp(int(toNum(m_g[m_i].second)), 0, 4);
+                else if (var == QLatin1String("$AUPREC"))
+                    m_units.auprec = std::clamp(int(toNum(m_g[m_i].second)), 0, 8);
+                else if (var == QLatin1String("$ANGDIR"))
+                    m_units.clockwise = int(toNum(m_g[m_i].second)) == 1;
+                else if (var == QLatin1String("$ANGBASE"))
+                    m_units.angbase = toNum(m_g[m_i].second); // radianos, como a variável do AutoCAD
+                else if (var == QLatin1String("$INSUNITS"))
+                    m_units.insunits = std::clamp(int(toNum(m_g[m_i].second)), 0, 20);
                 continue;
             }
             ++m_i;
@@ -1580,6 +1595,7 @@ private:
     }
     double m_ltscale = 1.0;
     int m_xclipFrame = 2;
+    DrawingUnits m_units;
     std::vector<Raw> m_paperEntities;                     // da folha ativa
     std::map<QString, std::vector<Raw>> m_paperBlocks;    // *PAPER_SPACE0, 1...
     std::map<QString, QString> m_blockRecords;            // handle -> nome do bloco
@@ -3030,12 +3046,21 @@ private:
             p(9, QStringLiteral("$DIMSTYLE"));
             p(2, encodeDxfText(m_doc.currentDimStyle()));
         }
+        const DrawingUnits& un = m_doc.units();
         p(9, QStringLiteral("$LUNITS"));
-        pi(70, 2);
+        pi(70, un.lunits);
         p(9, QStringLiteral("$LUPREC"));
-        pi(70, 4);
+        pi(70, un.luprec);
+        p(9, QStringLiteral("$AUNITS"));
+        pi(70, un.aunits);
+        p(9, QStringLiteral("$AUPREC"));
+        pi(70, un.auprec);
+        p(9, QStringLiteral("$ANGBASE"));
+        p(50, un.angbase);
+        p(9, QStringLiteral("$ANGDIR"));
+        pi(70, un.clockwise ? 1 : 0);
         p(9, QStringLiteral("$INSUNITS"));
-        pi(70, 6); // metros
+        pi(70, un.insunits);
         p(9, QStringLiteral("$MEASUREMENT"));
         pi(70, 1);
         p(9, QStringLiteral("$HANDSEED"));
