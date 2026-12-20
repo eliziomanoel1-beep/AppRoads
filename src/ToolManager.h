@@ -292,6 +292,8 @@ private:
     double m_textAngle = 0.0;
     int m_polygonSides = 4;
     bool m_polygonInscribed = true;
+    double m_plineWidth = 0.0;   // PLINE Width (fica para a próxima, como o PLINEWID)
+    bool m_plineWidthAsk = false;
 
     // BLOCK
     QString m_blockName;

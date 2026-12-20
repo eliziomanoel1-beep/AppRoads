@@ -595,6 +595,10 @@ void PropertiesPanel::addGeometry(const Entity& e)
                 p.zs.resize(p.points.size(), 0.0);
                 p.zs[size_t(v)] = val;
             }));
+        if (!pl.is3D())
+            addNumber(geo, tr("Global width"), pl.width, d, edit([](Entity& x, double val) {
+                static_cast<PolylineEntity&>(x).width = std::max(0.0, val);
+            }));
         addReadOnly(geo, tr("Length"), fmt(pl.length(), d));
         if (pl.closed)
             addReadOnly(geo, tr("Area"), fmt(pl.area(), d));

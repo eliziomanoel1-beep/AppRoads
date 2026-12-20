@@ -271,6 +271,8 @@ public:
     std::vector<WorldPoint> points;
     std::vector<double> bulges;
     bool closed = false;
+    // Largura global (Global width / PLINE Width), em unidades do desenho; 0 = linha fina.
+    double width = 0.0;
     // 3D Polyline (3DPOLY): Z de cada vértice (vazio = polilinha 2D na elevação). Só trechos retos.
     std::vector<double> zs;
     bool is3D() const { return !zs.empty(); }

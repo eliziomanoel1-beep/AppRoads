@@ -388,6 +388,13 @@ private:
             QPen pen(color, widthMm);
             pen.setCapStyle(Qt::RoundCap);
             pen.setJoinStyle(Qt::RoundJoin);
+            if (e.type() == EntityType::Polyline && static_cast<const PolylineEntity&>(e).width > 0.0) {
+                // Largura global: faixa da largura do objeto (na escala da folha), pontas retas.
+                pen.setWidthF(static_cast<const PolylineEntity&>(e).width * scale);
+                pen.setCapStyle(Qt::FlatCap);
+                pen.setJoinStyle(Qt::MiterJoin);
+                widthMm = pen.widthF();
+            }
             if (widthMm <= 0.0)
                 pen.setWidthF(0.05); // a linha mais fina
             m_p.setPen(pen);

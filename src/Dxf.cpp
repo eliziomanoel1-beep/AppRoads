@@ -1159,6 +1159,23 @@ private:
                 if (!pl->hasArcs())
                     pl->bulges.clear();
                 pl->elevation = r.num(38);
+                // Largura: a constante (43), ou a de cada vértice (40/41) quando é a mesma em todos.
+                double w = r.num(43);
+                if (w <= 0.0) {
+                    double common = -1.0;
+                    bool same = true;
+                    for (const Group& x : r.g)
+                        if (x.first == 40 || x.first == 41) {
+                            const double v = toNum(x.second);
+                            if (common < 0.0)
+                                common = v;
+                            else if (std::abs(v - common) > 1e-9)
+                                same = false;
+                        }
+                    if (same && common > 0.0)
+                        w = common;
+                }
+                pl->width = std::max(0.0, w);
                 add(out, pl, r, true);
             }
         } else if (t == QLatin1String("POLYLINE")) {
@@ -1187,8 +1204,12 @@ private:
                 return;
             }
             auto pts = withBulges(v, b, closed);
-            if (pts.size() >= 2)
-                add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, !(flags & 8));
+            if (pts.size() >= 2) {
+                auto pl = std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2);
+                if (r.num(40) > 0.0 && std::abs(r.num(40) - r.num(41, r.num(40))) < 1e-9)
+                    pl->width = r.num(40); // largura padrão da POLYLINE
+                add(out, pl, r, !(flags & 8));
+            }
         } else if (t == QLatin1String("TEXT")) {
             const QString text = decodeDxfText(r.str(1));
             if (text.trimmed().isEmpty())
@@ -3805,7 +3826,7 @@ private:
             p(100, QStringLiteral("AcDbPolyline"));
             pi(90, int(x.points.size()));
             pi(70, x.closed ? 1 : 0);
-            p(43, 0.0);
+            p(43, std::max(0.0, x.width));
             if (x.elevation != 0.0)
                 p(38, x.elevation);
             for (size_t k = 0; k < x.points.size(); ++k) {

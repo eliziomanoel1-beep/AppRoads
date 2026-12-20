@@ -127,7 +127,7 @@ QColor adaptive(const QColor DrawColors::*field, double towardBlack)
 #define kGridMinor (adaptive(&DrawColors::gridMinor, 0.05))
 #define kGridMajor (adaptive(&DrawColors::gridMajor, 0.12))
 #define kGridLabel (adaptive(&DrawColors::gridLabel, 0.55))
-#define kCursorColor (adaptive(&DrawColors::cursor, 0.85))
+#define kCursorColor (adaptive(&DrawColors::cursor, 0.94)) // fundo claro: cruz preta
 const QColor kEntityColor(235, 235, 235);
 #define kSelectedColor (drawColors().selection)
 const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
@@ -1021,6 +1021,7 @@ void DrawingView::paintGL()
     m_texts.clear();
     m_thick = &triangles;
     const DrawContext top;
+    std::vector<std::pair<quint64, const Entity*>> selectedList;
     if (paper) {
         std::vector<Vertex> sheetTris;
         buildPaper(vertices, triangles, &sheetTris);
@@ -1042,11 +1043,13 @@ void DrawingView::paintGL()
         const int space = m_doc->editSpace();
         const std::set<quint64> stateHidden = m_doc->inBlockEditor() ? m_doc->blockEditorHidden() : std::set<quint64>();
         static const QColor dimmed(95, 100, 110);
+        // Selecionados numa passada à parte, desenhada por último: aparecem inteiros por
+        // cima de tudo (hachuras, sólidos e linhas), como no AutoCAD.
         for (const auto& [id, e] : m_doc->entities())
             if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get())) {
                 m_extraFade = m_doc->isRefEditFaded(id) ? 50 : 0; // XFADECTL do REFEDIT
                 if (id != m_cycleHighlight && m_doc->isSelected(id))
-                    addSelected(vertices, *e, top);
+                    selectedList.push_back({id, e.get()});
                 else
                     addEntity(vertices, *e, top,
                               id == m_cycleHighlight ? &kCycleColor : stateHidden.count(id) ? &dimmed : nullptr);
@@ -1081,14 +1084,16 @@ void DrawingView::paintGL()
     m_paperColors = false;
     m_thick = nullptr;
     m_lineWidthPx = 0.0;
+    // Arraste de grip e cursor: por cima de tudo, até dos selecionados.
+    std::vector<Vertex> overlay;
     if (m_gripDrag)
         if (const EntityPtr g = dynGripDragged(m_cursorPoint))
-            addEntity(vertices, *g, top, &kPreviewColor);
+            addEntity(overlay, *g, top, &kPreviewColor);
     if (m_hotGrip)
         if (const EntityPtr g = hotGripPreview(m_cursorPoint))
-            addEntity(vertices, *g, top, &kPreviewColor);
+            addEntity(overlay, *g, top, &kPreviewColor);
     if (m_mouseInside)
-        buildCursor(vertices);
+        buildCursor(overlay);
 
     if (!vertices.empty() || !triangles.empty()) {
         m_program->bind();
@@ -1103,6 +1108,33 @@ void DrawingView::paintGL()
         if (!vertices.empty()) {
             m_vbo.allocate(vertices.data(), int(vertices.size() * sizeof(Vertex)));
             glDrawArrays(GL_LINES, 0, GLsizei(vertices.size()));
+        }
+        m_vbo.release();
+        m_program->release();
+    }
+    if (!selectedList.empty() || !overlay.empty()) {
+        std::vector<Vertex> selLines, selTris;
+        m_thick = &selTris;
+        for (const auto& [id, e] : selectedList) {
+            m_extraFade = m_doc->isRefEditFaded(id) ? 50 : 0;
+            addSelected(selLines, *e, top);
+        }
+        m_extraFade = 0;
+        m_thick = nullptr;
+        m_lineWidthPx = 0.0;
+        m_program->bind();
+        m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
+                                                       float(2.0 * m_pixelsPerMeter / height())));
+        QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
+        m_vbo.bind();
+        if (!selTris.empty()) {
+            m_vbo.allocate(selTris.data(), int(selTris.size() * sizeof(Vertex)));
+            glDrawArrays(GL_TRIANGLES, 0, GLsizei(selTris.size()));
+        }
+        selLines.insert(selLines.end(), overlay.begin(), overlay.end());
+        if (!selLines.empty()) {
+            m_vbo.allocate(selLines.data(), int(selLines.size() * sizeof(Vertex)));
+            glDrawArrays(GL_LINES, 0, GLsizei(selLines.size()));
         }
         m_vbo.release();
         m_program->release();
@@ -1427,6 +1459,18 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
                 m_thick->push_back({x, y, r, g, bl, al});
             };
             v(q[0]), v(q[1]), v(q[2]), v(q[0]), v(q[2]), v(q[3]);
+            if (!m_flatCaps && widthPx > 2.5) {
+                // Lineweight: pontas e cantos arredondados, como no AutoCAD (meio disco em cada ponta).
+                const int steps = std::clamp(int(widthPx), 6, 16);
+                for (int end = 0; end < 2; ++end) {
+                    const WorldPoint c = end == 0 ? pa : pb;
+                    const double base = std::atan2(n.y, n.x) + (end == 0 ? 0.0 : kPi);
+                    for (int k = 0; k < steps; ++k) {
+                        const double a0 = base + kPi * k / steps, a1 = base + kPi * (k + 1) / steps;
+                        v(c), v({c.x + hw * std::cos(a0), c.y + hw * std::sin(a0)}), v({c.x + hw * std::cos(a1), c.y + hw * std::sin(a1)});
+                    }
+                }
+            }
             return;
         }
     }
@@ -1508,6 +1552,8 @@ void DrawingView::addSelected(std::vector<Vertex>& out, const Entity& e, const D
     if (m_thick) {
         static const QColor glow(0x2b, 0xc4, 0x6a, 110);
         m_glowPx = 7.0;
+        if (e.type() == EntityType::Polyline) // largura global: o realce contorna a faixa
+            m_glowPx += static_cast<const PolylineEntity&>(e).width * ctx.transform.maxScale() * m_pixelsPerMeter;
         addEntity(out, e, ctx, &glow);
         m_glowPx = 0.0;
     }
@@ -1724,7 +1770,55 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     if (!identity)
         for (Segment& s : segs)
             s = {ctx.transform.apply(s.a), ctx.transform.apply(s.b)};
-    if (!segs.empty())
+    if (e.type() == EntityType::Polyline && static_cast<const PolylineEntity&>(e).width > 0.0 && m_thick && m_glowPx <= 0.0
+        && !segs.empty()) {
+        // Largura global: faixa com a largura do objeto, pontas retas e cantos em quina (miter),
+        // como no AutoCAD.
+        const double scale = identity ? 1.0 : ctx.transform.maxScale();
+        const double hw = static_cast<const PolylineEntity&>(e).width * scale / 2.0;
+        const double saved = m_lineWidthPx;
+        m_lineWidthPx = std::max(2.0 * hw * m_pixelsPerMeter, 1.6);
+        m_flatCaps = true;
+        auto joined = [](const WorldPoint& a, const WorldPoint& b) { return std::hypot(a.x - b.x, a.y - b.y) < 1e-9; };
+        const float cr = drawColor.redF(), cg = drawColor.greenF(), cb = drawColor.blueF(), ca = drawColor.alphaF();
+        auto tri = [&](const WorldPoint& p, const WorldPoint& q, const WorldPoint& t) {
+            for (const WorldPoint* w : {&p, &q, &t}) {
+                float x = 0.0f, y = 0.0f;
+                project(w->x, w->y, zFor(*w), x, y);
+                m_thick->push_back({x, y, cr, cg, cb, ca});
+            }
+        };
+        auto normalOf = [&](const Segment& sg) {
+            const double len = std::hypot(sg.b.x - sg.a.x, sg.b.y - sg.a.y);
+            return len > 0.0 ? WorldPoint{-(sg.b.y - sg.a.y) / len * hw, (sg.b.x - sg.a.x) / len * hw} : WorldPoint{0.0, 0.0};
+        };
+        const bool loop = segs.size() > 2 && joined(segs.front().a, segs.back().b);
+        for (size_t i = 0; i < segs.size(); ++i) {
+            addLine(out, segs[i].a, segs[i].b, drawColor);
+            // Canto com o próximo trecho: preenche a cunha do lado de fora até a quina.
+            const bool hasNext = i + 1 < segs.size() ? joined(segs[i].b, segs[i + 1].a) : loop;
+            if (!hasNext || !m_blockClips.empty() || m_clipPoly || m_clip)
+                continue;
+            const Segment& nx = segs[(i + 1) % segs.size()];
+            const WorldPoint n1 = normalOf(segs[i]), n2 = normalOf(nx), v = segs[i].b;
+            const double cross = n1.x * n2.y - n1.y * n2.x;
+            if (std::abs(cross) < 1e-12 * hw * hw)
+                continue;
+            const double side = cross > 0.0 ? -1.0 : 1.0; // lado de fora da curva
+            const WorldPoint o1 = v + n1 * side, o2 = v + n2 * side;
+            const WorldPoint sum = n1 + n2;
+            const double sl = std::hypot(sum.x, sum.y);
+            const double cosHalf = sl / (2.0 * hw);
+            if (cosHalf > 0.25) { // quina até 4x a meia largura, senão chanfra
+                const WorldPoint m = v + sum * (side * hw / (cosHalf * sl));
+                tri(v, o1, m), tri(v, m, o2);
+            } else {
+                tri(v, o1, o2);
+            }
+        }
+        m_flatCaps = false;
+        m_lineWidthPx = saved;
+    } else if (!segs.empty())
         addSegments(out, segs, findLinetype(linetypeName),
                     m_doc->linetypeScale() * e.props.linetypeScale * (identity ? 1.0 : ctx.transform.maxScale()),
                     drawColor);
@@ -1773,7 +1867,10 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
     const double y0 = std::max(box.minY, view.minY), y1 = std::min(box.maxY, view.maxY);
     if (y1 < y0)
         return;
-    const double step = 1.0 / (m_pixelsPerMeter * std::max(devicePixelRatioF(), 1.0));
+    // Com a lista de triângulos ativa, cada faixa vira um retângulo de 2 px de altura (vai junto
+    // com as linhas grossas, na ordem de desenho: o que vem depois fica por cima).
+    const bool asBands = m_thick && m_glowPx <= 0.0;
+    const double step = asBands ? 2.0 / m_pixelsPerMeter : 1.0 / (m_pixelsPerMeter * std::max(devicePixelRatioF(), 1.0));
     std::vector<Segment> segs;
     std::vector<double> xs;
     for (double y = y0 + step / 2.0; y <= y1; y += step) {
@@ -1790,6 +1887,21 @@ void DrawingView::addSolidFill(std::vector<Vertex>& out, const HatchEntity& hatc
         std::sort(xs.begin(), xs.end());
         for (size_t i = 0; i + 1 < xs.size(); i += 2)
             segs.push_back({{xs[i], y}, {xs[i + 1], y}});
+    }
+    if (asBands) {
+        const double saved = m_lineWidthPx;
+        m_lineWidthPx = 2.0;
+        m_flatCaps = true;
+        addSegments(out, segs, nullptr, 1.0, color);
+        segs.clear();
+        for (const auto& loop : loops)
+            for (size_t i = 0; i < loop.size(); ++i)
+                segs.push_back({loop[i], loop[(i + 1) % loop.size()]});
+        m_lineWidthPx = 1.6; // contorno também como faixa, para não passar por cima das linhas grossas
+        addSegments(out, segs, nullptr, 1.0, color);
+        m_flatCaps = false;
+        m_lineWidthPx = saved;
+        return;
     }
     // Contorno também, para as bordas ficarem nítidas.
     for (const auto& loop : loops)
@@ -2018,6 +2130,8 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
     if (m_overVpControls)
         return;
     const QColor cursorColor = inPaper() ? drawColors().sheetCursor : kCursorColor;
+    // Fora da folha: claro sobre o fundo escuro, preto sobre o fundo claro (tema Claro).
+    const QColor offSheet = sheetBackground().lightness() > 140 ? QColor(15, 15, 15) : QColor(235, 235, 235);
     // Na folha o cursor fica escuro sobre o papel branco e claro sobre o fundo escuro em volta,
     // para nunca sumir (cada pedaço da cruz pega a cor certa para o que está embaixo).
     const LayoutDef* sheetDef = inPaper() ? m_doc->layoutDef(m_doc->currentSpace()) : nullptr;
@@ -2032,7 +2146,7 @@ void DrawingView::buildCursor(std::vector<Vertex>& out) const
             const WorldPoint p0 = a + (b - a) * (double(i) / pieces), p1 = a + (b - a) * (double(i + 1) / pieces);
             const WorldPoint mid = viewToPaper.apply((p0 + p1) * 0.5);
             const bool onSheet = mid.x >= 0.0 && mid.y >= 0.0 && mid.x <= sheetDef->paperWidth && mid.y <= sheetDef->paperHeight;
-            DrawingView::addLine(o, p0, p1, onSheet ? c : QColor(235, 235, 235));
+            DrawingView::addLine(o, p0, p1, onSheet ? c : offSheet);
         }
     };
     // Cruz de 25 px; quadradinho de seleção só quando não está pedindo ponto.

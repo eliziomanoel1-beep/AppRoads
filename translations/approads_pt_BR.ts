@@ -10483,6 +10483,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Vertex Z</source>
         <translation>Z do vértice</translation>
     </message>
+    <message>
+        <source>Global width</source>
+        <translation>Largura global</translation>
+    </message>
 </context>
 <context>
     <name>PublishDialog</name>
@@ -11442,10 +11446,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Specify next point or [Close] (Enter = finish):</source>
         <translation>Próximo ponto ou [F = fechar] (Enter = terminar):</translation>
-    </message>
-    <message>
-        <source>Specify next point or [Close/Undo] (Enter = finish):</source>
-        <translation>Próximo ponto ou [F = fechar / D = desfazer ponto] (Enter = terminar):</translation>
     </message>
     <message>
         <source>Specify center point for circle:</source>
@@ -12818,14 +12818,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Select objects to join (Enter = join):</source>
         <translation>Selecione os objetos para unir (Enter = unir):</translation>
-    </message>
-    <message>
-        <source>Enter an option [Open/Join/Fit/Spline/Decurve/Reverse/Undo]:</source>
-        <translation>Digite uma opção [Abrir(O)/Unir(J)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
-    </message>
-    <message>
-        <source>Enter an option [Close/Join/Fit/Spline/Decurve/Reverse/Undo]:</source>
-        <translation>Digite uma opção [Fechar(C)/Unir(J)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
     </message>
     <message>
         <source>Enter object ordering option [Above objects/Under objects/Front/Back] &lt;Back&gt;:</source>
@@ -14400,6 +14392,38 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Enter a whole number from 1 to 100.</source>
         <translation>Digite um número inteiro de 1 a 100.</translation>
+    </message>
+    <message>
+        <source>Specify width &lt;%1&gt;:</source>
+        <translation>Indique a largura &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify start point or [Width]:</source>
+        <translation>Indique o ponto inicial ou [Largura(W)]:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Close/Width/Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Fechar(C)/Largura(W)/Desfazer(U)] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Enter a width of zero or more.</source>
+        <translation>Digite uma largura igual ou maior que zero.</translation>
+    </message>
+    <message>
+        <source>Specify new width for all segments:</source>
+        <translation>Indique a nova largura para todos os trechos:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Open/Join/Width/Fit/Spline/Decurve/Reverse/Undo]:</source>
+        <translation>Digite uma opção [Abrir(O)/Unir(J)/Largura(W)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Close/Join/Width/Fit/Spline/Decurve/Reverse/Undo]:</source>
+        <translation>Digite uma opção [Fechar(C)/Unir(J)/Largura(W)/Ajustar(F)/Spline(S)/Retificar(D)/Inverter(R)/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Largura</translation>
     </message>
 </context>
 <context>

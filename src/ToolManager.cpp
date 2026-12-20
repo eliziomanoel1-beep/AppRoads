@@ -465,6 +465,7 @@ void ToolManager::begin(Tool tool)
 
 void ToolManager::finish()
 {
+    m_plineWidthAsk = false;
     if (m_tool == Tool::MLeader && m_step == 300 && m_mlEditorClose) {
         m_step = 0;
         m_mlEditorClose();
@@ -507,8 +508,11 @@ void ToolManager::prompt()
                            : tr("Specify next point or [Close] (Enter = finish):");
         break;
     case Tool::Polyline:
-        text = m_step == 0 ? tr("Specify first point:")
-                           : tr("Specify next point or [Close/Undo] (Enter = finish):");
+        if (m_plineWidthAsk)
+            text = tr("Specify width <%1>:").arg(QLocale().toString(m_plineWidth, 'f', 4));
+        else
+            text = m_step == 0 ? tr("Specify start point or [Width]:")
+                               : tr("Specify next point or [Close/Width/Undo] (Enter = finish):");
         break;
     case Tool::Circle:
         text = m_step == 0 ? tr("Specify center point for circle:") : tr("Specify radius (number or click a point):");
@@ -998,6 +1002,31 @@ bool ToolManager::input(const QString& raw)
         return false;
     }
 
+    // PLINE: largura (Width), como no AutoCAD; vale para a polilinha inteira.
+    if (m_tool == Tool::Polyline && m_plineWidthAsk) {
+        bool ok = false;
+        double v = QLocale().toDouble(text, &ok);
+        if (!ok)
+            v = QLocale::c().toDouble(QString(text).replace(QLatin1Char(','), QLatin1Char('.')), &ok);
+        if (!ok || v < 0.0) {
+            emit message(tr("Enter a width of zero or more."));
+            prompt();
+            return true;
+        }
+        m_plineWidth = v;
+        m_plineWidthAsk = false;
+        prompt();
+        emit previewChanged();
+        return true;
+    }
+    if (m_tool == Tool::Polyline && !m_selecting
+        && (upper == QLatin1String("W") || upper == QLatin1String("WIDTH") || upper == QLatin1String("LA")
+            || upper == QLatin1String("LARGURA") || upper == QLatin1String("H") || upper == QLatin1String("HALFWIDTH"))) {
+        m_plineWidthAsk = true;
+        prompt();
+        return true;
+    }
+
     if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || xcInput(text, upper) || alInput(text, upper) || apInput(text, upper) || p3Input(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
@@ -1316,6 +1345,11 @@ void ToolManager::enter()
 
     switch (m_tool) {
     case Tool::Polyline:
+        if (m_plineWidthAsk) { // Enter: mantém a largura sugerida
+            m_plineWidthAsk = false;
+            prompt();
+            return;
+        }
         commitPolyline(false);
         return;
     case Tool::Hatch:
@@ -1379,9 +1413,11 @@ void ToolManager::eraseSelection()
 
 void ToolManager::commitPolyline(bool closed)
 {
-    if (m_points.size() >= 2)
-        m_doc->addNewEntities({std::make_shared<PolylineEntity>(m_points, closed && m_points.size() > 2)},
-                           tr("Polyline"));
+    if (m_points.size() >= 2) {
+        auto pl = std::make_shared<PolylineEntity>(m_points, closed && m_points.size() > 2);
+        pl->width = m_plineWidth;
+        m_doc->addNewEntities({pl}, tr("Polyline"));
+    }
     finish();
 }
 
@@ -1706,7 +1742,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     case Tool::Polyline: {
         std::vector<WorldPoint> pts = m_points;
         pts.push_back(c);
-        out.push_back(std::make_shared<PolylineEntity>(pts, false));
+        auto pl = std::make_shared<PolylineEntity>(pts, false);
+        pl->width = m_plineWidth;
+        out.push_back(pl);
         break;
     }
     case Tool::Circle:

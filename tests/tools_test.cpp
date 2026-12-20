@@ -3745,6 +3745,35 @@ int main(int argc, char* argv[])
         CHECK(polys == 1);
     }
 
+    {
+        // Largura global da polilinha: PLINE Width, PEDIT Width e o DXF.
+        Document wd;
+        ToolManager wt(&wd);
+        wt.start(QStringLiteral("PLINE"));
+        wt.pointPicked({E, N});
+        wt.input(QStringLiteral("W"));
+        wt.input(QStringLiteral("2.5"));
+        wt.pointPicked({E + 10, N});
+        wt.pointPicked({E + 10, N + 10});
+        wt.enter();
+        quint64 pid = 0;
+        for (const auto& [id, e] : wd.entities())
+            if (e->type() == EntityType::Polyline)
+                pid = id;
+        CHECK(pid && std::abs(static_cast<const PolylineEntity&>(*wd.entity(pid)).width - 2.5) < 1e-9);
+        DxfDrawing back;
+        QString err;
+        CHECK(readDxfData(writeDxfData(wd), back, &err));
+        CHECK(back.entities.size() == 1 && back.entities[0]->type() == EntityType::Polyline
+              && std::abs(static_cast<const PolylineEntity&>(*back.entities[0]).width - 2.5) < 1e-9);
+        wt.start(QStringLiteral("PEDIT"));
+        wt.pointPicked({E + 5, N});
+        wt.input(QStringLiteral("W"));
+        wt.input(QStringLiteral("0.75"));
+        wt.enter();
+        CHECK(std::abs(static_cast<const PolylineEntity&>(*wd.entity(pid)).width - 0.75) < 1e-9);
+    }
+
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
     return g_failures ? 1 : 0;
 }

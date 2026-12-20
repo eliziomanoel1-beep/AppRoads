@@ -348,6 +348,10 @@ private:
             pi(66, 1);
             pt(10, {0, 0}, x.is3D() ? 0.0 : e.elevation);
             pi(70, (x.closed ? 1 : 0) | (x.is3D() ? 8 : 0));
+            if (!x.is3D() && x.width > 0.0) {
+                p(40, x.width);
+                p(41, x.width);
+            }
             for (size_t k = 0; k < x.points.size(); ++k) {
                 p(0, QStringLiteral("VERTEX"));
                 p(8, layerName(e.props.layer));

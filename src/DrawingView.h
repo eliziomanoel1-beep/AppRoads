@@ -368,6 +368,7 @@ private:
     void screenSegments(const Entity& e, std::vector<std::pair<QPointF, QPointF>>& out) const;
     void drawDynamicInput(QPainter& painter) const;
     bool m_showLineweights = false;
+    mutable bool m_flatCaps = false;               // largura global: pontas e cantos retos
     mutable double m_lineWidthPx = 0.0;            // espessura da linha sendo desenhada
     // Seleção como no AutoCAD: o objeto fica na cor dele e ganha um sombreado (faixa larga
     // translúcida) por baixo. m_glowPx > 0 = desenhando o sombreado; m_selectedDraw = passada normal do selecionado.

@@ -70,7 +70,7 @@ bool ToolManager::editValueStep() const
 {
     switch (m_tool) {
     case Tool::Lengthen: return m_step >= 1 && m_step <= 3;
-    case Tool::Pedit: return m_step == 1 || m_step == 2;
+    case Tool::Pedit: return m_step == 1 || m_step == 2 || m_step == 4;
     case Tool::DrawOrder: return m_step == 0;
     case Tool::Buffer: return m_step == 0 || m_step == 1;
     case Tool::ImageAttach: return m_step == 0;
@@ -117,11 +117,13 @@ bool ToolManager::editPrompt(QString& text) const
             text = tr("Object selected is not a polyline. Do you want to turn it into one? <Y>");
         } else if (m_step == 3) {
             text = tr("Select objects to join (Enter = join):");
+        } else if (m_step == 4) {
+            text = tr("Specify new width for all segments:");
         } else {
             const EntityPtr e = m_doc->entity(m_editId);
             const bool closed = e && e->type() == EntityType::Polyline && static_cast<const PolylineEntity&>(*e).closed;
-            text = closed ? tr("Enter an option [Open/Join/Fit/Spline/Decurve/Reverse/Undo]:")
-                          : tr("Enter an option [Close/Join/Fit/Spline/Decurve/Reverse/Undo]:");
+            text = closed ? tr("Enter an option [Open/Join/Width/Fit/Spline/Decurve/Reverse/Undo]:")
+                          : tr("Enter an option [Close/Join/Width/Fit/Spline/Decurve/Reverse/Undo]:");
         }
         return true;
     }
@@ -789,6 +791,26 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         }
         if (m_step == 2)
             return editPeditOption(upper);
+        if (m_step == 4) {
+            bool ok = false;
+            double v = QLocale().toDouble(text, &ok);
+            if (!ok)
+                v = QLocale::c().toDouble(QString(text).replace(QLatin1Char(','), QLatin1Char('.')), &ok);
+            if (!ok || v < 0.0) {
+                emit message(tr("Enter a width of zero or more."));
+                return true;
+            }
+            if (const EntityPtr e = m_doc->entity(m_editId); e && e->type() == EntityType::Polyline) {
+                auto c = std::static_pointer_cast<PolylineEntity>(e->clone());
+                c->width = v;
+                const auto before = snapshot({m_editId});
+                m_doc->replaceEntities({{m_editId, c}}, tr("Edit Polyline") + QStringLiteral(" (") + tr("Width") + QLatin1Char(')'));
+                recordStep(before, {});
+            }
+            m_step = 2;
+            prompt();
+            return true;
+        }
         return false;
     case Tool::ImageAttach:
         if (m_step == 0) {
@@ -1079,6 +1101,10 @@ bool ToolManager::editPeditOption(const QString& upper)
         }
         m_peditJoin.clear();
         m_step = 3;
+        prompt();
+        return true;
+    } else if (isOption(upper, {"W", "WIDTH", "LARGURA", "LA"}) && !pl.is3D()) {
+        m_step = 4;
         prompt();
         return true;
     } else if (isOption(upper, {"F", "FIT", "AJUSTAR"})) {
