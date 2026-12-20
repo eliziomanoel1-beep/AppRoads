@@ -1168,13 +1168,23 @@ private:
             }
             std::vector<WorldPoint> v;
             std::vector<double> b;
+            std::vector<double> z;
             for (const Raw& c : r.children) {
                 if (c.type != QLatin1String("VERTEX") || (c.integer(70) & 16))
                     continue;
                 v.push_back(c.point(10));
                 b.push_back(c.num(42));
+                z.push_back(c.num(30));
             }
             const bool closed = flags & 1;
+            if (flags & 8) { // 3D Polyline: Z em cada vértice, só trechos retos
+                if (v.size() >= 2) {
+                    auto pl = std::make_shared<PolylineEntity>(v, closed && v.size() > 2);
+                    pl->zs = z;
+                    add(out, pl, r, false);
+                }
+                return;
+            }
             auto pts = withBulges(v, b, closed);
             if (pts.size() >= 2)
                 add(out, std::make_shared<PolylineEntity>(std::move(pts), closed && pts.size() > 2), r, !(flags & 8));
@@ -3750,6 +3760,33 @@ private:
         }
         case EntityType::Polyline: {
             const auto& x = static_cast<const PolylineEntity&>(e);
+            if (x.is3D()) {
+                // 3D Polyline: POLYLINE com a marca 8 e um VERTEX (marca 32) por ponto.
+                const QString handle = common(QStringLiteral("POLYLINE"), e, owner);
+                p(100, QStringLiteral("AcDb3dPolyline"));
+                pi(66, 1);
+                pt(10, WorldPoint{0.0, 0.0}, 0.0);
+                pi(70, 8 | (x.closed ? 1 : 0));
+                if (!e.xinfo.isEmpty())
+                    xdata(QStringLiteral("X;") + e.xinfo);
+                for (size_t k = 0; k < x.points.size(); ++k) {
+                    p(0, QStringLiteral("VERTEX"));
+                    p(5, h());
+                    p(330, handle);
+                    p(100, QStringLiteral("AcDbEntity"));
+                    p(8, encodeDxfText(e.props.layer));
+                    p(100, QStringLiteral("AcDbVertex"));
+                    p(100, QStringLiteral("AcDb3dPolylineVertex"));
+                    pt(10, x.points[k], x.vertexZ(k));
+                    pi(70, 32);
+                }
+                p(0, QStringLiteral("SEQEND"));
+                p(5, h());
+                p(330, handle);
+                p(100, QStringLiteral("AcDbEntity"));
+                p(8, encodeDxfText(e.props.layer));
+                break;
+            }
             common(QStringLiteral("LWPOLYLINE"), e, owner);
             p(100, QStringLiteral("AcDbPolyline"));
             pi(90, int(x.points.size()));
@@ -4328,6 +4365,8 @@ private:
                 p(50, toDegrees(normalizeAngle(x.rotation)));
             if (x.block->isDynamic() && !x.dyn.empty())
                 xdata(dynValuesToJson(x.block->name, x.dyn));
+            else if (!e.xinfo.isEmpty() && !atts.empty())
+                xdata(QStringLiteral("X;") + e.xinfo); // antes dos ATTRIB (senão iria no SEQEND)
             if (atts.empty())
                 break;
             const Affine t = x.transform();

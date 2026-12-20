@@ -578,7 +578,8 @@ void PropertiesPanel::addGeometry(const Entity& e)
         QStringList vertices;
         for (int i = 1; i <= n; ++i)
             vertices << QString::number(i);
-        addNumber(geo, tr("Elevation"), pl.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
+        if (!pl.is3D())
+            addNumber(geo, tr("Elevation"), pl.elevation, d, edit([](Entity& x, double v) { x.elevation = v; }));
         addSpin(geo, tr("Vertex"), m_vertex + 1, 1, n, [this](int value) { m_vertex = value - 1; });
         const int v = m_vertex;
         m_vertexPoint = pl.points[size_t(v)];
@@ -588,6 +589,12 @@ void PropertiesPanel::addGeometry(const Entity& e)
         }
         addNumber(geo, tr("Vertex X (E)"), pl.points[size_t(v)].x, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].x = val; }));
         addNumber(geo, tr("Vertex Y (N)"), pl.points[size_t(v)].y, d, edit([v](Entity& x, double val) { static_cast<PolylineEntity&>(x).points[size_t(v)].y = val; }));
+        if (pl.is3D())
+            addNumber(geo, tr("Vertex Z"), pl.vertexZ(size_t(v)), d, edit([v](Entity& x, double val) {
+                auto& p = static_cast<PolylineEntity&>(x);
+                p.zs.resize(p.points.size(), 0.0);
+                p.zs[size_t(v)] = val;
+            }));
         addReadOnly(geo, tr("Length"), fmt(pl.length(), d));
         if (pl.closed)
             addReadOnly(geo, tr("Area"), fmt(pl.area(), d));

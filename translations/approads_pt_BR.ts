@@ -1314,6 +1314,10 @@
         <source>Checks the drawing for errors and fixes them</source>
         <translation>Verifica erros no desenho e corrige</translation>
     </message>
+    <message>
+        <source>Draws a 3D polyline: straight segments, each vertex with its own Z (elevation)</source>
+        <translation>Desenha uma polilinha 3D: trechos retos, cada vértice com o seu Z (elevação)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2445,6 +2449,10 @@
     <message>
         <source>Array (Path)</source>
         <translation>Matriz (Caminho)</translation>
+    </message>
+    <message>
+        <source>3D Polyline</source>
+        <translation>Polilinha 3D</translation>
     </message>
 </context>
 <context>
@@ -8214,6 +8222,14 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Select the viewport the north arrow follows:</source>
         <translation>Selecione a viewport que o norte acompanha:</translation>
     </message>
+    <message>
+        <source>3D Polyline (3P)</source>
+        <translation>Polilinha 3D (3P)</translation>
+    </message>
+    <message>
+        <source>3D Polyline</source>
+        <translation>Polilinha 3D</translation>
+    </message>
 </context>
 <context>
     <name>OsnapDialog</name>
@@ -9744,6 +9760,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Path length</source>
         <translation>Comprimento do caminho</translation>
+    </message>
+    <message>
+        <source>Vertex Z</source>
+        <translation>Z do vértice</translation>
     </message>
 </context>
 <context>
@@ -13471,6 +13491,22 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message numerus="yes">
         <source>Associative path array created (%n item(s)). Select it to adjust with the arrow grips or in Properties.</source>
         <translation><numerusform>Matriz associativa criada (%n item(ns)). Selecione-a para ajustar pelas setinhas ou nas Propriedades.</numerusform><numerusform>Matriz associativa criada (%n item(ns)). Selecione-a para ajustar pelas setinhas ou nas Propriedades.</numerusform></translation>
+    </message>
+    <message>
+        <source>Specify start point of polyline:</source>
+        <translation>Indique o ponto inicial da polilinha:</translation>
+    </message>
+    <message>
+        <source>Specify endpoint of line or [Undo]:</source>
+        <translation>Indique o ponto final da linha ou [Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify endpoint of line or [Close/Undo]:</source>
+        <translation>Indique o ponto final da linha ou [Fechar/Desfazer]:</translation>
+    </message>
+    <message>
+        <source>3D Polyline</source>
+        <translation>Polilinha 3D</translation>
     </message>
 </context>
 <context>

@@ -304,8 +304,47 @@ void DrawingView::zoomExtents()
     m_center = {(box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0};
     // Tamanho do desenho na direção da vista (a vista pode estar girada).
     const double bw = box.maxX - box.minX, bh = box.maxY - box.minY;
-    const double w = std::abs(bw * m_cos) + std::abs(bh * m_sin);
-    const double h = std::abs(bw * m_sin) + std::abs(bh * m_cos);
+    double w = std::abs(bw * m_cos) + std::abs(bh * m_sin);
+    double h = std::abs(bw * m_sin) + std::abs(bh * m_cos);
+    if (std::abs(m_tsin) > 1e-9 && !inPaper()) {
+        // Vista 3D: conta a altura (Z) dos objetos, para nada ficar fora da tela.
+        double zMin = 0.0, zMax = 0.0;
+        for (const auto& [id, e] : m_doc->entities()) {
+            if (e->space != m_doc->currentSpace())
+                continue;
+            zMin = std::min(zMin, e->elevation);
+            zMax = std::max(zMax, e->elevation);
+            if (e->type() == EntityType::Line) {
+                zMin = std::min(zMin, static_cast<const LineEntity&>(*e).endZ);
+                zMax = std::max(zMax, static_cast<const LineEntity&>(*e).endZ);
+            } else if (e->type() == EntityType::Polyline) {
+                for (double z : static_cast<const PolylineEntity&>(*e).zs) {
+                    zMin = std::min(zMin, z);
+                    zMax = std::max(zMax, z);
+                }
+            }
+        }
+        if (zMax - zMin > 1e-9) {
+            m_centerZ = 0.0;
+            float x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+            for (double x : {box.minX, box.maxX})
+                for (double y : {box.minY, box.maxY})
+                    for (double z : {zMin, zMax}) {
+                        float vx = 0, vy = 0;
+                        project(x, y, z, vx, vy);
+                        x0 = std::min(x0, vx), x1 = std::max(x1, vx), y0 = std::min(y0, vy), y1 = std::max(y1, vy);
+                    }
+            // Centraliza o que aparece: anda o centro na direção da tela.
+            const double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0;
+            m_center = m_center + WorldPoint{m_cos, m_sin} * cx;
+            if (std::abs(m_tcos) > 1e-6)
+                m_center = m_center + WorldPoint{-m_sin, m_cos} * (cy / m_tcos);
+            else
+                m_centerZ = cy / m_tsin;
+            w = x1 - x0;
+            h = y1 - y0;
+        }
+    }
     if (w > 0.0 || h > 0.0) {
         const double sx = w > 0.0 ? width() / w : kMaxPixelsPerMeter;
         const double sy = h > 0.0 ? height() / h : kMaxPixelsPerMeter;
@@ -628,6 +667,7 @@ void DrawingView::updateCursorPoint()
     m_cursorPoint = p;
     m_cursorZ = cursorZ;
     m_tools->setViewScale(m_pixelsPerMeter);
+    m_tools->setCursorZ(cursorZ);
     m_tools->setCursor(p);
     if (m_mouseInside)
         emit cursorMoved(p.x, p.y);

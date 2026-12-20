@@ -46,6 +46,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerXClip.cpp
     src/ToolManagerAlign.cpp
     src/ToolManagerArrayPath.cpp
+    src/ToolManager3DPoly.cpp
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
@@ -185,6 +186,7 @@ qt_add_executable(tools_test
     src/ToolManagerXClip.cpp
     src/ToolManagerAlign.cpp
     src/ToolManagerArrayPath.cpp
+    src/ToolManager3DPoly.cpp
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp

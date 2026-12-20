@@ -714,6 +714,7 @@ void MainWindow::createMenus()
         {tr("Point (PO)"), QStringLiteral("POINT")},
         {tr("Line (L)"), QStringLiteral("LINE")},
         {tr("Polyline (PL)"), QStringLiteral("PLINE")},
+        {tr("3D Polyline (3P)"), QStringLiteral("3DPOLY")},
         {tr("Rectangle (REC)"), QStringLiteral("RECTANG")},
         {tr("Polygon (POL)"), QStringLiteral("POLYGON")},
         {tr("Arc, 3 points (A)"), QStringLiteral("ARC")},
@@ -1944,6 +1945,7 @@ void MainWindow::createRibbon()
         menu->addAction(icon("wipeout"), tr("Wipeout"), this, [this] { runFromMenu(QStringLiteral("WIPEOUT")); });
         menu->addAction(icon("region"), tr("Region"), this, [this] { runFromMenu(QStringLiteral("REGION")); });
         menu->addAction(icon("helix"), tr("Helix"), this, [this] { runFromMenu(QStringLiteral("HELIX")); });
+        menu->addAction(icon("poly3d"), tr("3D Polyline"), this, [this] { runFromMenu(QStringLiteral("3DPOLY")); });
         more->setMenu(menu);
         more->setPopupMode(QToolButton::InstantPopup);
     }

@@ -153,6 +153,8 @@ void PolylineEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) 
 
 void PolylineEntity::setBulge(size_t segment, double b)
 {
+    if (is3D())
+        return; // 3D Polyline: só trechos retos (como no AutoCAD)
     if (bulges.size() < segmentCount())
         bulges.resize(segmentCount(), 0.0);
     if (segment < bulges.size())
@@ -250,6 +252,13 @@ void PolylineEntity::insertVertex(size_t afterVertex, const WorldPoint& p)
         return;
     if (bulges.size() < segmentCount())
         bulges.resize(segmentCount(), 0.0);
+    if (is3D()) {
+        zs.resize(points.size(), 0.0);
+        const double za = zs[afterVertex], zb = zs[(afterVertex + 1) % zs.size()];
+        const WorldPoint a = points[afterVertex], b = points[(afterVertex + 1) % points.size()];
+        const double L = distance(a, b);
+        zs.insert(zs.begin() + long(afterVertex) + 1, L > 0.0 ? za + (zb - za) * distance(a, p) / L : za);
+    }
     points.insert(points.begin() + long(afterVertex) + 1, p);
     if (afterVertex < bulges.size()) {
         bulges[afterVertex] = 0.0; // os dois trechos novos ficam retos
@@ -265,6 +274,8 @@ bool PolylineEntity::removeVertex(size_t vertex)
     if (bulges.size() < segmentCount())
         bulges.resize(segmentCount(), 0.0);
     points.erase(points.begin() + long(vertex));
+    if (vertex < zs.size())
+        zs.erase(zs.begin() + long(vertex));
     if (!bulges.empty()) {
         if (vertex < bulges.size())
             bulges.erase(bulges.begin() + long(vertex));
@@ -322,9 +333,35 @@ double PolylineEntity::length() const
     for (size_t s = 0; s < segmentCount(); ++s) {
         WorldPoint c;
         double r = 0, a0 = 0, sw = 0;
+        if (is3D()) { // comprimento de verdade, com a subida
+            const double dz = vertexZ((s + 1) % points.size()) - vertexZ(s);
+            total += std::hypot(distance(segmentStart(s), segmentEnd(s)), dz);
+            continue;
+        }
         total += segmentArc(s, c, r, a0, sw) ? r * std::abs(sw) : distance(segmentStart(s), segmentEnd(s));
     }
     return total;
+}
+
+double PolylineEntity::zAt(const WorldPoint& p) const
+{
+    if (!is3D() || points.empty())
+        return elevation;
+    // Z do trecho mais perto, interpolado.
+    double best = 1e300, z = vertexZ(0);
+    for (size_t s = 0; s < segmentCount(); ++s) {
+        const WorldPoint a = segmentStart(s), b = segmentEnd(s);
+        const WorldPoint d = b - a;
+        const double len2 = d.x * d.x + d.y * d.y;
+        const double t = len2 > 0.0 ? std::clamp(((p.x - a.x) * d.x + (p.y - a.y) * d.y) / len2, 0.0, 1.0) : 0.0;
+        const double dist = distance(a + d * t, p);
+        if (dist < best) {
+            best = dist;
+            const double za = vertexZ(s), zb = vertexZ((s + 1) % points.size());
+            z = za + (zb - za) * t;
+        }
+    }
+    return z;
 }
 
 double PolylineEntity::area() const

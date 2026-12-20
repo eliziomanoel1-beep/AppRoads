@@ -231,8 +231,12 @@ class PolylineEntity : public Entity
 public:
     PolylineEntity(std::vector<WorldPoint> pts, bool isClosed) : points(std::move(pts)), closed(isClosed) {}
     EntityType type() const override { return EntityType::Polyline; }
-    QString typeName() const override { return QCoreApplication::translate("Entity", "Polyline"); }
+    QString typeName() const override
+    {
+        return is3D() ? QCoreApplication::translate("Entity", "3D Polyline") : QCoreApplication::translate("Entity", "Polyline");
+    }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<PolylineEntity>(*this); }
+    double zAt(const WorldPoint& p) const override;
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     void grips(std::vector<WorldPoint>& out) const override;
@@ -267,6 +271,10 @@ public:
     std::vector<WorldPoint> points;
     std::vector<double> bulges;
     bool closed = false;
+    // 3D Polyline (3DPOLY): Z de cada vértice (vazio = polilinha 2D na elevação). Só trechos retos.
+    std::vector<double> zs;
+    bool is3D() const { return !zs.empty(); }
+    double vertexZ(size_t i) const { return i < zs.size() ? zs[i] : elevation; }
 };
 
 class CircleEntity : public Entity

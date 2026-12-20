@@ -410,6 +410,21 @@ void paint(QPainter& p, const QString& name)
         p.setBrush(QColor(0x2b, 0xc4, 0x6a, 70));
         p.drawPath(path);
         p.setBrush(Qt::NoBrush);
+    } else if (name == QLatin1String("poly3d")) {
+        // Polilinha 3D: base no chão (tracejada) e a linha subindo e descendo.
+        QPen dash = p.pen();
+        dash.setStyle(Qt::DashLine);
+        dash.setWidthF(dash.widthF() * 0.6);
+        p.save();
+        p.setPen(dash);
+        p.drawLine(QPointF(6, 56), QPointF(58, 40));
+        for (const auto& [x, y] : std::initializer_list<std::pair<double, double>>{{6, 56}, {24, 50.5}, {42, 45}, {58, 40}})
+            p.drawLine(QPointF(x, y), QPointF(x, y - (x == 24 ? 34 : x == 42 ? 14 : x == 58 ? 30 : 8)));
+        p.restore();
+        const QPointF pts[] = {{6, 48}, {24, 16.5}, {42, 31}, {58, 10}};
+        p.drawPolyline(pts, 4);
+        for (const QPointF& pt : pts)
+            dot(p, pt);
     } else if (name == QLatin1String("helix")) {
         QPainterPath path(QPointF(32, 32));
         for (int i = 1; i <= 60; ++i) {

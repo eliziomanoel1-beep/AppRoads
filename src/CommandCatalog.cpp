@@ -19,6 +19,7 @@ const std::vector<CommandInfo>& commandCatalog()
     list = {
         // Desenho
         {QStringLiteral("LINE"), L({"L", "LINHA"}), QCoreApplication::translate("CommandCatalog", "Draws straight line segments"), QStringLiteral("line")},
+        {QStringLiteral("3DPOLY"), L({"3P", "POLILINHA3D"}), QCoreApplication::translate("CommandCatalog", "Draws a 3D polyline: straight segments, each vertex with its own Z (elevation)"), QStringLiteral("poly3d")},
         {QStringLiteral("PLINE"), L({"PL", "POLILINHA"}), QCoreApplication::translate("CommandCatalog", "Draws a polyline (connected segments)"), QStringLiteral("pline")},
         {QStringLiteral("CIRCLE"), L({"C", "CIRCULO"}), QCoreApplication::translate("CommandCatalog", "Draws a circle: center, 2P, 3P, Ttr, TTT"), QStringLiteral("circle")},
         {QStringLiteral("ARC"), L({"A", "ARCO"}), QCoreApplication::translate("CommandCatalog", "Draws an arc: 3 points, start/center/end, continue"), QStringLiteral("arc")},

@@ -108,6 +108,8 @@ public:
     void cancel(); // Esc
 
     void setCursor(const WorldPoint& p);
+    // Z do ponto do cursor (OSNAP num objeto com elevação), para o 3DPOLY.
+    void setCursorZ(double z) { m_cursorZ = z; }
     std::vector<EntityPtr> preview() const;
     // Partes já fixadas do comando em andamento (para o OSNAP achar os pontos delas).
     std::vector<EntityPtr> snapGeometry() const;
@@ -137,7 +139,8 @@ private:
         MeasureGeom, // MEASUREGEOM, DIST, ID, AREA (ToolManagerMeasureGeom.cpp)
         XClip, // XCLIP (ToolManagerXClip.cpp)
         Align, // ALIGN (ToolManagerAlign.cpp)
-        ArrayPath // ARRAYPATH (ToolManagerArrayPath.cpp)
+        ArrayPath, // ARRAYPATH (ToolManagerArrayPath.cpp)
+        Poly3D // 3DPOLY (ToolManager3DPoly.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -587,6 +590,17 @@ private:
     bool m_apDivide = false;
     bool m_apAlign = true;
     bool m_apAssoc = true;
+    // 3DPOLY
+    bool p3Tool() const;
+    bool p3Prompt(QString& text) const;
+    bool p3Point(const WorldPoint& p);
+    bool p3Input(const QString& text, const QString& upper);
+    bool p3Enter();
+    void p3Preview(std::vector<EntityPtr>& out) const;
+    void p3Commit(bool close);
+    std::vector<double> m_p3z;
+    std::optional<double> m_p3NextZ;
+    double m_cursorZ = 0.0;
     int m_apCount = 0;
     double m_apSpacing = 0.0;
     bool alTool() const;
