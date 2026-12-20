@@ -101,10 +101,22 @@ constexpr double kHomePixelsPerMeter = 1.0;
 #define kBackground (drawColors().background) // OPTIONS > Display > Colors
 int s_lockFade = 50;
 int s_xrefFade = 50;
-#define kGridMinor (drawColors().gridMinor)
-#define kGridMajor (drawColors().gridMajor)
-#define kGridLabel (drawColors().gridLabel)
-#define kCursorColor (drawColors().cursor)
+// Fundo claro (ex.: branco): as cores padrão, pensadas para o fundo escuro, viram
+// tons suaves de cinza (grade) e escuros (cursor, rótulos). Cor escolhida pelo usuário fica como está.
+bool lightBackground() { return drawColors().background.lightness() > 140; }
+QColor adaptive(const QColor DrawColors::*field, double towardBlack)
+{
+    const QColor c = drawColors().*field;
+    if (!lightBackground() || c != DrawColors().*field)
+        return c;
+    const QColor bg = drawColors().background;
+    const double k = 1.0 - towardBlack;
+    return QColor(int(bg.red() * k), int(bg.green() * k), int(bg.blue() * k));
+}
+#define kGridMinor (adaptive(&DrawColors::gridMinor, 0.05))
+#define kGridMajor (adaptive(&DrawColors::gridMajor, 0.12))
+#define kGridLabel (adaptive(&DrawColors::gridLabel, 0.55))
+#define kCursorColor (adaptive(&DrawColors::cursor, 0.85))
 const QColor kEntityColor(235, 235, 235);
 #define kSelectedColor (drawColors().selection)
 const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
@@ -1532,8 +1544,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         linetypeName = ctx.inBlock ? ctx.byBlockLinetype : QStringLiteral("Continuous");
 
     QColor drawColor = overrideColor ? *overrideColor : color;
-    if (m_paperColors && !overrideColor && drawColor.lightness() > 215 && drawColor.saturation() < 40)
-        drawColor = QColor(20, 20, 20); // cor 7 (branco) sai preta no papel branco
+    if ((m_paperColors || lightBackground()) && !overrideColor && drawColor.lightness() > 215 && drawColor.saturation() < 40)
+        drawColor = QColor(20, 20, 20); // cor 7 (branco) sai preta no papel branco e no fundo claro
     if (layer && layer->locked && !overrideColor && s_lockFade > 0)
         drawColor.setAlphaF(drawColor.alphaF() * float(1.0 - std::min(s_lockFade, 90) / 100.0)); // layer travado: mais apagado
     // Transparência do objeto (ou do layer / do bloco) e esmaecimento das referências externas.
