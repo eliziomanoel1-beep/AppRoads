@@ -241,10 +241,11 @@ bool ToolManager::editAfterSelection()
         std::vector<quint64> texts;
         for (const auto& [id, e] : m_doc->entities())
             if (e->space == m_doc->editSpace()
-                && (e->type() == EntityType::Text || e->type() == EntityType::AttributeDefinition))
+                && (e->type() == EntityType::Text || e->type() == EntityType::AttributeDefinition
+                    || e->type() == EntityType::Dimension || e->type() == EntityType::MLeader))
                 texts.push_back(id);
-        reorderToTop(texts, tr("Bring Text to Front"));
-        emit message(tr("%n text object(s) brought to front.", nullptr, int(texts.size())));
+        m_doc->setDrawOrder(2, texts, 0, tr("Bring Text to Front"));
+        emit message(tr("%n annotation object(s) brought to front.", nullptr, int(texts.size())));
         break;
     }
     case Tool::DrawOrder:
@@ -259,45 +260,13 @@ bool ToolManager::editAfterSelection()
     return true;
 }
 
-std::vector<quint64> ToolManager::reorderToTop(const std::vector<quint64>& ids, const QString& description)
-{
-    std::vector<EntityPtr> copies;
-    std::vector<quint64> present;
-    for (quint64 id : ids)
-        if (const EntityPtr e = m_doc->entity(id)) {
-            copies.push_back(e->clone());
-            present.push_back(id);
-        }
-    if (present.empty())
-        return {};
-    std::vector<std::pair<quint64, EntityPtr>> removed;
-    for (quint64 id : present)
-        removed.push_back({id, nullptr});
-    // A ordem de desenho é a ordem dos objetos: quem entra por último fica por cima.
-    return m_doc->modifyEntities(removed, copies, description);
-}
-
 void ToolManager::editDrawOrder(int option, quint64 reference)
 {
     const std::set<quint64> sel = m_doc->selection();
-    std::vector<quint64> chosen(sel.begin(), sel.end());
-    std::vector<quint64> tail = chosen;
-    const int space = m_doc->editSpace();
-    if (option == 3) { // Back: todos os outros passam para cima
-        tail.clear();
-        for (const auto& [id, e] : m_doc->entities())
-            if (!sel.count(id) && e->space == space)
-                tail.push_back(id);
-    } else if (option == 0 || option == 1) { // Acima / abaixo do objeto de referência
-        for (const auto& [id, e] : m_doc->entities())
-            if (!sel.count(id) && e->space == space && (option == 0 ? id > reference : id >= reference))
-                tail.push_back(id);
-    }
-    const QString desc = tr("Draw Order");
-    const std::vector<quint64> fresh = reorderToTop(tail, desc);
+    const std::vector<quint64> chosen(sel.begin(), sel.end());
+    // Só muda a ordem: os objetos continuam os mesmos (handles, associações, seleção).
+    m_doc->setDrawOrder(option, chosen, reference, tr("Draw Order"));
     m_doc->clearSelection();
-    if (option != 3 && fresh.size() >= chosen.size())
-        m_doc->select(std::vector<quint64>(fresh.begin(), fresh.begin() + long(chosen.size())));
     static const char* done[] = {QT_TR_NOOP("Placed above the reference object."), QT_TR_NOOP("Placed under the reference object."),
                                  QT_TR_NOOP("Brought to front."), QT_TR_NOOP("Sent to back.")};
     emit message(tr(done[option]));

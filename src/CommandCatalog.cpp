@@ -68,7 +68,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("REVERSE"), L({"INVERTER"}), QCoreApplication::translate("CommandCatalog", "Reverses the direction of lines, polylines and splines"), QStringLiteral("reverse")},
         {QStringLiteral("PEDIT"), L({"PE", "EDITARPOLILINHA"}), QCoreApplication::translate("CommandCatalog", "Edits polylines: close, join, fit, spline, decurve, reverse"), QStringLiteral("pedit")},
         {QStringLiteral("OVERKILL"), L({"APAGARDUPLICADOS"}), QCoreApplication::translate("CommandCatalog", "Deletes duplicate objects and merges overlapping lines"), QStringLiteral("overkill")},
-        {QStringLiteral("TEXTTOFRONT"), L({"TEXTOFRENTE"}), QCoreApplication::translate("CommandCatalog", "Brings all texts to the front"), QStringLiteral("text")},
+        {QStringLiteral("TEXTTOFRONT"), L({"TEXTOFRENTE"}), QCoreApplication::translate("CommandCatalog", "Brings texts, dimensions and leaders to the front"), QStringLiteral("text")},
+        {QStringLiteral("HATCHTOBACK"), L({"HACHURASTRAS"}), QCoreApplication::translate("CommandCatalog", "Sends all hatches to the back"), QStringLiteral("hatch")},
         {QStringLiteral("SETBYLAYER"), L({"PORLAYER"}), QCoreApplication::translate("CommandCatalog", "Sets color, linetype and lineweight of the selected objects to ByLayer"), QStringLiteral("bylayer")},
         // Consulta
         {QStringLiteral("DIST"), L({"DI", "DISTANCIA"}), QCoreApplication::translate("CommandCatalog", "Measures the distance between two points"), QStringLiteral("dist")},

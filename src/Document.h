@@ -106,6 +106,33 @@ public:
     EntityPtr entity(quint64 id) const;
     Box bounds(double pixelsPerMeter) const;
 
+    // Ordem de desenho (DRAWORDER): quem vem depois fica por cima. Sem mudança é a ordem
+    // de criação (id); Front/Back/Above/Under guardam uma chave à parte, sem trocar o objeto.
+    using EntityItem = std::pair<const quint64, EntityPtr>;
+    const std::vector<const EntityItem*>& drawOrdered() const;
+    double drawKey(quint64 id) const;
+    // Para "for (const auto& [id, e] : doc.inDrawOrder())", como em entities().
+    struct DrawRange
+    {
+        const std::vector<const EntityItem*>* list;
+        struct It
+        {
+            std::vector<const EntityItem*>::const_iterator i;
+            const EntityItem& operator*() const { return **i; }
+            It& operator++() { ++i; return *this; }
+            bool operator!=(const It& o) const { return i != o.i; }
+        };
+        It begin() const { return {list->begin()}; }
+        It end() const { return {list->end()}; }
+    };
+    DrawRange inDrawOrder() const { return {&drawOrdered()}; }
+    // option: 0 = acima da referência, 1 = abaixo, 2 = frente, 3 = trás. Um passo de desfazer.
+    // Os escolhidos mantêm a ordem entre si.
+    bool setDrawOrder(int option, std::vector<quint64> ids, quint64 reference, const QString& description);
+    // Uso interno do desfazer.
+    void applyDrawKeys(const std::map<quint64, double>& keys);
+    const std::map<quint64, double>& drawKeys() const { return m_drawKey; }
+
     // No Editor de blocos o desfazer é só da edição do bloco (como no AutoCAD).
     QUndoStack* undoStack() { return m_blockEditing ? m_editorStack.get() : m_undoStack.get(); }
     QUndoStack* drawingUndoStack() { return m_undoStack.get(); }
@@ -393,6 +420,9 @@ private:
     EntityPtr inEditSpace(const EntityPtr& e) const;
 
     std::map<quint64, EntityPtr> m_entities;
+    std::map<quint64, double> m_drawKey; // só os que saíram da ordem de criação
+    mutable std::vector<const EntityItem*> m_drawOrdered;
+    mutable bool m_drawDirty = true;
     std::set<quint64> m_selection;
     quint64 m_nextId = 1;
     DocTables m_tables;

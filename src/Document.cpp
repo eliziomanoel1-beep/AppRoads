@@ -5,6 +5,7 @@
 #include "Boundary.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include <QUndoCommand>
 
@@ -48,6 +49,21 @@ private:
     std::optional<DocTables> m_after;
 };
 
+class DrawOrderCommand : public QUndoCommand
+{
+public:
+    DrawOrderCommand(Document* doc, std::map<quint64, double> before, std::map<quint64, double> after, const QString& text)
+        : QUndoCommand(text), m_doc(doc), m_before(std::move(before)), m_after(std::move(after))
+    {
+    }
+    void redo() override { m_doc->applyDrawKeys(m_after); }
+    void undo() override { m_doc->applyDrawKeys(m_before); }
+
+private:
+    Document* m_doc;
+    std::map<quint64, double> m_before, m_after;
+};
+
 bool sameName(const QString& a, const QString& b)
 {
     return a.compare(b, Qt::CaseInsensitive) == 0;
@@ -70,6 +86,8 @@ void Document::swapContents(Document& o)
     std::swap(m_entities, o.m_entities);
     std::swap(m_selection, o.m_selection);
     std::swap(m_nextId, o.m_nextId);
+    std::swap(m_drawKey, o.m_drawKey);
+    m_drawDirty = o.m_drawDirty = true;
     std::swap(m_tables, o.m_tables);
     std::swap(m_currentProps, o.m_currentProps);
     std::swap(m_ltscale, o.m_ltscale);
@@ -1850,6 +1868,7 @@ std::pair<int, int> Document::purge()
 
 void Document::apply(quint64 id, const EntityPtr& entity)
 {
+    m_drawDirty = true;
     if (entity)
         m_entities[id] = entity;
     else
@@ -1900,6 +1919,8 @@ void Document::load(DocTables tables, const std::vector<EntityPtr>& entities, do
     m_entities.clear();
     m_selection.clear();
     m_nextId = 1;
+    m_drawKey.clear();
+    m_drawDirty = true;
     m_space = 0;
     m_activeViewport = 0;
     if (tables.layouts.empty())
@@ -2548,5 +2569,101 @@ bool Document::renameNamed(NamedKind kind, const QString& oldName, const QString
     std::vector<EntityChange> changes;
     rewriteAll(tables, rewrite, changes);
     commit(std::move(changes), tables, description);
+    return true;
+}
+
+// ---------------------------------------------------------------- ordem de desenho
+
+double Document::drawKey(quint64 id) const
+{
+    const auto k = m_drawKey.find(id);
+    return k == m_drawKey.end() ? double(id) : k->second;
+}
+
+const std::vector<const Document::EntityItem*>& Document::drawOrdered() const
+{
+    if (m_drawDirty) {
+        m_drawOrdered.clear();
+        m_drawOrdered.reserve(m_entities.size());
+        for (const auto& item : m_entities)
+            m_drawOrdered.push_back(&item);
+        if (!m_drawKey.empty())
+            std::stable_sort(m_drawOrdered.begin(), m_drawOrdered.end(),
+                             [this](const EntityItem* a, const EntityItem* b) { return drawKey(a->first) < drawKey(b->first); });
+        m_drawDirty = false;
+    }
+    return m_drawOrdered;
+}
+
+void Document::applyDrawKeys(const std::map<quint64, double>& keys)
+{
+    m_drawKey = keys;
+    m_drawDirty = true;
+    notifyChanged(false);
+}
+
+bool Document::setDrawOrder(int option, std::vector<quint64> ids, quint64 reference, const QString& description)
+{
+    ids.erase(std::remove_if(ids.begin(), ids.end(), [&](quint64 id) { return !m_entities.count(id) || id == reference; }),
+              ids.end());
+    if (ids.empty() || ((option == 0 || option == 1) && !m_entities.count(reference)))
+        return false;
+    // Mantém a ordem atual entre os escolhidos.
+    std::sort(ids.begin(), ids.end(), [&](quint64 a, quint64 b) { return drawKey(a) < drawKey(b); });
+    const std::set<quint64> chosen(ids.begin(), ids.end());
+    // Chaves dos outros objetos, em ordem.
+    std::vector<double> others;
+    for (const auto& [id, e] : m_entities)
+        if (!chosen.count(id))
+            others.push_back(drawKey(id));
+    std::sort(others.begin(), others.end());
+    double lo = 0.0, hi = 0.0;
+    if (option == 2) {
+        lo = others.empty() ? 0.0 : others.back();
+        hi = std::floor(lo) + double(ids.size()) + 1.0;
+    } else if (option == 3) {
+        hi = others.empty() ? 0.0 : others.front();
+        lo = std::ceil(hi) - double(ids.size()) - 1.0;
+    } else {
+        const double ref = drawKey(reference);
+        const auto it = std::lower_bound(others.begin(), others.end(), ref);
+        if (option == 0) {
+            lo = ref;
+            hi = (it != others.end() && it + 1 != others.end()) ? *(it + 1) : std::floor(ref) + double(ids.size()) + 1.0;
+        } else {
+            hi = ref;
+            lo = it != others.begin() ? *(it - 1) : std::ceil(ref) - double(ids.size()) - 1.0;
+        }
+    }
+    std::map<quint64, double> keys = m_drawKey;
+    const double step = (hi - lo) / double(ids.size() + 1);
+    for (size_t k = 0; k < ids.size(); ++k)
+        keys[ids[k]] = lo + step * double(k + 1);
+    // Espaço ficou pequeno demais entre chaves vizinhas: renumera todos (mesma ordem).
+    if (step < 1e-6) {
+        std::vector<std::pair<double, quint64>> all;
+        for (const auto& [id, e] : m_entities)
+            all.push_back({keys.count(id) ? keys[id] : double(id), id});
+        std::sort(all.begin(), all.end());
+        keys.clear();
+        for (size_t k = 0; k < all.size(); ++k)
+            if (all[k].second != quint64(k + 1))
+                keys[all[k].second] = double(k + 1);
+        m_nextId = std::max<quint64>(m_nextId, all.size() + 1);
+    }
+    // Chaves iguais ao próprio id não precisam ficar guardadas.
+    for (auto it = keys.begin(); it != keys.end();)
+        it = (it->second == double(it->first)) ? keys.erase(it) : std::next(it);
+    // Objetos novos sempre por cima: os próximos ids passam da maior chave.
+    for (const auto& [id, key] : keys)
+        if (key >= double(m_nextId))
+            m_nextId = quint64(std::floor(key)) + 1;
+    if (keys == m_drawKey)
+        return true;
+    if (m_groupWanted && !m_groupOpen) {
+        undoStack()->beginMacro(description);
+        m_groupOpen = true;
+    }
+    undoStack()->push(new DrawOrderCommand(this, m_drawKey, std::move(keys), description));
     return true;
 }

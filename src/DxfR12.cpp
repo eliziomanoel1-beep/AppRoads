@@ -73,7 +73,7 @@ public:
         blocks();
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("ENTITIES"));
-        for (const auto& [id, e] : m_doc.entities())
+        for (const auto& [id, e] : m_doc.inDrawOrder())
             if (e->space == 0)
                 entity(*e, QString());
         p(0, QStringLiteral("ENDSEC"));

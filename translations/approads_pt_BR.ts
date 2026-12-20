@@ -1023,10 +1023,6 @@
         <translation>Apaga objetos duplicados e junta linhas sobrepostas</translation>
     </message>
     <message>
-        <source>Brings all texts to the front</source>
-        <translation>Traz todos os textos para a frente</translation>
-    </message>
-    <message>
         <source>Sets color, linetype and lineweight of the selected objects to ByLayer</source>
         <translation>Põe cor, tipo e espessura de linha dos objetos selecionados como ByLayer</translation>
     </message>
@@ -1325,6 +1321,14 @@
     <message>
         <source>Draws closed outlines at a distance around points, lines and polygons (like the GIS buffer)</source>
         <translation>Desenha contornos fechados a uma distância em volta de pontos, linhas e polígonos (como o buffer do SIG)</translation>
+    </message>
+    <message>
+        <source>Brings texts, dimensions and leaders to the front</source>
+        <translation>Traz textos, cotas e chamadas para a frente</translation>
+    </message>
+    <message>
+        <source>Sends all hatches to the back</source>
+        <translation>Manda todas as hachuras para trás</translation>
     </message>
 </context>
 <context>
@@ -5154,10 +5158,6 @@
         <translation>Ir para o layout</translation>
     </message>
     <message>
-        <source>DRAWORDER: type DRAWORDER FRONT or DRAWORDER BACK (with objects selected).</source>
-        <translation>DRAWORDER: digite DRAWORDER FRENTE ou DRAWORDER TRAS (com objetos selecionados).</translation>
-    </message>
-    <message>
         <source>Select the objects first, then copy.</source>
         <translation>Selecione os objetos antes de copiar.</translation>
     </message>
@@ -6460,10 +6460,6 @@ Restart now?</translation>
     <message>
         <source>More modify tools</source>
         <translation>Mais ferramentas de modificar</translation>
-    </message>
-    <message>
-        <source>Bring Text to Front</source>
-        <translation>Texto para a frente</translation>
     </message>
     <message>
         <source>Lengthen</source>
@@ -8449,6 +8445,26 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Hatch color</source>
         <translation>Cor da hachura</translation>
+    </message>
+    <message>
+        <source>Bring Above Objects</source>
+        <translation>Trazer acima de objetos</translation>
+    </message>
+    <message>
+        <source>Send Under Objects</source>
+        <translation>Enviar abaixo de objetos</translation>
+    </message>
+    <message>
+        <source>Bring Text and Dimensions to Front</source>
+        <translation>Trazer textos e cotas para a frente</translation>
+    </message>
+    <message>
+        <source>Send Hatches to Back</source>
+        <translation>Enviar hachuras para trás</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hatch object(s) sent to back.</source>
+        <translation><numerusform>%n hachura enviada para trás.</numerusform><numerusform>%n hachuras enviadas para trás.</numerusform></translation>
     </message>
 </context>
 <context>
@@ -12855,10 +12871,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Bring Text to Front</source>
         <translation>Texto para a frente</translation>
     </message>
-    <message numerus="yes">
-        <source>%n text object(s) brought to front.</source>
-        <translation><numerusform>%n texto trazido para a frente.</numerusform><numerusform>%n textos trazidos para a frente.</numerusform></translation>
-    </message>
     <message>
         <source>Draw Order</source>
         <translation>Ordem de desenho</translation>
@@ -14432,6 +14444,10 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Width</source>
         <translation>Largura</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n annotation object(s) brought to front.</source>
+        <translation><numerusform>%n objeto de anotação trazido para a frente.</numerusform><numerusform>%n objetos de anotação trazidos para a frente.</numerusform></translation>
     </message>
 </context>
 <context>

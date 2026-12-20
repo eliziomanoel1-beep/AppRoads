@@ -1045,7 +1045,7 @@ void DrawingView::paintGL()
         static const QColor dimmed(95, 100, 110);
         // Selecionados numa passada à parte, desenhada por último: aparecem inteiros por
         // cima de tudo (hachuras, sólidos e linhas), como no AutoCAD.
-        for (const auto& [id, e] : m_doc->entities())
+        for (const auto& [id, e] : m_doc->inDrawOrder())
             if (id != m_hiddenEntity && e->space == space && !m_doc->isTempHidden(e.get())) {
                 m_extraFade = m_doc->isRefEditFaded(id) ? 50 : 0; // XFADECTL do REFEDIT
                 if (id != m_cycleHighlight && m_doc->isSelected(id))
@@ -1551,7 +1551,7 @@ void DrawingView::addSelected(std::vector<Vertex>& out, const Entity& e, const D
     // das linhas), depois o objeto na cor dele.
     if (m_thick) {
         static const QColor glow(0x2b, 0xc4, 0x6a, 110);
-        m_glowPx = 7.0;
+        m_glowPx = 4.0; // fino, só um contorno em volta da linha
         if (e.type() == EntityType::Polyline) // largura global: o realce contorna a faixa
             m_glowPx += static_cast<const PolylineEntity&>(e).width * ctx.transform.maxScale() * m_pixelsPerMeter;
         addEntity(out, e, ctx, &glow);
@@ -3102,7 +3102,7 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
     paperCtx.transform = toView;
     paperCtx.paper = true;
     const quint64 active = m_doc->activeViewport();
-    for (const auto& [id, e] : m_doc->entities()) {
+    for (const auto& [id, e] : m_doc->inDrawOrder()) {
         if (e->space != m_doc->currentSpace() || id == m_hiddenEntity)
             continue;
         const Layer* layer = m_doc->layer(e->props.layer);
@@ -3135,7 +3135,7 @@ void DrawingView::buildPaper(std::vector<Vertex>& lines, std::vector<Vertex>& tr
                     poly.push_back(toView.apply(q));
                 m_clipPoly = &poly;
             }
-            for (const auto& [mid, me] : m_doc->entities()) {
+            for (const auto& [mid, me] : m_doc->inDrawOrder()) {
                 if (me->space != 0 || mid == m_hiddenEntity)
                     continue;
                 const bool selected = active == id && m_doc->isSelected(mid);

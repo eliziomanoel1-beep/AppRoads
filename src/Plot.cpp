@@ -138,7 +138,7 @@ public:
         m_p.setClipRect(QRectF(0, 0, m_job.pageWidth, m_job.pageHeight));
         Ctx top;
         top.transform = m_job.toPage;
-        for (const auto& [id, e] : m_doc.entities()) {
+        for (const auto& [id, e] : m_doc.inDrawOrder()) {
             if (e->space != space)
                 continue;
             if (e->type() == EntityType::Viewport) {
@@ -174,7 +174,7 @@ private:
         }
         Ctx model;
         model.transform = paper.transform * vp.modelToPaper();
-        for (const auto& [id, e] : m_doc.entities())
+        for (const auto& [id, e] : m_doc.inDrawOrder())
             if (e->space == 0)
                 draw(*e, model);
         m_p.restore();

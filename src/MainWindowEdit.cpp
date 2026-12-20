@@ -594,15 +594,26 @@ bool MainWindow::runEditCommand(const QString& name, const QString& args)
         isolateObjects(1);
     } else if (isAny(name, {"UNISOLATEOBJECTS", "UNHIDEOBJECTS", "MOSTRARTUDO"})) {
         isolateObjects(2);
-    } else if (isAny(name, {"DRAWORDER", "DR", "ORDEM"})) {
-        const QString a = args.toUpper();
-        if (a.startsWith(QLatin1Char('F')) || a.startsWith(QLatin1Char('A')) || a.startsWith(QLatin1Char('T')))
+    } else if (isAny(name, {"DRAWORDER", "DR", "ORDEM"}) && !args.trimmed().isEmpty()) {
+        // Atalho "DRAWORDER F/B"; sem opção, o comando completo (Above/Under/Front/Back) segue.
+        const QString a = args.trimmed().toUpper();
+        if (a.startsWith(QLatin1Char('F')))
             drawOrder(true);
-        else if (a.startsWith(QLatin1Char('B')) || a.startsWith(QLatin1Char('U')))
+        else if (a.startsWith(QLatin1Char('B')) || a.startsWith(QLatin1Char('T')))
             drawOrder(false);
-        else
-            m_commandLine->print(tr("DRAWORDER: type DRAWORDER FRONT or DRAWORDER BACK (with objects selected)."));
-    } else {
+        else if (a.startsWith(QLatin1Char('A')) || a.startsWith(QLatin1Char('U'))) {
+            runCommand(QStringLiteral("DRAWORDER"));
+            m_tools->input(a.left(1));
+        } else
+            return false;
+    } else if (isAny(name, {"HATCHTOBACK", "HACHURASTRAS"})) {
+        // Todas as hachuras do espaço atual vão para trás.
+        std::vector<quint64> hatches;
+        for (const auto& [id, e] : m_doc->entities())
+            if (e->space == m_doc->editSpace() && e->type() == EntityType::Hatch)
+                hatches.push_back(id);
+        m_doc->setDrawOrder(3, hatches, 0, tr("Send Hatches to Back"));
+        m_commandLine->print(tr("%n hatch object(s) sent to back.", nullptr, int(hatches.size())));    } else {
         return false;
     }
     return true;
@@ -994,29 +1005,10 @@ void MainWindow::drawOrder(bool front)
 {
     if (askSelection([this, front] { drawOrder(front); }))
         return;
-    // A ordem de desenho é a ordem dos objetos: quem é recriado por último fica por cima.
-    std::vector<quint64> move;
-    if (front) {
-        move.assign(m_doc->selection().begin(), m_doc->selection().end());
-    } else {
-        for (const auto& [id, e] : m_doc->entities())
-            if (!m_doc->isSelected(id) && e->space == m_doc->editSpace())
-                move.push_back(id);
-    }
+    // Só a ordem muda: os objetos continuam os mesmos e selecionados.
     const std::set<quint64> selected = m_doc->selection();
-    std::vector<EntityPtr> copies;
-    for (quint64 id : move)
-        if (const EntityPtr e = m_doc->entity(id))
-            copies.push_back(e->clone());
-    m_doc->beginUndoGroup();
-    m_doc->removeEntities(move, front ? tr("Bring to Front") : tr("Send to Back"));
-    const auto ids = m_doc->addEntities(copies, front ? tr("Bring to Front") : tr("Send to Back"));
-    m_doc->endUndoGroup();
-    m_doc->clearSelection();
-    if (front)
-        m_doc->select(ids);
-    else
-        m_doc->select(std::vector<quint64>(selected.begin(), selected.end()));
+    m_doc->setDrawOrder(front ? 2 : 3, std::vector<quint64>(selected.begin(), selected.end()), 0,
+                        front ? tr("Bring to Front") : tr("Send to Back"));
     m_commandLine->print(front ? tr("Brought to front.") : tr("Sent to back."));
 }
 
@@ -1080,6 +1072,8 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
         QMenu* order = menu.addMenu(tr("Draw Order"));
         order->addAction(tr("Bring to Front"), this, [this] { drawOrder(true); });
         order->addAction(tr("Send to Back"), this, [this] { drawOrder(false); });
+        order->addAction(tr("Bring Above Objects"), this, [this] { runCommand(QStringLiteral("DRAWORDER")); m_tools->input(QStringLiteral("A")); });
+        order->addAction(tr("Send Under Objects"), this, [this] { runCommand(QStringLiteral("DRAWORDER")); m_tools->input(QStringLiteral("U")); });
         // Bloco selecionado: abrir no Editor de blocos.
         if (m_doc->selection().size() == 1)
             if (const auto ref = std::dynamic_pointer_cast<const BlockReference>(m_doc->entity(*m_doc->selection().begin()));

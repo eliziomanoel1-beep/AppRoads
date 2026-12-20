@@ -2105,7 +2105,7 @@ int main(int argc, char* argv[])
         o.select({c1});
         CHECK(to.start("DRAWORDER"));
         to.input("F");
-        CHECK(!to.isActive() && std::prev(o.entities().end())->second->type() == EntityType::Circle);
+        CHECK(!to.isActive() && o.drawOrdered().back()->first == c1 && o.entity(c1));
     }
 
     // REGION, HELIX, GRADIENT
@@ -3681,6 +3681,63 @@ int main(int argc, char* argv[])
         CHECK(reopened.entities().empty() && !reopened.block(QStringLiteral("base")));
         CHECK(reopened.layer(QStringLiteral("base|EIXO")) == nullptr);
         QDir(dir).removeRecursively();
+    }
+
+    // DRAWORDER: só a ordem muda (os ids ficam), com desfazer, e vai para o DXF.
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        const auto ids = d.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 0}, WorldPoint{1, 0}),
+                                        std::make_shared<LineEntity>(WorldPoint{0, 1}, WorldPoint{1, 1}),
+                                        std::make_shared<LineEntity>(WorldPoint{0, 2}, WorldPoint{1, 2}),
+                                        std::make_shared<LineEntity>(WorldPoint{0, 3}, WorldPoint{1, 3})}, "a");
+        auto order = [&] {
+            std::vector<quint64> v;
+            for (const auto& [id, e] : d.inDrawOrder())
+                v.push_back(id);
+            return v;
+        };
+        const quint64 a1 = ids[0], b = ids[1], c = ids[2], dd = ids[3];
+        CHECK(order() == std::vector<quint64>({a1, b, c, dd}));
+        d.setDrawOrder(2, {a1}, 0, "front");
+        CHECK(order() == std::vector<quint64>({b, c, dd, a1}) && d.entity(a1));
+        d.setDrawOrder(3, {dd}, 0, "back");
+        CHECK(order() == std::vector<quint64>({dd, b, c, a1}));
+        d.setDrawOrder(0, {dd}, c, "above");
+        CHECK(order() == std::vector<quint64>({b, c, dd, a1}));
+        d.setDrawOrder(1, {a1}, b, "under");
+        CHECK(order() == std::vector<quint64>({a1, b, c, dd}));
+        d.undoStack()->undo();
+        CHECK(order() == std::vector<quint64>({b, c, dd, a1}));
+        // Objeto novo fica por cima de tudo.
+        d.setDrawOrder(2, {b}, 0, "front");
+        const auto n = d.addEntities({std::make_shared<LineEntity>(WorldPoint{0, 9}, WorldPoint{1, 9})}, "a");
+        CHECK(order().back() == n[0]);
+        // Muitas vezes no mesmo lugar (renumera sem perder a ordem).
+        for (int k = 0; k < 80; ++k)
+            d.setDrawOrder(k % 2 ? 1 : 0, {k % 2 ? c : dd}, k % 2 ? dd : c, "x");
+        const auto o2 = order();
+        CHECK(o2.size() == 5);
+        // DXF: o arquivo sai na ordem de desenho.
+        DxfDrawing back;
+        QString error;
+        CHECK(readDxfData(writeDxfData(d), back, &error) && back.entities.size() == 5);
+        if (back.entities.size() == 5)
+            for (size_t k = 0; k < 5; ++k)
+                CHECK(near(static_cast<const LineEntity&>(*back.entities[k]).start.y,
+                           static_cast<const LineEntity&>(*d.entity(o2[k])).start.y));
+        // SORTENTSTABLE do AutoCAD: a linha de handle A0 vai para trás da de A1.
+        const QByteArray acad =
+            "0\nSECTION\n2\nENTITIES\n"
+            "0\nLINE\n5\nA0\n8\n0\n10\n0\n20\n0\n11\n1\n21\n0\n"
+            "0\nLINE\n5\nA1\n8\n0\n10\n0\n20\n5\n11\n1\n21\n5\n"
+            "0\nENDSEC\n0\nSECTION\n2\nOBJECTS\n"
+            "0\nSORTENTSTABLE\n5\nB0\n100\nAcDbSortentsTable\n330\n1F\n331\nA0\n5\nC0\n331\nA1\n5\n9F\n"
+            "0\nENDSEC\n0\nEOF\n";
+        DxfDrawing s2;
+        CHECK(readDxfData(acad, s2, &error) && s2.entities.size() == 2);
+        if (s2.entities.size() == 2)
+            CHECK(near(static_cast<const LineEntity&>(*s2.entities[0]).start.y, 5.0));
     }
 
     // BUFFER (como no QGIS).

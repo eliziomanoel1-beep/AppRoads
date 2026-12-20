@@ -457,6 +457,20 @@ public:
             return false;
         }
 
+        // Ordem de desenho guardada no arquivo (SORTENTSTABLE): quem não está na tabela
+        // usa o próprio handle, como no AutoCAD. Sem tabela, fica a ordem do arquivo.
+        if (!m_sortKeys.empty()) {
+            auto keyOf = [this](const Raw& r) -> quint64 {
+                const QString h = r.str(5).trimmed().toUpper();
+                if (const auto k = m_sortKeys.find(h); k != m_sortKeys.end())
+                    return k->second;
+                bool ok = false;
+                const quint64 own = h.toULongLong(&ok, 16);
+                return ok ? own : 0;
+            };
+            std::stable_sort(m_modelEntities.begin(), m_modelEntities.end(),
+                             [&](const Raw& a, const Raw& b) { return keyOf(a) < keyOf(b); });
+        }
         // Converte: primeiro os blocos (sob demanda, por causa dos blocos aninhados).
         for (const Raw& r : m_modelEntities)
             convert(r, out.entities);
@@ -1720,6 +1734,23 @@ private:
                 }
                 continue;
             }
+            if (atZero(QStringLiteral("SORTENTSTABLE"))) {
+                // Ordem de desenho (DRAWORDER): pares 331 (objeto) + 5 (chave de ordem).
+                const Raw r = readRecord();
+                QString entityHandle;
+                for (const Group& x : r.g) {
+                    if (x.first == 331)
+                        entityHandle = x.second.trimmed().toUpper();
+                    else if (x.first == 5 && !entityHandle.isEmpty()) {
+                        bool ok = false;
+                        const quint64 key = x.second.trimmed().toULongLong(&ok, 16);
+                        if (ok)
+                            m_sortKeys[entityHandle] = key;
+                        entityHandle.clear();
+                    }
+                }
+                continue;
+            }
             if (atZero(QStringLiteral("SPATIAL_FILTER"))) {
                 const Raw r = readRecord();
                 m_spatialFilters[r.str(5).trimmed().toUpper()] = r;
@@ -1921,6 +1952,7 @@ private:
     std::vector<LayerFilter> m_layerFilters;
     QString m_coordSystem;
     QString m_constraintsJson;
+    std::map<QString, quint64> m_sortKeys; // SORTENTSTABLE: handle do objeto -> chave de ordem
     mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
     struct PendingHatch
     {
@@ -3387,7 +3419,7 @@ private:
     {
         p(0, QStringLiteral("SECTION"));
         p(2, QStringLiteral("ENTITIES"));
-        for (const auto& [id, e] : m_doc.entities())
+        for (const auto& [id, e] : m_doc.inDrawOrder())
             if (e->space == 0)
                 writeEntity(*e, m_hBrModel);
         if (!m_papers.empty())
@@ -3405,7 +3437,7 @@ private:
         overall.props.layer = QStringLiteral("0");
         writeViewport(overall, ps.record, 1);
         int vpId = 2;
-        for (const auto& [id, e] : m_doc.entities()) {
+        for (const auto& [id, e] : m_doc.inDrawOrder()) {
             if (e->space != d.id)
                 continue;
             if (e->type() == EntityType::Viewport)

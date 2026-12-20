@@ -402,7 +402,6 @@ private:
     bool m_bufDissolve = false;
     void editDrawOrder(int option, quint64 reference);
     void editLengthenApply(quint64 id, const WorldPoint& pick, std::optional<WorldPoint> dynamicEnd);
-    std::vector<quint64> reorderToTop(const std::vector<quint64>& ids, const QString& description);
     quint64 m_editId = 0;
     WorldPoint m_breakFirst;
     int m_lenMode = 2;            // 0 = Delta, 1 = Percentual, 2 = Total, 3 = Dinâmico

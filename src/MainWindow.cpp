@@ -2014,8 +2014,12 @@ void MainWindow::createRibbon()
             const QString c = QString::fromLatin1(cmd);
             menu->addAction(icon(ic), text, this, [this, c] { runFromMenu(c); });
         };
-        item("draworder", tr("Draw Order"), "DRAWORDER");
-        item("text", tr("Bring Text to Front"), "TEXTTOFRONT");
+        item("draworder", tr("Bring to Front"), "DRAWORDER F");
+        item("draworder", tr("Send to Back"), "DRAWORDER B");
+        item("draworder", tr("Bring Above Objects"), "DRAWORDER A");
+        item("draworder", tr("Send Under Objects"), "DRAWORDER U");
+        item("text", tr("Bring Text and Dimensions to Front"), "TEXTTOFRONT");
+        item("hatch", tr("Send Hatches to Back"), "HATCHTOBACK");
         item("align", tr("Align"), "ALIGN");
         item("lengthen", tr("Lengthen"), "LENGTHEN");
         item("pedit", tr("Edit Polyline"), "PEDIT");
