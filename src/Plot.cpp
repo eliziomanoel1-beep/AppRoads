@@ -495,7 +495,7 @@ QString appPlotStylesFolder()
 {
     QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (base.isEmpty())
-        base = QDir::homePath() + QStringLiteral("/AppRoads");
+        base = QDir::homePath() + QStringLiteral("/InfoModel 3D");
     return base + QStringLiteral("/Plot Styles");
 }
 
@@ -514,7 +514,7 @@ const std::vector<PenTable>& penTables(bool reload)
             const QString name = QFileInfo(path).fileName();
             if (std::any_of(tables.begin(), tables.end(),
                             [&](const PenTable& t) { return t.name.compare(name, Qt::CaseInsensitive) == 0; }))
-                continue; // a pasta do AppRoads vem primeiro e ganha
+                continue; // a pasta do InfoModel 3D vem primeiro e ganha
             PenTable t;
             if (readCtbFile(path, t))
                 tables.push_back(std::move(t));

@@ -4,6 +4,11 @@
 #include "MainWindow.h"
 
 #include <QApplication>
+#include <QFile>
+#include <QFileInfo>
+#include <QDir>
+#include <QStandardPaths>
+#include <QDirIterator>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QIcon>
@@ -163,6 +168,65 @@ void applyDarkTheme(QApplication& app)
 
 } // namespace
 
+namespace {
+
+// Move uma pasta inteira (ou o que der, arquivo por arquivo) para o nome novo.
+void moveFolder(const QString& from, const QString& to)
+{
+    if (!QFileInfo::exists(from) || from == to)
+        return;
+    QDir().mkpath(QFileInfo(to).absolutePath());
+    if (!QFileInfo::exists(to) && QDir().rename(from, to))
+        return;
+    QDirIterator it(from, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString file = it.next();
+        const QString target = to + file.mid(from.size());
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        if (!QFileInfo::exists(target))
+            QFile::rename(file, target);
+    }
+    QDir(from).removeRecursively();
+}
+
+// Do nome antigo "AppRoads" para "InfoModel 3D": configurações (registro) e pastas de dados.
+// Roda uma vez; depois não sobra nada com o nome antigo.
+void migrateOldName()
+{
+    QSettings fresh;
+    QSettings old(QStringLiteral("AppRoads"), QStringLiteral("AppRoads"));
+    const QStringList keys = old.allKeys();
+    if (!keys.isEmpty()) {
+        if (fresh.allKeys().isEmpty())
+            for (const QString& k : keys)
+                fresh.setValue(k, old.value(k));
+        fresh.sync();
+        QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software"), QSettings::NativeFormat).remove(QStringLiteral("AppRoads"));
+    }
+    for (const auto type : {QStandardPaths::AppDataLocation, QStandardPaths::AppLocalDataLocation, QStandardPaths::CacheLocation}) {
+        const QString now = QStandardPaths::writableLocation(type);
+        if (now.isEmpty())
+            continue;
+        // .../InfoModel 3D/InfoModel 3D[/cache] -> .../AppRoads/AppRoads[/cache]
+        QString before = now;
+        before.replace(QStringLiteral("InfoModel 3D/InfoModel 3D"), QStringLiteral("AppRoads/AppRoads"));
+        if (before == now)
+            continue;
+        moveFolder(before, now);
+        const QString oldRoot = before.left(before.indexOf(QStringLiteral("AppRoads/AppRoads")) + QStringLiteral("AppRoads").size());
+        if (QDir(oldRoot).isEmpty())
+            QDir().rmdir(oldRoot);
+        else if (QDir(oldRoot + QStringLiteral("/AppRoads")).isEmpty()) {
+            QDir().rmdir(oldRoot + QStringLiteral("/AppRoads"));
+            QDir().rmdir(oldRoot);
+        }
+    }
+    // Pasta reserva antiga na pasta do usuário (quando o Windows não deu a de dados).
+    moveFolder(QDir::homePath() + QStringLiteral("/AppRoads"), QDir::homePath() + QStringLiteral("/InfoModel 3D"));
+}
+
+} // namespace
+
 int main(int argc, char* argv[])
 {
     // O formato OpenGL precisa ser definido antes de criar a QApplication.
@@ -173,10 +237,12 @@ int main(int argc, char* argv[])
     QSurfaceFormat::setDefaultFormat(format);
 
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("AppRoads"));
-    QApplication::setApplicationDisplayName(QStringLiteral("InfoModel 3D")); // nome que aparece (as configurações continuam em "AppRoads")
+    // Configurações e pastas de dados com o nome do programa (antes era "AppRoads").
+    QApplication::setApplicationName(QStringLiteral("InfoModel 3D"));
+    QApplication::setApplicationDisplayName(QStringLiteral("InfoModel 3D"));
     QApplication::setApplicationVersion(QStringLiteral("0.3.0"));
-    QApplication::setOrganizationName(QStringLiteral("AppRoads"));
+    QApplication::setOrganizationName(QStringLiteral("InfoModel 3D"));
+    migrateOldName();
     applyDarkTheme(app);
 
     // Opções para testes automáticos:
