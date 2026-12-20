@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg Network LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -103,6 +103,8 @@ qt_add_executable(AppRoads WIN32
     src/CoordSysDialogs.cpp
     src/UnitsDialog.h
     src/UnitsDialog.cpp
+    src/MapTiles.h
+    src/MapTiles.cpp
     src/DimStyleDialog.cpp
     src/StyleManagerDialog.cpp
     src/MLeaderStyleDialog.cpp
@@ -121,6 +123,7 @@ qt_add_executable(AppRoads WIN32
 
 target_link_libraries(AppRoads PRIVATE
     Qt6::Widgets
+    Qt6::Network
     Qt6::OpenGL
     Qt6::OpenGLWidgets
     Qt6::PrintSupport
@@ -203,6 +206,8 @@ qt_add_executable(tools_test
     src/Geodesy.cpp
     src/Units.h
     src/Units.cpp
+    src/MapTiles.h
+    src/MapTiles.cpp
     src/ToolManagerEdit.cpp
     src/ModifyEdit.cpp
     src/ToolManagerXform.cpp
@@ -219,7 +224,7 @@ qt_add_executable(tools_test
     src/Document.h
     src/ToolManager.h
 )
-target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport)
+target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network)
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()

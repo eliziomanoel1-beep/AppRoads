@@ -25,6 +25,8 @@
 #include <QSurfaceFormat>
 #include <QTimer>
 
+#include <algorithm>
+
 #include <memory>
 
 namespace {
@@ -332,7 +334,9 @@ int main(int argc, char* argv[])
             if (parser.isSet(QStringLiteral("script")))
                 window.runScript(parser.value(QStringLiteral("script")));
             if (parser.isSet(QStringLiteral("screenshot"))) {
-                QTimer::singleShot(500, &window, [&] {
+                // APPROADS_SHOT_DELAY=ms: espera mais (ex.: tiles do mapa chegando da internet).
+                const int delay = std::max(500, qEnvironmentVariableIntValue("APPROADS_SHOT_DELAY"));
+                QTimer::singleShot(delay, &window, [&] {
                     // Teste: APPROADS_SHOT_TAB=nome mostra essa aba da faixa na imagem.
                     if (const QString tab = qEnvironmentVariable("APPROADS_SHOT_TAB"); !tab.isEmpty())
                         for (QTabWidget* t : window.findChildren<QTabWidget*>())

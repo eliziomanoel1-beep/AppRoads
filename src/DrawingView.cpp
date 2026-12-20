@@ -1,4 +1,6 @@
 #include "DrawingView.h"
+#include "Geodesy.h"
+#include "MapTiles.h"
 #include "Theme.h"
 
 #include "AppOptions.h"
@@ -157,6 +159,8 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     connect(m_doc, &Document::spaceChanged, this, &DrawingView::onSpaceChanged);
     connect(this, &DrawingView::viewChanged, this, [this] { syncActiveViewport(); });
     m_tools->setPicker([this](const WorldPoint& p) { return entityAt(p); });
+    m_tileStore = new TileStore(this);
+    connect(m_tileStore, &TileStore::tileReady, this, qOverload<>(&QWidget::update));
 }
 
 DrawingView::~DrawingView()
@@ -166,6 +170,7 @@ DrawingView::~DrawingView()
     m_vao.destroy();
     delete m_program;
     m_textures.clear();
+    m_tileTextures.clear();
     m_imageVbo.destroy();
     m_imageVao.destroy();
     delete m_imageProgram;
@@ -994,6 +999,9 @@ void DrawingView::paintGL()
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    m_mapDrawn = false;
+    if (!paper)
+        drawBaseMap(); // o mapa fica embaixo até da grade
     if (!paper && m_gridVisible && std::abs(m_tcos) > 0.35) {
         // A grade vem primeiro: fica embaixo de tudo (imagens, hachuras, linhas).
         // De lado, a grade vira uma linha: não desenha.
@@ -1156,6 +1164,8 @@ void DrawingView::paintGL()
             drawUcsIcon(painter);
         drawViewportControls(painter);
     }
+    if (m_mapDrawn)
+        drawMapAttribution(painter);
     if (paper)
         drawActiveViewport(painter);
     drawConstraints(painter);
@@ -4285,4 +4295,155 @@ void DrawingView::cancelPointerState()
     m_dragging = m_windowPending = m_panning = false;
     m_lasso.clear();
     update();
+}
+
+// ---------------------------------------------------------------- mapa de fundo (GEOMAP)
+
+void DrawingView::drawBaseMap()
+{
+    geo::CoordSystem cs;
+    if (m_doc->geoMap() == 0 || !geo::CoordSystem::fromKey(m_doc->coordSystem(), cs) || !m_imageProgram
+        || !m_imageProgram->isLinked() || width() <= 0 || height() <= 0)
+        return;
+    // Desenho (N/E do sistema) <-> lat/long WGS84 dos tiles.
+    auto toLatLon = [&](const WorldPoint& p, double& lat, double& lon) {
+        geo::toGeographic(cs, p, lat, lon);
+        if (cs.datum != geo::Datum::Wgs84 && cs.datum != geo::Datum::Sirgas2000)
+            geo::convertDatum(cs.datum, geo::Datum::Wgs84, lat, lon);
+    };
+    auto fromLatLon = [&](double lat, double lon) {
+        if (cs.datum != geo::Datum::Wgs84 && cs.datum != geo::Datum::Sirgas2000)
+            geo::convertDatum(geo::Datum::Wgs84, cs.datum, lat, lon);
+        return geo::fromGeographic(cs, lat, lon);
+    };
+    // Área da tela em lat/long (cantos e meio das bordas: a vista pode estar girada).
+    double latMin = 90, latMax = -90, lonMin = 180, lonMax = -180;
+    for (int i = 0; i <= 2; ++i)
+        for (int j = 0; j <= 2; ++j) {
+            double lat = 0, lon = 0;
+            toLatLon(screenToWorld(QPointF(width() * i / 2.0, height() * j / 2.0)), lat, lon);
+            if (!std::isfinite(lat) || !std::isfinite(lon))
+                return;
+            latMin = std::min(latMin, lat);
+            latMax = std::max(latMax, lat);
+            lonMin = std::min(lonMin, lon);
+            lonMax = std::max(lonMax, lon);
+        }
+    if (latMax < -85.0 || latMin > 85.0 || lonMax - lonMin > 360.0)
+        return;
+    const MapSource& source = m_tileStore->source();
+    // Zoom do tile: um pixel do tile perto de um pixel da tela.
+    const double dpr = std::max(devicePixelRatioF(), 1.0);
+    const double latMid = (latMin + latMax) / 2.0 * 3.14159265358979323846 / 180.0;
+    int z = int(std::lround(std::log2(156543.03392 * std::cos(latMid) * m_pixelsPerMeter * dpr)));
+    z = std::clamp(z, 0, source.maxZoom);
+    double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    for (;;) {
+        maptiles::latLonToTile(z, latMax, lonMin, x0, y0);
+        maptiles::latLonToTile(z, latMin, lonMax, x1, y1);
+        if ((std::floor(x1) - std::floor(x0) + 1) * (std::floor(y1) - std::floor(y0) + 1) <= 96 || z == 0)
+            break;
+        --z; // vista muito grande: menos tiles, mais borrados (a política do OSM pede pouco tráfego)
+    }
+    const int n = 1 << z;
+    const int tx0 = std::max(0, int(std::floor(x0))), tx1 = std::min(n - 1, int(std::floor(x1)));
+    const int ty0 = std::max(0, int(std::floor(y0))), ty1 = std::min(n - 1, int(std::floor(y1)));
+    m_tileStore->dropQueued();
+
+    m_imageProgram->bind();
+    m_imageProgram->setUniformValue("uScale", QVector2D(float(2.0 * m_pixelsPerMeter / width()), float(2.0 * m_pixelsPerMeter / height())));
+    m_imageProgram->setUniformValue("uTex", 0);
+    m_imageProgram->setUniformValue("uOpacity", 1.0f);
+    m_imageProgram->setUniformValue("uBrightness", 0.0f);
+    m_imageProgram->setUniformValue("uContrast", 1.0f);
+    QOpenGLVertexArrayObject::Binder binder(&m_imageVao);
+    m_imageVbo.bind();
+    std::set<qint64> used;
+    constexpr int kGrid = 8; // cada tile em 8x8 pedaços: a projeção do desenho (UTM) não é a do mapa
+    std::vector<float> data;
+    // Do centro para fora: os tiles do meio da tela chegam primeiro.
+    std::vector<std::pair<int, int>> order;
+    for (int ty = ty0; ty <= ty1; ++ty)
+        for (int tx = tx0; tx <= tx1; ++tx)
+            order.push_back({tx, ty});
+    const double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0;
+    std::sort(order.begin(), order.end(), [&](const auto& a, const auto& b) {
+        return std::hypot(a.first + 0.5 - cx, a.second + 0.5 - cy) > std::hypot(b.first + 0.5 - cx, b.second + 0.5 - cy);
+    });
+    for (const auto& [tx, ty] : order) {
+        // Tile ainda não chegou: usa um maior (de zoom menor) que já esteja guardado.
+        const QImage* img = m_tileStore->tile({z, tx, ty});
+        double u0 = 0, v0 = 0, span = 1;
+        for (int up = 1; !img && up <= 6 && z - up >= 0; ++up) {
+            img = m_tileStore->tile({z - up, tx >> up, ty >> up}, false);
+            if (img) {
+                span = 1.0 / double(1 << up);
+                u0 = (tx & ((1 << up) - 1)) * span;
+                v0 = (ty & ((1 << up) - 1)) * span;
+            }
+        }
+        if (!img || img->isNull())
+            continue;
+        const qint64 key = img->cacheKey();
+        used.insert(key);
+        auto& tex = m_tileTextures[key];
+        if (!tex) {
+            tex = std::make_unique<QOpenGLTexture>(img->convertToFormat(QImage::Format_RGBA8888));
+            tex->setMinificationFilter(QOpenGLTexture::LinearMipMapLinear);
+            tex->setMagnificationFilter(QOpenGLTexture::Linear);
+            tex->setWrapMode(QOpenGLTexture::ClampToEdge);
+        }
+        float px[kGrid + 1][kGrid + 1], py[kGrid + 1][kGrid + 1];
+        bool ok = true;
+        for (int i = 0; i <= kGrid && ok; ++i)
+            for (int j = 0; j <= kGrid; ++j) {
+                double lat = 0, lon = 0;
+                maptiles::tileToLatLon(z, tx + double(i) / kGrid, ty + double(j) / kGrid, lat, lon);
+                const WorldPoint w = fromLatLon(lat, lon);
+                if (!std::isfinite(w.x) || !std::isfinite(w.y)) {
+                    ok = false;
+                    break;
+                }
+                project(w.x, w.y, 0.0, px[i][j], py[i][j]);
+            }
+        if (!ok)
+            continue;
+        data.clear();
+        auto put = [&](int i, int j) {
+            data.push_back(px[i][j]);
+            data.push_back(py[i][j]);
+            data.push_back(float(u0 + span * double(i) / kGrid));
+            data.push_back(float(v0 + span * double(j) / kGrid));
+        };
+        for (int i = 0; i < kGrid; ++i)
+            for (int j = 0; j < kGrid; ++j) {
+                put(i, j), put(i + 1, j), put(i + 1, j + 1);
+                put(i, j), put(i + 1, j + 1), put(i, j + 1);
+            }
+        tex->bind(0);
+        m_imageVbo.allocate(data.data(), int(data.size() * sizeof(float)));
+        glDrawArrays(GL_TRIANGLES, 0, GLsizei(data.size() / 4));
+        tex->release(0);
+        m_mapDrawn = true;
+    }
+    m_imageVbo.release();
+    m_imageProgram->release();
+    for (auto it = m_tileTextures.begin(); it != m_tileTextures.end();)
+        it = used.count(it->first) ? std::next(it) : m_tileTextures.erase(it);
+    if (!used.empty() || m_doc->geoMap())
+        m_mapDrawn = true; // a atribuição aparece enquanto o mapa está ligado
+}
+
+void DrawingView::drawMapAttribution(QPainter& painter)
+{
+    // Obrigatória pela licença do OpenStreetMap (ODbL), sempre visível com o mapa.
+    const QString text = m_tileStore->source().attribution;
+    QFont f = painter.font();
+    f.setPixelSize(11);
+    painter.setFont(f);
+    const QFontMetrics fm(f);
+    const QRect r(width() - fm.horizontalAdvance(text) - 14, height() - fm.height() - 8, fm.horizontalAdvance(text) + 10, fm.height() + 4);
+    painter.fillRect(r, QColor(255, 255, 255, 200));
+    painter.setPen(QColor(40, 40, 40));
+    painter.drawText(r, Qt::AlignCenter, text);
 }

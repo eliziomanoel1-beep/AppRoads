@@ -1334,6 +1334,14 @@
         <source>Drawing units: length and angle type and precision, angle direction, insertion units</source>
         <translation>Unidades do desenho: tipo e precisão de comprimento e ângulo, direção dos ângulos, unidade de inserção</translation>
     </message>
+    <message>
+        <source>Geographic location of the drawing (datum and UTM zone) and online map</source>
+        <translation>Localização geográfica do desenho (datum e fuso UTM) e mapa online</translation>
+    </message>
+    <message>
+        <source>Online map under the drawing: Road (OpenStreetMap) or Off</source>
+        <translation>Mapa online embaixo do desenho: Ruas (OpenStreetMap) ou Desligado</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -8481,6 +8489,70 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>, clockwise</source>
         <translation>, sentido horário</translation>
+    </message>
+    <message>
+        <source>Enter map type [Aerial/Road/Hybrid/Off] &lt;%1&gt;:</source>
+        <translation>Digite o tipo de mapa [Aéreo(A)/Ruas(R)/Híbrido(H)/Desligado(D)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Road</source>
+        <translation>Ruas</translation>
+    </message>
+    <message>
+        <source>Geolocation</source>
+        <translation>Geolocalização</translation>
+    </message>
+    <message>
+        <source>Geographic location and online map under the drawing (GEOGRAPHICLOCATION / GEOMAP)</source>
+        <translation>Localização geográfica e mapa online embaixo do desenho (GEOGRAPHICLOCATION / GEOMAP)</translation>
+    </message>
+    <message>
+        <source>Geographic Location...</source>
+        <translation>Localização geográfica...</translation>
+    </message>
+    <message>
+        <source>Map: Road (OpenStreetMap)</source>
+        <translation>Mapa: Ruas (OpenStreetMap)</translation>
+    </message>
+    <message>
+        <source>Map: Off</source>
+        <translation>Mapa: Desligado</translation>
+    </message>
+    <message>
+        <source>Drawing units: length, angle, direction and insertion units (UNITS / UN)</source>
+        <translation>Unidades do desenho: comprimento, ângulo, direção e unidade de inserção (UNITS / UN)</translation>
+    </message>
+    <message>
+        <source>The drawing has no coordinate system yet. Choose the datum and the UTM zone of the drawing.</source>
+        <translation>O desenho ainda não tem sistema de coordenadas. Escolha o datum e o fuso UTM do desenho.</translation>
+    </message>
+    <message>
+        <source>Geographic location: %1. Center of the view: %2, %3</source>
+        <translation>Localização geográfica: %1. Centro da vista: %2, %3</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <source>Online map on (GEOMAP Road). Type GEOMAP OFF to hide it.</source>
+        <translation>Mapa online ligado (GEOMAP Ruas). Digite GEOMAP D para esconder.</translation>
+    </message>
+    <message>
+        <source>Aerial and hybrid maps are not available yet; showing the road map (OpenStreetMap).</source>
+        <translation>Os mapas aéreo e híbrido ainda não estão disponíveis; mostrando o mapa de ruas (OpenStreetMap).</translation>
+    </message>
+    <message>
+        <source>Invalid option. Type Road or Off.</source>
+        <translation>Opção inválida. Digite Ruas ou Desligado.</translation>
+    </message>
+    <message>
+        <source>Map: Road (OpenStreetMap). The tiles are downloaded from the internet as you move.</source>
+        <translation>Mapa: Ruas (OpenStreetMap). As partes do mapa são baixadas da internet conforme você navega.</translation>
+    </message>
+    <message>
+        <source>Map: Off.</source>
+        <translation>Mapa: desligado.</translation>
     </message>
 </context>
 <context>

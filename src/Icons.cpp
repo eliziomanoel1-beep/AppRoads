@@ -1027,6 +1027,26 @@ void paint(QPainter& p, const QString& name)
         p.setFont(f);
         p.setPen(kAccent);
         p.drawText(QRectF(0, 6, 64, 28), Qt::AlignCenter, QStringLiteral("12.5"));
+    } else if (name == QLatin1String("geomap")) {
+        // Mapa dobrado com um marcador de lugar.
+        QPolygonF map;
+        map << QPointF(6, 18) << QPointF(22, 12) << QPointF(42, 18) << QPointF(58, 12) << QPointF(58, 52) << QPointF(42, 58)
+            << QPointF(22, 52) << QPointF(6, 58);
+        p.drawPolygon(map);
+        p.drawLine(QPointF(22, 12), QPointF(22, 52));
+        p.drawLine(QPointF(42, 18), QPointF(42, 58));
+        p.save();
+        p.setPen(QPen(kAccent, 3));
+        p.setBrush(kAccent);
+        QPainterPath pin;
+        pin.moveTo(32, 46);
+        pin.cubicTo(20, 32, 22, 18, 32, 18);
+        pin.cubicTo(42, 18, 44, 32, 32, 46);
+        p.drawPath(pin);
+        p.setBrush(Qt::white);
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(32, 27), 4, 4);
+        p.restore();
     } else if (name == QLatin1String("units")) {
         // Régua com marcas e "0.00".
         p.drawRect(QRectF(6, 36, 52, 16));

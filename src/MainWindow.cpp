@@ -1553,6 +1553,8 @@ void MainWindow::runCommand(const QString& text)
             question = tr("Enter option [Save/Discard reference changes] <Save>:");
         else if (name == QLatin1String("REFSET") && m_refEdit.active)
             question = tr("Transfer objects between the RefEdit working set and host drawing...\nEnter an option [Add/Remove] <Add>:");
+        else if (isOneOf(name, {"GEOMAP", "MAPA"}))
+            question = tr("Enter map type [Aerial/Road/Hybrid/Off] <%1>:").arg(m_doc->geoMap() ? tr("Road") : tr("Off"));
         else if (name == QLatin1String("-COLOR"))
             question = tr("Enter default object color [Truecolor/COlorbook] <%1>:").arg(m_doc->currentProps().color.displayName());
         else if (name == QLatin1String("CETRANSPARENCY"))
@@ -1561,6 +1563,7 @@ void MainWindow::runCommand(const QString& text)
             m_pendingCommand = isOneOf(name, {"Z", "ZOOM"}) ? QStringLiteral("ZOOM")
                                : isOneOf(name, {"GOTO", "IR"}) ? QStringLiteral("GOTO")
                                : isOneOf(name, {"LTSCALE", "LTS"}) ? QStringLiteral("LTSCALE")
+                               : isOneOf(name, {"GEOMAP", "MAPA"}) ? QStringLiteral("GEOMAP")
                                : isOneOf(name, {"COMPASS", "BUSSOLA", "ROSA", "VIEWTWIST", "GIRARVISTA"}) ? QStringLiteral("COMPASS")
                                                                    : name;
             m_commandLine->print(question);
@@ -1691,6 +1694,10 @@ void MainWindow::runCommand(const QString& text)
         unitsDialog();
     } else if (isOneOf(name, {"COORDSYS", "SISCOORD", "SISTEMACOORD"})) {
         coordSystemDialog();
+    } else if (isOneOf(name, {"GEOGRAPHICLOCATION", "GEO", "GEOLOCALIZACAO", "GEOLOCALIZAÇÃO"})) {
+        geographicLocation();
+    } else if (isOneOf(name, {"GEOMAP", "MAPA"})) {
+        geoMap(argsUpper);
     } else if (isOneOf(name, {"CONVCOORD", "CONVERTCOORD", "CONVERTERCOORD"})) {
         convertCoordsDialog();
     } else if (isOneOf(name, {"ADCENTER", "ADC", "DC", "DCENTER", "CENTRODEPROJETO"})) {
@@ -2649,7 +2656,20 @@ void MainWindow::createRibbon()
                           "can convert the whole drawing (COORDSYS)"), run("COORDSYS"));
     geoPanel->addLarge(icon("convcoord"), tr("Convert Coordinates"),
                        tr("Convert a point between datums, zones and latitude/longitude (CONVCOORD)"), run("CONVCOORD"));
+    {
+        QToolButton* geoButton = geoPanel->addLarge(icon("geomap"), tr("Geolocation"),
+                                                    tr("Geographic location and online map under the drawing (GEOGRAPHICLOCATION / GEOMAP)"),
+                                                    run("GEOGRAPHICLOCATION"));
+        auto* geoMenu = new QMenu(geoButton);
+        geoMenu->addAction(icon("coordsys"), tr("Geographic Location..."), this, [this] { runFromMenu(QStringLiteral("GEOGRAPHICLOCATION")); });
+        geoMenu->addSeparator();
+        geoMenu->addAction(icon("geomap"), tr("Map: Road (OpenStreetMap)"), this, [this] { runFromMenu(QStringLiteral("GEOMAP ROAD")); });
+        geoMenu->addAction(tr("Map: Off"), this, [this] { runFromMenu(QStringLiteral("GEOMAP OFF")); });
+        geoButton->setMenu(geoMenu);
+        geoButton->setPopupMode(QToolButton::MenuButtonPopup);
+    }
     RibbonPanel* settings = m_ribbon->addPanel(manage, tr("Settings"));
+    settings->addLarge(icon("units"), tr("Units"), tr("Drawing units: length, angle, direction and insertion units (UNITS / UN)"), run("UNITS"));
     QToolButton* language = settings->addLarge(icon("language"), tr("Language"), tr("Language / Idioma"), [] {});
     auto* languageMenu = new QMenu(language);
     languageMenu->addActions(m_languageActions);
@@ -5794,4 +5814,57 @@ void MainWindow::updateUnitsButton()
     QString text = u.lunits == 2 ? unit + units::formatLength(0.0, u) : units::lengthTypeName(u.lunits);
     if (m_unitsButton->text() != text)
         m_unitsButton->setText(text);
+}
+
+// GEOGRAPHICLOCATION: o desenho já está em coordenadas reais (N/E); basta dizer o
+// sistema (datum e fuso). Depois o mapa de fundo (GEOMAP) aparece no lugar certo.
+void MainWindow::geographicLocation()
+{
+    geo::CoordSystem cs;
+    if (!geo::CoordSystem::fromKey(m_doc->coordSystem(), cs)) {
+        m_commandLine->print(tr("The drawing has no coordinate system yet. Choose the datum and the UTM zone of the drawing."));
+        coordSystemDialog();
+        if (!geo::CoordSystem::fromKey(m_doc->coordSystem(), cs))
+            return;
+    }
+    const Box b = m_view->visibleBox();
+    if (b.valid()) {
+        double lat = 0, lon = 0;
+        geo::toGeographic(cs, {(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2}, lat, lon);
+        m_commandLine->print(tr("Geographic location: %1. Center of the view: %2, %3")
+                                 .arg(cs.name(), geo::formatDms(lat, true, 1), geo::formatDms(lon, false, 1)));
+    }
+    if (!m_doc->geoMap()) {
+        m_doc->setGeoMap(1, tr("Map"));
+        m_commandLine->print(tr("Online map on (GEOMAP Road). Type GEOMAP OFF to hide it."));
+    }
+}
+
+void MainWindow::geoMap(const QString& option)
+{
+    const QString o = option.trimmed();
+    if (o.isEmpty())
+        return;
+    int mode = -1;
+    if (o.startsWith(QLatin1Char('R')) || o == QLatin1String("RUAS") || o == QLatin1String("ESTRADAS"))
+        mode = 1;
+    else if (o.startsWith(QLatin1String("OF")) || o.startsWith(QLatin1String("DESL")) || o == QLatin1String("D"))
+        mode = 0;
+    else if (o.startsWith(QLatin1Char('A')) || o.startsWith(QLatin1Char('H')) || o.startsWith(QLatin1String("SAT"))) {
+        m_commandLine->print(tr("Aerial and hybrid maps are not available yet; showing the road map (OpenStreetMap)."));
+        mode = 1;
+    }
+    if (mode < 0) {
+        m_commandLine->print(tr("Invalid option. Type Road or Off."));
+        return;
+    }
+    geo::CoordSystem cs;
+    if (mode == 1 && !geo::CoordSystem::fromKey(m_doc->coordSystem(), cs)) {
+        geographicLocation(); // primeiro o sistema de coordenadas
+        return;
+    }
+    m_doc->setGeoMap(mode, tr("Map"));
+    m_view->update();
+    m_commandLine->print(mode ? tr("Map: Road (OpenStreetMap). The tiles are downloaded from the internet as you move.")
+                              : tr("Map: Off."));
 }

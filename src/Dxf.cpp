@@ -542,6 +542,7 @@ public:
         out.tables.layerStates = m_layerStates;
         out.tables.layerFilters = m_layerFilters;
         out.tables.coordSystem = m_coordSystem;
+        out.tables.geoMap = m_geoMap;
         out.tables.currentLayer = m_currentLayer;
         if (!m_textStyles.empty())
             out.tables.textStyles = m_textStyles;
@@ -1807,8 +1808,10 @@ private:
                     m_layerStates = layerStatesFromJson(decoded);
                 else if (key == kLayerFiltersKey)
                     m_layerFilters = layerFiltersFromJson(decoded);
-                else if (key == kCoordSysKey)
+                else if (key == kCoordSysKey) {
                     m_coordSystem = decoded;
+                    m_geoMap = r.has(70) ? std::clamp(r.integer(70), 0, 1) : 0;
+                }
                 else if (key == kConstraintsKey)
                     m_constraintsJson = decoded;
                 continue;
@@ -1967,6 +1970,7 @@ private:
     std::vector<LayerState> m_layerStates;
     std::vector<LayerFilter> m_layerFilters;
     QString m_coordSystem;
+    int m_geoMap = 0;
     QString m_constraintsJson;
     std::map<QString, quint64> m_sortKeys; // SORTENTSTABLE: handle do objeto -> chave de ordem
     mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
@@ -4910,6 +4914,7 @@ private:
             pi(280, 1);
             p(1, kCoordSysKey);
             p(1, QString::fromLatin1(m_doc.coordSystem().toUtf8().toBase64()));
+            pi(70, m_doc.geoMap()); // GEOMAP (mapa de fundo)
         }
         if (!m_doc.constraints().empty() || !m_doc.userParams().empty()) {
             p(0, QStringLiteral("XRECORD"));

@@ -152,6 +152,8 @@ private:
     void drawOrder(bool front);
     void updateUnitsButton();
     void unitsDialog();
+    void geographicLocation();
+    void geoMap(const QString& option);
 
     Document* m_doc = nullptr;
     ToolManager* m_tools = nullptr;

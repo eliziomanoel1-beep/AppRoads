@@ -260,6 +260,8 @@ private:
 
     void drawTexts(QPainter& painter) const;
     void drawImages(); // imagens (IMAGEATTACH), embaixo das linhas
+    void drawBaseMap(); // GEOMAP: mapa (OpenStreetMap) embaixo de tudo
+    void drawMapAttribution(QPainter& painter);
     // Imagens com uma transformação (folha: papel -> tela; viewport: Model -> papel -> tela)
     // e, se dado, só dentro do retângulo (pixels da tela) da viewport.
     struct PlacedImage
@@ -464,6 +466,9 @@ private:
     QOpenGLBuffer m_imageVbo{QOpenGLBuffer::VertexBuffer};
     QOpenGLVertexArrayObject m_imageVao;
     std::map<qint64, std::unique_ptr<class QOpenGLTexture>> m_textures;
+    std::map<qint64, std::unique_ptr<class QOpenGLTexture>> m_tileTextures;
+    class TileStore* m_tileStore = nullptr;
+    bool m_mapDrawn = false;
 
     mutable std::vector<TextDraw> m_texts; // textos juntados em paintGL
 

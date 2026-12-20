@@ -12,6 +12,7 @@
 #include "../src/FindText.h"
 #include "../src/Modify.h"
 #include "../src/Buffer.h"
+#include "../src/MapTiles.h"
 
 #include <QGuiApplication>
 #include <QUndoStack>
@@ -3713,6 +3714,15 @@ int main(int argc, char* argv[])
         CHECK(readDxfData(writeDxfData(d), back, &error) && back.tables.units == u);
         d.undoStack()->undo();
         CHECK(d.units() == DrawingUnits() && units::current() == DrawingUnits());
+        // GEOMAP fica no DXF junto com o sistema de coordenadas.
+        d.setCoordSystem(QStringLiteral("0;0;23;1;-45.5"), "c");
+        d.setGeoMap(1, "m");
+        DxfDrawing g;
+        CHECK(readDxfData(writeDxfData(d), g, &error) && g.tables.geoMap == 1 && g.tables.coordSystem == d.coordSystem());
+        double tx = 0, ty = 0, lat = 0, lon = 0;
+        maptiles::latLonToTile(15, -23.55, -46.63, tx, ty);
+        maptiles::tileToLatLon(15, tx, ty, lat, lon);
+        CHECK(near(lat, -23.55, 1e-9) && near(lon, -46.63, 1e-9) && int(tx) == 12139);
         QLocale::setDefault(previousLocale);
     }
 
