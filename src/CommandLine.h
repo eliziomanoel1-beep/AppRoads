@@ -44,6 +44,7 @@ signals:
     void deletePressed();
     void undoPressed();
     void redoPressed();
+    void optionsRequested(); // menu da chave (Customize) e clique direito: Options...
     void clicked(); // clique na linha de comando (o desenho larga a janela de seleção pela metade)
 
 protected:
@@ -71,6 +72,12 @@ private:
     bool m_suggestNavigated = false;
     bool m_suggestFirstOnEnter = false; // nada bate exato: Enter usa a 1ª sugestão (começa igual)
     void updateSuggestions();
+    void showCustomizeMenu(const QPoint& globalPos, class QMenu* base = nullptr);
+    void setTransparency(int percent);
+    bool m_autoComplete = true;
+    bool m_midString = true; // acha também o texto no meio do nome
+    int m_maxSuggest = 10;
+    void inputSearchOptions();
     void hideSuggestions();
     void acceptSuggestion(int row);
     bool handleEnter(); // Enter/Espaço com uma sugestão escolhida pelas setas

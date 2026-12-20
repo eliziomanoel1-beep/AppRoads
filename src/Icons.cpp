@@ -462,6 +462,21 @@ void paint(QPainter& p, const QString& name)
         p.drawPolyline(pts, 4);
         for (const QPointF& pt : pts)
             dot(p, pt);
+    } else if (name == QLatin1String("wrench")) {
+        // Chave inglesa (Customize da linha de comando).
+        p.save();
+        p.translate(32, 32);
+        p.rotate(-45);
+        QPainterPath w;
+        w.addRoundedRect(QRectF(-5, -4, 10, 34), 4, 4);            // cabo
+        QPainterPath head;
+        head.addEllipse(QPointF(0, -14), 13, 13);                    // cabeça
+        QPainterPath jaw;
+        jaw.addRect(QRectF(-5, -30, 10, 14));                       // abertura
+        p.setBrush(kStroke);
+        p.setPen(Qt::NoPen);
+        p.drawPath(w.united(head).subtracted(jaw));
+        p.restore();
     } else if (name == QLatin1String("buffer")) {
         // Linha no meio e o contorno de distância em volta (pontas redondas).
         QPainterPath outline;

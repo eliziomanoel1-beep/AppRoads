@@ -171,6 +171,7 @@ MainWindow::MainWindow(QWidget* parent)
     viewLayout->addWidget(m_view);
     grid->addWidget(m_viewArea, 0, 0);
     m_commandLine = new CommandLine(canvas);
+    connect(m_commandLine, &CommandLine::optionsRequested, this, [this] { openOptions(0); });
     m_commandLine->makeFloating();
     m_canvas = canvas;
 

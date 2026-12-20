@@ -23,6 +23,15 @@ const char* clipboardMime() { return "application/x-approads-dxf"; }
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include <QListWidget>
+#include <QGraphicsOpacityEffect>
+#include <QInputDialog>
+#include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QSpinBox>
+#include <QMenu>
+#include <QToolButton>
 #include <QRegularExpression>
 
 #include "CommandCatalog.h"
@@ -69,8 +78,33 @@ CommandLine::CommandLine(QWidget* parent)
     m_input->setMinimumHeight(26);
     connect(m_input, &QLineEdit::textEdited, this, [this] { updateSuggestions(); });
 
+    // Chave (Customize), como no AutoCAD: ajustes da linha de comando e Options.
+    auto* customize = new QToolButton(this);
+    customize->setIcon(Icons::get(QStringLiteral("wrench")));
+    customize->setToolTip(tr("Customize"));
+    customize->setAutoRaise(true);
+    customize->setFocusPolicy(Qt::NoFocus);
+    customize->setIconSize(QSize(16, 16));
+    connect(customize, &QToolButton::clicked, this, [this, customize] {
+        showCustomizeMenu(customize->mapToGlobal(QPoint(0, 0)));
+    });
+    // Clique direito no histórico ou na entrada: copiar/colar e os mesmos ajustes.
+    m_history->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_history, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        showCustomizeMenu(m_history->mapToGlobal(pos), m_history->createStandardContextMenu());
+    });
+    m_input->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_input, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        showCustomizeMenu(m_input->mapToGlobal(pos), m_input->createStandardContextMenu());
+    });
+    m_autoComplete = QSettings().value(QStringLiteral("commandLine/autoComplete"), true).toBool();
+    m_midString = QSettings().value(QStringLiteral("commandLine/midString"), true).toBool();
+    m_maxSuggest = QSettings().value(QStringLiteral("commandLine/maxSuggest"), 10).toInt();
+    setTransparency(QSettings().value(QStringLiteral("commandLine/transparency"), 0).toInt());
+
     auto* inputRow = new QHBoxLayout;
     inputRow->setContentsMargins(0, 0, 0, 0);
+    inputRow->addWidget(customize);
     inputRow->addWidget(m_prompt);
     inputRow->addWidget(m_input, 1);
 
@@ -104,6 +138,104 @@ CommandLine::CommandLine(QWidget* parent)
         m_input->clear();
         emit commandEntered(text.trimmed());
     });
+}
+
+void CommandLine::inputSearchOptions()
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Input Search Options"));
+    auto* form = new QFormLayout(&dlg);
+    auto* autoBox = new QCheckBox(tr("Enable AutoComplete"), &dlg);
+    autoBox->setChecked(m_autoComplete);
+    auto* midBox = new QCheckBox(tr("Search the typed text anywhere in the command name (mid-string)"), &dlg);
+    midBox->setChecked(m_midString);
+    auto* count = new QSpinBox(&dlg);
+    count->setRange(1, 30);
+    count->setValue(m_maxSuggest);
+    form->addRow(autoBox);
+    form->addRow(midBox);
+    form->addRow(tr("Suggestions in the list:"), count);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    m_autoComplete = autoBox->isChecked();
+    m_midString = midBox->isChecked();
+    m_maxSuggest = count->value();
+    QSettings s;
+    s.setValue(QStringLiteral("commandLine/autoComplete"), m_autoComplete);
+    s.setValue(QStringLiteral("commandLine/midString"), m_midString);
+    s.setValue(QStringLiteral("commandLine/maxSuggest"), m_maxSuggest);
+    hideSuggestions();
+}
+
+void CommandLine::setTransparency(int percent)
+{
+    percent = std::clamp(percent, 0, 90);
+    if (percent == 0) {
+        setGraphicsEffect(nullptr);
+        return;
+    }
+    auto* effect = qobject_cast<QGraphicsOpacityEffect*>(graphicsEffect());
+    if (!effect) {
+        effect = new QGraphicsOpacityEffect(this);
+        setGraphicsEffect(effect);
+    }
+    effect->setOpacity(1.0 - percent / 100.0);
+}
+
+void CommandLine::showCustomizeMenu(const QPoint& globalPos, QMenu* base)
+{
+    QMenu own(this);
+    QMenu* menu = base ? base : &own;
+    if (base)
+        menu->addSeparator();
+    QMenu* input = menu->addMenu(tr("Input Settings"));
+    QAction* auto_ = input->addAction(tr("AutoComplete"));
+    auto_->setCheckable(true);
+    auto_->setChecked(m_autoComplete);
+    connect(auto_, &QAction::toggled, this, [this](bool on) {
+        m_autoComplete = on;
+        QSettings().setValue(QStringLiteral("commandLine/autoComplete"), on);
+        if (!on)
+            hideSuggestions();
+    });
+    QAction* mid = input->addAction(tr("Mid-string Search"));
+    mid->setCheckable(true);
+    mid->setChecked(m_midString);
+    connect(mid, &QAction::toggled, this, [this](bool on) {
+        m_midString = on;
+        QSettings().setValue(QStringLiteral("commandLine/midString"), on);
+    });
+    menu->addAction(tr("Lines of Prompt History..."), this, [this] {
+        const int line = QFontMetrics(m_history->font()).lineSpacing();
+        const int current = std::max(1, (m_history->height() - 8) / std::max(1, line));
+        bool ok = false;
+        const int lines = QInputDialog::getInt(this, tr("Lines of Prompt History"), tr("Lines shown above the command input:"),
+                                               current, 1, 50, 1, &ok);
+        if (!ok)
+            return;
+        const int h = height() - m_history->height() + lines * line + 8;
+        resize(width(), h);
+        savePlacement();
+    });
+    menu->addAction(tr("Input Search Options..."), this, [this] { inputSearchOptions(); });
+    menu->addSeparator();
+    menu->addAction(tr("Transparency..."), this, [this] {
+        bool ok = false;
+        const int v = QInputDialog::getInt(this, tr("Transparency"), tr("Command line transparency (0 to 90%):"),
+                                           QSettings().value(QStringLiteral("commandLine/transparency"), 0).toInt(), 0, 90, 5, &ok);
+        if (!ok)
+            return;
+        QSettings().setValue(QStringLiteral("commandLine/transparency"), v);
+        setTransparency(v);
+    });
+    menu->addAction(Icons::get(QStringLiteral("options")), tr("Options..."), this, [this] { emit optionsRequested(); });
+    menu->exec(globalPos);
+    if (base)
+        delete base;
 }
 
 void CommandLine::print(const QString& text)
@@ -469,7 +601,7 @@ void CommandLine::updateSuggestions()
 {
     const QString typed = m_input->text().trimmed().toUpper();
     if (typed.isEmpty() || typed.contains(QLatin1Char(' ')) || typed.contains(QLatin1Char(','))
-        || (m_suggestWhen && !m_suggestWhen())) {
+        || !m_autoComplete || (m_suggestWhen && !m_suggestWhen())) {
         hideSuggestions();
         return;
     }
@@ -490,7 +622,7 @@ void CommandLine::updateSuggestions()
         QString shown = c.name;
         auto consider = [&](const QString& n, int base) {
             const QString u = n.toUpper();
-            int r = u == typed ? 0 : u.startsWith(typed) ? 1 : u.contains(typed) ? 3 : 99;
+            int r = u == typed ? 0 : u.startsWith(typed) ? 1 : (m_midString && u.contains(typed)) ? 3 : 99;
             if (r > 0 && r < 99)
                 r += base; // nome exato ou atalho exato valem o mesmo
             if (r < rank) {
@@ -510,7 +642,7 @@ void CommandLine::updateSuggestions()
         return;
     }
     m_suggest->clear();
-    for (size_t i = 0; i < hits.size() && i < 10; ++i) {
+    for (size_t i = 0; i < hits.size() && i < size_t(std::max(1, m_maxSuggest)); ++i) {
         const CommandInfo& c = *hits[i].info;
         QString label = c.name;
         if (!c.aliases.isEmpty())

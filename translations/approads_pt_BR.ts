@@ -1341,6 +1341,70 @@
         <source>Drag to move the command line. Drag the edges to resize. Double-click to reset.</source>
         <translation>Arraste para mover a linha de comando. Arraste as bordas para mudar o tamanho. Duplo clique volta ao padrão.</translation>
     </message>
+    <message>
+        <source>Customize</source>
+        <translation>Personalizar</translation>
+    </message>
+    <message>
+        <source>Input Search Options</source>
+        <translation>Opções de busca da entrada</translation>
+    </message>
+    <message>
+        <source>Enable AutoComplete</source>
+        <translation>Ativar autocompletar</translation>
+    </message>
+    <message>
+        <source>Search the typed text anywhere in the command name (mid-string)</source>
+        <translation>Procurar o texto digitado em qualquer parte do nome do comando</translation>
+    </message>
+    <message>
+        <source>Suggestions in the list:</source>
+        <translation>Sugestões na lista:</translation>
+    </message>
+    <message>
+        <source>Input Settings</source>
+        <translation>Configurações de entrada</translation>
+    </message>
+    <message>
+        <source>AutoComplete</source>
+        <translation>Autocompletar</translation>
+    </message>
+    <message>
+        <source>Mid-string Search</source>
+        <translation>Busca no meio do nome</translation>
+    </message>
+    <message>
+        <source>Lines of Prompt History...</source>
+        <translation>Linhas do histórico...</translation>
+    </message>
+    <message>
+        <source>Lines of Prompt History</source>
+        <translation>Linhas do histórico</translation>
+    </message>
+    <message>
+        <source>Lines shown above the command input:</source>
+        <translation>Linhas mostradas acima da entrada de comando:</translation>
+    </message>
+    <message>
+        <source>Input Search Options...</source>
+        <translation>Opções de busca da entrada...</translation>
+    </message>
+    <message>
+        <source>Transparency...</source>
+        <translation>Transparência...</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparência</translation>
+    </message>
+    <message>
+        <source>Command line transparency (0 to 90%):</source>
+        <translation>Transparência da linha de comando (0 a 90%):</translation>
+    </message>
+    <message>
+        <source>Options...</source>
+        <translation>Opções...</translation>
+    </message>
 </context>
 <context>
     <name>Constraint</name>
@@ -8374,6 +8438,10 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Only 2D Wireframe is available for now</source>
         <translation>Por enquanto só há Estrutura de arame 2D</translation>
     </message>
+    <message>
+        <source>Options...</source>
+        <translation>Opções...</translation>
+    </message>
 </context>
 <context>
     <name>Options</name>
@@ -14255,7 +14323,7 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
     <message>
         <source>Flat</source>
-        <translation>Reto</translation>
+        <translation>Plano</translation>
     </message>
     <message>
         <source>Square</source>
@@ -14291,7 +14359,7 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
     <message>
         <source>End cap style [Round/Flat/Square] &lt;%1&gt;:</source>
-        <translation>Extremidade [Redondo/Reto/Quadrado] &lt;%1&gt;:</translation>
+        <translation>Extremidade [Redondo/Plano/Quadrado] &lt;%1&gt;:</translation>
     </message>
     <message>
         <source>Join style [Round/Miter/Bevel] &lt;%1&gt;:</source>

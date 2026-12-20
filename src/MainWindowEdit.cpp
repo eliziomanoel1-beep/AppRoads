@@ -1104,6 +1104,7 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
     menu.addAction(tr("Count"), this, run("COUNT"));
     menu.addSeparator();
     menu.addAction(Icons::get(QStringLiteral("properties")), tr("Properties"), this, [this] { showProperties(); });
+    menu.addAction(Icons::get(QStringLiteral("options")), tr("Options..."), this, [this] { openOptions(0); });
     menu.exec(globalPos);
 }
 
