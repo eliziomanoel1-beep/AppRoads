@@ -158,7 +158,7 @@ QToolButton* RibbonPanel::addSmall(const QIcon& icon, const QString& text, const
     b->setIcon(icon);
     b->setText(text);
     b->setToolTip(tip);
-    b->setIconSize(QSize(16, 16));
+    b->setIconSize(text.isEmpty() ? QSize(20, 20) : QSize(16, 16)); // só ícone (ex.: layers): um pouco maior
     b->setToolButtonStyle(text.isEmpty() ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
     b->setAutoRaise(true);
     b->setFocusPolicy(Qt::NoFocus);

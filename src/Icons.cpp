@@ -1444,23 +1444,44 @@ private:
     {
         if (m_light.isNull()) {
             QImage img = m_dark.toImage().convertToFormat(QImage::Format_ARGB32);
-            for (int y = 0; y < img.height(); ++y) {
+            const int w = img.width(), h = img.height();
+            // Tema claro: traços cinza viram quase pretos e as cores ficam fechadas e vivas.
+            for (int y = 0; y < h; ++y) {
                 auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-                for (int x = 0; x < img.width(); ++x) {
+                for (int x = 0; x < w; ++x) {
                     const QColor c = QColor::fromRgba(line[x]);
                     if (c.alpha() == 0)
                         continue;
                     const int hue = c.hslHue() < 0 ? 0 : c.hslHue();
                     if (c.hslSaturation() <= 120) {
-                        // Traço cinza claro vira cinza escuro.
-                        if (c.lightness() >= 120)
-                            line[x] = QColor::fromHsl(hue, c.hslSaturation(), 290 - c.lightness(), c.alpha()).rgba();
-                    } else if (c.lightness() > 95) {
-                        // Cores vivas (amarelo, verde, azul claro): mais fechadas para aparecer no branco.
-                        const bool yellow = hue >= 35 && hue <= 70; // amarelo some no branco: fecha mais
-                        const int l = yellow ? 78 : 95 + (c.lightness() - 95) / 5;
-                        line[x] = QColor::fromHsl(hue, std::min(255, c.hslSaturation() + 20), l, c.alpha()).rgba();
+                        if (c.lightness() >= 110)
+                            line[x] = qRgba(0x1f, 0x29, 0x37, c.alpha());
+                    } else if (c.lightness() > 80) {
+                        const bool yellow = hue >= 35 && hue <= 70; // amarelo some no branco: vira âmbar
+                        const int l = yellow ? 70 : std::min(85, c.lightness());
+                        line[x] = QColor::fromHsl(hue, 255, l, c.alpha()).rgba();
                     }
+                }
+            }
+            // Traços mais grossos: engorda 1 px (no desenho de 64 px) o que é traço,
+            // para não sumir quando o ícone fica pequeno.
+            const QImage src = img;
+            for (int y = 0; y < h; ++y) {
+                auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
+                for (int x = 0; x < w; ++x) {
+                    if (qAlpha(line[x]) >= 200)
+                        continue;
+                    QRgb best = line[x];
+                    for (int dy = -1; dy <= 1; ++dy)
+                        for (int dx = -1; dx <= 1; ++dx) {
+                            const int xx = x + dx, yy = y + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h || dx * dx + dy * dy > 2)
+                                continue;
+                            const QRgb n = reinterpret_cast<const QRgb*>(src.constScanLine(yy))[xx];
+                            if (qAlpha(n) > qAlpha(best) && qAlpha(n) >= 160)
+                                best = n;
+                        }
+                    line[x] = best;
                 }
             }
             m_light = QPixmap::fromImage(img);
