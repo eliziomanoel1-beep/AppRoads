@@ -2,6 +2,7 @@
 #include "Document.h"
 #include "Icons.h"
 #include "MainWindow.h"
+#include "Theme.h"
 
 #include <QApplication>
 #include <QFile>
@@ -42,29 +43,7 @@ void applyDarkTheme(QApplication& app)
     font.setPointSizeF(9.0);
     app.setFont(font);
 
-    QPalette p;
-    const QColor window(0x13, 0x1b, 0x2b), base(0x0d, 0x13, 0x20), text(0xe6, 0xed, 0xf7), disabled(0x64, 0x74, 0x8b);
-    p.setColor(QPalette::Window, window);
-    p.setColor(QPalette::WindowText, text);
-    p.setColor(QPalette::Base, base);
-    p.setColor(QPalette::AlternateBase, QColor(0x16, 0x20, 0x34));
-    p.setColor(QPalette::ToolTipBase, QColor(0x1a, 0x24, 0x38));
-    p.setColor(QPalette::ToolTipText, text);
-    p.setColor(QPalette::Text, text);
-    p.setColor(QPalette::Button, QColor(0x1a, 0x24, 0x38));
-    p.setColor(QPalette::ButtonText, text);
-    p.setColor(QPalette::BrightText, Qt::white);
-    p.setColor(QPalette::Highlight, QColor(0x00, 0x84, 0x3d));
-    p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::PlaceholderText, QColor(0x64, 0x74, 0x8b));
-    p.setColor(QPalette::Link, QColor(0x3b, 0x82, 0xf6));
-    p.setColor(QPalette::Mid, QColor(0x26, 0x32, 0x4a));
-    p.setColor(QPalette::Dark, QColor(0x0a, 0x0f, 0x1a));
-    for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
-        p.setColor(QPalette::Disabled, role, disabled);
-    app.setPalette(p);
-
-    app.setStyleSheet(QStringLiteral(R"(
+    Theme::setAppStyle(QStringLiteral(R"(
         QMainWindow { background: #0a0f1a; }
         QMenuBar { background: #0a0f1a; padding: 2px 4px; }
         QMenuBar::item { padding: 4px 10px; border-radius: 6px; }
@@ -87,6 +66,8 @@ void applyDarkTheme(QApplication& app)
         QFrame#RibbonPanel { background: #131b2b; border: 1px solid #26324a; border-radius: 8px; }
         QFrame#RibbonPopup { background: #131b2b; border: 1px solid #33415e; border-radius: 8px; }
         QLabel#RibbonPanelTitle { color: #9aa8bd; background: transparent; padding: 1px 2px 2px 2px; font-size: 8pt; }
+        QToolButton#RibbonPanelTitle { color: #9aa8bd; background: transparent; border: none; border-radius: 4px; padding: 0px 2px 1px 2px; font-size: 8pt; }
+        QToolButton#RibbonPanelTitle:hover { color: #e6edf7; background: #1a2438; }
         QToolButton#RibbonLarge, QToolButton#RibbonSmall { color: #e6edf7; padding: 3px 4px; border: 1px solid transparent; border-radius: 6px; }
         QToolButton#RibbonLarge:hover, QToolButton#RibbonSmall:hover { background: #1a2438; border-color: #33415e; }
         QToolButton#RibbonLarge:pressed, QToolButton#RibbonSmall:pressed { background: #00843d; }

@@ -168,6 +168,7 @@ signals:
     void snapMenuRequested(const QPoint& globalPos); // Shift + botão direito
     void entityDoubleClicked(quint64 id);
     void compassMenuRequested(const QPoint& globalPos);
+    void viewportControlRequested(int which, const QPoint& globalPos); // [-] [vista] [estilo visual]
     void viewRotated(double upAzimuthDegrees);
     void message(const QString& text);
     void activated(); // clicou nesta janela (tela dividida: vira a ativa)
@@ -442,6 +443,13 @@ private:
         return {v.x * m_cos + v.y * m_sin, -(-v.x * m_sin + v.y * m_cos)};
     }
     bool compassPress(QMouseEvent* event);
+    void drawViewportControls(QPainter& painter);
+    bool viewportControlPress(QMouseEvent* event);
+public:
+    QString viewName() const; // Top, Front, SW Isometric... ou Custom View
+    int presetIndex() const;  // índice em Preset, -1 se for uma vista livre
+private:
+    QRectF m_vpControls[3];
     bool m_snapOverrideNone = false;
     std::vector<Segment> m_acquired; // retas "marcadas" ao passar o cursor (extensão, paralelo)
 

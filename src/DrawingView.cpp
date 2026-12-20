@@ -1,4 +1,5 @@
 #include "DrawingView.h"
+#include "Theme.h"
 
 #include "AppOptions.h"
 #include "Modeler.h"
@@ -97,18 +98,18 @@ constexpr double kMaxPixelsPerMeter = 1e4;  // 0,1 mm por pixel
 constexpr WorldPoint kHomeCenter{500000.0, 7500000.0};
 constexpr double kHomePixelsPerMeter = 1.0;
 
-const QColor kBackground(0x0d, 0x13, 0x20); // área de desenho (identidade visual)
+#define kBackground (drawColors().background) // OPTIONS > Display > Colors
 int s_lockFade = 50;
 int s_xrefFade = 50;
-const QColor kGridMinor(0x17, 0x20, 0x33);
-const QColor kGridMajor(0x26, 0x32, 0x4a);
-const QColor kGridLabel(0x9a, 0xa8, 0xbd);
-const QColor kCursorColor(230, 230, 230);
+#define kGridMinor (drawColors().gridMinor)
+#define kGridMajor (drawColors().gridMajor)
+#define kGridLabel (drawColors().gridLabel)
+#define kCursorColor (drawColors().cursor)
 const QColor kEntityColor(235, 235, 235);
-const QColor kSelectedColor(0x2b, 0xc4, 0x6a); // seleção em verde
+#define kSelectedColor (drawColors().selection)
 const QColor kCycleColor(255, 210, 60); // objeto sob o mouse na lista do ciclo de seleção
-const QColor kPreviewColor(255, 196, 80);
-const QColor kSnapColor(0xff, 0xd2, 0x1f);
+#define kPreviewColor (drawColors().preview)
+#define kSnapColor (drawColors().snap)
 
 
 } // namespace
@@ -961,7 +962,7 @@ void DrawingView::paintGL()
     const qreal dpr = devicePixelRatioF();
     glViewport(0, 0, int(width() * dpr), int(height() * dpr));
     const bool paper = inPaper();
-    const QColor background = paper ? QColor(0x1a, 0x24, 0x38) : kBackground;
+    const QColor background = paper ? drawColors().sheetBackground : kBackground;
     glClearColor(background.redF(), background.greenF(), background.blueF(), 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
@@ -1098,6 +1099,7 @@ void DrawingView::paintGL()
         }
         if (appOptions().ucsIcon)
             drawUcsIcon(painter);
+        drawViewportControls(painter);
     }
     if (paper)
         drawActiveViewport(painter);
@@ -1788,8 +1790,13 @@ void DrawingView::drawPaperImages()
 {
     std::vector<PlacedImage> list;
     const int sheet = m_doc->currentSpace();
+    // Não usa Document::isVisible: ela só aceita o espaço em edição, e com a viewport
+    // fechada as imagens do Model sumiam. Aqui vale só o layer ligado.
     auto visible = [&](quint64 id, const Entity& e) {
-        return id != m_hiddenEntity && m_doc->isVisible(e) && !m_doc->isTempHidden(&e);
+        if (id == m_hiddenEntity || m_doc->isTempHidden(&e))
+            return false;
+        const Layer* l = m_doc->layer(e.props.layer);
+        return !l || l->visible();
     };
     for (const auto& [id, e] : m_doc->entities()) {
         if (e->space != sheet)
@@ -1985,7 +1992,7 @@ void DrawingView::buildGrid(std::vector<Vertex>& out) const
 
 void DrawingView::buildCursor(std::vector<Vertex>& out) const
 {
-    const QColor cursorColor = inPaper() ? QColor(25, 25, 25) : kCursorColor;
+    const QColor cursorColor = inPaper() ? drawColors().sheetCursor : kCursorColor;
     // Na folha o cursor fica escuro sobre o papel branco e claro sobre o fundo escuro em volta,
     // para nunca sumir (cada pedaço da cruz pega a cor certa para o que está embaixo).
     const LayoutDef* sheetDef = inPaper() ? m_doc->layoutDef(m_doc->currentSpace()) : nullptr;
@@ -2207,6 +2214,73 @@ void DrawingView::drawCompass(QPainter& painter) const
                          QStringLiteral("%1°").arg(QLocale().toString(upAzimuthDegrees(), 'f', 1)));
     }
     painter.restore();
+}
+
+int DrawingView::presetIndex() const
+{
+    const double iso = std::atan(std::sqrt(2.0));
+    const double h = kPi / 2.0;
+    const struct { double angle, tilt; } presets[] = {
+        {0.0, 0.0}, {0.0, kPi}, {-h, h}, {h, h}, {0.0, h}, {kPi, h},
+        {-kPi / 4.0, iso}, {kPi / 4.0, iso}, {3.0 * kPi / 4.0, iso}, {-3.0 * kPi / 4.0, iso}};
+    if (std::abs(m_tilt) < 1e-6)
+        return 0; // planta (mesmo girada, como no AutoCAD continua "Top")
+    auto same = [](double a, double b) {
+        const double d = std::remainder(a - b, 2.0 * kPi);
+        return std::abs(d) < 1e-4;
+    };
+    for (int i = 1; i < 10; ++i)
+        if (same(m_viewAngle, presets[i].angle) && std::abs(m_tilt - presets[i].tilt) < 1e-4)
+            return i;
+    return -1;
+}
+
+QString DrawingView::viewName() const
+{
+    const QString names[] = {tr("Top"), tr("Bottom"), tr("Left"), tr("Right"), tr("Front"), tr("Back"),
+                             tr("SW Isometric"), tr("SE Isometric"), tr("NE Isometric"), tr("NW Isometric")};
+    const int i = presetIndex();
+    return i < 0 ? tr("Custom View") : names[i];
+}
+
+// Controles da viewport no canto superior esquerdo, como no AutoCAD: [-][Top][2D Wireframe].
+// Cada parte abre o seu menu (clique esquerdo ou direito).
+void DrawingView::drawViewportControls(QPainter& painter)
+{
+    painter.save();
+    QFont f = font();
+    f.setPointSizeF(9.0);
+    painter.setFont(f);
+    const QFontMetricsF fm(f);
+    const QString parts[3] = {QStringLiteral("[-]"), QStringLiteral("[") + viewName() + QStringLiteral("]"),
+                              QStringLiteral("[") + tr("2D Wireframe") + QStringLiteral("]")};
+    const bool darkBg = kBackground.lightness() < 128;
+    const QColor normal = darkBg ? QColor(200, 208, 220) : QColor(40, 48, 60);
+    double x = 6.0;
+    const double y = 4.0;
+    for (int i = 0; i < 3; ++i) {
+        const double w = fm.horizontalAdvance(parts[i]);
+        m_vpControls[i] = QRectF(x, y, w, fm.height() + 2.0);
+        const bool hover = m_mouseInside && m_vpControls[i].contains(m_mouse);
+        painter.setPen(hover ? kSelectedColor : normal);
+        painter.drawText(m_vpControls[i], Qt::AlignLeft | Qt::AlignVCenter, parts[i]);
+        x += w;
+    }
+    painter.restore();
+}
+
+bool DrawingView::viewportControlPress(QMouseEvent* event)
+{
+    if (event->button() != Qt::LeftButton && event->button() != Qt::RightButton)
+        return false;
+    for (int i = 0; i < 3; ++i) {
+        if (m_vpControls[i].contains(event->position())) {
+            const QPoint below = mapToGlobal(m_vpControls[i].bottomLeft().toPoint() + QPoint(0, 2));
+            emit viewportControlRequested(i, below);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool DrawingView::compassPress(QMouseEvent* event)
@@ -2494,6 +2568,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     if (m_cycleList) // clicar fora da lista fecha a lista
         hideCycleList();
     if (m_clickInterceptor && m_clickInterceptor())
+        return;
+    if (!m_dragging && !m_panning && !inPaper() && viewportControlPress(event))
         return;
     if (event->button() == Qt::LeftButton && !inPaper() && appOptions().viewCube && viewCubePress(event->position()))
         return;
@@ -3402,7 +3478,7 @@ void DrawingView::showGripMenu()
     delete m_gripMenu;
     auto* frame = new QFrame(this);
     frame->setObjectName(QStringLiteral("GripMenu"));
-    frame->setStyleSheet(QStringLiteral(
+    Theme::setStyleSheet(frame, QStringLiteral(
         "#GripMenu { background: #1a2438; border: 1px solid #2bc46a; border-radius: 6px; }"
         "#GripMenu QPushButton { text-align: left; padding: 4px 12px; border: none; color: #e6edf7; background: transparent; }"
         "#GripMenu QPushButton:hover { background: #2bc46a; border-radius: 4px; }"));
@@ -3911,7 +3987,7 @@ void DrawingView::showCycleList(const QPointF& screen, const std::vector<quint64
     // Filha da janela (fica por cima da linha de comando flutuante).
     auto* frame = new QFrame(window());
     frame->setObjectName(QStringLiteral("CycleList"));
-    frame->setStyleSheet(QStringLiteral(
+    Theme::setStyleSheet(frame, QStringLiteral(
         "#CycleList { background: #1a2438; border: 1px solid #2bc46a; border-radius: 6px; }"
         "#CycleList QLabel { color: #e6edf7; font-weight: 600; padding: 2px 4px; }"
         "#CycleList QListWidget { background: transparent; border: none; color: #e6edf7; outline: none; }"

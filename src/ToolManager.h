@@ -131,7 +131,7 @@ private:
         Trim, Extend, Offset, Fillet, Chamfer, Array, Stretch, Viewport, PickWindow, PickPoints, PickOne,
         BParameter, BAction, BVisHide, BVisShow, BBase, // Editor de blocos (ToolManagerBlock.cpp)
         List, Ellipse, XLine, Ray, Donut, Divide, Measure, Revcloud, Boundary, Spline, Wipeout,
-        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
+        Break, BreakAtPoint, Join, Lengthen, Reverse, Pedit, Overkill, Buffer, DrawOrder, SetByLayer, TextToFront, Region, Helix, LayMrg, AttSync, AttEdit, ImageAttach, Dim,
         MLeader, MLeaderEdit, MLeaderAlign, MLeaderCollect,
         Table, TableCell,
         SelectThen, // "Selecione objetos" de um comando da janela; no Enter chama a função
@@ -392,6 +392,10 @@ private:
     bool editPeditOption(const QString& upper);
     void editJoin(const std::vector<quint64>& ids);
     void editOverkill(const std::vector<quint64>& ids);
+    void editBuffer();
+    double m_bufDist = 5.0;
+    int m_bufSegs = 5, m_bufCap = 0, m_bufJoin = 0;
+    bool m_bufDissolve = false;
     void editDrawOrder(int option, quint64 reference);
     void editLengthenApply(quint64 id, const WorldPoint& pick, std::optional<WorldPoint> dynamicEnd);
     std::vector<quint64> reorderToTop(const std::vector<quint64>& ids, const QString& description);

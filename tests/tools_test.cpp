@@ -11,6 +11,7 @@
 #include "../src/ToolManager.h"
 #include "../src/FindText.h"
 #include "../src/Modify.h"
+#include "../src/Buffer.h"
 
 #include <QGuiApplication>
 #include <QUndoStack>
@@ -3680,6 +3681,68 @@ int main(int argc, char* argv[])
         CHECK(reopened.entities().empty() && !reopened.block(QStringLiteral("base")));
         CHECK(reopened.layer(QStringLiteral("base|EIXO")) == nullptr);
         QDir(dir).removeRecursively();
+    }
+
+    // BUFFER (como no QGIS).
+    {
+        auto areaOf = [](const std::vector<WorldPoint>& r) {
+            double a = 0;
+            for (size_t i = 0; i < r.size(); ++i) {
+                const WorldPoint& u = r[i];
+                const WorldPoint& v = r[(i + 1) % r.size()];
+                a += u.x * v.y - v.x * u.y;
+            }
+            return std::abs(a) / 2.0;
+        };
+        const double pi = 3.14159265358979323846;
+        // Linha de 100 m, 5 m, pontas redondas: retângulo 100x10 + círculo de raio 5.
+        LineEntity line({E, N}, {E + 100, N});
+        buffer::Options o;
+        o.distance = 5;
+        o.segments = 16;
+        auto rings = buffer::compute({&line}, o);
+        CHECK(rings.size() == 1);
+        CHECK(!rings.empty() && std::abs(areaOf(rings[0]) - (1000 + pi * 25)) < 1.0);
+        // Pontas retas: exatamente o retângulo.
+        o.cap = buffer::Cap::Flat;
+        rings = buffer::compute({&line}, o);
+        CHECK(rings.size() == 1 && std::abs(areaOf(rings[0]) - 1000) < 1e-3 && rings[0].size() == 4);
+        // Quadrado 20x20 com cantos vivos (Miter): vira um quadrado 30x30.
+        PolylineEntity sq({{E, N}, {E + 20, N}, {E + 20, N + 20}, {E, N + 20}}, true);
+        o.join = buffer::Join::Miter;
+        rings = buffer::compute({&sq}, o);
+        CHECK(rings.size() == 1 && std::abs(areaOf(rings[0]) - 900) < 1e-3);
+        // Distância negativa: encolhe para 10x10.
+        o.distance = -5;
+        rings = buffer::compute({&sq}, o);
+        CHECK(rings.size() == 1 && std::abs(areaOf(rings[0]) - 100) < 1e-3);
+        // Ponto: círculo. Dois pontos perto: separados ou dissolvidos.
+        PointEntity p1({E, N}), p2({E + 6, N});
+        o = buffer::Options();
+        o.distance = 5;
+        o.segments = 32;
+        rings = buffer::compute({&p1, &p2}, o);
+        CHECK(rings.size() == 2);
+        CHECK(!rings.empty() && std::abs(areaOf(rings[0]) - pi * 25) < 0.2);
+        o.dissolve = true;
+        rings = buffer::compute({&p1, &p2}, o);
+        CHECK(rings.size() == 1);
+        // Pelo comando.
+        Document bd;
+        ToolManager bt(&bd);
+        const auto ids = bd.addEntities({std::make_shared<LineEntity>(WorldPoint{E, N}, WorldPoint{E + 100, N})}, QStringLiteral("t"));
+        bd.select(ids);
+        bt.start(QStringLiteral("BUFFER"));
+        bt.input(QStringLiteral("E"));
+        bt.input(QStringLiteral("F"));
+        bt.input(QStringLiteral("2.5"));
+        int polys = 0;
+        for (const auto& [id, e] : bd.entities())
+            if (e->type() == EntityType::Polyline) {
+                ++polys;
+                CHECK(std::abs(static_cast<const PolylineEntity&>(*e).area() - 500) < 1e-3);
+            }
+        CHECK(polys == 1);
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

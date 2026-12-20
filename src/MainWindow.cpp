@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "Theme.h"
 
 #include "FindReplaceDialog.h"
 #include "BlocksPalette.h"
@@ -736,6 +737,7 @@ void MainWindow::createMenus()
         {tr("Divide (DIV)"), QStringLiteral("DIVIDE")},
         {tr("Measure (ME)"), QStringLiteral("MEASURE")},
         {tr("Boundary (BO)"), QStringLiteral("BOUNDARY")},
+        {tr("Buffer (BUF)"), QStringLiteral("BUFFER")},
         {tr("Wipeout"), QStringLiteral("WIPEOUT")},
         {tr("Ray"), QStringLiteral("RAY")},
         {tr("Text (T)"), QStringLiteral("TEXT")},
@@ -1121,7 +1123,7 @@ void MainWindow::createStatusBar()
         // Frase do autor, discreta no canto de baixo (a mesma em qualquer idioma).
         auto* faith = new QLabel(QStringLiteral("Deus é fiel"), this);
         faith->setObjectName(QStringLiteral("faithLabel"));
-        faith->setStyleSheet(QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 0 6px 0 4px;"));
+        Theme::setStyleSheet(faith, QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 0 6px 0 4px;"));
         statusBar()->addPermanentWidget(faith);
     }
     setCompactStatus(QSettings().value(QStringLiteral("statusBar/compact"), false).toBool());
@@ -1959,6 +1961,7 @@ void MainWindow::createRibbon()
         menu->addAction(icon("divide"), tr("Divide"), this, [this] { runFromMenu(QStringLiteral("DIVIDE")); });
         menu->addAction(icon("measure"), tr("Measure"), this, [this] { runFromMenu(QStringLiteral("MEASURE")); });
         menu->addAction(icon("boundary"), tr("Boundary"), this, [this] { runFromMenu(QStringLiteral("BOUNDARY")); });
+        menu->addAction(icon("buffer"), tr("Buffer"), this, [this] { runFromMenu(QStringLiteral("BUFFER")); });
         menu->addAction(icon("wipeout"), tr("Wipeout"), this, [this] { runFromMenu(QStringLiteral("WIPEOUT")); });
         menu->addAction(icon("region"), tr("Region"), this, [this] { runFromMenu(QStringLiteral("REGION")); });
         menu->addAction(icon("helix"), tr("Helix"), this, [this] { runFromMenu(QStringLiteral("HELIX")); });
@@ -2085,6 +2088,7 @@ void MainWindow::createRibbon()
     refreshTextStyleCombo();
 
     RibbonPanel* layers = m_ribbon->addPanel(home, tr("Layers"));
+    layers->setPriority(1); // muito usado: fica aberto, os outros grupos recolhem antes
     layers->addLarge(icon("layers"), tr("Layer Properties"), tr("Layer Properties Manager (LA)"),
                      [this] { openLayerManager(); });
     m_layerCombo = new QComboBox(this);
@@ -2124,7 +2128,7 @@ void MainWindow::createRibbon()
     m_layerStateCombo = new QComboBox(this);
     m_layerStateCombo->setMinimumWidth(190);
     m_layerStateCombo->setToolTip(tr("Layer state: choose one to restore it (LAYERSTATE)"));
-    layers->addWidget(m_layerStateCombo, 3);
+    layers->addSlideOut(m_layerStateCombo); // Layer State e o apagado: na seta do título
     {
         auto* fade = new QWidget(this);
         auto* row = new QHBoxLayout(fade);
@@ -2144,7 +2148,7 @@ void MainWindow::createRibbon()
         row->addWidget(m_fadeButton);
         row->addWidget(m_fadeSlider);
         row->addWidget(value);
-        layers->addWidget(fade, 3);
+        layers->addSlideOut(fade);
         const int saved = QSettings().value(QStringLiteral("layLockFade"), 50).toInt();
         auto show = [this, value] {
             const int v = DrawingView::lockFade();
@@ -3706,6 +3710,69 @@ void MainWindow::showCompassMenu(const QPoint& globalPos)
     menu.exec(globalPos);
 }
 
+// Menus dos controles da viewport ([-] [vista] [estilo visual]), no canto superior esquerdo.
+void MainWindow::showViewportControlMenu(int which, const QPoint& globalPos)
+{
+    QMenu menu(this);
+    if (which == 0) {
+        QMenu* config = menu.addMenu(tr("Viewport Configuration List"));
+        const std::pair<const char*, QString> vpConfigs[] = {
+            {"1", tr("Single")},          {"2V", tr("Two: Vertical")},  {"2H", tr("Two: Horizontal")},
+            {"3R", tr("Three: Right")},   {"3L", tr("Three: Left")},    {"3A", tr("Three: Above")},
+            {"3B", tr("Three: Below")},   {"3V", tr("Three: Vertical")}, {"3H", tr("Three: Horizontal")},
+            {"4", tr("Four: Equal")}};
+        for (const auto& [code, label] : vpConfigs) {
+            const QString c = QString::fromLatin1(code);
+            config->addAction(Icons::get(QStringLiteral("vp_") + c.toLower()), label, this,
+                              [this, c] { runFromMenu(QStringLiteral("VPORTS ") + c); });
+        }
+        config->addSeparator();
+        config->addAction(tr("Configure..."), this, [this] { runFromMenu(QStringLiteral("VPORTS")); });
+        menu.addSeparator();
+        auto toggle = [&](const QString& label, bool AppOptions::*field) {
+            QAction* a = menu.addAction(label);
+            a->setCheckable(true);
+            a->setChecked(appOptions().*field);
+            connect(a, &QAction::toggled, this, [this, field](bool on) {
+                appOptions().*field = on;
+                appOptions().save();
+                applyOptions(false);
+            });
+        };
+        toggle(tr("ViewCube"), &AppOptions::viewCube);
+        toggle(tr("UCS Icon"), &AppOptions::ucsIcon);
+    } else if (which == 1) {
+        const std::pair<const char*, QString> viewList[] = {
+            {"TOP", tr("Top")},     {"BOTTOM", tr("Bottom")}, {"LEFT", tr("Left")},          {"RIGHT", tr("Right")},
+            {"FRONT", tr("Front")}, {"BACK", tr("Back")},     {"SWISO", tr("SW Isometric")}, {"SEISO", tr("SE Isometric")},
+            {"NEISO", tr("NE Isometric")}, {"NWISO", tr("NW Isometric")}};
+        const int current = m_view->presetIndex();
+        int i = 0;
+        for (const auto& [code, label] : viewList) {
+            const QString c = QString::fromLatin1(code);
+            if (c == QLatin1String("SWISO"))
+                menu.addSeparator();
+            QAction* a = menu.addAction(Icons::get(QStringLiteral("v3d_") + c.toLower()), label, this,
+                                        [this, c] { runFromMenu(QStringLiteral("-VIEW ") + c); });
+            a->setCheckable(true);
+            a->setChecked(i++ == current);
+        }
+        menu.addSeparator();
+        menu.addAction(Icons::get(QStringLiteral("orbit")), tr("Orbit (3DORBIT)"), this, [this] { runFromMenu(QStringLiteral("3DORBIT")); });
+    } else {
+        QAction* wire = menu.addAction(tr("2D Wireframe"));
+        wire->setCheckable(true);
+        wire->setChecked(true);
+        for (const QString& s : {tr("Wireframe"), tr("Hidden"), tr("Realistic"), tr("Conceptual"), tr("Shaded"),
+                                 tr("Shaded with edges"), tr("Shades of Gray"), tr("Sketchy"), tr("X-Ray")})
+            menu.addAction(s)->setEnabled(false);
+        menu.addSeparator();
+        menu.addAction(tr("Only 2D Wireframe is available for now"))->setEnabled(false);
+    }
+    menu.exec(globalPos);
+    m_view->update();
+}
+
 // ---------------------------------------------------------------- layouts (folhas de impressão)
 
 void MainWindow::refreshLayoutTabs()
@@ -5038,6 +5105,7 @@ void MainWindow::connectView(DrawingView* view)
 {
     connect(view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
     connect(view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
+    connect(view, &DrawingView::viewportControlRequested, this, &MainWindow::showViewportControlMenu);
     connect(view, &DrawingView::message, this, [this](const QString& t) { m_commandLine->print(t); });
     connect(view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
         if (!m_tools->wantsPoint())
@@ -5361,7 +5429,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
     auto* bar = new QWidget(central);
     bar->setObjectName(QStringLiteral("FileTabsBar"));
     bar->setAttribute(Qt::WA_StyledBackground, true);
-    bar->setStyleSheet(QStringLiteral(
+    Theme::setStyleSheet(bar, QStringLiteral(
         "#FileTabsBar { background: #0a0f1a; border-bottom: 1px solid #00843d; }"
         "QTabBar#FileTabs::tab { background: #1a2438; color: #cbd5e1; padding: 5px 14px; margin-right: 2px;"
         "  border-top-left-radius: 5px; border-top-right-radius: 5px; min-width: 60px; }"

@@ -4,6 +4,8 @@
 
 #include "Document.h"
 #include "Modify.h"
+#include "Buffer.h"
+#include "Entity.h"
 
 #include <QDir>
 #include <QFile>
@@ -40,7 +42,7 @@ bool ToolManager::editTool() const
 {
     switch (m_tool) {
     case Tool::Break: case Tool::BreakAtPoint: case Tool::Join: case Tool::Lengthen: case Tool::Reverse:
-    case Tool::Pedit: case Tool::Overkill: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
+    case Tool::Pedit: case Tool::Overkill: case Tool::Buffer: case Tool::DrawOrder: case Tool::SetByLayer: case Tool::TextToFront:
     case Tool::Region: case Tool::Helix: case Tool::LayMrg: case Tool::AttSync: case Tool::AttEdit:
     case Tool::ImageAttach:
         return true;
@@ -70,6 +72,7 @@ bool ToolManager::editValueStep() const
     case Tool::Lengthen: return m_step >= 1 && m_step <= 3;
     case Tool::Pedit: return m_step == 1 || m_step == 2;
     case Tool::DrawOrder: return m_step == 0;
+    case Tool::Buffer: return m_step == 0 || m_step == 1;
     case Tool::ImageAttach: return m_step == 0;
     default: return false;
     }
@@ -119,6 +122,23 @@ bool ToolManager::editPrompt(QString& text) const
             const bool closed = e && e->type() == EntityType::Polyline && static_cast<const PolylineEntity&>(*e).closed;
             text = closed ? tr("Enter an option [Open/Join/Fit/Spline/Decurve/Reverse/Undo]:")
                           : tr("Enter an option [Close/Join/Fit/Spline/Decurve/Reverse/Undo]:");
+        }
+        return true;
+    }
+    case Tool::Buffer: {
+        static const char* caps[] = {QT_TR_NOOP("Round"), QT_TR_NOOP("Flat"), QT_TR_NOOP("Square")};
+        static const char* joins[] = {QT_TR_NOOP("Round"), QT_TR_NOOP("Miter"), QT_TR_NOOP("Bevel")};
+        switch (m_step) {
+        case 0:
+            text = tr("Specify buffer distance or [Segments/End cap/Join/Dissolve] <%1>:").arg(fmt(m_bufDist))
+                   + QStringLiteral("  (%1, %2, %3, %4)")
+                         .arg(tr("%n segment(s)", nullptr, m_bufSegs), tr(caps[m_bufCap]), tr(joins[m_bufJoin]),
+                              m_bufDissolve ? tr("dissolved") : tr("not dissolved"));
+            break;
+        case 1: text = tr("Segments per quarter circle <%1>:").arg(m_bufSegs); break;
+        case 2: text = tr("End cap style [Round/Flat/Square] <%1>:").arg(tr(caps[m_bufCap])); break;
+        case 3: text = tr("Join style [Round/Miter/Bevel] <%1>:").arg(tr(joins[m_bufJoin])); break;
+        default: text = tr("Dissolve result [Yes/No] <%1>:").arg(m_bufDissolve ? tr("Yes") : tr("No")); break;
         }
         return true;
     }
@@ -226,6 +246,7 @@ bool ToolManager::editAfterSelection()
         break;
     }
     case Tool::DrawOrder:
+    case Tool::Buffer:
         prompt();
         return true;
     default:
@@ -317,6 +338,37 @@ void ToolManager::editJoin(const std::vector<quint64>& ids)
         changes.push_back({order[best.used[k]], nullptr});
     m_doc->modifyEntities(changes, {}, tr("Join"));
     emit message(tr("%1 objects joined into 1 %2.").arg(best.used.size()).arg(best.joined->typeName().toLower()));
+}
+
+// BUFFER (como no QGIS): contorno fechado a uma distância dos objetos.
+void ToolManager::editBuffer()
+{
+    std::vector<EntityPtr> keep;
+    std::vector<const Entity*> objects;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id)) {
+            keep.push_back(e);
+            objects.push_back(e.get());
+        }
+    buffer::Options o;
+    o.distance = m_bufDist;
+    o.segments = m_bufSegs;
+    o.cap = buffer::Cap(m_bufCap);
+    o.join = buffer::Join(m_bufJoin);
+    o.dissolve = m_bufDissolve;
+    const auto rings = buffer::compute(objects, o);
+    std::vector<EntityPtr> added;
+    for (const auto& ring : rings)
+        added.push_back(std::make_shared<PolylineEntity>(ring, true));
+    if (!added.empty())
+        m_doc->addNewEntities(added, tr("Buffer"));
+    if (added.empty())
+        emit message(m_bufDist < 0 ? tr("No buffer was created: a negative distance only shrinks closed shapes, and these vanished.")
+                                   : tr("No buffer was created: select points, lines, arcs, circles or polylines."));
+    else
+        emit message(tr("%n buffer polygon(s) created at %1.", nullptr, int(added.size())).arg(fmt(m_bufDist)));
+    m_doc->clearSelection();
+    finish();
 }
 
 void ToolManager::editOverkill(const std::vector<quint64>& ids)
@@ -905,6 +957,77 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         prompt();
         return true;
     }
+    case Tool::Buffer:
+        switch (m_step) {
+        case 0:
+            if (num) {
+                if (v == 0.0) {
+                    emit message(tr("The distance cannot be zero."));
+                    prompt();
+                    return true;
+                }
+                m_bufDist = v;
+                editBuffer();
+                return true;
+            }
+            if (isOption(upper, {"S", "SEGMENTS", "SEG", "SEGMENTOS"}))
+                m_step = 1;
+            else if (isOption(upper, {"E", "ENDCAP", "END", "EXTREMIDADE", "PONTA"}))
+                m_step = 2;
+            else if (isOption(upper, {"J", "JOIN", "JUNCAO", "JUNÇÃO", "CANTO"}))
+                m_step = 3;
+            else if (isOption(upper, {"D", "DISSOLVE", "DISSOLVER"}))
+                m_step = 4;
+            else
+                emit message(tr("Enter a distance or an option."));
+            prompt();
+            return true;
+        case 1:
+            if (!num || v < 1 || v > 100) {
+                emit message(tr("Enter a whole number from 1 to 100."));
+                prompt();
+                return true;
+            }
+            m_bufSegs = int(std::lround(v));
+            break;
+        case 2:
+            if (isOption(upper, {"R", "ROUND", "REDONDO", "REDONDA"}))
+                m_bufCap = 0;
+            else if (isOption(upper, {"F", "FLAT", "P", "PLANO", "RETO", "RETA"}))
+                m_bufCap = 1;
+            else if (isOption(upper, {"S", "SQ", "SQUARE", "Q", "QUADRADO", "QUADRADA"}))
+                m_bufCap = 2;
+            else {
+                prompt();
+                return true;
+            }
+            break;
+        case 3:
+            if (isOption(upper, {"R", "ROUND", "REDONDO", "REDONDA"}))
+                m_bufJoin = 0;
+            else if (isOption(upper, {"M", "MITER", "MITRE", "ESQUADRIA", "V", "VIVO"}))
+                m_bufJoin = 1;
+            else if (isOption(upper, {"B", "BEVEL", "CHANFRO", "CHANFRADO", "C"}))
+                m_bufJoin = 2;
+            else {
+                prompt();
+                return true;
+            }
+            break;
+        default:
+            if (isOption(upper, {"Y", "YES", "S", "SIM"}))
+                m_bufDissolve = true;
+            else if (isOption(upper, {"N", "NO", "NAO", "NÃO"}))
+                m_bufDissolve = false;
+            else {
+                prompt();
+                return true;
+            }
+            break;
+        }
+        m_step = 0;
+        prompt();
+        return true;
     case Tool::DrawOrder:
         if (m_step != 0)
             return false;
@@ -1053,6 +1176,14 @@ bool ToolManager::editEnter()
         if (m_step == 0) {
             editDrawOrder(3, 0);
             return true;
+        }
+        return true;
+    case Tool::Buffer:
+        if (m_step == 0)
+            editBuffer();
+        else {
+            m_step = 0;
+            prompt();
         }
         return true;
     case Tool::Break:

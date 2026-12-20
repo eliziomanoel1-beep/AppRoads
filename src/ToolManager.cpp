@@ -131,6 +131,7 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("LENGTHEN"), Tool::Lengthen}, {QStringLiteral("LEN"), Tool::Lengthen}, {QStringLiteral("ALONGAR"), Tool::Lengthen},
         {QStringLiteral("REVERSE"), Tool::Reverse}, {QStringLiteral("INVERTER"), Tool::Reverse},
         {QStringLiteral("PEDIT"), Tool::Pedit}, {QStringLiteral("PE"), Tool::Pedit}, {QStringLiteral("EDITARPOLILINHA"), Tool::Pedit},
+        {QStringLiteral("BUFFER"), Tool::Buffer}, {QStringLiteral("BUF"), Tool::Buffer}, {QStringLiteral("AREADEINFLUENCIA"), Tool::Buffer},
         {QStringLiteral("OVERKILL"), Tool::Overkill}, {QStringLiteral("APAGARDUPLICADOS"), Tool::Overkill},
         {QStringLiteral("DRAWORDER"), Tool::DrawOrder}, {QStringLiteral("DR"), Tool::DrawOrder}, {QStringLiteral("ORDEM"), Tool::DrawOrder},
         {QStringLiteral("SETBYLAYER"), Tool::SetByLayer}, {QStringLiteral("PORLAYER"), Tool::SetByLayer},
@@ -224,7 +225,7 @@ bool ToolManager::needsSelection(Tool tool)
     return tool == Tool::Move || tool == Tool::Copy || tool == Tool::Rotate || tool == Tool::Erase
            || tool == Tool::Mirror || tool == Tool::Scale || tool == Tool::Explode || tool == Tool::Array
            || tool == Tool::BAction || tool == Tool::BVisHide || tool == Tool::BVisShow || tool == Tool::List
-           || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::DrawOrder
+           || tool == Tool::Join || tool == Tool::Reverse || tool == Tool::Overkill || tool == Tool::Buffer || tool == Tool::DrawOrder
            || tool == Tool::SetByLayer || tool == Tool::Region || tool == Tool::MLeaderAlign || tool == Tool::MLeaderCollect || tool == Tool::SelectThen
            || tool == Tool::DelConstraint || tool == Tool::AutoConstrain || tool == Tool::ConstraintBar || tool == Tool::XClip || tool == Tool::Align || tool == Tool::ArrayPath;
 }

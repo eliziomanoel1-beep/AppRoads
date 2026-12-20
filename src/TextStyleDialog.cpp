@@ -1,4 +1,5 @@
 #include "TextStyleDialog.h"
+#include "Theme.h"
 
 #include "Document.h"
 #include "Geometry.h"
@@ -77,7 +78,7 @@ TextStyleDialog::TextStyleDialog(Document* doc, QWidget* parent)
     m_preview = new QLabel(QStringLiteral("AaBb123"), this);
     m_preview->setMinimumHeight(60);
     m_preview->setAlignment(Qt::AlignCenter);
-    m_preview->setStyleSheet(QStringLiteral("background: #0D1320; border: 1px solid #26324A; color: #E6EDF7;"));
+    Theme::setStyleSheet(m_preview, QStringLiteral("background: #0D1320; border: 1px solid #26324A; color: #E6EDF7;"));
     middle->addWidget(m_preview);
     middle->addStretch();
     body->addLayout(middle, 1);

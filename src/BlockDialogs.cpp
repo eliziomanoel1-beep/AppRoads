@@ -1,4 +1,5 @@
 #include "BlockDialogs.h"
+#include "Theme.h"
 
 #include "Document.h"
 
@@ -97,7 +98,7 @@ BlockAttributeManager::BlockAttributeManager(Document* doc, const QString& block
     m_found = new QLabel(this);
     layout->addWidget(m_found);
     auto* note = new QLabel(tr("The changes are applied to the existing references of the block."), this);
-    note->setStyleSheet(QStringLiteral("color: #9AA8BD"));
+    Theme::setStyleSheet(note, QStringLiteral("color: #9AA8BD"));
     layout->addWidget(note);
 
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
@@ -303,7 +304,7 @@ AttributeEditor::AttributeEditor(Document* doc, quint64 id, QWidget* parent)
         }
     layout->addWidget(m_table, 1);
     auto* hint = new QLabel(tr("Double-click a value to change it."), this);
-    hint->setStyleSheet(QStringLiteral("color: #9AA8BD"));
+    Theme::setStyleSheet(hint, QStringLiteral("color: #9AA8BD"));
     layout->addWidget(hint);
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Apply, this);
     connect(box, &QDialogButtonBox::accepted, this, [this] {

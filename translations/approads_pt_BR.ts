@@ -1322,6 +1322,10 @@
         <source>Program options (files, display, save version, drafting, selection, profiles)</source>
         <translation>Opções do programa (arquivos, tela, versão de salvar, desenho, seleção, perfis)</translation>
     </message>
+    <message>
+        <source>Draws closed outlines at a distance around points, lines and polygons (like the GIS buffer)</source>
+        <translation>Desenha contornos fechados a uma distância em volta de pontos, linhas e polígonos (como o buffer do SIG)</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2270,6 +2274,54 @@
     <message>
         <source>Edit array</source>
         <translation>Editar matriz</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Superior</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Inferior</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Front</source>
+        <translation>Frente</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Trás</translation>
+    </message>
+    <message>
+        <source>SW Isometric</source>
+        <translation>Isométrica SO</translation>
+    </message>
+    <message>
+        <source>SE Isometric</source>
+        <translation>Isométrica SE</translation>
+    </message>
+    <message>
+        <source>NE Isometric</source>
+        <translation>Isométrica NE</translation>
+    </message>
+    <message>
+        <source>NW Isometric</source>
+        <translation>Isométrica NO</translation>
+    </message>
+    <message>
+        <source>Custom View</source>
+        <translation>Vista personalizada</translation>
+    </message>
+    <message>
+        <source>2D Wireframe</source>
+        <translation>Estrutura de arame 2D</translation>
     </message>
 </context>
 <context>
@@ -8250,6 +8302,113 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts.</source>
         <translation>O R12 guarda só o Model: o que o R12 não tem (MText, cotas, hachuras, splines, tabelas...) foi salvo como linhas, polilinhas e textos.</translation>
     </message>
+    <message>
+        <source>Buffer (BUF)</source>
+        <translation>Buffer (BUF)</translation>
+    </message>
+    <message>
+        <source>Buffer</source>
+        <translation>Buffer</translation>
+    </message>
+    <message>
+        <source>Viewport Configuration List</source>
+        <translation>Configurações de janelas</translation>
+    </message>
+    <message>
+        <source>Configure...</source>
+        <translation>Configurar...</translation>
+    </message>
+    <message>
+        <source>ViewCube</source>
+        <translation>ViewCube</translation>
+    </message>
+    <message>
+        <source>UCS Icon</source>
+        <translation>Ícone do UCS</translation>
+    </message>
+    <message>
+        <source>Orbit (3DORBIT)</source>
+        <translation>Orbitar (3DORBIT)</translation>
+    </message>
+    <message>
+        <source>2D Wireframe</source>
+        <translation>Estrutura de arame 2D</translation>
+    </message>
+    <message>
+        <source>Wireframe</source>
+        <translation>Estrutura de arame</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <source>Realistic</source>
+        <translation>Realista</translation>
+    </message>
+    <message>
+        <source>Conceptual</source>
+        <translation>Conceitual</translation>
+    </message>
+    <message>
+        <source>Shaded</source>
+        <translation>Sombreado</translation>
+    </message>
+    <message>
+        <source>Shaded with edges</source>
+        <translation>Sombreado com arestas</translation>
+    </message>
+    <message>
+        <source>Shades of Gray</source>
+        <translation>Tons de cinza</translation>
+    </message>
+    <message>
+        <source>Sketchy</source>
+        <translation>Esboço</translation>
+    </message>
+    <message>
+        <source>X-Ray</source>
+        <translation>Raio X</translation>
+    </message>
+    <message>
+        <source>Only 2D Wireframe is available for now</source>
+        <translation>Por enquanto só há Estrutura de arame 2D</translation>
+    </message>
+</context>
+<context>
+    <name>Options</name>
+    <message>
+        <source>Uniform background</source>
+        <translation>Fundo</translation>
+    </message>
+    <message>
+        <source>Crosshairs</source>
+        <translation>Cruz do cursor</translation>
+    </message>
+    <message>
+        <source>Grid major lines</source>
+        <translation>Linhas principais da grade</translation>
+    </message>
+    <message>
+        <source>Grid minor lines</source>
+        <translation>Linhas secundárias da grade</translation>
+    </message>
+    <message>
+        <source>Grid coordinates</source>
+        <translation>Coordenadas da grade</translation>
+    </message>
+    <message>
+        <source>Autosnap marker</source>
+        <translation>Marcador do snap</translation>
+    </message>
+    <message>
+        <source>Selection highlight</source>
+        <translation>Destaque da seleção</translation>
+    </message>
+    <message>
+        <source>Command preview</source>
+        <translation>Prévia dos comandos</translation>
+    </message>
 </context>
 <context>
     <name>OptionsDialog</name>
@@ -8648,6 +8807,74 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>(current)</source>
         <translation>(atual)</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Escuro</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Claro</translation>
+    </message>
+    <message>
+        <source>Color theme:</source>
+        <translation>Tema de cores:</translation>
+    </message>
+    <message>
+        <source>Colors...</source>
+        <translation>Cores...</translation>
+    </message>
+    <message>
+        <source>Restore Default Colors</source>
+        <translation>Restaurar cores padrão</translation>
+    </message>
+    <message>
+        <source>Drawing Window Colors</source>
+        <translation>Cores da janela de desenho</translation>
+    </message>
+    <message>
+        <source>2D model space</source>
+        <translation>Model 2D</translation>
+    </message>
+    <message>
+        <source>Sheet / layout</source>
+        <translation>Folha / layout</translation>
+    </message>
+    <message>
+        <source>Context:</source>
+        <translation>Contexto:</translation>
+    </message>
+    <message>
+        <source>Interface element:</source>
+        <translation>Elemento:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Cor:</translation>
+    </message>
+    <message>
+        <source>Restore current element</source>
+        <translation>Restaurar o elemento</translation>
+    </message>
+    <message>
+        <source>Restore current context</source>
+        <translation>Restaurar o contexto</translation>
+    </message>
+    <message>
+        <source>Restore all contexts</source>
+        <translation>Restaurar tudo</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>Prévia:</translation>
+    </message>
+    <message>
+        <source>Apply &amp;&amp; Close</source>
+        <translation>Aplicar e fechar</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation>Selecionar cor</translation>
     </message>
 </context>
 <context>
@@ -10648,6 +10875,13 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
     <message>
         <source>Use letters, digits and _ in the name (start with a letter).</source>
         <translation>Use letras, números e _ no nome (comece com uma letra).</translation>
+    </message>
+</context>
+<context>
+    <name>RibbonPanel</name>
+    <message>
+        <source>More %1 tools</source>
+        <translation>Mais ferramentas de %1</translation>
     </message>
 </context>
 <context>
@@ -14014,6 +14248,86 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>The angle must be between 0 and 180.</source>
         <translation>O ângulo tem de estar entre 0 e 180.</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>Redondo</translation>
+    </message>
+    <message>
+        <source>Flat</source>
+        <translation>Reto</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Quadrado</translation>
+    </message>
+    <message>
+        <source>Miter</source>
+        <translation>Vivo</translation>
+    </message>
+    <message>
+        <source>Bevel</source>
+        <translation>Chanfrado</translation>
+    </message>
+    <message>
+        <source>Specify buffer distance or [Segments/End cap/Join/Dissolve] &lt;%1&gt;:</source>
+        <translation>Indique a distância do buffer ou [Segmentos/Extremidade/Junção/Dissolver] &lt;%1&gt;:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n segment(s)</source>
+        <translation><numerusform>%n segmento</numerusform><numerusform>%n segmentos</numerusform></translation>
+    </message>
+    <message>
+        <source>dissolved</source>
+        <translation>dissolvido</translation>
+    </message>
+    <message>
+        <source>not dissolved</source>
+        <translation>sem dissolver</translation>
+    </message>
+    <message>
+        <source>Segments per quarter circle &lt;%1&gt;:</source>
+        <translation>Segmentos por quarto de círculo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>End cap style [Round/Flat/Square] &lt;%1&gt;:</source>
+        <translation>Extremidade [Redondo/Reto/Quadrado] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Join style [Round/Miter/Bevel] &lt;%1&gt;:</source>
+        <translation>Junção [Redondo/Vivo/Chanfrado] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Dissolve result [Yes/No] &lt;%1&gt;:</source>
+        <translation>Dissolver o resultado [Sim/Não] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Buffer</source>
+        <translation>Buffer</translation>
+    </message>
+    <message>
+        <source>No buffer was created: a negative distance only shrinks closed shapes, and these vanished.</source>
+        <translation>Nenhum buffer criado: distância negativa só encolhe formas fechadas, e elas sumiram.</translation>
+    </message>
+    <message>
+        <source>No buffer was created: select points, lines, arcs, circles or polylines.</source>
+        <translation>Nenhum buffer criado: selecione pontos, linhas, arcos, círculos ou polilinhas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n buffer polygon(s) created at %1.</source>
+        <translation><numerusform>%n polígono de buffer criado a %1.</numerusform><numerusform>%n polígonos de buffer criados a %1.</numerusform></translation>
+    </message>
+    <message>
+        <source>The distance cannot be zero.</source>
+        <translation>A distância não pode ser zero.</translation>
+    </message>
+    <message>
+        <source>Enter a distance or an option.</source>
+        <translation>Digite uma distância ou uma opção.</translation>
+    </message>
+    <message>
+        <source>Enter a whole number from 1 to 100.</source>
+        <translation>Digite um número inteiro de 1 a 100.</translation>
     </message>
 </context>
 <context>

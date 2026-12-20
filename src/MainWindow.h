@@ -104,6 +104,7 @@ private:
     void xrefManager();
     void attachImageDialog();
     void showCompassMenu(const QPoint& globalPos);
+    void showViewportControlMenu(int which, const QPoint& globalPos);
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();
     // Layouts (folhas)

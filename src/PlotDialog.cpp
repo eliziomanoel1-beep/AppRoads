@@ -1,4 +1,5 @@
 #include "PlotDialog.h"
+#include "Theme.h"
 
 #include "AppOptions.h"
 
@@ -179,7 +180,7 @@ PlotDialog::PlotDialog(Document* doc, int space, const Box& displayBox, Mode mod
     m_preview = new QLabel(this);
     m_preview->setMinimumSize(460, 340);
     m_preview->setAlignment(Qt::AlignCenter);
-    m_preview->setStyleSheet(QStringLiteral("background: #1a2438;"));
+    Theme::setStyleSheet(m_preview, QStringLiteral("background: #1a2438;"));
     m_info = new QLabel(this);
     m_info->setWordWrap(true);
     right->addWidget(new QLabel(tr("Preview:"), this));

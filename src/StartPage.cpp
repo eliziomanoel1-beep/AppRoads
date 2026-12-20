@@ -1,4 +1,5 @@
 #include "StartPage.h"
+#include "Theme.h"
 
 #include "AppOptions.h"
 
@@ -244,7 +245,7 @@ StartPage::StartPage(QWidget* parent)
 {
     setObjectName(QStringLiteral("StartPage"));
     setAttribute(Qt::WA_StyledBackground, true);
-    setStyleSheet(QStringLiteral(
+    Theme::setStyleSheet(this, QStringLiteral(
         "#StartPage { background: #0d1320; }"
         "#StartHero { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #0f2a1f, stop:0.55 #131b2b, stop:1 #0a0f1a); border-bottom: 1px solid #26324a; }"
         "#StartTitle { color: #ffffff; font-size: 26pt; font-weight: 700; }"
@@ -448,7 +449,7 @@ StartPage::StartPage(QWidget* parent)
     {
         // Frase do autor, discreta no canto de baixo.
         auto* faith = new QLabel(QStringLiteral("Deus é fiel"), this);
-        faith->setStyleSheet(QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 2px 10px 4px 0;"));
+        Theme::setStyleSheet(faith, QStringLiteral("color: #6b7a90; font-size: 10px; font-style: italic; padding: 2px 10px 4px 0;"));
         root->addWidget(faith, 0, Qt::AlignRight);
     }
 

@@ -1,8 +1,11 @@
 #pragma once
 // Configurações do programa (janela OPTIONS), como no AutoCAD. Ficam no registro
 // (QSettings, grupo "options/"), por perfil.
+#include <QColor>
 #include <QString>
 #include <QStringList>
+
+#include <vector>
 
 struct AppOptions {
     // Files
@@ -56,4 +59,31 @@ struct AppOptions {
 };
 
 AppOptions& appOptions();
+
+// Cores da área de desenho (OPTIONS > Display > Colors), como o "Drawing Window Colors".
+struct DrawColors {
+    // 2D model space
+    QColor background{0x0d, 0x13, 0x20};
+    QColor cursor{230, 230, 230};
+    QColor gridMajor{0x26, 0x32, 0x4a};
+    QColor gridMinor{0x17, 0x20, 0x33};
+    QColor gridLabel{0x9a, 0xa8, 0xbd};
+    QColor snap{0xff, 0xd2, 0x1f};
+    QColor selection{0x2b, 0xc4, 0x6a};
+    QColor preview{255, 196, 80};
+    // Sheet / layout
+    QColor sheetBackground{0x1a, 0x24, 0x38};
+    QColor sheetCursor{25, 25, 25};
+
+    struct Item {
+        int context; // 0 = model, 1 = layout
+        const char* key;
+        const char* label;
+        QColor DrawColors::*field;
+    };
+    static const std::vector<Item>& items();
+    void load();
+    void save() const;
+};
+DrawColors& drawColors();
 QString currentProfile();

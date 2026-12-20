@@ -1,11 +1,16 @@
 #include "OptionsDialog.h"
 
 #include "Dxf.h"
+#include "Theme.h"
 #include "Plot.h"
 
 #include <QApplication>
+#include <QCoreApplication>
+#include <QPainter>
+#include <QGridLayout>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -106,6 +111,8 @@ OptionsDialog::OptionsDialog(const QString& drawingName, int tab, QWidget* paren
 {
     setWindowTitle(tr("Options"));
     m_o = appOptions();
+    m_colors = drawColors();
+    m_light = Theme::light();
     const QSettings s;
     m_xrefFade = s.value(QStringLiteral("xrefFade"), 50).toInt();
     m_lockFade = s.value(QStringLiteral("layLockFade"), 50).toInt();
@@ -156,6 +163,9 @@ void OptionsDialog::apply()
 {
     appOptions() = m_o;
     m_o.save();
+    drawColors() = m_colors;
+    m_colors.save();
+    Theme::setLight(m_light);
     QSettings s;
     s.setValue(QStringLiteral("xrefFade"), m_xrefFade);
     s.setValue(QStringLiteral("layLockFade"), m_lockFade);
@@ -252,8 +262,28 @@ QWidget* OptionsDialog::displayTab()
     QVBoxLayout *l, *r;
     QWidget* w = page(this, l, r);
     QGroupBox* win = group(tr("Window Elements"), l);
+    auto* theme = new QComboBox(w);
+    theme->addItem(tr("Dark"));
+    theme->addItem(tr("Light"));
+    theme->setCurrentIndex(m_light ? 1 : 0);
+    connect(theme, &QComboBox::currentIndexChanged, this, [this](int i) { m_light = i == 1; });
+    add(win, labeled(tr("Color theme:"), theme));
     add(win, check(tr("Display File Tabs"), m_o.fileTabs, w));
     add(win, check(tr("Show ToolTips"), m_o.showTooltips, w));
+    auto* colorRow = new QWidget(w);
+    auto* ch = new QHBoxLayout(colorRow);
+    ch->setContentsMargins(0, 6, 0, 0);
+    auto* colors = new QPushButton(tr("Colors..."), colorRow);
+    auto* restore = new QPushButton(tr("Restore Default Colors"), colorRow);
+    ch->addWidget(colors);
+    ch->addWidget(restore);
+    ch->addStretch();
+    connect(colors, &QPushButton::clicked, this, &OptionsDialog::editColors);
+    connect(restore, &QPushButton::clicked, this, [this] {
+        m_colors = DrawColors(); // cores da área de desenho voltam ao padrão
+    });
+    theme->setObjectName(QStringLiteral("ThemeCombo"));
+    add(win, colorRow);
     QGroupBox* lay = group(tr("Layout elements"), l);
     add(lay, check(tr("Display Layout and Model tabs"), m_o.layoutTabs, w));
     l->addStretch();
@@ -264,6 +294,144 @@ QWidget* OptionsDialog::displayTab()
     add(fade, labeled(tr("Locked layer fading (negative = off):"), sliderSpin(-90, 90, m_lockFade, w)));
     r->addStretch();
     return w;
+}
+
+// Janela "Drawing Window Colors": contexto, elemento e cor, com Restaurar.
+void OptionsDialog::editColors()
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Drawing Window Colors"));
+    DrawColors work = m_colors;
+    auto* grid = new QGridLayout(&dlg);
+    auto* contexts = new QListWidget(&dlg);
+    contexts->addItems({tr("2D model space"), tr("Sheet / layout")});
+    auto* elements = new QListWidget(&dlg);
+    auto* swatch = new QPushButton(&dlg);
+    swatch->setMinimumWidth(160);
+    auto* preview = new QLabel(&dlg);
+    preview->setMinimumSize(260, 150);
+    preview->setAlignment(Qt::AlignCenter);
+    grid->addWidget(new QLabel(tr("Context:"), &dlg), 0, 0);
+    grid->addWidget(new QLabel(tr("Interface element:"), &dlg), 0, 1);
+    grid->addWidget(new QLabel(tr("Color:"), &dlg), 0, 2);
+    grid->addWidget(contexts, 1, 0, 3, 1);
+    grid->addWidget(elements, 1, 1, 3, 1);
+    grid->addWidget(swatch, 1, 2);
+    auto* restoreElement = new QPushButton(tr("Restore current element"), &dlg);
+    auto* restoreContext = new QPushButton(tr("Restore current context"), &dlg);
+    auto* restoreAll = new QPushButton(tr("Restore all contexts"), &dlg);
+    auto* side = new QVBoxLayout;
+    side->addWidget(restoreElement);
+    side->addWidget(restoreContext);
+    side->addWidget(restoreAll);
+    side->addStretch();
+    grid->addLayout(side, 2, 2);
+    grid->addWidget(new QLabel(tr("Preview:"), &dlg), 4, 0);
+    grid->addWidget(preview, 5, 0, 1, 3);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    buttons->button(QDialogButtonBox::Ok)->setText(tr("Apply && Close"));
+    grid->addWidget(buttons, 6, 0, 1, 3);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+
+    auto current = [&]() -> const DrawColors::Item* {
+        const QListWidgetItem* it = elements->currentItem();
+        if (!it)
+            return nullptr;
+        return &DrawColors::items()[size_t(it->data(Qt::UserRole).toInt())];
+    };
+    auto icon = [](const QColor& c) {
+        QPixmap pm(14, 14);
+        pm.fill(c);
+        return QIcon(pm);
+    };
+    auto drawPreview = [&] {
+        const bool sheet = contexts->currentRow() == 1;
+        QPixmap pm(260, 150);
+        pm.fill(sheet ? work.sheetBackground : work.background);
+        QPainter p(&pm);
+        if (sheet) {
+            p.fillRect(QRect(40, 20, 180, 110), Qt::white);
+            p.setPen(work.sheetCursor);
+        } else {
+            for (int x = 0; x < 260; x += 13)
+                p.setPen(x % 65 == 0 ? work.gridMajor : work.gridMinor), p.drawLine(x, 0, x, 150);
+            for (int y = 0; y < 150; y += 13)
+                p.setPen(y % 65 == 0 ? work.gridMajor : work.gridMinor), p.drawLine(0, y, 260, y);
+            p.setPen(QPen(work.selection, 2));
+            p.drawLine(30, 120, 120, 40);
+            p.setPen(QPen(work.preview, 1, Qt::DashLine));
+            p.drawLine(120, 40, 200, 110);
+            p.setPen(QPen(work.snap, 2));
+            p.drawRect(114, 34, 12, 12);
+            p.setPen(work.gridLabel);
+            p.drawText(QPointF(4, 146), QStringLiteral("500000.00"));
+            p.setPen(work.cursor);
+        }
+        p.drawLine(130, 60, 230, 60);
+        p.drawLine(180, 20, 180, 100);
+        p.end();
+        preview->setPixmap(pm);
+    };
+    auto fillElements = [&] {
+        const int ctx = contexts->currentRow();
+        elements->clear();
+        const auto& items = DrawColors::items();
+        for (size_t i = 0; i < items.size(); ++i) {
+            if (items[i].context != ctx)
+                continue;
+            auto* it = new QListWidgetItem(icon(work.*items[i].field), QCoreApplication::translate("Options", items[i].label), elements);
+            it->setData(Qt::UserRole, int(i));
+        }
+        elements->setCurrentRow(0);
+        drawPreview();
+    };
+    auto showSwatch = [&] {
+        if (const auto* it = current()) {
+            const QColor c = work.*it->field;
+            swatch->setIcon(icon(c));
+            swatch->setText(c.name().toUpper());
+        }
+    };
+    auto refresh = [&] {
+        for (int r = 0; r < elements->count(); ++r)
+            elements->item(r)->setIcon(icon(work.*DrawColors::items()[size_t(elements->item(r)->data(Qt::UserRole).toInt())].field));
+        showSwatch();
+        drawPreview();
+    };
+    connect(contexts, &QListWidget::currentRowChanged, &dlg, [&] { fillElements(); });
+    connect(elements, &QListWidget::currentRowChanged, &dlg, [&] { showSwatch(); });
+    connect(swatch, &QPushButton::clicked, &dlg, [&] {
+        const auto* it = current();
+        if (!it)
+            return;
+        const QColor c = QColorDialog::getColor(work.*it->field, &dlg, tr("Select Color"));
+        if (c.isValid()) {
+            work.*it->field = c;
+            refresh();
+        }
+    });
+    connect(restoreElement, &QPushButton::clicked, &dlg, [&] {
+        if (const auto* it = current()) {
+            work.*it->field = DrawColors().*it->field;
+            refresh();
+        }
+    });
+    connect(restoreContext, &QPushButton::clicked, &dlg, [&] {
+        const DrawColors def;
+        for (const auto& it : DrawColors::items())
+            if (it.context == contexts->currentRow())
+                work.*it.field = def.*it.field;
+        refresh();
+    });
+    connect(restoreAll, &QPushButton::clicked, &dlg, [&] {
+        work = DrawColors();
+        refresh();
+    });
+    contexts->setCurrentRow(0);
+    fillElements();
+    if (dlg.exec() == QDialog::Accepted)
+        m_colors = work;
 }
 
 // ---------------------------------------------------------------- Open and Save

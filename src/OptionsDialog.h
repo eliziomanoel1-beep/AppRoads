@@ -38,7 +38,11 @@ private:
     QWidget* profilesTab();
     void refreshProfiles();
 
+    void editColors();
+
     AppOptions m_o;
+    DrawColors m_colors;
+    bool m_light = false;
     int m_xrefFade = 50;
     int m_lockFade = 50;
     int m_saveVersion = 0;

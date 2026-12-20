@@ -58,6 +58,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("MATCHPROP"), L({"MA", "PAINTER"}), QCoreApplication::translate("CommandCatalog", "Copies the properties of one object to others"), QStringLiteral("matchprop")},
         {QStringLiteral("DRAWORDER"), L({"DR", "ORDEM"}), QCoreApplication::translate("CommandCatalog", "Changes the draw order: above or under other objects, front or back"), QStringLiteral("draworder")},
         {QStringLiteral("GRADIENT"), L({"GD", "GRADIENTE"}), QCoreApplication::translate("CommandCatalog", "Fills a closed area with a two-color gradient"), QStringLiteral("gradient")},
+        {QStringLiteral("BUFFER"), L({"BUF", "AREADEINFLUENCIA"}), QCoreApplication::translate("CommandCatalog", "Draws closed outlines at a distance around points, lines and polygons (like the GIS buffer)"), QStringLiteral("buffer")},
         {QStringLiteral("REGION"), L({"REG", "REGIAO"}), QCoreApplication::translate("CommandCatalog", "Turns closed objects (or lines and arcs that close) into regions"), QStringLiteral("region")},
         {QStringLiteral("HELIX"), L({"HELICE"}), QCoreApplication::translate("CommandCatalog", "Draws a helix (spiral): base and top radius, height, turns and twist"), QStringLiteral("helix")},
         {QStringLiteral("BREAK"), L({"BR", "QUEBRAR"}), QCoreApplication::translate("CommandCatalog", "Breaks an object between two points"), QStringLiteral("break")},

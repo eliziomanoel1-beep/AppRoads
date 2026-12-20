@@ -1,4 +1,5 @@
 #include "TextEditor.h"
+#include "Theme.h"
 
 #include "DrawingView.h"
 #include "Entity.h"
@@ -34,7 +35,7 @@ TextEditor::TextEditor(DrawingView* view)
 {
     setObjectName(QStringLiteral("TextEditor"));
     setFrameShape(QFrame::NoFrame);
-    setStyleSheet(QStringLiteral(
+    Theme::setStyleSheet(this, QStringLiteral(
         "#TextEditor { background: transparent; }"
         "#TextEditorBar { background: #1a2438; border: 1px solid #33415e; border-radius: 3px; }"
         "QPlainTextEdit { background: rgba(20, 26, 32, 170); color: #f0f0f0; border: 1px dashed #2bc46a; }"));

@@ -1,5 +1,13 @@
 #include "Icons.h"
 
+#include "Theme.h"
+
+#include <QApplication>
+#include <QIconEngine>
+#include <QImage>
+#include <QStyle>
+#include <QStyleOption>
+
 #include <QHash>
 #include <QPainter>
 #include <QLinearGradient>
@@ -453,6 +461,20 @@ void paint(QPainter& p, const QString& name)
         p.drawPolyline(pts, 4);
         for (const QPointF& pt : pts)
             dot(p, pt);
+    } else if (name == QLatin1String("buffer")) {
+        // Linha no meio e o contorno de distância em volta (pontas redondas).
+        QPainterPath outline;
+        outline.addRoundedRect(QRectF(6, 18, 52, 28), 14, 14);
+        p.save();
+        QPen pen = p.pen();
+        pen.setColor(kAccent);
+        p.setPen(pen);
+        p.setBrush(QColor(kAccent.red(), kAccent.green(), kAccent.blue(), 45));
+        p.drawPath(outline);
+        p.restore();
+        p.drawLine(QPointF(20, 32), QPointF(44, 32));
+        dot(p, {20, 32}, kStroke);
+        dot(p, {44, 32}, kStroke);
     } else if (name == QLatin1String("helix")) {
         QPainterPath path(QPointF(32, 32));
         for (int i = 1; i <= 60; ++i) {
@@ -1378,6 +1400,53 @@ void paint(QPainter& p, const QString& name)
 
 } // namespace
 
+namespace {
+
+// Ícone que acompanha o tema: no Claro, os traços claros (cinza) viram escuros.
+class ThemedIconEngine : public QIconEngine
+{
+public:
+    explicit ThemedIconEngine(const QPixmap& dark) : m_dark(dark) {}
+    QIconEngine* clone() const override { return new ThemedIconEngine(*this); }
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
+    {
+        painter->drawPixmap(rect, pixmap(rect.size(), mode, state));
+    }
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State) override
+    {
+        QPixmap pm = (Theme::light() ? light() : m_dark).scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        if (mode == QIcon::Disabled) {
+            QStyleOption opt;
+            opt.palette = QApplication::palette();
+            return QApplication::style()->generatedIconPixmap(QIcon::Disabled, pm, &opt);
+        }
+        return pm;
+    }
+
+private:
+    const QPixmap& light()
+    {
+        if (m_light.isNull()) {
+            QImage img = m_dark.toImage().convertToFormat(QImage::Format_ARGB32);
+            for (int y = 0; y < img.height(); ++y) {
+                auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
+                for (int x = 0; x < img.width(); ++x) {
+                    const QColor c = QColor::fromRgba(line[x]);
+                    if (c.alpha() == 0 || c.hslSaturation() > 120 || c.lightness() < 120)
+                        continue;
+                    QColor d = QColor::fromHsl(c.hslHue() < 0 ? 0 : c.hslHue(), c.hslSaturation(), 290 - c.lightness(), c.alpha());
+                    line[x] = d.rgba();
+                }
+            }
+            m_light = QPixmap::fromImage(img);
+        }
+        return m_light;
+    }
+    QPixmap m_dark, m_light;
+};
+
+} // namespace
+
 QIcon Icons::get(const QString& name)
 {
     static QHash<QString, QIcon> cache;
@@ -1414,7 +1483,7 @@ QIcon Icons::get(const QString& name)
         p.setRenderHint(QPainter::Antialiasing);
         paint(p, name);
     }
-    QIcon icon(pixmap);
+    QIcon icon(new ThemedIconEngine(pixmap));
     cache.insert(name, icon);
     return icon;
 }

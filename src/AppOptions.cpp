@@ -1,5 +1,6 @@
 #include "AppOptions.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
@@ -103,6 +104,62 @@ QStringList AppOptions::keys()
     AppOptions o;
     eachField(o, [&](const char* key, auto&) { out << QStringLiteral("options/") + QLatin1String(key); });
     out << QStringLiteral("options/saveVersion") << QStringLiteral("xrefFade") << QStringLiteral("layLockFade")
-        << QStringLiteral("osnapModes") << QStringLiteral("designCenterFolder") << QStringLiteral("blocksPalette/library");
+        << QStringLiteral("osnapModes") << QStringLiteral("designCenterFolder") << QStringLiteral("blocksPalette/library")
+        << QStringLiteral("options/theme");
+    for (const DrawColors::Item& it : DrawColors::items())
+        out << QStringLiteral("colors/") + QLatin1String(it.key);
     return out;
+}
+
+// ---------------------------------------------------------------- cores da área de desenho
+
+const std::vector<DrawColors::Item>& DrawColors::items()
+{
+    static const std::vector<Item> list = {
+        {0, "background", QT_TRANSLATE_NOOP("Options", "Uniform background"), &DrawColors::background},
+        {0, "cursor", QT_TRANSLATE_NOOP("Options", "Crosshairs"), &DrawColors::cursor},
+        {0, "gridMajor", QT_TRANSLATE_NOOP("Options", "Grid major lines"), &DrawColors::gridMajor},
+        {0, "gridMinor", QT_TRANSLATE_NOOP("Options", "Grid minor lines"), &DrawColors::gridMinor},
+        {0, "gridLabel", QT_TRANSLATE_NOOP("Options", "Grid coordinates"), &DrawColors::gridLabel},
+        {0, "snap", QT_TRANSLATE_NOOP("Options", "Autosnap marker"), &DrawColors::snap},
+        {0, "selection", QT_TRANSLATE_NOOP("Options", "Selection highlight"), &DrawColors::selection},
+        {0, "preview", QT_TRANSLATE_NOOP("Options", "Command preview"), &DrawColors::preview},
+        {1, "sheetBackground", QT_TRANSLATE_NOOP("Options", "Uniform background"), &DrawColors::sheetBackground},
+        {1, "sheetCursor", QT_TRANSLATE_NOOP("Options", "Crosshairs"), &DrawColors::sheetCursor},
+    };
+    return list;
+}
+
+void DrawColors::load()
+{
+    const QSettings s;
+    *this = DrawColors();
+    for (const Item& it : items()) {
+        const QColor c(s.value(QStringLiteral("colors/") + QLatin1String(it.key)).toString());
+        if (c.isValid())
+            this->*it.field = c;
+    }
+}
+
+void DrawColors::save() const
+{
+    QSettings s;
+    const DrawColors def;
+    for (const Item& it : items()) {
+        const QString key = QStringLiteral("colors/") + QLatin1String(it.key);
+        if (this->*it.field == def.*it.field)
+            s.remove(key);
+        else
+            s.setValue(key, (this->*it.field).name());
+    }
+}
+
+DrawColors& drawColors()
+{
+    static DrawColors c = [] {
+        DrawColors x;
+        x.load();
+        return x;
+    }();
+    return c;
 }

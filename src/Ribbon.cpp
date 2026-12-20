@@ -62,10 +62,41 @@ RibbonPanel::RibbonPanel(const QString& title, QWidget* parent)
     m_grid->setVerticalSpacing(1);
     layout->addLayout(m_grid, 1);
 
-    auto* label = new QLabel(title, m_content);
-    label->setObjectName(QStringLiteral("RibbonPanelTitle"));
-    label->setAlignment(Qt::AlignCenter);
-    layout->addWidget(label);
+    m_title = new QLabel(title, m_content);
+    m_title->setObjectName(QStringLiteral("RibbonPanelTitle"));
+    m_title->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_title);
+}
+
+void RibbonPanel::addSlideOut(QWidget* widget)
+{
+    if (!m_slideOut) {
+        m_slideOut = new QFrame(this, Qt::Popup);
+        m_slideOut->setObjectName(QStringLiteral("RibbonPopup"));
+        auto* l = new QVBoxLayout(m_slideOut);
+        l->setContentsMargins(8, 6, 8, 6);
+        l->setSpacing(4);
+        // O título vira um botão com a seta: abre a parte de baixo do grupo.
+        m_titleButton = new QToolButton(m_content);
+        m_titleButton->setObjectName(QStringLiteral("RibbonPanelTitle"));
+        m_titleButton->setText(m_title->text() + QStringLiteral(" \u25BE"));
+        m_titleButton->setToolTip(tr("More %1 tools").arg(m_title->text()));
+        m_titleButton->setAutoRaise(true);
+        m_titleButton->setFocusPolicy(Qt::NoFocus);
+        m_titleButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        m_content->layout()->replaceWidget(m_title, m_titleButton);
+        m_title->hide();
+        connect(m_titleButton, &QToolButton::clicked, this, [this] {
+            m_slideOut->adjustSize();
+            const QPoint below = m_titleButton->mapToGlobal(QPoint(0, m_titleButton->height()));
+            m_slideOut->move(mapToGlobal(QPoint(0, 0)).x(), below.y());
+            m_slideOut->setMinimumWidth(std::min(width(), 420));
+            m_slideOut->show();
+        });
+    }
+    widget->setParent(m_slideOut);
+    widget->setFocusPolicy(Qt::NoFocus);
+    m_slideOut->layout()->addWidget(widget);
 }
 
 QToolButton* RibbonPanel::addLarge(const QIcon& icon, const QString& text, const QString& tip,
@@ -279,8 +310,13 @@ void Ribbon::fitPanels()
             sum += (collapsed[i] ? panels[i]->collapsedWidth() : panels[i]->expandedWidth()) + spacing;
         return sum;
     };
-    for (size_t i = panels.size(); i-- > 0 && total() > available;)
-        collapsed[i] = true;
+    // Menor prioridade recolhe primeiro; na mesma prioridade, da direita para a esquerda.
+    std::vector<size_t> order(panels.size());
+    for (size_t i = 0; i < order.size(); ++i)
+        order[i] = order.size() - 1 - i;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return panels[a]->priority() < panels[b]->priority(); });
+    for (size_t k = 0; k < order.size() && total() > available; ++k)
+        collapsed[order[k]] = true;
     for (size_t i = 0; i < panels.size(); ++i)
         panels[i]->setCollapsed(collapsed[i]);
 }

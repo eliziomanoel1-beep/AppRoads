@@ -26,6 +26,11 @@ public:
     QToolButton* addAction(QAction* action); // botão pequeno ligado a uma ação (liga/desliga)
     void addWidget(QWidget* widget, int columnSpan = 1);
     void newColumn();
+    // Parte que abre pela seta do título (como no AutoCAD): ferramentas menos usadas.
+    void addSlideOut(QWidget* widget);
+    // Grupos de prioridade maior só recolhem depois de todos os outros (ex.: Layers).
+    void setPriority(int priority) { m_priority = priority; }
+    int priority() const { return m_priority; }
 
     // Tela estreita: o grupo vira um botão só, que abre o grupo inteiro embaixo.
     void setCollapsed(bool collapsed);
@@ -41,6 +46,10 @@ private:
     QFrame* m_popup = nullptr;
     bool m_collapsed = false;
     QGridLayout* m_grid = nullptr;
+    QFrame* m_slideOut = nullptr;
+    class QLabel* m_title = nullptr;
+    QToolButton* m_titleButton = nullptr;
+    int m_priority = 0;
     int m_column = 0;
     int m_row = 0;
 };
