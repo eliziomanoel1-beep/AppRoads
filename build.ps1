@@ -41,7 +41,17 @@ if (Test-Path $exe) {
     catch { Rename-Item $exe ("InfoModel 3D.old" + (Get-Date -Format 'yyyyMMddHHmmss') + '.exe') }
 }
 
-# 4. Configura e compila
+# 4. Configura e compila. Se a pasta do projeto mudou de nome/lugar, o cache antigo
+#    do CMake aponta para o caminho velho: apaga só o cache e configura de novo.
+$cache = Join-Path $out 'CMakeCache.txt'
+if (Test-Path $cache) {
+    $home_ = (Select-String -Path $cache -Pattern '^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$' | Select-Object -First 1)
+    if ($home_ -and ((Resolve-Path $home_.Matches[0].Groups[1].Value -ErrorAction SilentlyContinue).Path -ne (Resolve-Path $root).Path)) {
+        Write-Host 'Pasta do projeto mudou: refazendo a configuração.'
+        Remove-Item $cache -Force
+        Remove-Item (Join-Path $out 'CMakeFiles') -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 cmake -S $root -B $out -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$($qt.FullName)"
 if ($LASTEXITCODE) { throw 'Falha ao configurar o projeto.' }
 if ($Jobs -gt 0) { cmake --build $out -j $Jobs } else { cmake --build $out }
