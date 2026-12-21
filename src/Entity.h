@@ -85,7 +85,8 @@ public:
     virtual void snapPoints(std::vector<SnapPoint>& out) const = 0;
 
     virtual double distanceTo(const WorldPoint& p, double pixelsPerMeter) const;
-    Box bounds(double pixelsPerMeter) const;
+    // Caixa do objeto (objetos grandes, como os de civil, guardam a sua).
+    virtual Box bounds(double pixelsPerMeter) const;
     bool insideBox(const Box& box, double pixelsPerMeter) const;
     bool crossesBox(const Box& box, double pixelsPerMeter) const;
 

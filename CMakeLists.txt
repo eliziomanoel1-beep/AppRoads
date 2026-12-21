@@ -289,7 +289,10 @@ foreach(target AppRoads tools_test)
     target_include_directories(${target} SYSTEM PRIVATE "${OCCT_ROOT}/inc")
     target_link_directories(${target} PRIVATE "${OCCT_ROOT}/win64/vc14/lib")
     target_link_libraries(${target} PRIVATE ${OCCT_LIBS} ${OCCT_STEP_LIBS} delayimp)
-    target_link_options(${target} PRIVATE /DELAYLOAD:TKDESTEP.dll /DELAYLOAD:TKXSBase.dll /DELAYLOAD:TKDE.dll)
+    # Open CASCADE só é carregado no primeiro uso (comando de sólido, desenho com sólidos): o programa abre mais rápido.
+    foreach(lib ${OCCT_LIBS} ${OCCT_STEP_LIBS})
+        target_link_options(${target} PRIVATE /DELAYLOAD:${lib}.dll)
+    endforeach()
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OCCT_DLLS} "$<TARGET_FILE_DIR:${target}>")
 endforeach()

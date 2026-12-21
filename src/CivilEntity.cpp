@@ -22,19 +22,59 @@ void CivilEntity::segments(std::vector<Segment>& out, double pixelsPerMeter) con
         e->segments(out, pixelsPerMeter);
 }
 
+const CivilEntity::Cache& CivilEntity::cache(double pixelsPerMeter) const
+{
+    // Superfície com milhares de segmentos: calcula uma vez por faixa de zoom (fator 4).
+    const double ppm = pixelsPerMeter > 0 ? pixelsPerMeter : 1.0;
+    if (!m_cache || ppm > m_cache->ppm * 4 || ppm < m_cache->ppm / 4) {
+        auto c = std::make_shared<Cache>();
+        c->ppm = ppm;
+        // A malha (triângulos) não conta para o clique: seleciona-se a superfície pelo contorno e pelas curvas.
+        for (const EntityPtr& e : items)
+            if (e->type() != EntityType::Modeler)
+                e->hitSegments(c->hits, ppm);
+        for (const Segment& s : c->hits) {
+            c->box.add(s.a);
+            c->box.add(s.b);
+        }
+        m_cache = c;
+    }
+    return *m_cache;
+}
+
 void CivilEntity::hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const
 {
-    // A malha (triângulos) não conta para o clique: seleciona-se a superfície pelo contorno e pelas curvas.
-    for (const EntityPtr& e : items)
-        if (e->type() != EntityType::Modeler)
-            e->hitSegments(out, pixelsPerMeter);
+    const Cache& c = cache(pixelsPerMeter);
+    out.insert(out.end(), c.hits.begin(), c.hits.end());
 }
+
+Box CivilEntity::bounds(double pixelsPerMeter) const { return cache(pixelsPerMeter).box; }
 
 void CivilEntity::snapPoints(std::vector<SnapPoint>& out) const
 {
-    for (const EntityPtr& e : items)
-        if (e->type() != EntityType::Text && e->type() != EntityType::Modeler)
-            e->snapPoints(out);
+    // Só os pontos que importam (como no Civil 3D): sem os vértices das curvas de nível.
+    if (items.empty())
+        return;
+    const Entity& first = *items.front();
+    switch (kind) {
+    case Kind::Surface: break;
+    case Kind::Alignment:
+    case Kind::Parcel:
+    case Kind::Point: first.snapPoints(out); break; // eixo, lote, ponto
+    case Kind::Structure:
+        if (first.type() == EntityType::Circle)
+            out.push_back({SnapType::Center, static_cast<const CircleEntity&>(first).center, first.elevation});
+        break;
+    case Kind::Pipe:
+        if (items.size() >= 3)
+            items[2]->snapPoints(out); // eixo do tubo: pontas e meio
+        break;
+    case Kind::Other:
+        for (const EntityPtr& e : items)
+            if (e->type() != EntityType::Text && e->type() != EntityType::Modeler)
+                e->snapPoints(out);
+        break;
+    }
 }
 
 void CivilEntity::texts(std::vector<TextPlacement>& out) const
@@ -45,6 +85,7 @@ void CivilEntity::texts(std::vector<TextPlacement>& out) const
 
 template <class F> void CivilEntity::transform(F f)
 {
+    m_cache.reset();
     // As partes são compartilhadas com as cópias (desfazer): muda uma cópia de cada.
     for (std::vector<EntityPtr>* list : {&items, &model})
         for (EntityPtr& e : *list) {

@@ -366,6 +366,10 @@ void MainWindow::createCivil()
     m_prospectorDock->setAllowedAreas(Qt::AllDockWidgetAreas);
     addDockWidget(Qt::LeftDockWidgetArea, m_prospectorDock);
     m_prospectorDock->hide();
+    connect(m_prospectorDock, &QDockWidget::visibilityChanged, this, [this](bool on) {
+        if (on)
+            refreshCivil();
+    });
 
     connect(m_prospector, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* item) { showCivilInfo(item); });
     connect(m_prospector, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
@@ -567,6 +571,25 @@ void MainWindow::refreshCivil()
                              "padding: 2px 10px; font-weight: 600; } QToolButton:hover { background: #fbbf24; }"
                              "QToolButton::menu-indicator { image: none; }"));
 
+    // LandXML mudou? (compara pelo compartilhamento dos dados: sem ler megabytes a cada mudança do desenho)
+    auto same = [](const std::map<QString, QByteArray>& a, const std::map<QString, QByteArray>& b) {
+        if (a.size() != b.size())
+            return false;
+        for (auto i = a.begin(), j = b.begin(); i != a.end(); ++i, ++j)
+            if (i->first != j->first || (i->second.constData() != j->second.constData() && i->second != j->second))
+                return false;
+        return true;
+    };
+    const bool dataChanged = !same(civil, m_civilShown) || folder != m_civilShownFolder;
+    if (dataChanged) {
+        m_civilShown = civil;
+        m_civilShownFolder = folder;
+        ++m_civilVersion;
+        syncCivilFolder();
+    }
+    // A árvore só é feita com o painel aberto (abrir o painel a atualiza).
+    if (!m_prospectorDock->isVisible())
+        return;
     // Objetos de civil do desenho (a árvore só é refeita quando eles mudam).
     std::vector<std::pair<quint64, const CivilEntity*>> objs;
     QString signature = folder + QLatin1Char('\n') + currentDocName();
@@ -575,16 +598,10 @@ void MainWindow::refreshCivil()
             objs.push_back({id, static_cast<const CivilEntity*>(e.get())});
             signature += e->xinfo + QLatin1Char('\n');
         }
-    if (civil != m_civilShown || folder != m_civilShownFolder)
-        signature += QStringLiteral("#changed%1").arg(++m_civilVersion);
-    else
-        signature += QStringLiteral("#%1").arg(m_civilVersion);
+    signature += QStringLiteral("#%1").arg(m_civilVersion);
     if (signature == m_civilSignature)
         return;
     m_civilSignature = signature;
-    const bool dataChanged = civil != m_civilShown || folder != m_civilShownFolder;
-    m_civilShown = civil;
-    m_civilShownFolder = folder;
 
     // Árvore como no Civil 3D: o desenho e, abaixo, os atalhos de dados da pasta do projeto.
     QSet<QString> expanded;
@@ -783,9 +800,6 @@ void MainWindow::refreshCivil()
         shortcuts->setExpanded(true);
     }
     m_explorerInfo->clear();
-
-    if (dataChanged)
-        syncCivilFolder();
 }
 
 void MainWindow::syncCivilFolder()

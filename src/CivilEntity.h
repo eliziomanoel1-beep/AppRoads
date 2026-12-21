@@ -4,6 +4,8 @@
 
 #include <QString>
 
+#include <memory>
+
 #include <vector>
 
 // Objeto de civil (como no Civil 3D): uma superfície, um alinhamento, um ponto COGO, um lote, um
@@ -28,6 +30,7 @@ public:
     std::shared_ptr<Entity> clone() const override { return std::make_shared<CivilEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
     void hitSegments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    Box bounds(double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     void texts(std::vector<TextPlacement>& out) const override;
     const std::vector<EntityPtr>* parts() const override { return &items; }
@@ -52,4 +55,14 @@ public:
 
 private:
     template <class F> void transform(F f);
+    // Guardados (o mouse pergunta a cada movimento): segmentos de clique e caixa.
+    // Refeitos quando o zoom muda muito (arcos) ou o objeto muda.
+    struct Cache
+    {
+        double ppm = 0;
+        std::vector<Segment> hits;
+        Box box;
+    };
+    const Cache& cache(double pixelsPerMeter) const;
+    mutable std::shared_ptr<Cache> m_cache;
 };
