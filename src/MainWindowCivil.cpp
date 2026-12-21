@@ -1009,7 +1009,11 @@ bool MainWindow::isCivilPending(const QString& name) const
         "EDITFEATURELINE", "EDITGRADING", "EDITALIGNMENT", "EDITPROFILE", "EDITPROFILEVIEW", "EDITPARCEL", "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "EDITSAMPLELINES", "EDITSECTIONVIEW", "ANALYZESURFACE",
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
-        "QUANTITYTAKEOFF", "SUPERELEVATION"};
+        "QUANTITYTAKEOFF", "SUPERELEVATION",
+        // Drenagem (DNIT IPR-736)
+        "CREATEPIPECULVERT", "CREATEPIPECULVERT2", "CREATEPIPECULVERT3", "CREATEBOXCULVERT", "CREATEBOXCULVERT2", "CREATEBOXCULVERT3",
+        "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX", "DRAINAGELIBRARY", "CULVERTCHECK", "CULVERTSCHEDULE", "CULVERTREPORT",
+        "EDITCULVERT"};
     return pending.contains(name);
 }
 
@@ -1171,6 +1175,35 @@ void MainWindow::createCivilRibbon()
     inquiry->addSmall(ic("measure"), tr("Area"), tr("Measure area (AREA)"), run("AREA"));
     inquiry->addSmall(ic("measure"), tr("List"), tr("Object information (LIST)"), run("LIST"));
 
+    // ---------------------------------------------------------------- Drainage (drenagem, DNIT IPR-736)
+    // Bueiros (OAC) como objetos paramétricos da biblioteca DNIT, verificação de recobrimento e nota de serviço.
+    const QString drainage = QStringLiteral("CivDrainage");
+    RibbonPanel* oac = m_ribbon->addPanel(drainage, tr("Culverts"));
+    dropdown(oac, tr("Pipe Culvert"), "civ_culvert", tr("Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)"),
+             {{tr("Single Pipe Culvert (BSTC)"), "CREATEPIPECULVERT"}, {tr("Double Pipe Culvert (BDTC)"), "CREATEPIPECULVERT2"},
+              {tr("Triple Pipe Culvert (BTTC)"), "CREATEPIPECULVERT3"}});
+    dropdown(oac, tr("Box Culvert"), "civ_boxculvert", tr("Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)"),
+             {{tr("Single Box Culvert (BSCC)"), "CREATEBOXCULVERT"}, {tr("Double Box Culvert (BDCC)"), "CREATEBOXCULVERT2"},
+              {tr("Triple Box Culvert (BTCC)"), "CREATEBOXCULVERT3"}});
+    dropdown(oac, tr("Headwalls"), "civ_headwall", tr("Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)"),
+             {{tr("Straight Wings (BNAR)"), "CULVERTHEADWALL"}, {tr("Flared Wings (BNAA)"), "CULVERTHEADWALL"},
+              {tr("Skewed Flared Wings (BEAA)"), "CULVERTHEADWALL"}}, false);
+    oac->addSmall(ic("civ_bedding"), tr("Bedding"), tr("Concrete or granular bedding of the culvert (CULVERTBEDDING)"), run("CULVERTBEDDING"));
+    oac->addSmall(ic("civ_collectorbox"), tr("Collector Box (CCT)"), tr("Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)"),
+                  run("CREATECOLLECTORBOX"));
+    RibbonPanel* drLib = m_ribbon->addPanel(drainage, tr("Library"));
+    drLib->addLarge(ic("civ_drainlib"), tr("DNIT Library"), tr("Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)"),
+                    run("DRAINAGELIBRARY"));
+    RibbonPanel* drCheck = m_ribbon->addPanel(drainage, tr("Analysis"));
+    drCheck->addLarge(ic("civ_cover"), tr("Check Cover"), tr("Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)"),
+                      run("CULVERTCHECK"));
+    drCheck->addSmall(ic("civ_culvertlist"), tr("Culvert Schedule"), tr("List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)"),
+                      run("CULVERTSCHEDULE"));
+    drCheck->addSmall(ic("civ_culvertcalc"), tr("Calculation Report"), tr("Calculation report of each culvert: meets or does not meet (CULVERTREPORT)"),
+                      run("CULVERTREPORT"));
+    RibbonPanel* drModify = m_ribbon->addPanel(drainage, tr("Modify"));
+    drModify->addLarge(ic("civ_editculvert"), tr("Edit Culvert"), tr("Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)"), run("EDITCULVERT"));
+
     // ---------------------------------------------------------------- Output (exportar), também nos outros espaços
     const QString output = m_tabs2D.isEmpty() ? QStringLiteral("Output") : m_tabs2D.last();
     RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
@@ -1184,7 +1217,8 @@ void MainWindow::createCivilRibbon()
     m_ribbon->setTabLabel(annotate, tr("Annotate"));
     m_ribbon->setTabLabel(modTab, tr("Modify"));
     m_ribbon->setTabLabel(analyze, tr("Analyze"));
-    m_tabsCivil = {home, insert, annotate, modTab, analyze};
+    m_ribbon->setTabLabel(drainage, tr("Drainage"));
+    m_tabsCivil = {home, insert, annotate, modTab, analyze, drainage};
     for (int k = 4; k < m_tabs2D.size(); ++k)
         m_tabsCivil << m_tabs2D[k]; // View, Manage, Output
 }

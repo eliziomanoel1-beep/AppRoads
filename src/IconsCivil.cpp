@@ -257,6 +257,53 @@ void volume(QPainter& p)
     p.drawLine(QPointF(32, 8), QPointF(32, 56));
 }
 
+
+// ---------------------------------------------------------------- Drenagem (OAC)
+// Aterro da rodovia em corte transversal (trapézio), base para os ícones de bueiro.
+void embankment(QPainter& p)
+{
+    p.setPen(pen(kBrown.lighter(130), 2));
+    p.setBrush(QColor(0x5a, 0x3d, 0x1e));
+    p.drawPolygon(QPolygonF({QPointF(2, 58), QPointF(20, 18), QPointF(44, 18), QPointF(62, 58)}));
+    p.setPen(pen(kGray.lighter(150), 4));
+    p.drawLine(QPointF(20, 18), QPointF(44, 18)); // pavimento
+}
+
+void culvertPipe(QPainter& p, const QPointF& c, double r)
+{
+    p.setPen(pen(QColor(0xcb, 0xd5, 0xe1), 3));
+    p.setBrush(QColor(0x1e, 0x3a, 0x5c));
+    p.drawEllipse(c, r, r);
+    p.setPen(Qt::NoPen);
+    p.setBrush(kBlue);
+    p.drawChord(QRectF(c.x() - r + 2, c.y() - r + 2, 2 * r - 4, 2 * r - 4), 200 * 16, 140 * 16); // água
+}
+
+void culvertCover(QPainter& p)
+{
+    embankment(p);
+    culvertPipe(p, QPointF(32, 46), 9);
+    p.setPen(pen(kYellow, 2.5));
+    p.drawLine(QPointF(32, 20), QPointF(32, 35));
+    p.drawLine(QPointF(28, 24), QPointF(32, 20));
+    p.drawLine(QPointF(36, 24), QPointF(32, 20));
+    p.drawLine(QPointF(28, 31), QPointF(32, 35));
+    p.drawLine(QPointF(36, 31), QPointF(32, 35));
+}
+
+void headwall(QPainter& p)
+{
+    p.setPen(pen(kLine, 2));
+    p.setBrush(QColor(0x94, 0xa3, 0xb8));
+    p.drawPolygon(QPolygonF({QPointF(4, 54), QPointF(4, 44), QPointF(16, 20), QPointF(16, 54)}));  // ala esquerda
+    p.drawPolygon(QPolygonF({QPointF(60, 54), QPointF(60, 44), QPointF(48, 20), QPointF(48, 54)})); // ala direita
+    p.setBrush(QColor(0x64, 0x74, 0x8b));
+    p.drawRect(QRectF(16, 12, 32, 42)); // testa
+    p.setBrush(QColor(0x47, 0x55, 0x69));
+    p.drawRect(QRectF(2, 54, 60, 6)); // soleira
+    culvertPipe(p, QPointF(32, 40), 10);
+}
+
 } // namespace
 
 // Desenha o ícone civil (nomes "civ_..."). Falso se o nome não é daqui.
@@ -298,6 +345,69 @@ bool paintIconCivil(QPainter& p, const QString& name)
         parcel(p);
     else if (n == QLatin1String("pipes"))
         pipes(p);
+    else if (n == QLatin1String("culvert")) {
+        embankment(p);
+        culvertPipe(p, QPointF(32, 44), 11);
+    } else if (n == QLatin1String("boxculvert")) {
+        embankment(p);
+        p.setPen(pen(kLine, 3));
+        p.setBrush(QColor(0x1e, 0x3a, 0x5c));
+        p.drawRect(QRectF(19, 34, 26, 20));
+        p.setPen(Qt::NoPen);
+        p.setBrush(kBlue);
+        p.drawRect(QRectF(21, 46, 22, 6));
+    } else if (n == QLatin1String("headwall"))
+        headwall(p);
+    else if (n == QLatin1String("bedding")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(QColor(0x94, 0xa3, 0xb8));
+        p.drawRect(QRectF(8, 38, 48, 20));
+        culvertPipe(p, QPointF(32, 32), 18);
+    } else if (n == QLatin1String("collectorbox")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(QColor(0x64, 0x74, 0x8b));
+        p.drawPolygon(QPolygonF({QPointF(10, 18), QPointF(42, 18), QPointF(54, 10), QPointF(22, 10)}));
+        p.setBrush(QColor(0x47, 0x55, 0x69));
+        p.drawRect(QRectF(10, 18, 32, 40));
+        p.drawPolygon(QPolygonF({QPointF(42, 18), QPointF(54, 10), QPointF(54, 50), QPointF(42, 58)}));
+        p.setPen(pen(kLine, 1.5));
+        for (int k = 0; k < 4; ++k)
+            p.drawLine(QPointF(14 + 8 * k, 17), QPointF(25 + 8 * k, 11)); // grelha
+        p.setBrush(QColor(0x1e, 0x3a, 0x5c));
+        p.drawRect(QRectF(16, 28, 18, 7)); // abertura
+    } else if (n == QLatin1String("drainlib")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(QColor(0x1d, 0x4e, 0x89));
+        p.drawRoundedRect(QRectF(10, 6, 44, 52), 4, 4);
+        p.setBrush(QColor(0xe2, 0xe8, 0xf0));
+        p.drawRect(QRectF(14, 50, 40, 8)); // folhas
+        culvertPipe(p, QPointF(32, 24), 9);
+        label(p, QRectF(10, 36, 44, 12), QStringLiteral("DNIT"), 10, kYellow);
+    } else if (n == QLatin1String("cover"))
+        culvertCover(p);
+    else if (n == QLatin1String("culvertlist")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(6, 8, 48, 44));
+        for (int k = 1; k < 4; ++k)
+            p.drawLine(QPointF(6, 8 + k * 11), QPointF(54, 8 + k * 11));
+        p.drawLine(QPointF(22, 8), QPointF(22, 52));
+        culvertPipe(p, QPointF(50, 50), 10);
+    } else if (n == QLatin1String("culvertcalc")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(QColor(0xe2, 0xe8, 0xf0));
+        p.drawRect(QRectF(12, 6, 36, 48));
+        p.setPen(pen(kGray, 2));
+        for (int k = 0; k < 4; ++k)
+            p.drawLine(QPointF(18, 16 + k * 8), QPointF(42, 16 + k * 8));
+        p.setPen(pen(kGreen, 4));
+        p.drawPolyline(QPolygonF({QPointF(34, 50), QPointF(42, 58), QPointF(58, 38)})); // atende
+    } else if (n == QLatin1String("editculvert")) {
+        embankment(p);
+        culvertPipe(p, QPointF(26, 44), 10);
+        p.setPen(pen(kYellow, 4));
+        p.drawLine(QPointF(40, 52), QPointF(58, 30));
+    }
     else if (n == QLatin1String("featureline"))
         featureLine(p);
     else if (n == QLatin1String("grading"))

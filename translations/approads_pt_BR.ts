@@ -10892,6 +10892,134 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <source>Project Explorer: the civil objects of the drawing, settings and reports (PROJECTEXPLORER)</source>
         <translation>Project Explorer: os objetos de civil do desenho, configurações e relatórios (PROJECTEXPLORER)</translation>
     </message>
+    <message>
+        <source>Drainage</source>
+        <translation>Drenagem</translation>
+    </message>
+    <message>
+        <source>Culverts</source>
+        <translation>Bueiros</translation>
+    </message>
+    <message>
+        <source>Pipe Culvert</source>
+        <translation>Bueiro Tubular</translation>
+    </message>
+    <message>
+        <source>Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)</source>
+        <translation>Bueiro tubular de concreto numa estaca do alinhamento: BSTC, BDTC, BTTC, DN 60 a 150 (CREATEPIPECULVERT)</translation>
+    </message>
+    <message>
+        <source>Single Pipe Culvert (BSTC)</source>
+        <translation>Bueiro Simples Tubular (BSTC)</translation>
+    </message>
+    <message>
+        <source>Double Pipe Culvert (BDTC)</source>
+        <translation>Bueiro Duplo Tubular (BDTC)</translation>
+    </message>
+    <message>
+        <source>Triple Pipe Culvert (BTTC)</source>
+        <translation>Bueiro Triplo Tubular (BTTC)</translation>
+    </message>
+    <message>
+        <source>Box Culvert</source>
+        <translation>Bueiro Celular</translation>
+    </message>
+    <message>
+        <source>Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)</source>
+        <translation>Bueiro celular de concreto, pré-moldado (aduelas) ou moldado in loco: BSCC, BDCC, BTCC, 150x150 a 300x300 (CREATEBOXCULVERT)</translation>
+    </message>
+    <message>
+        <source>Single Box Culvert (BSCC)</source>
+        <translation>Bueiro Simples Celular (BSCC)</translation>
+    </message>
+    <message>
+        <source>Double Box Culvert (BDCC)</source>
+        <translation>Bueiro Duplo Celular (BDCC)</translation>
+    </message>
+    <message>
+        <source>Triple Box Culvert (BTCC)</source>
+        <translation>Bueiro Triplo Celular (BTCC)</translation>
+    </message>
+    <message>
+        <source>Headwalls</source>
+        <translation>Bocas</translation>
+    </message>
+    <message>
+        <source>Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)</source>
+        <translation>Bocas de montante e jusante: BNAR, BNAA, esconsas BEAA 15°, 30° e 45° (CULVERTHEADWALL)</translation>
+    </message>
+    <message>
+        <source>Straight Wings (BNAR)</source>
+        <translation>Alas Retas (BNAR)</translation>
+    </message>
+    <message>
+        <source>Flared Wings (BNAA)</source>
+        <translation>Alas Abertas (BNAA)</translation>
+    </message>
+    <message>
+        <source>Skewed Flared Wings (BEAA)</source>
+        <translation>Esconsa com Alas Abertas (BEAA)</translation>
+    </message>
+    <message>
+        <source>Bedding</source>
+        <translation>Berço</translation>
+    </message>
+    <message>
+        <source>Concrete or granular bedding of the culvert (CULVERTBEDDING)</source>
+        <translation>Berço de concreto ou granular do bueiro (CULVERTBEDDING)</translation>
+    </message>
+    <message>
+        <source>Collector Box (CCT)</source>
+        <translation>Caixa Coletora (CCT)</translation>
+    </message>
+    <message>
+        <source>Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)</source>
+        <translation>Caixa coletora de talvegue com grelha de concreto ou de aço (CREATECOLLECTORBOX)</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>DNIT Library</source>
+        <translation>Biblioteca DNIT</translation>
+    </message>
+    <message>
+        <source>Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)</source>
+        <translation>Dispositivos de drenagem do DNIT IPR-736 com dimensões e consumos (DRAINAGELIBRARY)</translation>
+    </message>
+    <message>
+        <source>Check Cover</source>
+        <translation>Verificar Recobrimento</translation>
+    </message>
+    <message>
+        <source>Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)</source>
+        <translation>Aterro sobre cada bueiro: recobrimento mínimo, classe do tubo e tipo da aduela; diz quanto o greide precisa subir (CULVERTCHECK)</translation>
+    </message>
+    <message>
+        <source>Culvert Schedule</source>
+        <translation>Nota de Serviço de Bueiros</translation>
+    </message>
+    <message>
+        <source>List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)</source>
+        <translation>Lista dos bueiros por estaca nas sample lines, como uma nota de serviço (CULVERTSCHEDULE)</translation>
+    </message>
+    <message>
+        <source>Calculation Report</source>
+        <translation>Memorial de Cálculo</translation>
+    </message>
+    <message>
+        <source>Calculation report of each culvert: meets or does not meet (CULVERTREPORT)</source>
+        <translation>Memorial de cálculo de cada bueiro: atende ou não atende (CULVERTREPORT)</translation>
+    </message>
+    <message>
+        <source>Edit Culvert</source>
+        <translation>Editar Bueiro</translation>
+    </message>
+    <message>
+        <source>Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)</source>
+        <translation>Editar um bueiro: estaca, esconsidade, cotas, seção, bocas (EDITCULVERT)</translation>
+    </message>
 </context>
 <context>
     <name>ObjectViewer</name>
