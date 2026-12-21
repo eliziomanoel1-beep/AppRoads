@@ -2,6 +2,7 @@
 
 #include "Entity.h"
 
+#include <QByteArray>
 #include <QString>
 
 #include <memory>
@@ -38,6 +39,9 @@ public:
     void rotate(const WorldPoint& center, double angle) override;
     void mirror(const WorldPoint& a, const WorldPoint& b) override;
     void scale(const WorldPoint& center, double factor) override;
+    // Objetos paramétricos (bueiros): alças que editam a definição e refazem o objeto.
+    void grips(std::vector<WorldPoint>& out) const override;
+    bool moveGrip(int index, const WorldPoint& p) override;
 
     // Partes soltas (EXPLODE), cada uma no seu layer.
     std::vector<EntityPtr> exploded() const;
@@ -49,6 +53,7 @@ public:
     Kind kind = Kind::Other;
     QString name;
     QString file; // LandXML de onde veio (Document::civilData)
+    QByteArray source; // definição do objeto paramétrico (bueiro), para as alças se refazerem
     std::vector<EntityPtr> items;
     std::vector<EntityPtr> model;
     std::vector<Info> info;

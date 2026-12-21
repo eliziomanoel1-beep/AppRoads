@@ -887,7 +887,7 @@ bool MainWindow::isCivilPending(const QString& name) const
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",
         // Drenagem (DNIT IPR-736)
-        "CREATEBOXCULVERT", "CREATEBOXCULVERT2", "CREATEBOXCULVERT3", "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
+        "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
     return pending.contains(name);
 }
 
@@ -1079,6 +1079,13 @@ void MainWindow::createCivilRibbon()
                       run("CULVERTSCHEDULE"));
     drCheck->addSmall(ic("civ_culvertcalc"), tr("Calculation Report"), tr("Calculation report of each culvert: meets or does not meet (CULVERTREPORT)"),
                       run("CULVERTREPORT"));
+    RibbonPanel* drHydro = m_ribbon->addPanel(drainage, tr("Hydraulics"));
+    drHydro->addLarge(ic("civ_culvertstudy"), tr("Culvert Study"),
+                      tr("Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)"),
+                      run("CULVERTSTUDY"));
+    drHydro->addLarge(ic("civ_culvertsize"), tr("Size by Flow"),
+                      tr("Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)"),
+                      run("CULVERTSIZE"));
     RibbonPanel* drModify = m_ribbon->addPanel(drainage, tr("Modify"));
     drModify->addLarge(ic("civ_editculvert"), tr("Edit Culvert"), tr("Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)"), run("EDITCULVERT"));
 

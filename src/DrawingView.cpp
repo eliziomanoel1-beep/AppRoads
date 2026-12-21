@@ -2780,7 +2780,8 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
         const EntityPtr result = hotGripPreview(m_cursorPoint);
         m_hotGrip.reset();
         m_hiddenEntity = 0;
-        if (result)
+        if (result && m_gripCommit && m_gripCommit(g.id, result)) {
+        } else if (result)
             m_doc->replaceEntities({{g.id, result}}, tr("Grip edit"));
         else
             emit message(tr("That position is not valid for this grip."));

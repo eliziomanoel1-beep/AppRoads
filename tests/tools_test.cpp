@@ -4238,6 +4238,144 @@ int main(int argc, char* argv[])
         const auto t3 = drainage::entities(file, drainage::toXml(triple));
         CHECK(t3.size() == 1 && static_cast<const CivilEntity&>(*t3[0]).model.size() == 14);
         CHECK(drainage::headFor(triple, QStringLiteral("BNAR")).code == QStringLiteral("BNAR 10"));
+
+        // Celular (Emenda 4): tipo de aterro pela altura, espessura da tabela e boca BNAA 12..41.
+        drainage::Culvert box = c;
+        box.shape = QStringLiteral("box");
+        box.width = box.height = 200;
+        box.inletHead = box.outletHead = QStringLiteral("BNAA");
+        CHECK(box.code() == QStringLiteral("BSCC 200x200"));
+        CHECK(drainage::boxFillType(0.4) == 0 && drainage::boxFillType(0.8) == 1 && drainage::boxFillType(3.0) == 3 && drainage::boxFillType(16) == 8);
+        box.gradeZ = 102.4 + 2.0 + 0.15 + 3.0; // aterro ~3 m -> tipo 3
+        k = drainage::check(box);
+        CHECK(k.hasGrade && k.ok && k.fillType == 3 && k.slab > 0.1 && near(k.fill, box.gradeZ - (102.4 + 2.0 + k.slab)));
+        CHECK(drainage::headFor(box, QStringLiteral("BNAA")).code == QStringLiteral("BNAA 14"));
+        drainage::Culvert boxLow = box;
+        boxLow.gradeZ = 102.4 + 2.0 + 0.15 + 0.3;
+        k = drainage::check(boxLow);
+        CHECK(!k.ok && k.raise > 0.15);
+        const QByteArray bxml = drainage::toXml(box);
+        drainage::Culvert bback;
+        CHECK(drainage::fromXml(bxml, bback) && bback.isBox() && bback.width == 200 && bback.build == QStringLiteral("precast"));
+        const auto be = drainage::entities(QStringLiteral("Culvert - BSCC.xml"), bxml);
+        // 1 aduela + 2 bocas (viga, 2 alas, laje, 2 vigas de fundação).
+        CHECK(be.size() == 1 && static_cast<const CivilEntity&>(*be[0]).model.size() == 13);
+        if (be.size() == 1) {
+            double vol = 0, area = 0;
+            ModelerEntity::V3 cg;
+            const auto& bm = static_cast<const CivilEntity&>(*be[0]).model;
+            // Seção: (2+2e)^2 - 4 - mísulas, ao longo de 24 m.
+            const double e = k.slab > 0 ? drainage::check(box).slab : 0.2;
+            CHECK(!bm.empty() && solid3d::massProps(static_cast<const ModelerEntity&>(*bm[0]), vol, area, cg)
+                  && vol > ((2 + 2 * e) * (2 + 2 * e) - 4) * 24 && vol < ((2 + 2 * e) * (2 + 2 * e) - 4 + 0.1) * 24 + 0.5);
+        }
+        drainage::Culvert cast3 = box;
+        cast3.lines = 3;
+        cast3.build = QStringLiteral("cast");
+        CHECK(cast3.code() == QStringLiteral("BTCC 200x200"));
+        const auto ce = drainage::entities(QStringLiteral("Culvert - BTCC.xml"), drainage::toXml(cast3));
+        CHECK(ce.size() == 1 && static_cast<const CivilEntity&>(*ce[0]).model.size() == 13);
+
+        // Hidráulica (IPR-724): valores das tabelas 1, 2, 23 e 25.
+        drainage::Culvert h1 = c; // BSTC 100, i = 0,83% (> crítica 0,74%)
+        h1.flowDesign = 1.0;
+        drainage::Hydraulic hy = drainage::hydraulics(h1);
+        CHECK(near(hy.qc, 1.538, 0.005) && near(hy.ic, 0.0074, 0.0001) && hy.supercritical && near(hy.capacity, 1.538, 0.005));
+        CHECK(hy.designOk && hy.velocity > 2.0 && hy.velocity < 4.5 && hy.depth > 0.3 && hy.depth < 0.8);
+        h1.flowDesign = 1.7; // acima da crítica
+        CHECK(!drainage::hydraulics(h1).designOk);
+        drainage::Culvert hb = box;
+        hb.flowDesign = 5;
+        hy = drainage::hydraulics(hb);
+        CHECK(near(hy.qc, 9.64, 0.02) && near(hy.ic, 0.0062, 0.0001));
+        // Subcrítico: declividade 0,3% < crítica: capacidade pela lâmina de 80%.
+        drainage::Culvert flat = c;
+        flat.invertRight = flat.invertLeft - 0.003 * 24;
+        flat.flowDesign = 1.0;
+        hy = drainage::hydraulics(flat);
+        CHECK(!hy.supercritical && hy.capacity < hy.qc && hy.capacity > 0.7);
+        // Verificação como orifício: BSTC 100 com 2,40 m³/s -> carga 1,2 D (tabela 23), HW = 1,2 + 0,5.
+        drainage::Culvert orif = c;
+        orif.flowDesign = 1.0;
+        orif.flowCheck = 2.40;
+        hy = drainage::hydraulics(orif);
+        CHECK(hy.orifice && near(hy.headwater, 1.7, 0.02) && near(hy.freeboard, 105 - (102.5 + hy.headwater), 1e-9) && !hy.checkOk); // borda livre 0,80 < 1 m
+        orif.flowCheck = 1.8;
+        hy = drainage::hydraulics(orif);
+        CHECK(hy.orifice && hy.checkOk && hy.freeboard > 1.0);
+
+        // IN 08/2026: pesos e TR.
+        drainage::ReturnPeriod rp = drainage::returnPeriod(0, 2.5, 0);
+        CHECK(rp.sum() == 0 && rp.design == 25 && rp.check == 50);
+        rp = drainage::returnPeriod(1, 5, 2);
+        CHECK(rp.sum() == 4 && rp.cls == 2 && rp.design == 50 && rp.check == 100);
+        rp = drainage::returnPeriod(3, 12, 1);
+        CHECK(rp.sum() == 6 && rp.cls == 3 && rp.design == 100 && rp.check == 200);
+
+        // Escolha pelo menor bueiro para o greide: 4 m³/s -> o primeiro que atende tem a menor altura.
+        drainage::Culvert site = c;
+        site.flowDesign = 4.0;
+        site.flowCheck = 5.0;
+        const auto opts = drainage::sizeOptions(site);
+        CHECK(!opts.empty() && opts.front().ok);
+        if (!opts.empty() && opts.front().ok) {
+            const double best = opts.front().culvert.outerRise();
+            for (const auto& o : opts)
+                if (o.ok)
+                    CHECK(o.culvert.outerRise() >= best - 1e-9);
+            CHECK(opts.front().hydraulic.capacity >= 4.0);
+        }
+        // XML guarda as vazões e a ocupação.
+        drainage::Culvert fx = site;
+        fx.occupation = 2;
+        fx.roadClassWeight = 3;
+        drainage::Culvert fb;
+        CHECK(drainage::fromXml(drainage::toXml(fx), fb) && near(fb.flowDesign, 4.0) && near(fb.flowCheck, 5.0) && fb.occupation == 2 && fb.roadClassWeight == 3);
+
+        // Dispositivo digitado na tabela e o estudo em XML.
+        drainage::Culvert dv = c;
+        CHECK(drainage::applyDevice(QStringLiteral("BDCC 200x250"), dv) && dv.isBox() && dv.lines == 2 && dv.width == 200 && dv.height == 250);
+        CHECK(drainage::applyDevice(QStringLiteral("btTC 120"), dv) && !dv.isBox() && dv.lines == 3 && dv.dn == 120);
+        CHECK(!drainage::applyDevice(QStringLiteral("XYZ"), dv));
+        drainage::Study study;
+        study.roadClassWeight = 1;
+        drainage::StudyRow row;
+        row.alignmentFile = c.alignmentFile;
+        row.station = 100;
+        row.upstream = QStringLiteral("right");
+        row.flowDesign = 3.2;
+        row.device = QStringLiteral("BSCC 200x200");
+        study.rows.push_back(row);
+        drainage::Study sb;
+        CHECK(drainage::studyFromXml(drainage::studyToXml(study), sb) && sb.rows.size() == 1 && sb.roadClassWeight == 1
+              && sb.rows[0].upstream == QStringLiteral("right") && near(sb.rows[0].flowDesign, 3.2) && sb.rows[0].device == QStringLiteral("BSCC 200x200")
+              && std::isnan(sb.rows[0].inletInvert));
+
+        // Alças: girar encaixa na esconsidade do álbum e troca as bocas; o meio muda a estaca.
+        std::map<QString, QByteArray> civil{{c.alignmentFile, axisXml}};
+        drainage::setCivilProvider([&civil]() { return &civil; });
+        drainage::Culvert gc = c;
+        gc.name = drainage::autoName(gc);
+        const auto gents = drainage::entities(drainage::fileName(gc), drainage::toXml(gc));
+        CHECK(!gents.empty());
+        if (!gents.empty()) {
+            auto ce = std::make_shared<CivilEntity>(static_cast<const CivilEntity&>(*gents.front()));
+            std::vector<WorldPoint> gp;
+            drainage::grips(*ce, gp);
+            CHECK(gp.size() == 4);
+            if (gp.size() == 4) {
+                // Giro de ~28° em torno do eixo: encaixa em 30°.
+                const double a = 28.0 * 3.14159265358979 / 180.0;
+                const WorldPoint rot{gp[2].x + 12 * std::cos(a), gp[2].y + 12 * std::sin(a)};
+                CHECK(drainage::moveGrip(*ce, 3, rot));
+                drainage::Culvert after;
+                CHECK(drainage::fromXml(ce->source, after) && near(std::abs(after.skew), 30) && after.inletHead == QStringLiteral("BEAA"));
+                // Arrasta o meio 10 m ao longo do eixo: estaca 110 e o nome segue.
+                CHECK(drainage::moveGrip(*ce, 2, {gp[2].x, gp[2].y + 10}));
+                CHECK(drainage::fromXml(ce->source, after) && near(after.station, 110, 1e-6) && after.name.contains(QStringLiteral("5 + 10.00")));
+            }
+        }
+        drainage::setCivilProvider({});
     }
 
     // InfoModel 3D: pontos COGO, TIN (Delaunay), alinhamentos, perfis e vista de perfil.

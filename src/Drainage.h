@@ -15,6 +15,8 @@
 #include <QStringList>
 
 #include <cmath>
+#include <functional>
+#include <map>
 #include <limits>
 #include <vector>
 
@@ -29,12 +31,15 @@ inline const QString kLayerHead = QStringLiteral("C-DRAI-CULV-HEAD");
 // Catálogo DNIT (lido uma vez do recurso :/drainage/dnit_ipr736_oac.json).
 const QJsonObject& catalog();
 
-// Bueiro tubular de concreto (BSTC, BDTC, BTTC).
+// Bueiro de concreto: tubular (BSTC, BDTC, BTTC) ou celular (BSCC, BDCC, BTCC).
 struct Culvert
 {
     QString name;
-    int lines = 1;                         // 1 simples, 2 duplo, 3 triplo
-    int dn = 100;                          // diâmetro nominal (cm): 60, 80, 100, 120, 150
+    QString shape = QStringLiteral("pipe"); // pipe (tubular) | box (celular)
+    int lines = 1;                         // 1 simples, 2 duplo, 3 triplo (linhas de tubo ou células)
+    int dn = 100;                          // tubular: diâmetro nominal (cm): 60, 80, 100, 120, 150
+    int width = 200, height = 200;         // celular: vão x altura internos de cada célula (cm)
+    QString build = QStringLiteral("precast"); // celular: precast (aduelas) | cast (moldado in loco)
     QString bedding = QStringLiteral("concrete");  // concrete | granular
     QString install = QStringLiteral("embankment"); // embankment (aterro) | trench (vala)
     int soil = 19;                         // peso específico do solo (kN/m³): 19 ou 21
@@ -50,15 +55,29 @@ struct Culvert
     double axisDirection = 0.0;            // direção do alinhamento na estaca (rad)
     double gradeZ = std::numeric_limits<double>::quiet_NaN(); // greide na estaca (NaN = sem greide)
     QString surfaceFile;                   // superfície usada para as cotas (opcional)
+    // Hidrologia e hidráulica (IPR-715, IPR-724 e IN DNIT 08/2026):
+    double flowDesign = 0.0;               // vazão do TR de projeto (m³/s; 0 = não informada)
+    double flowCheck = 0.0;                // vazão do TR de verificação (m³/s; 0 = não informada)
+    int roadClassWeight = 0;               // IN 08/2026, tabela 1: III e IV = 0, II = 1, 0/IA/IB = 3
+    int occupation = 0;                    // ocupação a jusante: 0 inexistente, 1 esparsa (rural), 2 urbana
+    double manningN = 0.015;               // concreto (IPR-724)
 
-    QString family() const;                // BSTC / BDTC / BTTC
-    QString code() const { return family() + QLatin1Char(' ') + QString::number(dn); }
+    bool isBox() const { return shape == QLatin1String("box"); }
+    QString family() const;                // BSTC / BDTC / BTTC / BSCC / BDCC / BTCC
+    QString section() const;               // "100" ou "200x200"
+    QString code() const { return family() + QLatin1Char(' ') + section(); }
+    double rise() const;                   // altura interna (m): DN ou H
+    double span() const;                   // largura interna de uma linha (m): DN ou B
+    double outerRise() const;              // altura externa (m) com as paredes (celular: e do tipo de aterro)
     double length() const { return lengthLeft + lengthRight; }
     // Direção do bueiro (da ponta esquerda para a direita, rad) e as pontas em planta.
     double direction() const;
     WorldPoint leftEnd() const;
     WorldPoint rightEnd() const;
-    bool leftIsInlet() const { return invertLeft >= invertRight; } // montante = a ponta mais alta
+    QString upstream = QStringLiteral("left"); // lado de montante (entrada): left | right do eixo
+    bool leftIsInlet() const { return upstream != QLatin1String("right"); }
+    double inletInvert() const { return leftIsInlet() ? invertLeft : invertRight; }
+    double outletInvert() const { return leftIsInlet() ? invertRight : invertLeft; }
     double slope() const;                  // m/m (positiva)
     double invertAtAxis() const;
 };
@@ -71,19 +90,81 @@ std::vector<int> diameters(int lines);
 // Afastamento (m) entre eixos de tubos vizinhos: DE + 30 cm.
 double lineSpacing(int dn);
 
+// Bueiro celular: seções do álbum (Emenda 4) e a linha da tabela (espessura e consumos por metro)
+// para o tipo de aterro 1..7.
+std::vector<QString> boxSections(int lines, const QString& build);
+QJsonObject boxRow(const Culvert& c, int fillType);
+int boxFillType(double fill);              // 1..7 (0 se abaixo de 0,50 m; 8 se acima de 15 m)
+
 // Verificação estrutural do bueiro (altura de aterro, classe, recobrimento mínimo).
 struct Check
 {
     bool hasGrade = false;
-    double fill = 0.0;         // altura de aterro sobre o tubo (greide - geratriz superior externa), m
-    double minCover = 1.0;     // recobrimento mínimo (desenhos 6.3): 1,00 m
+    double fill = 0.0;         // altura de aterro sobre o bueiro (greide - topo externo), m
+    double minCover = 1.0;     // recobrimento mínimo: tubos 1,00 m (desenhos 6.3); celulares 0,50 m
     double raise = 0.0;        // quanto o greide precisa subir para atender (m)
-    QString pipeClass;         // PA1..PA4, ESP (especial) ou vazio
+    QString pipeClass;         // tubos: PA1..PA4, ESP (especial) ou vazio
+    int fillType = 0;          // celulares: tipo de aterro 1..7
+    double slab = 0.0;         // celulares: espessura das lajes e paredes do tipo (m)
     bool ok = false;
     QStringList notes;         // avisos (berço, dentes, boca, tabela)
     QString status() const;    // "Atende" / "Não atende" / "Sem greide"
 };
 Check check(const Culvert& c);
+
+// ---------------------------------------------------------------- Tempo de recorrência (IN DNIT 08/2026)
+// Pesos da tabela 1 (classe da rodovia, altura do aterro, ocupação a jusante) e a classe da tabela 2.
+struct ReturnPeriod
+{
+    int roadWeight = 0, fillWeight = 0, occupationWeight = 0;
+    int sum() const { return roadWeight + fillWeight + occupationWeight; }
+    int cls = 1;               // I, II, III
+    int design = 25;           // TR de dimensionamento como canal (anos)
+    int check = 50;            // TR de verificação como orifício (anos)
+    double fillHeight = 0.0;   // altura do aterro usada (greide - fundo no eixo), m
+};
+ReturnPeriod returnPeriod(int roadClassWeight, double fillHeight, int occupation);
+ReturnPeriod returnPeriod(const Culvert& c);
+
+// ---------------------------------------------------------------- Hidráulica (IPR-724)
+// Dimensionamento como canal com a vazão de projeto (regime crítico: energia específica = altura
+// do bueiro; subcrítico: lâmina até 80% da altura; V <= 4,5 m/s no concreto) e verificação com a
+// vazão do TR maior (canal ou orifício, c = 0,63), com borda livre mínima de 1 m no aterro.
+struct Hydraulic
+{
+    bool hasFlow = false;      // vazão de projeto informada
+    double qc = 0.0;           // vazão crítica do bueiro (todas as linhas), m³/s
+    double ic = 0.0;           // declividade crítica (m/m)
+    double capacity = 0.0;     // vazão admissível como canal (todas as linhas), m³/s
+    bool supercritical = false; // declividade >= crítica
+    double depth = 0.0;        // lâmina normal com a vazão de projeto (m; 0 = não achou)
+    double velocity = 0.0;     // velocidade com a vazão de projeto (m/s)
+    double vmax = 4.5;
+    bool designOk = false;
+    bool hasCheck = false;     // vazão de verificação informada
+    bool orifice = false;      // na verificação trabalha afogado (HW > altura)
+    double headwater = 0.0;    // HW: altura d'água a montante sobre o fundo da entrada (m)
+    double hwLevel = 0.0;      // cota do nível d'água a montante
+    double freeboard = 0.0;    // greide no eixo - nível d'água (m); exigido >= 1 m
+    double checkVelocity = 0.0;
+    bool checkOk = true;
+    bool ok() const { return hasFlow && designOk && checkOk; }
+    QStringList notes;
+};
+Hydraulic hydraulics(const Culvert& c);
+QString hydraulicStatus(const Hydraulic& h); // "Atende" / "Não atende" / "Sem vazão"
+
+// Bueiros do álbum que atendem as vazões de um local: cada opção com a verificação estrutural e a
+// hidráulica; as que atendem primeiro, da menor seção para a maior (a primeira é a indicada).
+struct Option
+{
+    Culvert culvert;
+    Check check;
+    Hydraulic hydraulic;
+    double area = 0.0;         // área de vazão total (m²)
+    bool ok = false;
+};
+std::vector<Option> sizeOptions(const Culvert& site, bool pipes = true, bool boxes = true);
 
 // Bocas (cabeçalhos): o item do catálogo para o bueiro (vazio se não há).
 struct Head
@@ -101,7 +182,8 @@ bool isDrainage(const QByteArray& xml);
 QString fileName(const Culvert& c);
 
 // O objeto no desenho (planta + sólidos + propriedades).
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml);
+// solids = false: só a planta (prévia das alças, rápida).
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids = true);
 landxml::Node summary(const QString& file, const QByteArray& xml);
 // Recalcula cotas do greide e da superfície (quando há) pelo alinhamento: eixo, direção e greide.
 bool locate(Culvert& c, const landxml::Path& path, QString* error = nullptr);
@@ -110,5 +192,59 @@ QString reportHtml(const Culvert& c);
 
 // Layers do bueiro (cor, ligado), para criar quando faltar.
 const std::vector<landxml::LayerSpec>& layers();
+
+// ---------------------------------------------------------------- Estudo dos bueiros (tabela)
+// Uma linha por estaca de exutório: local, lado de montante, ocupação a jusante e as vazões; o
+// programa acha o TR (IN 08/2026), o bueiro indicado e se atende. Guardado no desenho num item
+// próprio (fora do LandXML do Civil 3D).
+inline const QString kStudyFile = QStringLiteral("Drainage Study.xml");
+struct StudyRow
+{
+    QString alignmentFile;
+    double station = 0.0;
+    QString upstream = QStringLiteral("left");
+    double skew = 0.0;
+    double lengthLeft = std::numeric_limits<double>::quiet_NaN();  // NaN: pelo aterro (pé do talude)
+    double lengthRight = std::numeric_limits<double>::quiet_NaN();
+    int occupation = 0;
+    double flowDesign = 0.0, flowCheck = 0.0;
+    double inletInvert = std::numeric_limits<double>::quiet_NaN();  // NaN: do terreno
+    double outletInvert = std::numeric_limits<double>::quiet_NaN();
+    QString device;            // vazio: o indicado; ou "BDTC 100", "BSCC 200x200"
+    QString culvertFile;       // bueiro já implantado desta linha
+    QString note;
+};
+struct Study
+{
+    int roadClassWeight = 0;   // IN 08/2026: III/IV 0, II 1, 0/IA/IB 3
+    double manningN = 0.015;
+    QString surfaceFile;
+    double depth = 0.0;        // fundo abaixo do terreno nas pontas (m), quando lido da superfície
+    double halfWidth = 6.0;    // meia plataforma (m) para achar o comprimento pelo aterro
+    double fillSlope = 1.5;    // talude do aterro (H:V)
+    QString build = QStringLiteral("precast");
+    QString heads = QStringLiteral("BNAR"); // bocas dos tubulares (os celulares usam BNAA)
+    bool pipes = true, boxes = true;
+    std::vector<StudyRow> rows;
+};
+QByteArray studyToXml(const Study& s);
+bool studyFromXml(const QByteArray& xml, Study& s);
+// O local da linha como um bueiro (sem dispositivo escolhido): eixo, greide, comprimentos e cotas.
+bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArray>& civil, Culvert& out, QString* error);
+// "BDTC 100", "BSCC 200x200" (também "200X200") para o bueiro.
+bool applyDevice(const QString& code, Culvert& c);
+
+// ---------------------------------------------------------------- Alças (grips) do bueiro
+// 0 ponta esquerda e 1 ponta direita (comprimento, na mesma direção), 2 meio (arrasta ao longo da
+// rodovia: a estaca muda), 3 giro (encaixa nas esconsidades do álbum: 0, ±15, ±30, ±45°; as bocas
+// trocam para a BEAA do ângulo). O objeto se refaz do seu LandXML (CivilEntity::source); o
+// alinhamento e a superfície vêm do desenho pelo "provider".
+using CivilProvider = std::function<const std::map<QString, QByteArray>*()>;
+void setCivilProvider(CivilProvider provider);
+void grips(const CivilEntity& e, std::vector<WorldPoint>& out);
+bool moveGrip(CivilEntity& e, int index, const WorldPoint& p);
+std::vector<double> albumSkews();
+// Nome automático ("BSTC 100 Est 12 + 5.00"): segue a estaca quando o bueiro muda.
+QString autoName(const Culvert& c);
 
 } // namespace drainage

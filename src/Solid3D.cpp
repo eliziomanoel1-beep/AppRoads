@@ -782,6 +782,43 @@ std::shared_ptr<ModelerEntity> prism(const std::vector<V3>& polygon, const V3& v
     });
 }
 
+std::shared_ptr<ModelerEntity> prismWithHoles(const std::vector<V3>& polygon, const std::vector<std::vector<V3>>& holes, const V3& vec)
+{
+    return guarded([&]() -> std::shared_ptr<ModelerEntity> {
+        auto solidOf = [](const std::vector<V3>& pts, const V3& start, const V3& v) -> TopoDS_Shape {
+            BRepBuilderAPI_MakePolygon poly;
+            for (const V3& q : pts)
+                poly.Add(P({q.x + start.x, q.y + start.y, q.z + start.z}));
+            poly.Close();
+            if (!poly.IsDone())
+                return {};
+            BRepBuilderAPI_MakeFace face(poly.Wire(), true);
+            if (!face.IsDone())
+                return {};
+            return BRepPrimAPI_MakePrism(face.Face(), gp_Vec(v.x, v.y, v.z)).Shape();
+        };
+        if (polygon.size() < 3 || std::sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z) < 1e-9)
+            return nullptr;
+        TopoDS_Shape s = solidOf(polygon, {0, 0, 0}, vec);
+        if (s.IsNull())
+            return nullptr;
+        // Furos um pouco mais longos que o prisma, para não deixar película nas pontas.
+        const double k = 0.002;
+        const V3 back{-vec.x * k, -vec.y * k, -vec.z * k}, longer{vec.x * (1 + 2 * k), vec.y * (1 + 2 * k), vec.z * (1 + 2 * k)};
+        for (const auto& h : holes) {
+            if (h.size() < 3)
+                continue;
+            const TopoDS_Shape tool = solidOf(h, back, longer);
+            if (tool.IsNull())
+                continue;
+            BRepAlgoAPI_Cut cut(s, tool);
+            if (cut.IsDone())
+                s = cut.Shape();
+        }
+        return make(s);
+    });
+}
+
 std::shared_ptr<ModelerEntity> tube(const V3& a, const V3& b, double rInner, double rOuter)
 {
     return guarded([&]() -> std::shared_ptr<ModelerEntity> {

@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QDomDocument>
 #include <QFile>
+#include <QHashFunctions>
 #include <QJsonArray>
 #include <QJsonDocument>
 
@@ -18,6 +19,8 @@ namespace {
 
 constexpr double kPiD = 3.14159265358979323846;
 using V3 = ModelerEntity::V3;
+
+thread_local bool t_solids = true; // false: só a planta (prévia das alças)
 
 QString num(double v, int decimals) { return QString::number(v, 'f', decimals); }
 double cm(const QJsonValue& v) { return v.toDouble() / 100.0; }
@@ -72,7 +75,8 @@ Piece boxPiece(const Frame& f, double o0, double o1, double n0, double n1, doubl
     p.layer = layer;
     p.plan = {f.plan(o0, n0), f.plan(o1, n0), f.plan(o1, n1), f.plan(o0, n1)};
     std::vector<V3> base = {f.at(o0, n0, z0), f.at(o1, n0, z0), f.at(o1, n1, z0), f.at(o0, n1, z0)};
-    p.solid = solid3d::prism(base, {0, 0, z1 - z0}, cuts);
+    if (t_solids)
+        p.solid = solid3d::prism(base, {0, 0, z1 - z0}, cuts);
     return p;
 }
 
@@ -90,7 +94,8 @@ Piece wingPiece(const Frame& f, double o, double n, double wo, double wn, double
     p.plan = {f.plan(o, n), f.plan(o + wo * len, n + wn * len), f.plan(o + wo * len + to * t, n + wn * len + tn * t),
               f.plan(o + to * t, n + tn * t)};
     std::vector<V3> sideProfile = {f.at(o, n, 0), f.at(o + wo * len, n + wn * len, 0), f.at(o + wo * len, n + wn * len, e), f.at(o, n, h)};
-    p.solid = solid3d::prism(sideProfile, f.vec(to * t, tn * t, 0));
+    if (t_solids)
+        p.solid = solid3d::prism(sideProfile, f.vec(to * t, tn * t, 0));
     return p;
 }
 
@@ -104,7 +109,8 @@ Piece slabPiece(const Frame& f, const std::vector<std::pair<double, double>>& on
         p.plan.push_back(f.plan(oo, nn));
         base.push_back(f.at(oo, nn, z0));
     }
-    p.solid = solid3d::prism(base, {0, 0, z1 - z0});
+    if (t_solids)
+        p.solid = solid3d::prism(base, {0, 0, z1 - z0});
     return p;
 }
 
@@ -150,6 +156,29 @@ void bnaa(const Frame& f, const QJsonObject& d, const std::vector<solid3d::CutCy
         out.push_back(slabPiece(f, {{end - m, nl}, {end - m, nr}, {end, nr}, {end, nl}}, -p - n, -p, kLayerHead));
 }
 
+// Boca normal com alas abertas a 30° para bueiros celulares (BNAA 12 a 41, desenhos 7.99 a 7.114):
+// viga superior (b x 50 cm) sobre a abertura, alas com altura h na testa caindo até o fim (c),
+// laje de fundo (g) entre as alas e vigas de fundação de 20 cm com 80 cm de altura na testa e no fim.
+void bnaaBox(const Frame& f, const QJsonObject& d, std::vector<Piece>& out)
+{
+    const double a = val(d, "a"), b = val(d, "b"), c = val(d, "c"), dd = val(d, "d"), e = val(d, "e"), g = val(d, "g"),
+                 h = val(d, "h"), L = val(d, "L");
+    const double depth = b + c;                                   // da testa até o fim das alas
+    const double t30 = std::tan(30.0 * kPiD / 180.0);
+    out.push_back(boxPiece(f, 0, b, -a / 2, a / 2, h - 0.50, h, kLayerHead));     // viga superior
+    const double wl = depth / std::cos(30.0 * kPiD / 180.0);
+    const double co = std::cos(30.0 * kPiD / 180.0), sn = std::sin(30.0 * kPiD / 180.0);
+    out.push_back(wingPiece(f, 0, a / 2, co, sn, wl, h, 0.05, e, 1, kLayerHead));   // ala esquerda (abre para fora)
+    out.push_back(wingPiece(f, 0, -a / 2, co, -sn, wl, h, 0.05, e, -1, kLayerHead)); // ala direita
+    // Laje de fundo: da testa (largura d) abrindo com as alas até o fim (largura L), com a faixa de 20 cm.
+    const double nEnd = std::max(dd / 2 + depth * t30, L / 2 - 0.32);
+    out.push_back(slabPiece(f, {{0, dd / 2}, {depth, nEnd}, {depth, L / 2}, {depth + 0.20, L / 2}, {depth + 0.20, -L / 2},
+                                {depth, -L / 2}, {depth, -nEnd}, {0, -dd / 2}},
+                            -g, 0, kLayerHead));
+    out.push_back(boxPiece(f, 0, 0.20, -dd / 2, dd / 2, -0.80, -g, kLayerHead));                // viga de fundação na testa
+    out.push_back(boxPiece(f, depth, depth + 0.20, -L / 2, L / 2, -0.80, -g, kLayerHead));      // viga de fundação no fim
+}
+
 std::shared_ptr<CivilEntity> civilOf(const QString& file, const QString& name)
 {
     auto c = std::make_shared<CivilEntity>();
@@ -173,6 +202,9 @@ QString headLabel(const QString& kind)
 }
 
 QString beddingLabel(const QString& b) { return b == QLatin1String("granular") ? QCoreApplication::translate("drainage", "Granular (crushed stone 1 or sand)") : QCoreApplication::translate("drainage", "Concrete fck 20 MPa"); }
+QString buildLabel(const QString& b) { return b == QLatin1String("cast") ? QCoreApplication::translate("drainage", "Cast in place") : QCoreApplication::translate("drainage", "Precast (box sections)"); }
+QString classRoman(int c) { return c >= 3 ? QStringLiteral("III") : c == 2 ? QStringLiteral("II") : QStringLiteral("I"); }
+QString upstreamLabel(const QString& u) { return u == QLatin1String("right") ? QCoreApplication::translate("drainage", "Right of the alignment") : QCoreApplication::translate("drainage", "Left of the alignment"); }
 QString installLabel(const QString& s) { return s == QLatin1String("trench") ? QCoreApplication::translate("drainage", "Trench") : QCoreApplication::translate("drainage", "Embankment"); }
 
 } // namespace
@@ -213,7 +245,70 @@ std::vector<int> diameters(int lines)
 
 QString Culvert::family() const
 {
+    if (isBox())
+        return lines >= 3 ? QStringLiteral("BTCC") : lines == 2 ? QStringLiteral("BDCC") : QStringLiteral("BSCC");
     return lines >= 3 ? QStringLiteral("BTTC") : lines == 2 ? QStringLiteral("BDTC") : QStringLiteral("BSTC");
+}
+
+QString Culvert::section() const
+{
+    return isBox() ? QStringLiteral("%1x%2").arg(width).arg(height) : QString::number(dn);
+}
+
+double Culvert::rise() const { return isBox() ? height / 100.0 : dn / 100.0; }
+
+double Culvert::span() const { return isBox() ? width / 100.0 : dn / 100.0; }
+
+double Culvert::outerRise() const
+{
+    if (!isBox())
+        return outerDiameter(dn);
+    const Check k = check(*this);
+    const double e = k.slab > 0 ? k.slab : cm(boxRow(*this, 1).value(QStringLiteral("e")));
+    return rise() + 2 * e;
+}
+
+// ---------------------------------------------------------------- Celulares (Emenda 4)
+
+namespace {
+QJsonObject boxTable(const QString& family, const QString& build)
+{
+    return catalog().value(QStringLiteral("bueiros_celulares")).toObject().value(family).toObject()
+        .value(build == QLatin1String("cast") ? QStringLiteral("in_loco") : QStringLiteral("pre_moldado")).toObject()
+        .value(QStringLiteral("tabela")).toObject();
+}
+} // namespace
+
+std::vector<QString> boxSections(int lines, const QString& build)
+{
+    Culvert c;
+    c.shape = QStringLiteral("box");
+    c.lines = lines;
+    const QJsonObject t = boxTable(c.family(), build);
+    std::vector<QString> out;
+    for (const QJsonValue& v : catalog().value(QStringLiteral("bueiros_celulares")).toObject().value(QStringLiteral("secoes_LxH_cm")).toArray())
+        if (t.contains(v.toString()))
+            out.push_back(v.toString());
+    return out;
+}
+
+QJsonObject boxRow(const Culvert& c, int fillType)
+{
+    const QJsonObject sec = boxTable(c.family(), c.build).value(c.section()).toObject();
+    return sec.value(QString::number(std::clamp(fillType, 1, 7))).toObject();
+}
+
+int boxFillType(double fill)
+{
+    const QJsonObject tipos = catalog().value(QStringLiteral("bueiros_celulares")).toObject().value(QStringLiteral("tipos_aterro_m")).toObject();
+    if (fill < 0.5 - 1e-9)
+        return 0;
+    for (int t = 1; t <= 7; ++t) {
+        const QJsonArray r = tipos.value(QString::number(t)).toArray();
+        if (r.size() == 2 && fill <= r[1].toDouble() + 1e-9)
+            return t;
+    }
+    return 8;
 }
 
 double Culvert::direction() const { return axisDirection - kPiD / 2 + skew * kPiD / 180.0; }
@@ -244,9 +339,73 @@ QString Check::status() const
     return ok ? QCoreApplication::translate("drainage", "Meets") : QCoreApplication::translate("drainage", "Does not meet");
 }
 
-Check check(const Culvert& c)
+namespace {
+Check checkBox(const Culvert& c)
 {
     Check r;
+    r.minCover = catalog().value(QStringLiteral("bueiros_celulares")).toObject().value(QStringLiteral("premissas")).toObject()
+                     .value(QStringLiteral("aterro_min_m")).toDouble(0.5);
+    const std::vector<QString> secs = boxSections(c.lines, c.build);
+    if (std::find(secs.begin(), secs.end(), c.section()) == secs.end())
+        r.notes << QCoreApplication::translate("drainage", "%1 is not in the DNIT album (IPR-736): use one of the listed sections.").arg(c.code());
+    if (std::abs(c.skew) > 1e-6 && (!c.inletHead.isEmpty() || !c.outletHead.isEmpty()))
+        r.notes << QCoreApplication::translate("drainage", "Skewed box culvert: the album has only normal headwalls (BNAA) for box culverts; adapt the wings to the skew.");
+    r.hasGrade = std::isfinite(c.gradeZ);
+    // Espessura do tipo 1 para começar; o tipo depende do aterro, que depende da espessura.
+    r.slab = cm(boxRow(c, 1).value(QStringLiteral("e")));
+    if (!r.hasGrade) {
+        r.notes << QCoreApplication::translate("drainage", "The alignment has no design profile (grade): the cover was not checked.");
+        return r;
+    }
+    for (int it = 0; it < 4; ++it) {
+        r.fill = c.gradeZ - (c.invertAtAxis() + c.rise() + r.slab);
+        r.fillType = boxFillType(r.fill);
+        const double e = cm(boxRow(c, std::clamp(r.fillType, 1, 7)).value(QStringLiteral("e")));
+        if (e <= 0 || std::abs(e - r.slab) < 1e-9)
+            break;
+        r.slab = e;
+    }
+    if (r.fillType == 0) {
+        r.raise = r.minCover - r.fill;
+        r.ok = false;
+        r.notes.prepend(QCoreApplication::translate("drainage", "Fill %1 m is less than the minimum fill %2 m of the box culverts: raise the grade %3 m or lower the culvert.")
+                            .arg(num(r.fill, 2), num(r.minCover, 2), num(r.raise, 2)));
+        r.fillType = 1;
+        return r;
+    }
+    if (r.fillType > 7) {
+        r.ok = false;
+        r.fillType = 7;
+        r.notes.prepend(QCoreApplication::translate("drainage", "Fill %1 m is above the album (15 m): special structural design.").arg(num(r.fill, 2)));
+        return r;
+    }
+    if (boxRow(c, r.fillType).isEmpty()) {
+        r.ok = false;
+        r.notes << QCoreApplication::translate("drainage", "No box section in the table for this case.");
+        return r;
+    }
+    r.ok = true;
+    return r;
+}
+} // namespace
+
+namespace {
+void flowNotes(const Culvert& c, Check& r)
+{
+    if (c.inletInvert() < c.outletInvert() - 1e-6)
+        r.notes << QCoreApplication::translate("drainage", "The inverts are against the flow: the upstream end (inlet) is lower than the outlet.");
+}
+} // namespace
+
+Check check(const Culvert& c)
+{
+    if (c.isBox()) {
+        Check r = checkBox(c);
+        flowNotes(c, r);
+        return r;
+    }
+    Check r;
+    flowNotes(c, r);
     const QJsonObject tubos = catalog().value(QStringLiteral("tubos_concreto")).toObject();
     const std::vector<int> dns = diameters(c.lines);
     if (std::find(dns.begin(), dns.end(), c.dn) == dns.end())
@@ -315,6 +474,17 @@ Head headFor(const Culvert& c, const QString& kind)
     Head h;
     if (kind.isEmpty())
         return h;
+    if (c.isBox()) {
+        // O álbum só tem a boca normal de alas abertas (BNAA 12 a 41) para os celulares.
+        const QJsonObject d = findIn(catalog().value(QStringLiteral("bocas_celulares")).toObject().value(QStringLiteral("BNAA")).toObject()
+                                         .value(QStringLiteral("dados")).toObject(), c.code());
+        if (d.isEmpty())
+            return h;
+        h.code = d.value(QStringLiteral("_code")).toString();
+        h.family = QStringLiteral("BNAA_BOX");
+        h.dims = d;
+        return h;
+    }
     const QJsonObject bocas = catalog().value(QStringLiteral("bocas_tubulares")).toObject();
     QString fam = kind;
     if (kind == QLatin1String("BEAA")) {
@@ -359,15 +529,22 @@ QByteArray toXml(const Culvert& c)
     col.setAttribute(QStringLiteral("name"), c.name);
     col.setAttribute(QStringLiteral("source"), QStringLiteral("DNIT IPR-736"));
     root.appendChild(col);
-    QDomElement e = doc.createElement(QStringLiteral("PipeCulvert"));
+    QDomElement e = doc.createElement(c.isBox() ? QStringLiteral("BoxCulvert") : QStringLiteral("PipeCulvert"));
     auto set = [&](const char* k, const QString& v) { e.setAttribute(QLatin1String(k), v); };
     auto setD = [&](const char* k, double v) { e.setAttribute(QLatin1String(k), QString::number(v, 'g', 15)); };
     set("name", c.name);
     e.setAttribute(QStringLiteral("lines"), c.lines);
-    e.setAttribute(QStringLiteral("dn"), c.dn);
+    if (c.isBox()) {
+        e.setAttribute(QStringLiteral("width"), c.width);
+        e.setAttribute(QStringLiteral("height"), c.height);
+        set("build", c.build);
+    } else {
+        e.setAttribute(QStringLiteral("dn"), c.dn);
+    }
     set("bedding", c.bedding);
     set("install", c.install);
     e.setAttribute(QStringLiteral("soil"), c.soil);
+    set("upstream", c.upstream);
     set("inletHead", c.inletHead);
     set("outletHead", c.outletHead);
     set("alignment", c.alignment);
@@ -384,6 +561,13 @@ QByteArray toXml(const Culvert& c)
     setD("axisDirection", c.axisDirection);
     if (std::isfinite(c.gradeZ))
         setD("gradeZ", c.gradeZ);
+    if (c.flowDesign > 0)
+        setD("flowDesign", c.flowDesign);
+    if (c.flowCheck > 0)
+        setD("flowCheck", c.flowCheck);
+    e.setAttribute(QStringLiteral("roadClassWeight"), c.roadClassWeight);
+    e.setAttribute(QStringLiteral("occupation"), c.occupation);
+    setD("manningN", c.manningN);
     col.appendChild(e);
     return doc.toByteArray(1);
 }
@@ -395,7 +579,11 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     QDomDocument doc;
     if (!doc.setContent(xml))
         return false;
-    const QDomElement e = doc.documentElement().firstChildElement(kCollection).firstChildElement(QStringLiteral("PipeCulvert"));
+    const QDomElement col = doc.documentElement().firstChildElement(kCollection);
+    QDomElement e = col.firstChildElement(QStringLiteral("PipeCulvert"));
+    const bool box = e.isNull();
+    if (box)
+        e = col.firstChildElement(QStringLiteral("BoxCulvert"));
     if (e.isNull())
         return false;
     auto d = [&](const char* k, double def = 0.0) {
@@ -406,7 +594,11 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c = Culvert();
     c.name = e.attribute(QStringLiteral("name"));
     c.lines = std::clamp(e.attribute(QStringLiteral("lines"), QStringLiteral("1")).toInt(), 1, 3);
+    c.shape = box ? QStringLiteral("box") : QStringLiteral("pipe");
     c.dn = e.attribute(QStringLiteral("dn"), QStringLiteral("100")).toInt();
+    c.width = e.attribute(QStringLiteral("width"), QStringLiteral("200")).toInt();
+    c.height = e.attribute(QStringLiteral("height"), QStringLiteral("200")).toInt();
+    c.build = e.attribute(QStringLiteral("build"), c.build);
     c.bedding = e.attribute(QStringLiteral("bedding"), c.bedding);
     c.install = e.attribute(QStringLiteral("install"), c.install);
     c.soil = e.attribute(QStringLiteral("soil"), QStringLiteral("19")).toInt();
@@ -424,6 +616,13 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.axis = {d("axisX"), d("axisY")};
     c.axisDirection = d("axisDirection");
     c.gradeZ = e.hasAttribute(QStringLiteral("gradeZ")) ? d("gradeZ") : std::numeric_limits<double>::quiet_NaN();
+    c.flowDesign = d("flowDesign");
+    c.flowCheck = d("flowCheck");
+    c.roadClassWeight = e.attribute(QStringLiteral("roadClassWeight"), QStringLiteral("0")).toInt();
+    c.occupation = std::clamp(e.attribute(QStringLiteral("occupation"), QStringLiteral("0")).toInt(), 0, 2);
+    c.manningN = d("manningN", 0.015);
+    // Antes do campo: montante era a ponta mais alta.
+    c.upstream = e.attribute(QStringLiteral("upstream"), c.invertLeft >= c.invertRight ? QStringLiteral("left") : QStringLiteral("right"));
     return true;
 }
 
@@ -452,13 +651,20 @@ const std::vector<landxml::LayerSpec>& layers()
 
 // ---------------------------------------------------------------- Objeto (planta, sólidos, propriedades)
 
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids)
 {
     std::vector<EntityPtr> out;
     Culvert c;
     if (!fromXml(xml, c) || c.length() <= 0)
         return out;
+    struct SolidsFlag
+    {
+        bool old;
+        explicit SolidsFlag(bool on) : old(t_solids) { t_solids = on; }
+        ~SolidsFlag() { t_solids = old; }
+    } flag(solids);
     auto obj = civilOf(file, c.name);
+    obj->source = xml;
     const Dir u = Dir::of(c.direction()), nv = u.left();
     const WorldPoint L = c.leftEnd(), R = c.rightEnd();
     const double r = c.dn / 200.0, ro = outerDiameter(c.dn) / 2.0, e = wallThickness(c.dn);
@@ -471,6 +677,72 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
     obj->items.push_back(axisLine);
 
     std::vector<solid3d::CutCylinder> pipeCuts;
+    const QJsonObject bercos = catalog().value(QStringLiteral("bercos")).toObject();
+    const QString dnKey = QString::number(c.dn);
+    const Check chk = check(c);
+    double boxWidth = 0; // largura total do celular (m)
+    if (c.isBox()) {
+        // Celular: aduelas separadas (10 cm entre elas) ou células moldadas juntas, com mísulas.
+        const double es = chk.slab > 0 ? chk.slab : 0.20, W = c.span(), Hc = c.rise();
+        const QJsonObject row = boxRow(c, std::max(1, chk.fillType));
+        const double mis = std::min(cm(row.value(QStringLiteral("misula"))), std::min(W, Hc) / 4);
+        const bool cast = c.build == QLatin1String("cast");
+        const double gap = cast ? 0.0 : cm(catalog().value(QStringLiteral("bueiros_celulares")).toObject().value(QStringLiteral("premissas")).toObject()
+                                                .value(QStringLiteral("espacamento_aduelas_cm")));
+        boxWidth = cast ? c.lines * W + (c.lines + 1) * es : c.lines * (W + 2 * es) + (c.lines - 1) * gap;
+        auto at = [&](double nn, double zz) { return V3{L.x + nv.x * nn, L.y + nv.y * nn, c.invertLeft + zz}; };
+        auto cell = [&](double center) {
+            std::vector<V3> h;
+            const double l = center - W / 2, r = center + W / 2;
+            for (const auto& [nn, zz] : std::vector<std::pair<double, double>>{{l + mis, 0}, {r - mis, 0}, {r, mis}, {r, Hc - mis}, {r - mis, Hc}, {l + mis, Hc}, {l, Hc - mis}, {l, mis}})
+                h.push_back(at(nn, zz));
+            return h;
+        };
+        auto rect = [&](double n0, double n1) {
+            return std::vector<V3>{at(n0, -es), at(n1, -es), at(n1, Hc + es), at(n0, Hc + es)};
+        };
+        const V3 sweepVec{R.x - L.x, R.y - L.y, c.invertRight - c.invertLeft};
+        std::vector<double> centers;
+        for (int k = 0; k < c.lines; ++k)
+            centers.push_back(cast ? -boxWidth / 2 + es + W / 2 + k * (W + es) : -boxWidth / 2 + (W + 2 * es) / 2 + k * (W + 2 * es + gap));
+        auto addSolid = [&](std::shared_ptr<ModelerEntity> s) {
+            if (s && t_solids) {
+                s->props.layer = kLayer;
+                obj->model.push_back(s);
+            }
+        };
+        if (!t_solids) {
+        } else if (cast) {
+            std::vector<std::vector<V3>> holes;
+            for (double ctr : centers)
+                holes.push_back(cell(ctr));
+            addSolid(solid3d::prismWithHoles(rect(-boxWidth / 2, boxWidth / 2), holes, sweepVec));
+        } else {
+            for (double ctr : centers)
+                addSolid(solid3d::prismWithHoles(rect(ctr - W / 2 - es, ctr + W / 2 + es), {cell(ctr)}, sweepVec));
+        }
+        // Planta: contorno externo de cada peça e as paredes internas tracejadas.
+        auto planLine = [&](double nn, bool hidden) {
+            auto ln = std::make_shared<LineEntity>(WorldPoint{L.x + nv.x * nn, L.y + nv.y * nn}, WorldPoint{R.x + nv.x * nn, R.y + nv.y * nn});
+            ln->props.layer = kLayer;
+            if (hidden)
+                ln->props.linetype = QStringLiteral("HIDDEN");
+            obj->items.push_back(ln);
+        };
+        if (cast) {
+            planLine(-boxWidth / 2, false);
+            planLine(boxWidth / 2, false);
+        } else {
+            for (double ctr : centers) {
+                planLine(ctr - W / 2 - es, false);
+                planLine(ctr + W / 2 + es, false);
+            }
+        }
+        for (double ctr : centers) {
+            planLine(ctr - W / 2, true);
+            planLine(ctr + W / 2, true);
+        }
+    } else
     for (int k = 0; k < c.lines; ++k) {
         const double off = (k - (c.lines - 1) / 2.0) * spacing;
         const WorldPoint a{L.x + nv.x * off, L.y + nv.y * off}, b{R.x + nv.x * off, R.y + nv.y * off};
@@ -481,7 +753,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
             obj->items.push_back(ln);
         }
         const V3 a3{a.x, a.y, c.invertLeft + r}, b3{b.x, b.y, c.invertRight + r};
-        if (auto t = solid3d::tube(a3, b3, r, ro)) {
+        if (auto t = t_solids ? solid3d::tube(a3, b3, r, ro) : nullptr) {
             t->props.layer = kLayer;
             obj->model.push_back(t);
         }
@@ -492,9 +764,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
                             ro});
     }
 
-    // Berço (desenhos 6.1 a e b): seção na ponta esquerda varrida até a direita.
-    const QJsonObject bercos = catalog().value(QStringLiteral("bercos")).toObject();
-    const QString dnKey = QString::number(c.dn);
+    // Berço (desenhos 6.1 a e b): seção na ponta esquerda varrida até a direita (só tubulares).
     double ba = 0, bb = 0, bw = 0;
     const char* widthKey = c.lines >= 3 ? "g" : c.lines == 2 ? "f" : "d";
     if (c.bedding == QLatin1String("granular")) {
@@ -516,13 +786,13 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
         ba = 0.15;
     if (bb <= 0)
         bb = r;
-    {
+    if (!c.isBox()) {
         const double zb = c.invertLeft - e; // geratriz inferior externa na ponta esquerda
         std::vector<V3> sec;
         for (const auto& [nn, zz] : std::vector<std::pair<double, double>>{{-bw / 2, -ba}, {bw / 2, -ba}, {bw / 2, bb}, {-bw / 2, bb}})
             sec.push_back({L.x + nv.x * nn, L.y + nv.y * nn, zb + zz});
         const V3 sweepVec{R.x - L.x, R.y - L.y, c.invertRight - c.invertLeft};
-        if (auto s = solid3d::prism(sec, sweepVec, pipeCuts)) {
+        if (auto s = t_solids ? solid3d::prism(sec, sweepVec, pipeCuts) : nullptr) {
             s->props.layer = kLayerHead;
             obj->model.push_back(s);
         }
@@ -549,7 +819,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
         const WorldPoint end = left ? L : R;
         f.origin = {end.x, end.y, left ? c.invertLeft : c.invertRight};
         f.o = left ? u.neg() : u;
-        if (h.family.startsWith(QLatin1String("BEAA"))) {
+        if (h.family.startsWith(QLatin1String("BEAA")) && !c.isBox()) {
             // Esconsa: a testa fica paralela ao eixo da rodovia.
             const Dir road = Dir::of(c.axisDirection);
             const Dir out = left ? road.left() : road.left().neg();
@@ -560,7 +830,9 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
         const Dir pipeOut = left ? u.neg() : u;
         const bool swap = f.o.x * pipeOut.y - f.o.y * pipeOut.x < -1e-9;
         std::vector<Piece> pieces;
-        if (h.family == QLatin1String("BNAR"))
+        if (h.family == QLatin1String("BNAA_BOX"))
+            bnaaBox(f, h.dims, pieces);
+        else if (h.family == QLatin1String("BNAR"))
             bnar(f, h.dims, pipeCuts, pieces);
         else
             bnaa(f, h.dims, pipeCuts, pieces, swap);
@@ -576,12 +848,12 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
     }
 
     // Rótulo no meio, ao longo do bueiro.
-    const Check chk = check(c);
     double ang = c.direction();
     if (std::cos(ang) < 0)
         ang += kPiD; // texto sempre legível
-    const double th = std::clamp(0.12 * c.length() / 10.0, 0.25, 0.8);
-    const WorldPoint lp{c.axis.x + nv.x * (ro + th * 0.6 + (c.lines - 1) * spacing / 2), c.axis.y + nv.y * (ro + th * 0.6 + (c.lines - 1) * spacing / 2)};
+    const double th = std::clamp(0.035 * c.length(), 0.5, 2.0);
+    const double half = c.isBox() ? boxWidth / 2 : ro + (c.lines - 1) * spacing / 2;
+    const WorldPoint lp{c.axis.x + nv.x * (half + th * 0.6), c.axis.y + nv.y * (half + th * 0.6)};
     auto label = std::make_shared<TextEntity>(lp, th, ang, QStringLiteral("%1 - Est. %2 - L=%3 m - i=%4%")
                                                              .arg(c.code(), landxml::estaca(c.station), num(c.length(), 2), num(c.slope() * 100, 2)));
     label->props.layer = kLayerText;
@@ -595,25 +867,72 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
     info(gcat, QCoreApplication::translate("drainage", "Alignment"), c.alignment);
     info(gcat, QCoreApplication::translate("drainage", "Device"), c.code());
     info(gcat, QCoreApplication::translate("drainage", "Lines"), QString::number(c.lines));
-    info(gcat, QCoreApplication::translate("drainage", "DN (m)"), num(c.dn / 100.0, 2));
-    info(gcat, QCoreApplication::translate("drainage", "Pipe class"), chk.pipeClass.isEmpty() ? QStringLiteral("-") : chk.pipeClass);
-    info(gcat, QCoreApplication::translate("drainage", "Bedding"), beddingLabel(c.bedding));
-    info(gcat, QCoreApplication::translate("drainage", "Installation"), installLabel(c.install));
+    if (c.isBox()) {
+        info(gcat, QCoreApplication::translate("drainage", "Section B x H (m)"), QStringLiteral("%1 x %2").arg(num(c.span(), 2), num(c.rise(), 2)));
+        info(gcat, QCoreApplication::translate("drainage", "Construction"), buildLabel(c.build));
+        info(gcat, QCoreApplication::translate("drainage", "Fill type"), chk.hasGrade ? QString::number(chk.fillType) : QStringLiteral("-"));
+        info(gcat, QCoreApplication::translate("drainage", "Slab and wall thickness (m)"), num(chk.slab, 2));
+    } else {
+        info(gcat, QCoreApplication::translate("drainage", "DN (m)"), num(c.dn / 100.0, 2));
+        info(gcat, QCoreApplication::translate("drainage", "Pipe class"), chk.pipeClass.isEmpty() ? QStringLiteral("-") : chk.pipeClass);
+        info(gcat, QCoreApplication::translate("drainage", "Bedding"), beddingLabel(c.bedding));
+        info(gcat, QCoreApplication::translate("drainage", "Installation"), installLabel(c.install));
+    }
     info(gcat, QCoreApplication::translate("drainage", "Inlet headwall"), headFor(c, c.inletHead).code.isEmpty() ? headLabel(QString()) : headFor(c, c.inletHead).code);
     info(gcat, QCoreApplication::translate("drainage", "Outlet headwall"), headFor(c, c.outletHead).code.isEmpty() ? headLabel(QString()) : headFor(c, c.outletHead).code);
     info(gcat, QCoreApplication::translate("drainage", "Skew (°)"), num(c.skew, 1));
     info(gcat, QCoreApplication::translate("drainage", "Length (m)"), num(c.length(), 2));
-    info(gcat, QCoreApplication::translate("drainage", "Inlet invert"), num(std::max(c.invertLeft, c.invertRight), 3));
-    info(gcat, QCoreApplication::translate("drainage", "Outlet invert"), num(std::min(c.invertLeft, c.invertRight), 3));
+    info(gcat, QCoreApplication::translate("drainage", "Upstream side"), upstreamLabel(c.upstream));
+    info(gcat, QCoreApplication::translate("drainage", "Inlet invert"), num(c.inletInvert(), 3));
+    info(gcat, QCoreApplication::translate("drainage", "Outlet invert"), num(c.outletInvert(), 3));
     info(gcat, QCoreApplication::translate("drainage", "Slope (%)"), num(c.slope() * 100, 2));
     info(ccat, QCoreApplication::translate("drainage", "Grade at axis"), chk.hasGrade ? num(c.gradeZ, 3) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Fill height (m)"), chk.hasGrade ? num(chk.fill, 2) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Minimum cover (m)"), num(chk.minCover, 2));
     info(ccat, QCoreApplication::translate("drainage", "Status"), chk.status());
     info(ccat, QCoreApplication::translate("drainage", "Raise grade (m)"), chk.raise > 0 ? num(chk.raise, 2) : QStringLiteral("0.00"));
-    info(ccat, QCoreApplication::translate("drainage", "Notes"), chk.notes.join(QStringLiteral(" ")));
+    // Hidrologia e hidráulica (IN 08/2026 e IPR-724).
+    const QString hcat = QCoreApplication::translate("drainage", "Hydraulics");
+    const ReturnPeriod rp = returnPeriod(c);
+    const Hydraulic hy = hydraulics(c);
+    info(hcat, QCoreApplication::translate("drainage", "Return period (design / check)"), QStringLiteral("%1 / %2").arg(rp.design).arg(rp.check));
+    info(hcat, QCoreApplication::translate("drainage", "IN 08/2026 weights (road + fill + occupation)"),
+         QStringLiteral("%1 + %2 + %3 = %4 (%5)").arg(rp.roadWeight).arg(rp.fillWeight).arg(rp.occupationWeight).arg(rp.sum()).arg(classRoman(rp.cls)));
+    info(hcat, QCoreApplication::translate("drainage", "Design flow (m³/s)"), c.flowDesign > 0 ? num(c.flowDesign, 3) : QStringLiteral("-"));
+    info(hcat, QCoreApplication::translate("drainage", "Check flow (m³/s)"), c.flowCheck > 0 ? num(c.flowCheck, 3) : QStringLiteral("-"));
+    info(hcat, QCoreApplication::translate("drainage", "Channel capacity (m³/s)"), num(hy.capacity, 3));
+    info(hcat, QCoreApplication::translate("drainage", "Critical slope (%)"), num(hy.ic * 100, 2));
+    info(hcat, QCoreApplication::translate("drainage", "Velocity (m/s)"), hy.hasFlow ? num(hy.velocity, 2) : QStringLiteral("-"));
+    info(hcat, QCoreApplication::translate("drainage", "Headwater HW (m)"), hy.hasCheck ? num(hy.headwater, 2) : QStringLiteral("-"));
+    info(hcat, QCoreApplication::translate("drainage", "Freeboard to the grade (m)"), hy.hasCheck && chk.hasGrade ? num(hy.freeboard, 2) : QStringLiteral("-"));
+    info(hcat, QCoreApplication::translate("drainage", "Hydraulic status"), hydraulicStatus(hy));
+    QStringList notes = chk.notes;
+    notes << hy.notes;
+    info(ccat, QCoreApplication::translate("drainage", "Notes"), notes.join(QStringLiteral(" ")));
     // Consumos do catálogo: berço por metro e bocas por unidade.
     double concrete = 0;
+    if (c.isBox()) {
+        const QJsonObject row = boxRow(c, std::max(1, chk.fillType));
+        const double len = c.length();
+        double conc = row.value(QStringLiteral("concreto_m3_m")).toDouble() * len, lean = row.value(QStringLiteral("concreto_magro_m3_m")).toDouble() * len;
+        double ca50 = row.value(QStringLiteral("aco_CA50_kg_m")).toDouble() * len, ca60 = row.value(QStringLiteral("aco_CA60_kg_m")).toDouble() * len;
+        double form = row.value(QStringLiteral("forma_m2_m")).toDouble() * len;
+        for (const Head& h : heads) {
+            const QJsonObject q = h.dims.value(QStringLiteral("consumos")).toObject();
+            conc += q.value(QStringLiteral("concreto_fck30_m3")).toDouble();
+            lean += q.value(QStringLiteral("concreto_magro_m3")).toDouble();
+            ca50 += q.value(QStringLiteral("aco_CA50_kg")).toDouble();
+            form += q.value(QStringLiteral("forma_m2")).toDouble();
+        }
+        info(qcat, QCoreApplication::translate("drainage", "Box culvert (m)"), num(len, 2));
+        info(qcat, QCoreApplication::translate("drainage", "Concrete fck 30 MPa (m³)"), num(conc, 3));
+        info(qcat, QCoreApplication::translate("drainage", "Lean concrete (m³)"), num(lean, 3));
+        info(qcat, QCoreApplication::translate("drainage", "Steel CA-50 (kg)"), num(ca50, 1));
+        info(qcat, QCoreApplication::translate("drainage", "Steel CA-60 (kg)"), num(ca60, 1));
+        info(qcat, QCoreApplication::translate("drainage", "Formwork (m²)"), num(form, 2));
+        out.push_back(obj);
+        return out;
+    }
     if (c.bedding != QLatin1String("granular")) {
         const QJsonObject t = bercos.value(QStringLiteral("concreto")).toObject().value(QStringLiteral("tabela")).toObject().value(dnKey).toObject();
         const QJsonArray rest = t.value(QStringLiteral("consumo_resto_raw")).toArray();
@@ -679,7 +998,8 @@ QString reportHtml(const Culvert& c)
     h += QStringLiteral("</table>");
     h += QStringLiteral("<h3>2. %1</h3><table border=1 cellpadding=4 cellspacing=0>").arg(QCoreApplication::translate("drainage", "Geometry").toHtmlEscaped());
     h += row(QCoreApplication::translate("drainage", "Length"), num(c.length(), 2) + QStringLiteral(" m"));
-    h += row(QCoreApplication::translate("drainage", "Inlet / outlet invert"), QStringLiteral("%1 / %2").arg(num(std::max(c.invertLeft, c.invertRight), 3), num(std::min(c.invertLeft, c.invertRight), 3)));
+    h += row(QCoreApplication::translate("drainage", "Inlet / outlet invert"), QStringLiteral("%1 / %2").arg(num(c.inletInvert(), 3), num(c.outletInvert(), 3)));
+    h += row(QCoreApplication::translate("drainage", "Upstream side"), upstreamLabel(c.upstream));
     h += row(QCoreApplication::translate("drainage", "Slope"), QStringLiteral("i = %1 / %2 = %3%").arg(num(std::abs(c.invertLeft - c.invertRight), 3), num(c.length(), 2), num(c.slope() * 100, 2)));
     h += row(QCoreApplication::translate("drainage", "Invert at the axis"), num(inv, 3));
     h += QStringLiteral("</table>");
@@ -709,6 +1029,154 @@ QString reportHtml(const Culvert& c)
     h += QStringLiteral("<p><i>%1</i></p>")
              .arg(QCoreApplication::translate("drainage", "Fill measured at the alignment axis. Pipe outer diameter of class PA4 (as in the album drawings); check the manufacturer's NBR 8890 dimensions.").toHtmlEscaped());
     return h;
+}
+
+// ---------------------------------------------------------------- Alças (grips)
+
+namespace {
+
+CivilProvider& provider()
+{
+    static CivilProvider p;
+    return p;
+}
+
+// Alinhamento e superfície lidos uma vez por versão do LandXML (a prévia pede a cada movimento).
+const landxml::Path* cachedPath(const QString& file)
+{
+    static std::map<QString, std::pair<size_t, landxml::Path>> cache;
+    const auto* civil = provider() ? provider()() : nullptr;
+    if (!civil)
+        return nullptr;
+    const auto it = civil->find(file);
+    if (it == civil->end())
+        return nullptr;
+    const size_t h = qHash(it->second);
+    auto& slot = cache[file];
+    if (slot.first != h || slot.second.pts.empty()) {
+        slot.second = landxml::Path();
+        if (!landxml::path(it->second, slot.second))
+            return nullptr;
+        slot.first = h;
+    }
+    return &slot.second;
+}
+
+const landxml::Tin* cachedTin(const QString& file)
+{
+    static std::map<QString, std::pair<size_t, landxml::Tin>> cache;
+    const auto* civil = provider() ? provider()() : nullptr;
+    if (!civil || file.isEmpty())
+        return nullptr;
+    const auto it = civil->find(file);
+    if (it == civil->end())
+        return nullptr;
+    const size_t h = qHash(it->second);
+    auto& slot = cache[file];
+    if (slot.first != h || slot.second.t.empty()) {
+        slot.second = landxml::Tin();
+        if (!landxml::tin(it->second, slot.second))
+            return nullptr;
+        slot.first = h;
+    }
+    return &slot.second;
+}
+
+} // namespace
+
+void setCivilProvider(CivilProvider p) { provider() = std::move(p); }
+
+std::vector<double> albumSkews() { return {-45, -30, -15, 0, 15, 30, 45}; }
+
+QString autoName(const Culvert& c) { return QStringLiteral("%1 Est %2").arg(c.code(), landxml::estaca(c.station)); }
+
+void grips(const CivilEntity& e, std::vector<WorldPoint>& out)
+{
+    Culvert c;
+    if (!fromXml(e.source, c))
+        return;
+    const Dir u = Dir::of(c.direction());
+    out.push_back(c.leftEnd());
+    out.push_back(c.rightEnd());
+    out.push_back(c.axis);
+    out.push_back({c.axis.x + u.x * c.lengthRight * 0.5, c.axis.y + u.y * c.lengthRight * 0.5});
+}
+
+bool moveGrip(CivilEntity& e, int index, const WorldPoint& p)
+{
+    Culvert c;
+    if (!fromXml(e.source, c))
+        return false;
+    const bool named = c.name == autoName(c);
+    const Dir u = Dir::of(c.direction());
+    const double along = (p.x - c.axis.x) * u.x + (p.y - c.axis.y) * u.y;
+    // Cotas: mantém a cota no eixo e a declividade.
+    const double ia = c.invertAtAxis(), g = c.length() > 0 ? (c.invertRight - c.invertLeft) / c.length() : 0.0;
+    if (index == 0 || index == 1) {
+        const double len = index == 0 ? -along : along;
+        if (len < 1.0)
+            return false;
+        (index == 0 ? c.lengthLeft : c.lengthRight) = len;
+        c.invertLeft = ia - g * c.lengthLeft;
+        c.invertRight = ia + g * c.lengthRight;
+    } else if (index == 2) {
+        const landxml::Path* path = cachedPath(c.alignmentFile);
+        if (!path)
+            return false;
+        double st = 0, off = 0;
+        if (!path->stationOf(p, st, off))
+            return false;
+        // Com superfície, as pontas ficam na mesma profundidade abaixo do terreno.
+        const landxml::Tin* tin = cachedTin(c.surfaceFile);
+        double gl = 0, gr = 0, dl = 0, dr = 0;
+        const bool hadGround = tin && tin->elevation(c.leftEnd().x, c.leftEnd().y, gl) && tin->elevation(c.rightEnd().x, c.rightEnd().y, gr);
+        if (hadGround) {
+            dl = gl - c.invertLeft;
+            dr = gr - c.invertRight;
+        }
+        c.station = st;
+        if (!locate(c, *path))
+            return false;
+        if (hadGround && tin->elevation(c.leftEnd().x, c.leftEnd().y, gl) && tin->elevation(c.rightEnd().x, c.rightEnd().y, gr)) {
+            c.invertLeft = gl - dl;
+            c.invertRight = gr - dr;
+        }
+    } else if (index == 3) {
+        // Giro: o ângulo da alça com a normal ao eixo, encaixado nas esconsidades do álbum.
+        const double normal = c.axisDirection - kPiD / 2;
+        double a = std::atan2(p.y - c.axis.y, p.x - c.axis.x) - normal;
+        a = std::remainder(a, 2 * kPiD) * 180 / kPiD;
+        if (a > 90)
+            a -= 180;
+        if (a < -90)
+            a += 180;
+        double best = 0, bd = 1e9;
+        for (double s : albumSkews())
+            if (std::abs(s - a) < bd) {
+                bd = std::abs(s - a);
+                best = s;
+            }
+        c.skew = best;
+        // Bocas do ângulo: esconsa (BEAA) fora de 0°, normal em 0°.
+        for (QString* h : {&c.inletHead, &c.outletHead}) {
+            if (h->isEmpty() || c.isBox())
+                continue;
+            if (best != 0 && (*h == QLatin1String("BNAR") || *h == QLatin1String("BNAA")))
+                *h = QStringLiteral("BEAA");
+            else if (best == 0 && *h == QLatin1String("BEAA"))
+                *h = QStringLiteral("BNAA");
+        }
+    } else {
+        return false;
+    }
+    if (named)
+        c.name = autoName(c);
+    const QByteArray xml = toXml(c);
+    const auto ents = entities(fileName(c), xml, false);
+    if (ents.size() != 1)
+        return false;
+    e = static_cast<const CivilEntity&>(*ents.front());
+    return true;
 }
 
 } // namespace drainage

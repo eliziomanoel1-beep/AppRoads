@@ -1,5 +1,7 @@
 #include "CivilEntity.h"
 
+#include "Drainage.h"
+
 #include <QCoreApplication>
 
 QString CivilEntity::kindName(Kind k)
@@ -121,6 +123,25 @@ void CivilEntity::mirror(const WorldPoint& a, const WorldPoint& b)
 void CivilEntity::scale(const WorldPoint& center, double factor)
 {
     transform([&](Entity& e) { e.scale(center, factor); });
+}
+
+void CivilEntity::grips(std::vector<WorldPoint>& out) const
+{
+    if (kind == Kind::Culvert && !source.isEmpty())
+        drainage::grips(*this, out);
+}
+
+bool CivilEntity::moveGrip(int index, const WorldPoint& p)
+{
+    if (kind != Kind::Culvert || source.isEmpty())
+        return false;
+    // O bueiro se refaz inteiro (outra planta, outro rótulo): a área de clique guardada não vale mais.
+    const int space0 = space;
+    if (!drainage::moveGrip(*this, index, p))
+        return false;
+    space = space0;
+    m_cache.reset();
+    return true;
 }
 
 std::vector<EntityPtr> CivilEntity::exploded() const

@@ -109,6 +109,8 @@ public:
     // Chamado antes de cada clique; se devolver verdadeiro, o clique é consumido
     // (ex.: clicar fora da caixa de texto termina o texto).
     void setClickInterceptor(std::function<bool()> f) { m_clickInterceptor = std::move(f); }
+    // Edição por alça de um objeto paramétrico (bueiro): quem grava (definição + objeto) é a janela.
+    void setGripCommit(std::function<bool(quint64, const EntityPtr&)> f) { m_gripCommit = std::move(f); }
     // Objeto que não é desenhado (o texto que está sendo editado na caixa).
     void setHiddenEntity(quint64 id) { m_hiddenEntity = id; update(); }
     bool selectionRemoves(Qt::KeyboardModifiers mods); // Shift: tirar ou somar (OPTIONS)
@@ -400,6 +402,7 @@ private:
     quint32 m_osnapModes = 0;
     std::optional<SnapType> m_snapOverride;
     std::function<bool()> m_clickInterceptor;
+    std::function<bool(quint64, const EntityPtr&)> m_gripCommit;
     quint64 m_hiddenEntity = 0;
     std::optional<DynGrip> m_gripDrag;
     // Alças comuns dos objetos selecionados (vértices, pontas, cantos da viewport...).

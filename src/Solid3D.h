@@ -56,6 +56,9 @@ struct CutCylinder
     double radius = 0.0;
 };
 std::shared_ptr<ModelerEntity> prism(const std::vector<V3>& polygon, const V3& vector, const std::vector<CutCylinder>& cuts = {});
+// PRISMA VAZADO: como o prisma, com os polígonos "holes" (no mesmo plano) furados de ponta a ponta
+// (células dos bueiros celulares).
+std::shared_ptr<ModelerEntity> prismWithHoles(const std::vector<V3>& polygon, const std::vector<std::vector<V3>>& holes, const V3& vector);
 // TUBO: cilindro oco entre a e b (raio interno e externo); rInner = 0 dá um cilindro cheio.
 std::shared_ptr<ModelerEntity> tube(const V3& a, const V3& b, double rInner, double rOuter);
 

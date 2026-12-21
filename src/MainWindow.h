@@ -377,8 +377,10 @@ private:
     bool isCivilPending(const QString& name) const;
     // Drenagem (MainWindowDrainage.cpp): bueiros DNIT IPR-736.
     bool runDrainageCommand(const QString& name, const QString& args);
-    void pipeCulvertDialog(int lines, quint64 editId);
+    void culvertDialog(const drainage::Culvert* preset, quint64 editId, bool sizing);
     void saveCulvert(const drainage::Culvert& c, const QString& oldFile, const QString& what);
+    bool culvertGripCommit(quint64 id, const EntityPtr& result);
+    void culvertStudy();
     std::vector<quint64> selectedCulverts() const;
     std::vector<std::pair<quint64, drainage::Culvert>> culverts(bool selectedOnly) const;
     void culvertCheck();

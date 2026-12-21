@@ -1,0 +1,194 @@
+// Drenagem: tabela de estudo dos bueiros (uma linha por estaca de exutório). Veja Drainage.h.
+#include "Drainage.h"
+
+#include <QCoreApplication>
+#include <QDomDocument>
+#include <QRegularExpression>
+
+#include <algorithm>
+#include <cmath>
+
+namespace drainage {
+
+namespace {
+double attr(const QDomElement& e, const char* k, double def = std::numeric_limits<double>::quiet_NaN())
+{
+    bool ok = false;
+    const double v = e.attribute(QLatin1String(k)).toDouble(&ok);
+    return ok ? v : def;
+}
+void setD(QDomElement& e, const char* k, double v)
+{
+    if (std::isfinite(v))
+        e.setAttribute(QLatin1String(k), QString::number(v, 'g', 15));
+}
+} // namespace
+
+QByteArray studyToXml(const Study& s)
+{
+    QDomDocument doc;
+    doc.appendChild(doc.createProcessingInstruction(QStringLiteral("xml"), QStringLiteral("version=\"1.0\" encoding=\"UTF-8\"")));
+    QDomElement root = doc.createElement(QStringLiteral("InfoModelDrainageStudy"));
+    root.setAttribute(QStringLiteral("roadClassWeight"), s.roadClassWeight);
+    setD(root, "manningN", s.manningN);
+    root.setAttribute(QStringLiteral("surfaceFile"), s.surfaceFile);
+    setD(root, "depth", s.depth);
+    setD(root, "halfWidth", s.halfWidth);
+    setD(root, "fillSlope", s.fillSlope);
+    root.setAttribute(QStringLiteral("build"), s.build);
+    root.setAttribute(QStringLiteral("heads"), s.heads);
+    root.setAttribute(QStringLiteral("pipes"), s.pipes ? 1 : 0);
+    root.setAttribute(QStringLiteral("boxes"), s.boxes ? 1 : 0);
+    doc.appendChild(root);
+    for (const StudyRow& r : s.rows) {
+        QDomElement e = doc.createElement(QStringLiteral("Row"));
+        e.setAttribute(QStringLiteral("alignmentFile"), r.alignmentFile);
+        setD(e, "station", r.station);
+        e.setAttribute(QStringLiteral("upstream"), r.upstream);
+        setD(e, "skew", r.skew);
+        setD(e, "lengthLeft", r.lengthLeft);
+        setD(e, "lengthRight", r.lengthRight);
+        e.setAttribute(QStringLiteral("occupation"), r.occupation);
+        setD(e, "flowDesign", r.flowDesign);
+        setD(e, "flowCheck", r.flowCheck);
+        setD(e, "inletInvert", r.inletInvert);
+        setD(e, "outletInvert", r.outletInvert);
+        e.setAttribute(QStringLiteral("device"), r.device);
+        e.setAttribute(QStringLiteral("culvertFile"), r.culvertFile);
+        e.setAttribute(QStringLiteral("note"), r.note);
+        root.appendChild(e);
+    }
+    return doc.toByteArray(1);
+}
+
+bool studyFromXml(const QByteArray& xml, Study& s)
+{
+    QDomDocument doc;
+    if (!doc.setContent(xml) || doc.documentElement().tagName() != QLatin1String("InfoModelDrainageStudy"))
+        return false;
+    const QDomElement root = doc.documentElement();
+    s = Study();
+    s.roadClassWeight = root.attribute(QStringLiteral("roadClassWeight"), QStringLiteral("0")).toInt();
+    s.manningN = attr(root, "manningN", 0.015);
+    s.surfaceFile = root.attribute(QStringLiteral("surfaceFile"));
+    s.depth = attr(root, "depth", 0.0);
+    s.halfWidth = attr(root, "halfWidth", 6.0);
+    s.fillSlope = attr(root, "fillSlope", 1.5);
+    s.build = root.attribute(QStringLiteral("build"), s.build);
+    s.heads = root.attribute(QStringLiteral("heads"), s.heads);
+    s.pipes = root.attribute(QStringLiteral("pipes"), QStringLiteral("1")) != QLatin1String("0");
+    s.boxes = root.attribute(QStringLiteral("boxes"), QStringLiteral("1")) != QLatin1String("0");
+    for (QDomElement e = root.firstChildElement(QStringLiteral("Row")); !e.isNull(); e = e.nextSiblingElement(QStringLiteral("Row"))) {
+        StudyRow r;
+        r.alignmentFile = e.attribute(QStringLiteral("alignmentFile"));
+        r.station = attr(e, "station", 0.0);
+        r.upstream = e.attribute(QStringLiteral("upstream"), r.upstream);
+        r.skew = attr(e, "skew", 0.0);
+        r.lengthLeft = attr(e, "lengthLeft");
+        r.lengthRight = attr(e, "lengthRight");
+        r.occupation = std::clamp(e.attribute(QStringLiteral("occupation"), QStringLiteral("0")).toInt(), 0, 2);
+        r.flowDesign = attr(e, "flowDesign", 0.0);
+        r.flowCheck = attr(e, "flowCheck", 0.0);
+        r.inletInvert = attr(e, "inletInvert");
+        r.outletInvert = attr(e, "outletInvert");
+        r.device = e.attribute(QStringLiteral("device"));
+        r.culvertFile = e.attribute(QStringLiteral("culvertFile"));
+        r.note = e.attribute(QStringLiteral("note"));
+        s.rows.push_back(r);
+    }
+    return true;
+}
+
+bool applyDevice(const QString& code, Culvert& c)
+{
+    static const QRegularExpression re(QStringLiteral("^\\s*B([SDT])([TC])C\\s*(\\d+)(?:\\s*[xX×]\\s*(\\d+))?\\s*$"));
+    const auto m = re.match(code.toUpper());
+    if (!m.hasMatch())
+        return false;
+    c.lines = m.captured(1) == QLatin1String("S") ? 1 : m.captured(1) == QLatin1String("D") ? 2 : 3;
+    if (m.captured(2) == QLatin1String("C")) {
+        if (m.captured(4).isEmpty())
+            return false;
+        c.shape = QStringLiteral("box");
+        c.width = m.captured(3).toInt();
+        c.height = m.captured(4).toInt();
+        for (QString* h : {&c.inletHead, &c.outletHead})
+            if (!h->isEmpty())
+                *h = QStringLiteral("BNAA");
+    } else {
+        c.shape = QStringLiteral("pipe");
+        c.dn = m.captured(3).toInt();
+        for (QString* h : {&c.inletHead, &c.outletHead})
+            if (*h == QLatin1String("BNAA") && std::abs(c.skew) > 1e-6)
+                *h = QStringLiteral("BEAA");
+    }
+    return true;
+}
+
+bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArray>& civil, Culvert& c, QString* error)
+{
+    c = Culvert();
+    c.alignmentFile = r.alignmentFile;
+    c.station = r.station;
+    c.upstream = r.upstream;
+    c.skew = r.skew;
+    c.occupation = r.occupation;
+    c.flowDesign = r.flowDesign;
+    c.flowCheck = r.flowCheck;
+    c.roadClassWeight = s.roadClassWeight;
+    c.manningN = s.manningN;
+    c.build = s.build;
+    c.surfaceFile = s.surfaceFile;
+    const QString head = std::abs(r.skew) > 1e-6 && s.heads != QLatin1String("") ? QStringLiteral("BEAA") : s.heads;
+    c.inletHead = c.outletHead = head;
+    const auto it = civil.find(r.alignmentFile);
+    landxml::Path path;
+    if (it == civil.end() || !landxml::path(it->second, path)) {
+        if (error)
+            *error = QCoreApplication::translate("drainage", "The alignment could not be read.");
+        return false;
+    }
+    if (!locate(c, path, error))
+        return false;
+    landxml::Tin tin;
+    const auto st = civil.find(s.surfaceFile);
+    const bool hasTin = st != civil.end() && landxml::tin(st->second, tin);
+    // Comprimento: o informado, ou até o pé do aterro (meia plataforma + talude x altura).
+    auto footLength = [&](double sideSign) {
+        double L = s.halfWidth + 2.0;
+        for (int i = 0; i < 6 && hasTin && std::isfinite(c.gradeZ); ++i) {
+            const double a = c.direction();
+            const double x = c.axis.x + std::cos(a) * L * sideSign, y = c.axis.y + std::sin(a) * L * sideSign;
+            double z = 0;
+            if (!tin.elevation(x, y, z))
+                break;
+            L = s.halfWidth + s.fillSlope * std::max(0.0, c.gradeZ - z);
+            L /= std::max(0.3, std::cos(c.skew * 3.14159265358979 / 180)); // esconso: mais comprido
+        }
+        return L;
+    };
+    c.lengthLeft = std::isfinite(r.lengthLeft) ? r.lengthLeft : footLength(-1);
+    c.lengthRight = std::isfinite(r.lengthRight) ? r.lengthRight : footLength(1);
+    // Cotas: as informadas (montante/jusante) ou do terreno nas pontas menos a profundidade.
+    double zl = std::numeric_limits<double>::quiet_NaN(), zr = zl;
+    if (hasTin) {
+        double z = 0;
+        if (tin.elevation(c.leftEnd().x, c.leftEnd().y, z))
+            zl = z - s.depth;
+        if (tin.elevation(c.rightEnd().x, c.rightEnd().y, z))
+            zr = z - s.depth;
+    }
+    const bool leftIn = c.leftIsInlet();
+    double in = std::isfinite(r.inletInvert) ? r.inletInvert : (leftIn ? zl : zr);
+    double out = std::isfinite(r.outletInvert) ? r.outletInvert : (leftIn ? zr : zl);
+    if (!std::isfinite(in) || !std::isfinite(out)) {
+        if (error)
+            *error = QCoreApplication::translate("drainage", "No inverts: type them or choose a ground surface that covers the culvert.");
+        return false;
+    }
+    c.invertLeft = leftIn ? in : out;
+    c.invertRight = leftIn ? out : in;
+    return true;
+}
+
+} // namespace drainage

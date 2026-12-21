@@ -402,6 +402,28 @@ bool paintIconCivil(QPainter& p, const QString& name)
             p.drawLine(QPointF(18, 16 + k * 8), QPointF(42, 16 + k * 8));
         p.setPen(pen(kGreen, 4));
         p.drawPolyline(QPolygonF({QPointF(34, 50), QPointF(42, 58), QPointF(58, 38)})); // atende
+    } else if (n == QLatin1String("culvertstudy")) {
+        p.setPen(pen(kLine, 2));
+        p.setBrush(QColor(0xe2, 0xe8, 0xf0));
+        p.drawRect(QRectF(6, 8, 44, 44));
+        p.setPen(pen(kGray, 1.5));
+        for (int k = 1; k < 4; ++k)
+            p.drawLine(QPointF(6, 8 + k * 11), QPointF(50, 8 + k * 11));
+        p.drawLine(QPointF(20, 8), QPointF(20, 52));
+        QPainterPath drop; // gota: vazao
+        drop.moveTo(48, 30);
+        drop.cubicTo(40, 44, 38, 50, 48, 58);
+        drop.cubicTo(58, 50, 56, 44, 48, 30);
+        p.setPen(pen(kLine, 1.5));
+        p.setBrush(QColor(0x38, 0xbd, 0xf8));
+        p.drawPath(drop);
+    } else if (n == QLatin1String("culvertsize")) {
+        embankment(p);
+        culvertPipe(p, QPointF(30, 44), 10);
+        p.setPen(pen(QColor(0x38, 0xbd, 0xf8), 4));
+        p.drawLine(QPointF(4, 44), QPointF(16, 44));
+        p.drawPolyline(QPolygonF({QPointF(11, 39), QPointF(16, 44), QPointF(11, 49)}));
+        label(p, QRectF(36, 4, 26, 14), QStringLiteral("Q"), 12, kYellow);
     } else if (n == QLatin1String("editculvert")) {
         embankment(p);
         culvertPipe(p, QPointF(26, 44), 10);

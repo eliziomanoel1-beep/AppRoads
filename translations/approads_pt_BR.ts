@@ -480,6 +480,167 @@
     </message>
 </context>
 <context>
+    <name>CivilStyleDialog</name>
+    <message>
+        <source>%1 Style - %2</source>
+        <translation>Estilo de %1 - %2</translation>
+    </message>
+    <message>
+        <source>The Standard style cannot be renamed.</source>
+        <translation>O estilo Standard não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>Descrição:</translation>
+    </message>
+    <message>
+        <source>Object type:</source>
+        <translation>Tipo de objeto:</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informação</translation>
+    </message>
+    <message>
+        <source>Component display (plan view):</source>
+        <translation>Exibição dos componentes (planta):</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation>Componente</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>Visível</translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation>Layer</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>LT Scale</source>
+        <translation>Escala TL</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Exibir</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <source>Property</source>
+        <translation>Propriedade</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>Summary</source>
+        <translation>Resumo</translation>
+    </message>
+    <message>
+        <source>Type a name for the style.</source>
+        <translation>Digite um nome para o estilo.</translation>
+    </message>
+    <message>
+        <source>There is already a style named "%1".</source>
+        <translation>Já existe um estilo chamado "%1".</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+</context>
+<context>
+    <name>CivilStylesDialog</name>
+    <message>
+        <source>Civil Object Styles</source>
+        <translation>Estilos dos objetos civis</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Used by</source>
+        <translation>Usado por</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Copy...</source>
+        <translation>Copiar...</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s)</source>
+        <translation><numerusform>%n objeto</numerusform><numerusform>%n objetos</numerusform></translation>
+    </message>
+    <message>
+        <source>Choose a style. New creates a style for the chosen object type; Copy starts from the chosen style.</source>
+        <translation>Escolha um estilo. Novo cria um estilo para o tipo de objeto escolhido; Copiar parte do estilo escolhido.</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (cópia)</translation>
+    </message>
+    <message>
+        <source>New Style</source>
+        <translation>Novo estilo</translation>
+    </message>
+    <message>
+        <source>The Standard style cannot be deleted.</source>
+        <translation>O estilo Standard não pode ser apagado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>"%1" is used by %n object(s). Change their style before deleting it.</source>
+        <translation>
+            <numerusform>"%1" é usado por %n objeto. Troque o estilo dele antes de apagar.</numerusform>
+            <numerusform>"%1" é usado por %n objetos. Troque o estilo deles antes de apagar.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Clipboard</name>
     <message>
         <source>Nothing to paste.</source>
@@ -3811,10 +3972,7 @@
     </message>
     <message numerus="yes">
         <source>%n object(s)</source>
-        <translation>
-            <numerusform>%n objeto</numerusform>
-            <numerusform>%n objetos</numerusform>
-        </translation>
+        <translation><numerusform>%n objeto</numerusform><numerusform>%n objetos</numerusform></translation>
     </message>
     <message>
         <source>Edit Civil Styles</source>
@@ -3865,8 +4023,8 @@
         <translation>%1 (cópia)</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; now uses the style &quot;%2&quot;.</source>
-        <translation>&quot;%1&quot; agora usa o estilo &quot;%2&quot;.</translation>
+        <source>"%1" now uses the style "%2".</source>
+        <translation>"%1" agora usa o estilo "%2".</translation>
     </message>
     <message>
         <source>ALIGNMENTPROPERTIES: the drawing has no alignments.</source>
@@ -3945,12 +4103,12 @@
         <translation>ALIGNMENTPROPERTIES: estaca inicial inválida; não foi alterada.</translation>
     </message>
     <message>
-        <source>There is already an alignment named &quot;%1&quot;.</source>
-        <translation>Já existe um alinhamento chamado &quot;%1&quot;.</translation>
+        <source>There is already an alignment named "%1".</source>
+        <translation>Já existe um alinhamento chamado "%1".</translation>
     </message>
     <message>
-        <source>Alignment &quot;%1&quot;: style &quot;%2&quot;, start station %3.</source>
-        <translation>Alinhamento &quot;%1&quot;: estilo &quot;%2&quot;, estaca inicial %3.</translation>
+        <source>Alignment "%1": style "%2", start station %3.</source>
+        <translation>Alinhamento "%1": estilo "%2", estaca inicial %3.</translation>
     </message>
     <message>
         <source>&lt;%1 on&gt;</source>
@@ -9890,10 +10048,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>LandXML...</translation>
     </message>
     <message>
-        <source>Project &amp;Folder...</source>
-        <translation>&amp;Pasta do projeto...</translation>
-    </message>
-    <message>
         <source>Drawings (*.dxf *.im3d)</source>
         <translation>Desenhos (*.dxf *.im3d)</translation>
     </message>
@@ -9932,14 +10086,6 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <translation>desenho do InfoModel 3D</translation>
     </message>
     <message>
-        <source>Set Project Folder...</source>
-        <translation>Definir a pasta do projeto...</translation>
-    </message>
-    <message>
-        <source>Open Project Folder</source>
-        <translation>Abrir a pasta do projeto</translation>
-    </message>
-    <message>
         <source>Import LandXML...</source>
         <translation>Importar LandXML...</translation>
     </message>
@@ -9956,36 +10102,8 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <translation>Selecionar</translation>
     </message>
     <message>
-        <source>Show LandXML file in the project folder</source>
-        <translation>Mostrar o arquivo LandXML na pasta do projeto</translation>
-    </message>
-    <message>
         <source>Remove %1</source>
         <translation>Tirar %1</translation>
-    </message>
-    <message>
-        <source>Choose the project folder.
-
-Each alignment, profile and surface is kept there as a LandXML file (in the Civil folder), saved on every change, and reloaded when the file changes outside InfoModel 3D.</source>
-        <translation>Escolha a pasta do projeto.
-
-Cada alinhamento, perfil e superfície fica lá como um arquivo LandXML (na pasta Civil), salvo a cada mudança e recarregado quando o arquivo muda fora do InfoModel 3D.</translation>
-    </message>
-    <message>
-        <source>Project Folder</source>
-        <translation>Pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Could not create the folder %1.</source>
-        <translation>Não foi possível criar a pasta %1.</translation>
-    </message>
-    <message>
-        <source>Project folder</source>
-        <translation>Pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Project folder: %1</source>
-        <translation>Pasta do projeto: %1</translation>
     </message>
     <message>
         <source>Import LandXML</source>
@@ -10038,24 +10156,6 @@ Cada alinhamento, perfil e superfície fica lá como um arquivo LandXML (na past
         <translation>LandXML importado de %1: %2.</translation>
     </message>
     <message>
-        <source>📁  Project: %1</source>
-        <translation>📁  Projeto: %1</translation>
-    </message>
-    <message>
-        <source>📁  No project folder</source>
-        <translation>📁  Sem pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Project folder: %1
-Civil data (LandXML) is kept in %2</source>
-        <translation>Pasta do projeto: %1
-Os dados de civil (LandXML) ficam em %2</translation>
-    </message>
-    <message>
-        <source>Choose the project folder: alignments, profiles and surfaces are kept there as LandXML</source>
-        <translation>Escolha a pasta do projeto: alinhamentos, perfis e superfícies ficam lá em LandXML</translation>
-    </message>
-    <message>
         <source>Points</source>
         <translation>Pontos</translation>
     </message>
@@ -10074,22 +10174,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Pipe Networks</source>
         <translation>Redes de tubulação</translation>
-    </message>
-    <message>
-        <source>Project folder: %1 was removed or renamed (the drawing keeps its copy).</source>
-        <translation>Pasta do projeto: %1 foi apagado ou renomeado (o desenho guarda a sua cópia).</translation>
-    </message>
-    <message>
-        <source>Project folder: %1 changed but is not valid LandXML; not reloaded.</source>
-        <translation>Pasta do projeto: %1 mudou mas não é um LandXML válido; não foi recarregado.</translation>
-    </message>
-    <message>
-        <source>Reload %1</source>
-        <translation>Recarregar %1</translation>
-    </message>
-    <message>
-        <source>Project folder: %1 changed and was reloaded.</source>
-        <translation>Pasta do projeto: %1 mudou e foi recarregado.</translation>
     </message>
     <message>
         <source>STEP, 3D solids (*.step *.stp)</source>
@@ -10174,10 +10258,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Layer Properties Manager (LAYER)</source>
         <translation>Gerenciador de layers (LAYER)</translation>
-    </message>
-    <message>
-        <source>Project folder: where alignments, profiles and surfaces are kept as LandXML (PROJECTFOLDER)</source>
-        <translation>Pasta do projeto: onde alinhamentos, perfis e superfícies ficam em LandXML (PROJECTFOLDER)</translation>
     </message>
     <message>
         <source>Create Ground Data</source>
@@ -10430,14 +10510,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Linked Data</source>
         <translation>Dados vinculados</translation>
-    </message>
-    <message>
-        <source>Set Working Folder</source>
-        <translation>Definir pasta de trabalho</translation>
-    </message>
-    <message>
-        <source>Project folder (PROJECTFOLDER): each alignment, profile and surface is kept there as LandXML</source>
-        <translation>Pasta do projeto (PROJECTFOLDER): cada alinhamento, perfil e superfície fica lá em LandXML</translation>
     </message>
     <message>
         <source>Create Linked Data</source>
@@ -10744,24 +10816,8 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Desenho</translation>
     </message>
     <message>
-        <source>General</source>
-        <translation>Geral</translation>
-    </message>
-    <message>
         <source>Styles</source>
         <translation>Estilos</translation>
-    </message>
-    <message>
-        <source>Standard</source>
-        <translation>Padrão</translation>
-    </message>
-    <message>
-        <source>Layer %1</source>
-        <translation>Layer %1</translation>
-    </message>
-    <message>
-        <source>Label Styles</source>
-        <translation>Estilos de rótulo</translation>
     </message>
     <message>
         <source>Survey Databases</source>
@@ -11072,14 +11128,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Cota do fundo</translation>
     </message>
     <message>
-        <source>In this drawing</source>
-        <translation>Neste desenho</translation>
-    </message>
-    <message>
-        <source>Not in this drawing</source>
-        <translation>Não está neste desenho</translation>
-    </message>
-    <message>
         <source>Project Explorer: the civil objects of the drawing, settings and reports (PROJECTEXPLORER)</source>
         <translation>Project Explorer: os objetos de civil do desenho, configurações e relatórios (PROJECTEXPLORER)</translation>
     </message>
@@ -11288,10 +11336,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Moldado in loco</translation>
     </message>
     <message>
-        <source>Check (DNIT IPR-736, drawings 6.2 and 6.3)</source>
-        <translation>Verificação (DNIT IPR-736, desenhos 6.2 e 6.3)</translation>
-    </message>
-    <message>
         <source>Concrete</source>
         <translation>Concreto</translation>
     </message>
@@ -11326,10 +11370,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Device</source>
         <translation>Dispositivo</translation>
-    </message>
-    <message>
-        <source>Diameter:</source>
-        <translation>Diâmetro:</translation>
     </message>
     <message>
         <source>Dimensions (cm) and quantities</source>
@@ -11412,8 +11452,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Comprimento à direita do eixo:</translation>
     </message>
     <message>
-        <source>Lines:</source>
-        <translation>Linhas:</translation>
         <source>Survey Points</source>
         <translation>Pontos do levantamento</translation>
     </message>
@@ -11443,7 +11481,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>%n point(s) created.</source>
-        <translation><numerusform>%n ponto criado.</numerusform><numerusform>%n pontos criados.</numerusform></translation>
+        <translation>
+            <numerusform>%n ponto criado.</numerusform>
+            <numerusform>%n pontos criados.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Import Points</source>
@@ -11479,15 +11520,21 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message>
         <source>Elevation</source>
-        <translation>Cota</translation>
+        <translation>Elevação</translation>
     </message>
     <message numerus="yes">
         <source>%n point(s) read</source>
-        <translation><numerusform>%n ponto lido</numerusform><numerusform>%n pontos lidos</numerusform></translation>
+        <translation>
+            <numerusform>%n ponto lido</numerusform>
+            <numerusform>%n pontos lidos</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>, %n line(s) skipped</source>
-        <translation><numerusform>, %n linha ignorada</numerusform><numerusform>, %n linhas ignoradas</numerusform></translation>
+        <translation>
+            <numerusform>, %n linha ignorada</numerusform>
+            <numerusform>, %n linhas ignoradas</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 point(s) imported to the group "%2" from %3.</source>
@@ -11495,7 +11542,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source> %n point(s) renumbered.</source>
-        <translation><numerusform> %n ponto renumerado.</numerusform><numerusform> %n pontos renumerados.</numerusform></translation>
+        <translation>
+            <numerusform> %n ponto renumerado.</numerusform>
+            <numerusform> %n pontos renumerados.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Name:</source>
@@ -11532,10 +11582,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Single (BSTC)</source>
         <translation>Simples (BSTC)</translation>
-    </message>
-    <message>
-        <source>Skew (0 = square to the road):</source>
-        <translation>Esconsidade (0 = perpendicular à via):</translation>
     </message>
     <message>
         <source>Soil γ ≤ 19 kN/m³</source>
@@ -11582,8 +11628,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>aterro tipos 1 a 7, TB-450, fck 30 MPa</translation>
     </message>
     <message>
-        <source>outer diameter %1 m (PA4), single/double/triple lines</source>
-        <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
         <source>e.g. BORDO* or EIXO,CERCA</source>
         <translation>ex.: BORDO* ou EIXO,CERCA</translation>
     </message>
@@ -11597,11 +11641,17 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>%n selected point(s) go to the new group (plus the ones whose description matches).</source>
-        <translation><numerusform>%n ponto selecionado vai para o grupo novo (mais os que combinam com a descrição).</numerusform><numerusform>%n pontos selecionados vão para o grupo novo (mais os que combinam com a descrição).</numerusform></translation>
+        <translation>
+            <numerusform>%n ponto selecionado vai para o grupo novo (mais os que combinam com a descrição).</numerusform>
+            <numerusform>%n pontos selecionados vão para o grupo novo (mais os que combinam com a descrição).</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Point group "%1" created with %n point(s).</source>
-        <translation><numerusform>Grupo de pontos "%1" criado com %n ponto.</numerusform><numerusform>Grupo de pontos "%1" criado com %n pontos.</numerusform></translation>
+        <translation>
+            <numerusform>Grupo de pontos "%1" criado com %n ponto.</numerusform>
+            <numerusform>Grupo de pontos "%1" criado com %n pontos.</numerusform>
+        </translation>
     </message>
     <message>
         <source>EDITPOINTS: the drawing has no COGO points. Use CREATEPOINTS or IMPORTPOINTS.</source>
@@ -11637,7 +11687,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>%n row(s) have invalid numbers and will be left out. Continue?</source>
-        <translation><numerusform>%n linha tem número inválido e ficará de fora. Continuar?</numerusform><numerusform>%n linhas têm números inválidos e ficarão de fora. Continuar?</numerusform></translation>
+        <translation>
+            <numerusform>%n linha tem número inválido e ficará de fora. Continuar?</numerusform>
+            <numerusform>%n linhas têm números inválidos e ficarão de fora. Continuar?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Points updated.</source>
@@ -11649,7 +11702,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>%1  (%n point(s))</source>
-        <translation><numerusform>%1  (%n ponto)</numerusform><numerusform>%1  (%n pontos)</numerusform></translation>
+        <translation>
+            <numerusform>%1  (%n ponto)</numerusform>
+            <numerusform>%1  (%n pontos)</numerusform>
+        </translation>
     </message>
     <message>
         <source>Delete Group and Points</source>
@@ -11713,7 +11769,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>Selected drawing objects: %n vertex(es) with elevation</source>
-        <translation><numerusform>Objetos selecionados no desenho: %n vértice com cota</numerusform><numerusform>Objetos selecionados no desenho: %n vértices com cota</numerusform></translation>
+        <translation>
+            <numerusform>Objetos selecionados no desenho: %n vértice com cota</numerusform>
+            <numerusform>Objetos selecionados no desenho: %n vértices com cota</numerusform>
+        </translation>
     </message>
     <message>
         <source>CREATESURFACE: at least 3 points are needed.</source>
@@ -11801,7 +11860,7 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message>
         <source>Specify start point:</source>
-        <translation>Ponto inicial:</translation>
+        <translation>Indique o ponto inicial:</translation>
     </message>
     <message>
         <source>Specify next PI or [Radius/Undo] (radius %1, Enter = finish):</source>
@@ -11869,7 +11928,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>%n offset alignment(s) created.</source>
-        <translation><numerusform>%n alinhamento paralelo criado.</numerusform><numerusform>%n alinhamentos paralelos criados.</numerusform></translation>
+        <translation>
+            <numerusform>%n alinhamento paralelo criado.</numerusform>
+            <numerusform>%n alinhamentos paralelos criados.</numerusform>
+        </translation>
     </message>
     <message>
         <source>EDITALIGNMENT: the drawing has no alignments.</source>
@@ -12037,7 +12099,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
     </message>
     <message numerus="yes">
         <source>Design profile "%1" created with %n PVI(s).</source>
-        <translation><numerusform>Greide "%1" criado com %n PIV.</numerusform><numerusform>Greide "%1" criado com %n PIVs.</numerusform></translation>
+        <translation>
+            <numerusform>Greide "%1" criado com %n PIV.</numerusform>
+            <numerusform>Greide "%1" criado com %n PIVs.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Profile Grid View</source>
@@ -12110,6 +12175,466 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Edit Profile View</source>
         <translation>Editar vista de perfil</translation>
+    </message>
+    <message>
+        <source>Hydraulics</source>
+        <translation>Hidráulica</translation>
+    </message>
+    <message>
+        <source>Culvert Study</source>
+        <translation>Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)</source>
+        <translation>Tabela de estudo: uma linha por estaca de exutório com a vazão da bacia; calcula o TR (IN DNIT 08/2026), indica o bueiro e implanta. Importa/exporta XLSX (CULVERTSTUDY)</translation>
+    </message>
+    <message>
+        <source>Size by Flow</source>
+        <translation>Dimensionar pela Vazão</translation>
+    </message>
+    <message>
+        <source>Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)</source>
+        <translation>Implanta um bueiro pela vazão de projeto: lista todos os tubulares e celulares que atendem e indica o mais baixo (CULVERTSIZE)</translation>
+    </message>
+    <message>
+        <source>Box Culvert (DNIT IPR-736)</source>
+        <translation>Bueiro Celular (DNIT IPR-736)</translation>
+    </message>
+    <message>
+        <source>Left of the alignment</source>
+        <translation>À esquerda do eixo</translation>
+    </message>
+    <message>
+        <source>Right of the alignment</source>
+        <translation>À direita do eixo</translation>
+    </message>
+    <message>
+        <source>0° (square to the road)</source>
+        <translation>0° (normal à via)</translation>
+    </message>
+    <message>
+        <source>Upstream side (inlet):</source>
+        <translation>Lado de montante (entrada):</translation>
+    </message>
+    <message>
+        <source>Skew:</source>
+        <translation>Esconsidade:</translation>
+    </message>
+    <message>
+        <source>Pipe culvert (concrete pipes)</source>
+        <translation>Bueiro tubular (tubos de concreto)</translation>
+    </message>
+    <message>
+        <source>Box culvert (concrete cells)</source>
+        <translation>Bueiro celular (células de concreto)</translation>
+    </message>
+    <message>
+        <source>Lines:</source>
+        <translation>Linhas:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamanho:</translation>
+    </message>
+    <message>
+        <source>Construction:</source>
+        <translation>Execução:</translation>
+    </message>
+    <message>
+        <source>Single (BSCC)</source>
+        <translation>Simples (BSCC)</translation>
+    </message>
+    <message>
+        <source>Double (BDCC)</source>
+        <translation>Duplo (BDCC)</translation>
+    </message>
+    <message>
+        <source>Triple (BTCC)</source>
+        <translation>Triplo (BTCC)</translation>
+    </message>
+    <message>
+        <source>Flows and return period (IN DNIT 08/2026, IPR-724)</source>
+        <translation>Vazões e tempo de recorrência (IN DNIT 08/2026, IPR-724)</translation>
+    </message>
+    <message>
+        <source>Class III or IV (weight 0)</source>
+        <translation>Classe III ou IV (peso 0)</translation>
+    </message>
+    <message>
+        <source>Class II (weight 1)</source>
+        <translation>Classe II (peso 1)</translation>
+    </message>
+    <message>
+        <source>Class 0, IA or IB (weight 3)</source>
+        <translation>Classe 0, IA ou IB (peso 3)</translation>
+    </message>
+    <message>
+        <source>None (weight 0)</source>
+        <translation>Nenhuma (peso 0)</translation>
+    </message>
+    <message>
+        <source>Sparse, rural (weight 1)</source>
+        <translation>Esparsa, rural (peso 1)</translation>
+    </message>
+    <message>
+        <source>Urban density (weight 2)</source>
+        <translation>Adensamento urbano (peso 2)</translation>
+    </message>
+    <message>
+        <source>Road class:</source>
+        <translation>Classe da rodovia:</translation>
+    </message>
+    <message>
+        <source>Occupation downstream:</source>
+        <translation>Ocupação a jusante:</translation>
+    </message>
+    <message>
+        <source>Return period:</source>
+        <translation>Tempo de recorrência:</translation>
+    </message>
+    <message>
+        <source>Design flow (channel):</source>
+        <translation>Vazão de projeto (canal):</translation>
+    </message>
+    <message>
+        <source>Check flow:</source>
+        <translation>Vazão de verificação:</translation>
+    </message>
+    <message>
+        <source>Manning n:</source>
+        <translation>n de Manning:</translation>
+    </message>
+    <message>
+        <source>Album culverts for these flows (best for the grade first)</source>
+        <translation>Bueiros do álbum para estas vazões (o melhor para o greide primeiro)</translation>
+    </message>
+    <message>
+        <source>Height (m)</source>
+        <translation>Altura (m)</translation>
+    </message>
+    <message>
+        <source>Capacity (m³/s)</source>
+        <translation>Capacidade (m³/s)</translation>
+    </message>
+    <message>
+        <source>V (m/s)</source>
+        <translation>V (m/s)</translation>
+    </message>
+    <message>
+        <source>HW (m)</source>
+        <translation>HW (m)</translation>
+    </message>
+    <message>
+        <source>Freeboard (m)</source>
+        <translation>Borda livre (m)</translation>
+    </message>
+    <message>
+        <source>Class / type</source>
+        <translation>Classe / tipo</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Pipe culverts</source>
+        <translation>Bueiros tubulares</translation>
+    </message>
+    <message>
+        <source>Box culverts</source>
+        <translation>Bueiros celulares</translation>
+    </message>
+    <message>
+        <source>Use the selected one</source>
+        <translation>Usar o selecionado</translation>
+    </message>
+    <message>
+        <source>Check (DNIT IPR-736 and IPR-724)</source>
+        <translation>Verificação (DNIT IPR-736 e IPR-724)</translation>
+    </message>
+    <message>
+        <source>automatic (device and station)</source>
+        <translation>automático (dispositivo e estaca)</translation>
+    </message>
+    <message>
+        <source>Type the design flow to see the album culverts that meet it.</source>
+        <translation>Digite a vazão de projeto para ver os bueiros do álbum que atendem.</translation>
+    </message>
+    <message>
+        <source>Meets</source>
+        <translation>Atende</translation>
+    </message>
+    <message>
+        <source>Does not meet</source>
+        <translation>Não atende</translation>
+    </message>
+    <message>
+        <source>Indicated: meets with the smallest height (best for the grade).</source>
+        <translation>Indicado: atende com a menor altura (melhor para o greide).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1 years&lt;/b&gt; as a channel, check with &lt;b&gt;%2 years&lt;/b&gt; &amp;nbsp; (weights %3 + %4 + %5 = %6, fill %7 m)</source>
+        <translation>&lt;b&gt;%1 anos&lt;/b&gt; como canal, verificação com &lt;b&gt;%2 anos&lt;/b&gt; &amp;nbsp; (pesos %3 + %4 + %5 = %6, aterro %7 m)</translation>
+    </message>
+    <message>
+        <source>Grade %1 &amp;nbsp; fill over the box &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; fill type &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</source>
+        <translation>Greide %1 &amp;nbsp; aterro sobre o celular &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; tipo de aterro &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>Structure: </source>
+        <translation>Estrutura: </translation>
+    </message>
+    <message>
+        <source>Hydraulics: capacity %1 m³/s (%2), V = %3 m/s</source>
+        <translation>Hidráulica: capacidade %1 m³/s (%2), V = %3 m/s</translation>
+    </message>
+    <message>
+        <source>critical regime</source>
+        <translation>regime crítico</translation>
+    </message>
+    <message>
+        <source>subcritical, 80% depth</source>
+        <translation>subcrítico, lâmina de 80%</translation>
+    </message>
+    <message>
+        <source>, HW = %1 m, freeboard %2 m</source>
+        <translation>, HW = %1 m, borda livre %2 m</translation>
+    </message>
+    <message>
+        <source>Grip edit</source>
+        <translation>Editar pela alça</translation>
+    </message>
+    <message>
+        <source>outer diameter %1 m (PA4), single/double/triple lines</source>
+        <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
+    </message>
+    <message>
+        <source>Culvert Study - outlet stations (IN DNIT 08/2026, IPR-724, IPR-736)</source>
+        <translation>Estudo de Bueiros - estacas de exutório (IN DNIT 08/2026, IPR-724, IPR-736)</translation>
+    </message>
+    <message>
+        <source>Study data</source>
+        <translation>Dados do estudo</translation>
+    </message>
+    <message>
+        <source>Invert below the ground:</source>
+        <translation>Fundo abaixo do terreno:</translation>
+    </message>
+    <message>
+        <source>Half platform width:</source>
+        <translation>Meia plataforma:</translation>
+    </message>
+    <message>
+        <source>Fill slope:</source>
+        <translation>Talude do aterro:</translation>
+    </message>
+    <message>
+        <source>Pipe headwalls:</source>
+        <translation>Bocas dos tubulares:</translation>
+    </message>
+    <message>
+        <source>Box culverts:</source>
+        <translation>Bueiros celulares:</translation>
+    </message>
+    <message>
+        <source>One row per outlet station. Blank lengths go to the toe of the fill; blank inverts are read from the ground surface. Leave Device blank to adopt the indicated culvert (the smallest height that meets), or type another one (e.g. BTTC 100).</source>
+        <translation>Uma linha por estaca de exutório. Comprimentos em branco vão até o pé do aterro; cotas de fundo em branco são lidas da superfície do terreno. Deixe Dispositivo em branco para adotar o bueiro indicado (a menor altura que atende) ou digite outro (ex.: BTTC 100).</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Upstream side</source>
+        <translation>Lado de montante</translation>
+    </message>
+    <message>
+        <source>Skew (°)</source>
+        <translation>Esconsidade (°)</translation>
+    </message>
+    <message>
+        <source>Occupation (0/1/2)</source>
+        <translation>Ocupação (0/1/2)</translation>
+    </message>
+    <message>
+        <source>Design Q (m³/s)</source>
+        <translation>Q projeto (m³/s)</translation>
+    </message>
+    <message>
+        <source>Check Q (m³/s)</source>
+        <translation>Q verificação (m³/s)</translation>
+    </message>
+    <message>
+        <source>Length left (m)</source>
+        <translation>Comprimento esquerdo (m)</translation>
+    </message>
+    <message>
+        <source>Length right (m)</source>
+        <translation>Comprimento direito (m)</translation>
+    </message>
+    <message>
+        <source>Inlet invert</source>
+        <translation>Cota de fundo a montante</translation>
+    </message>
+    <message>
+        <source>Outlet invert</source>
+        <translation>Cota de fundo a jusante</translation>
+    </message>
+    <message>
+        <source>Fill (m)</source>
+        <translation>Aterro (m)</translation>
+    </message>
+    <message>
+        <source>TR (years)</source>
+        <translation>TR (anos)</translation>
+    </message>
+    <message>
+        <source>Indicated</source>
+        <translation>Indicado</translation>
+    </message>
+    <message>
+        <source>Adopted</source>
+        <translation>Adotado</translation>
+    </message>
+    <message>
+        <source>Capacity / V</source>
+        <translation>Capacidade / V</translation>
+    </message>
+    <message>
+        <source>HW / freeboard (m)</source>
+        <translation>HW / borda livre (m)</translation>
+    </message>
+    <message>
+        <source>Raise grade (m)</source>
+        <translation>Subir greide (m)</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Observações</translation>
+    </message>
+    <message>
+        <source>none meets</source>
+        <translation>nenhum atende</translation>
+    </message>
+    <message>
+        <source>Device "%1" not understood (e.g. BSTC 100, BDCC 200x200).</source>
+        <translation>Dispositivo "%1" não reconhecido (ex.: BSTC 100, BDCC 200x200).</translation>
+    </message>
+    <message>
+        <source>No album culvert meets these flows: use a bigger work (bridge) or check the data.</source>
+        <translation>Nenhum bueiro do álbum atende estas vazões: use uma obra maior (ponte) ou confira os dados.</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Add station</source>
+        <translation>Adicionar estaca</translation>
+    </message>
+    <message>
+        <source>Remove rows</source>
+        <translation>Remover linhas</translation>
+    </message>
+    <message>
+        <source>Import spreadsheet...</source>
+        <translation>Importar planilha...</translation>
+    </message>
+    <message>
+        <source>Export spreadsheet / template...</source>
+        <translation>Exportar planilha / modelo...</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation>Calcular</translation>
+    </message>
+    <message>
+        <source>Place culverts</source>
+        <translation>Implantar bueiros</translation>
+    </message>
+    <message>
+        <source>Alignment name, as in the drawing (blank: the first one).</source>
+        <translation>Nome do alinhamento, como no desenho (em branco: o primeiro).</translation>
+    </message>
+    <message>
+        <source>Outlet station: estaca+meters (312+5.00) or meters (6245).</source>
+        <translation>Estaca do exutório: estaca+metros (312+5.00) ou metros (6245).</translation>
+    </message>
+    <message>
+        <source>Side of the alignment where the water comes from (inlet): Left or Right.</source>
+        <translation>Lado do eixo de onde vem a água (montante): Left (esquerda) ou Right (direita).</translation>
+    </message>
+    <message>
+        <source>Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative.</source>
+        <translation>Esconsidade do bueiro, em graus: 0, 15, 30 ou 45, positiva ou negativa.</translation>
+    </message>
+    <message>
+        <source>Human occupation downstream (IN 08/2026): 0 none, 1 sparse (rural), 2 urban.</source>
+        <translation>Ocupação humana a jusante (IN 08/2026): 0 nenhuma, 1 esparsa (rural), 2 urbana.</translation>
+    </message>
+    <message>
+        <source>Flow of the design return period, m³/s (the culvert works as a channel).</source>
+        <translation>Vazão do TR de projeto, m³/s (o bueiro trabalha como canal).</translation>
+    </message>
+    <message>
+        <source>Flow of the check return period, m³/s (may work as an orifice, freeboard 1 m).</source>
+        <translation>Vazão do TR de verificação, m³/s (pode trabalhar como orifício, borda livre 1 m).</translation>
+    </message>
+    <message>
+        <source>Length from the axis to the left end, m (blank: toe of the fill).</source>
+        <translation>Comprimento do eixo até a ponta esquerda, m (em branco: pé do aterro).</translation>
+    </message>
+    <message>
+        <source>Length from the axis to the right end, m (blank: toe of the fill).</source>
+        <translation>Comprimento do eixo até a ponta direita, m (em branco: pé do aterro).</translation>
+    </message>
+    <message>
+        <source>Invert at the inlet (upstream), m (blank: ground minus the depth).</source>
+        <translation>Cota de fundo na entrada (montante), m (em branco: terreno menos a profundidade).</translation>
+    </message>
+    <message>
+        <source>Invert at the outlet (downstream), m (blank: ground minus the depth).</source>
+        <translation>Cota de fundo na saída (jusante), m (em branco: terreno menos a profundidade).</translation>
+    </message>
+    <message>
+        <source>Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.</source>
+        <translation>Dispositivo a adotar (em branco: o indicado). Ex.: BSTC 100, BDTC 120, BSCC 200x200.</translation>
+    </message>
+    <message>
+        <source>Result calculated by InfoModel 3D (ignored when importing).</source>
+        <translation>Resultado calculado pelo InfoModel 3D (ignorado na importação).</translation>
+    </message>
+    <message>
+        <source>Export Culvert Study</source>
+        <translation>Exportar Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Excel spreadsheet (*.xlsx)</source>
+        <translation>Planilha Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Instructions</source>
+        <translation>Instruções</translation>
+    </message>
+    <message>
+        <source>Culvert study saved: %1</source>
+        <translation>Estudo de bueiros salvo: %1</translation>
+    </message>
+    <message>
+        <source>Import Culvert Study</source>
+        <translation>Importar Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Spreadsheets (*.xlsx *.csv)</source>
+        <translation>Planilhas (*.xlsx *.csv)</translation>
+    </message>
+    <message>
+        <source>Culvert study: %1 station(s) imported from %2.</source>
+        <translation>Estudo de bueiros: %1 estaca(s) importada(s) de %2.</translation>
+    </message>
+    <message>
+        <source>Culvert study: %1 culvert(s) placed or updated.</source>
+        <translation>Estudo de bueiros: %1 bueiro(s) implantado(s) ou atualizado(s).</translation>
     </message>
 </context>
 <context>
@@ -14766,6 +15291,37 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>More %1 tools</source>
         <translation>Mais ferramentas de %1</translation>
+    </message>
+</context>
+<context>
+    <name>Spreadsheet</name>
+    <message>
+        <source>Could not open the spreadsheet (is it open in Excel?).</source>
+        <translation>Não foi possível abrir a planilha (ela está aberta no Excel?).</translation>
+    </message>
+    <message>
+        <source>The file is not an Excel spreadsheet (.xlsx).</source>
+        <translation>O arquivo não é uma planilha Excel (.xlsx).</translation>
+    </message>
+    <message>
+        <source>Could not open the file.</source>
+        <translation>Não foi possível abrir o arquivo.</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Coluna</translation>
+    </message>
+    <message>
+        <source>What to type</source>
+        <translation>O que digitar</translation>
+    </message>
+    <message>
+        <source>Could not save the file (is it open in Excel?).</source>
+        <translation>Não foi possível salvar o arquivo (ele está aberto no Excel?).</translation>
+    </message>
+    <message>
+        <source>Could not save the file.</source>
+        <translation>Não foi possível salvar o arquivo.</translation>
     </message>
 </context>
 <context>
@@ -19239,6 +19795,740 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
 </context>
 <context>
+    <name>civilstyle</name>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Line (tangent)</source>
+        <translation>Reta (tangente)</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Spiral</source>
+        <translation>Espiral</translation>
+    </message>
+    <message>
+        <source>Major station tick</source>
+        <translation>Traço da estaca principal</translation>
+    </message>
+    <message>
+        <source>Minor station tick</source>
+        <translation>Traço da estaca intermediária</translation>
+    </message>
+    <message>
+        <source>Major station label</source>
+        <translation>Label da estaca principal</translation>
+    </message>
+    <message>
+        <source>Minor station label</source>
+        <translation>Label da estaca intermediária</translation>
+    </message>
+    <message>
+        <source>Alignment name</source>
+        <translation>Nome do alinhamento</translation>
+    </message>
+    <message>
+        <source>Major station every (stations)</source>
+        <translation>Estaca principal a cada (estacas)</translation>
+    </message>
+    <message>
+        <source>Major tick half-length (m)</source>
+        <translation>Meio comprimento do traço principal (m)</translation>
+    </message>
+    <message>
+        <source>Minor tick half-length (m)</source>
+        <translation>Meio comprimento do traço intermediário (m)</translation>
+    </message>
+    <message>
+        <source>Major label text height (m)</source>
+        <translation>Altura do texto do label principal (m)</translation>
+    </message>
+    <message>
+        <source>Minor label text height (m)</source>
+        <translation>Altura do texto do label intermediário (m)</translation>
+    </message>
+    <message>
+        <source>Name text height (m)</source>
+        <translation>Altura do texto do nome (m)</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superfície</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Borda</translation>
+    </message>
+    <message>
+        <source>Triangles</source>
+        <translation>Triângulos</translation>
+    </message>
+    <message>
+        <source>Major contour</source>
+        <translation>Curva de nível mestra</translation>
+    </message>
+    <message>
+        <source>Minor contour</source>
+        <translation>Curva de nível intermediária</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Marcador</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Marker type</source>
+        <translation>Tipo de marcador</translation>
+    </message>
+    <message>
+        <source>X</source>
+        <translation>X</translation>
+    </message>
+    <message>
+        <source>Plus (+)</source>
+        <translation>Cruz (+)</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Circle and X</source>
+        <translation>Círculo e X</translation>
+    </message>
+    <message>
+        <source>Marker size (m)</source>
+        <translation>Tamanho do marcador (m)</translation>
+    </message>
+    <message>
+        <source>Label text height (m)</source>
+        <translation>Altura do texto do label (m)</translation>
+    </message>
+    <message>
+        <source>Label shows</source>
+        <translation>O label mostra</translation>
+    </message>
+    <message>
+        <source>Number, elevation and description</source>
+        <translation>Número, cota e descrição</translation>
+    </message>
+    <message>
+        <source>Number and elevation</source>
+        <translation>Número e cota</translation>
+    </message>
+    <message>
+        <source>Number only</source>
+        <translation>Só o número</translation>
+    </message>
+    <message>
+        <source>Elevation only</source>
+        <translation>Só a cota</translation>
+    </message>
+    <message>
+        <source>Profile View</source>
+        <translation>Vista de perfil</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Moldura</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grade</translation>
+    </message>
+    <message>
+        <source>Station and elevation text</source>
+        <translation>Textos de estacas e cotas</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <source>Surface profile</source>
+        <translation>Perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Surface profile name</source>
+        <translation>Nome do perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Design profile</source>
+        <translation>Greide</translation>
+    </message>
+    <message>
+        <source>Vertical curve tangents</source>
+        <translation>Tangentes das curvas verticais</translation>
+    </message>
+    <message>
+        <source>PVI marker</source>
+        <translation>Marcador do PIV</translation>
+    </message>
+    <message>
+        <source>PVI label</source>
+        <translation>Label do PIV</translation>
+    </message>
+    <message>
+        <source>Grade label</source>
+        <translation>Label da rampa</translation>
+    </message>
+    <message>
+        <source>Text height (m, 0 = automatic)</source>
+        <translation>Altura do texto (m, 0 = automática)</translation>
+    </message>
+    <message>
+        <source>Maximum vertical grid lines</source>
+        <translation>Máximo de linhas verticais da grade</translation>
+    </message>
+    <message>
+        <source>Maximum horizontal grid lines</source>
+        <translation>Máximo de linhas horizontais da grade</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Boundary</source>
+        <translation>Contorno</translation>
+    </message>
+    <message>
+        <source>Area label</source>
+        <translation>Label de área</translation>
+    </message>
+    <message>
+        <source>Pipe Network</source>
+        <translation>Rede de tubulação</translation>
+    </message>
+    <message>
+        <source>Pipe walls</source>
+        <translation>Paredes do tubo</translation>
+    </message>
+    <message>
+        <source>Pipe centerline</source>
+        <translation>Eixo do tubo</translation>
+    </message>
+    <message>
+        <source>Structure outline</source>
+        <translation>Contorno da estrutura</translation>
+    </message>
+    <message>
+        <source>Structure name</source>
+        <translation>Nome da estrutura</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Paralela</translation>
+    </message>
+    <message>
+        <source>Curb Return</source>
+        <translation>Retorno de meio-fio</translation>
+    </message>
+    <message>
+        <source>Rail</source>
+        <translation>Ferrovia</translation>
+    </message>
+    <message>
+        <source>Miscellaneous</source>
+        <translation>Diversos</translation>
+    </message>
+    <message>
+        <source>Centerline</source>
+        <translation>Eixo</translation>
+    </message>
+    <message>
+        <source>Default style of the program</source>
+        <translation>Estilo padrão do programa</translation>
+    </message>
+</context>
+<context>
+    <name>drainage</name>
+    <message>
+        <source>%1 is not in the DNIT album (IPR-736): use one of the listed diameters.</source>
+        <translation>%1 não consta no álbum do DNIT (IPR-736): use um dos diâmetros da lista.</translation>
+    </message>
+    <message>
+        <source>%1 m (minimum %2 m)</source>
+        <translation>%1 m (mínimo %2 m)</translation>
+    </message>
+    <message>
+        <source>%1 m, slope %2%</source>
+        <translation>%1 m, declividade %2%</translation>
+    </message>
+    <message>
+        <source>%1, station %2, %3</source>
+        <translation>%1, estaca %2, %3</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Alignment / station</source>
+        <translation>Alinhamento / estaca</translation>
+    </message>
+    <message>
+        <source>BEAA (skewed, flared wings)</source>
+        <translation>BEAA (esconsa, alas abertas)</translation>
+    </message>
+    <message>
+        <source>BNAA (flared wings)</source>
+        <translation>BNAA (alas abertas)</translation>
+    </message>
+    <message>
+        <source>BNAR (straight wings)</source>
+        <translation>BNAR (alas retas)</translation>
+    </message>
+    <message>
+        <source>Bedding</source>
+        <translation>Berço</translation>
+    </message>
+    <message>
+        <source>Bedding concrete (m³)</source>
+        <translation>Concreto do berço (m³)</translation>
+    </message>
+    <message>
+        <source>Calculation report</source>
+        <translation>Memória de cálculo</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Verificação</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa</source>
+        <translation>Concreto fck 20 MPa</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa (m³)</source>
+        <translation>Concreto fck 20 MPa (m³)</translation>
+    </message>
+    <message>
+        <source>Cover and pipe class</source>
+        <translation>Recobrimento e classe do tubo</translation>
+    </message>
+    <message>
+        <source>Culvert</source>
+        <translation>Bueiro</translation>
+    </message>
+    <message>
+        <source>DN (m)</source>
+        <translation>DN (m)</translation>
+    </message>
+    <message>
+        <source>DN / DE / wall</source>
+        <translation>DN / DE / parede</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dados</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Does not meet</source>
+        <translation>Não atende</translation>
+    </message>
+    <message>
+        <source>Embankment</source>
+        <translation>Aterro</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is above the table (%2 m): special structural design.</source>
+        <translation>Aterro de %1 m acima da tabela (%2 m): projeto estrutural especial.</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is less than the minimum cover %2 m: raise the grade %3 m or lower the culvert.</source>
+        <translation>Aterro de %1 m menor que o recobrimento mínimo de %2 m: subir o greide %3 m ou rebaixar o bueiro.</translation>
+    </message>
+    <message>
+        <source>Fill height</source>
+        <translation>Altura de aterro</translation>
+    </message>
+    <message>
+        <source>Fill height (h = G − T)</source>
+        <translation>Altura de aterro (h = G − T)</translation>
+    </message>
+    <message>
+        <source>Fill height (m)</source>
+        <translation>Altura de aterro (m)</translation>
+    </message>
+    <message>
+        <source>Fill measured at the alignment axis. Pipe outer diameter of class PA4 (as in the album drawings); check the manufacturer's NBR 8890 dimensions.</source>
+        <translation>Aterro medido no eixo do alinhamento. Diâmetro externo do tubo da classe PA4 (como nos desenhos do álbum); confira as dimensões NBR 8890 do fabricante.</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <source>Grade at axis</source>
+        <translation>Greide no eixo</translation>
+    </message>
+    <message>
+        <source>Grade at the axis (G)</source>
+        <translation>Greide no eixo (G)</translation>
+    </message>
+    <message>
+        <source>Granular (crushed stone 1 or sand)</source>
+        <translation>Granular (brita 1 ou areia)</translation>
+    </message>
+    <message>
+        <source>Headwalls (inlet / outlet)</source>
+        <translation>Bocas (montante / jusante)</translation>
+    </message>
+    <message>
+        <source>Inlet / outlet invert</source>
+        <translation>Cota de fundo montante / jusante</translation>
+    </message>
+    <message>
+        <source>Inlet headwall</source>
+        <translation>Boca de montante</translation>
+    </message>
+    <message>
+        <source>Inlet invert</source>
+        <translation>Cota de fundo a montante</translation>
+    </message>
+    <message>
+        <source>Installation</source>
+        <translation>Instalação</translation>
+    </message>
+    <message>
+        <source>Installation / soil</source>
+        <translation>Instalação / solo</translation>
+    </message>
+    <message>
+        <source>Invert at the axis</source>
+        <translation>Cota de fundo no eixo</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Meets</source>
+        <translation>Atende</translation>
+    </message>
+    <message>
+        <source>Minimum cover (drawings 6.3)</source>
+        <translation>Recobrimento mínimo (desenhos 6.3)</translation>
+    </message>
+    <message>
+        <source>Minimum cover (m)</source>
+        <translation>Recobrimento mínimo (m)</translation>
+    </message>
+    <message>
+        <source>No grade</source>
+        <translation>Sem greide</translation>
+    </message>
+    <message>
+        <source>No pipe class in the table for this case.</source>
+        <translation>Não há classe de tubo na tabela para este caso.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Observação</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Observações</translation>
+    </message>
+    <message>
+        <source>Outlet headwall</source>
+        <translation>Boca de jusante</translation>
+    </message>
+    <message>
+        <source>Outlet invert</source>
+        <translation>Cota de fundo a jusante</translation>
+    </message>
+    <message>
+        <source>Pipe class</source>
+        <translation>Classe do tubo</translation>
+    </message>
+    <message>
+        <source>Pipe class (drawing 6.2, NBR 8890)</source>
+        <translation>Classe do tubo (desenho 6.2, NBR 8890)</translation>
+    </message>
+    <message>
+        <source>Pipes (m)</source>
+        <translation>Tubos (m)</translation>
+    </message>
+    <message>
+        <source>Quantities</source>
+        <translation>Quantitativos</translation>
+    </message>
+    <message>
+        <source>Raise grade (m)</source>
+        <translation>Subir greide (m)</translation>
+    </message>
+    <message>
+        <source>Raise the grade</source>
+        <translation>Subir o greide</translation>
+    </message>
+    <message>
+        <source>Reference: DNIT IPR-736, Album of standard drainage devices, 5th ed. 2018, Amendment 3 (drawings 6.1 to 6.9).</source>
+        <translation>Referência: DNIT IPR-736, Álbum de Projetos-Tipo de Dispositivos de Drenagem, 5ª ed. 2018, Emenda 3 (desenhos 6.1 a 6.9).</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Resultado</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Esconsidade</translation>
+    </message>
+    <message>
+        <source>Skew (°)</source>
+        <translation>Esconsidade (°)</translation>
+    </message>
+    <message>
+        <source>Skewed culvert with normal headwall: the skewed headwall (BEAA) fits the road better.</source>
+        <translation>Bueiro esconso com boca normal: a boca esconsa (BEAA) se ajusta melhor à via.</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>Slope (%)</source>
+        <translation>Declividade (%)</translation>
+    </message>
+    <message>
+        <source>Slope above 4%: concrete teeth every 5 m (drawing 6.1 a).</source>
+        <translation>Declividade acima de 4%: dentes de concreto a cada 5 m (desenho 6.1 a).</translation>
+    </message>
+    <message>
+        <source>Slope above 4%: granular bedding is only for slopes under 4% (drawing 6.1 b). Use concrete bedding.</source>
+        <translation>Declividade acima de 4%: berço granular só vale para declividade menor que 4% (desenho 6.1 b). Use berço de concreto.</translation>
+    </message>
+    <message>
+        <source>Special class pipe (ESP) for this fill: ask the manufacturer for the design.</source>
+        <translation>Tubo de classe especial (ESP) para este aterro: peça o projeto ao fabricante.</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Station %1 is outside the alignment %2 (stations %3 to %4).</source>
+        <translation>A estaca %1 está fora do alinhamento %2 (estacas %3 a %4).</translation>
+    </message>
+    <message>
+        <source>Station (m)</source>
+        <translation>Estaca (m)</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Steel CA-50 (kg)</source>
+        <translation>Aço CA-50 (kg)</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile (grade): the cover was not checked.</source>
+        <translation>O alinhamento não tem perfil de projeto (greide): o recobrimento não foi verificado.</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile: the fill over the culvert could not be computed.</source>
+        <translation>O alinhamento não tem perfil de projeto: não foi possível calcular o aterro sobre o bueiro.</translation>
+    </message>
+    <message>
+        <source>Top of pipe (T = invert + DN + e)</source>
+        <translation>Topo do tubo (T = fundo + DN + e)</translation>
+    </message>
+    <message>
+        <source>Trench</source>
+        <translation>Vala</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nenhuma</translation>
+    </message>
+    <message>
+        <source>Cast in place</source>
+        <translation>Moldado in loco</translation>
+    </message>
+    <message>
+        <source>Precast (box sections)</source>
+        <translation>Pré-moldado (aduelas)</translation>
+    </message>
+    <message>
+        <source>Right of the alignment</source>
+        <translation>À direita do eixo</translation>
+    </message>
+    <message>
+        <source>Left of the alignment</source>
+        <translation>À esquerda do eixo</translation>
+    </message>
+    <message>
+        <source>%1 is not in the DNIT album (IPR-736): use one of the listed sections.</source>
+        <translation>%1 não está no álbum do DNIT (IPR-736): use uma das seções da lista.</translation>
+    </message>
+    <message>
+        <source>Skewed box culvert: the album has only normal headwalls (BNAA) for box culverts; adapt the wings to the skew.</source>
+        <translation>Bueiro celular esconso: o álbum só tem bocas normais (BNAA) para celulares; adapte as alas à esconsidade.</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is less than the minimum fill %2 m of the box culverts: raise the grade %3 m or lower the culvert.</source>
+        <translation>Aterro de %1 m é menor que o aterro mínimo de %2 m dos celulares: suba o greide %3 m ou rebaixe o bueiro.</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is above the album (15 m): special structural design.</source>
+        <translation>Aterro de %1 m acima do álbum (15 m): projeto estrutural especial.</translation>
+    </message>
+    <message>
+        <source>No box section in the table for this case.</source>
+        <translation>Não há seção de celular na tabela para este caso.</translation>
+    </message>
+    <message>
+        <source>The inverts are against the flow: the upstream end (inlet) is lower than the outlet.</source>
+        <translation>As cotas de fundo estão contra o fluxo: a ponta de montante (entrada) está mais baixa que a de jusante.</translation>
+    </message>
+    <message>
+        <source>Section B x H (m)</source>
+        <translation>Seção B x H (m)</translation>
+    </message>
+    <message>
+        <source>Construction</source>
+        <translation>Execução</translation>
+    </message>
+    <message>
+        <source>Fill type</source>
+        <translation>Tipo de aterro</translation>
+    </message>
+    <message>
+        <source>Slab and wall thickness (m)</source>
+        <translation>Espessura de laje e paredes (m)</translation>
+    </message>
+    <message>
+        <source>Upstream side</source>
+        <translation>Lado de montante</translation>
+    </message>
+    <message>
+        <source>Hydraulics</source>
+        <translation>Hidráulica</translation>
+    </message>
+    <message>
+        <source>Return period (design / check)</source>
+        <translation>Tempo de recorrência (projeto / verificação)</translation>
+    </message>
+    <message>
+        <source>IN 08/2026 weights (road + fill + occupation)</source>
+        <translation>Pesos IN 08/2026 (rodovia + aterro + ocupação)</translation>
+    </message>
+    <message>
+        <source>Design flow (m³/s)</source>
+        <translation>Vazão de projeto (m³/s)</translation>
+    </message>
+    <message>
+        <source>Check flow (m³/s)</source>
+        <translation>Vazão de verificação (m³/s)</translation>
+    </message>
+    <message>
+        <source>Channel capacity (m³/s)</source>
+        <translation>Capacidade como canal (m³/s)</translation>
+    </message>
+    <message>
+        <source>Critical slope (%)</source>
+        <translation>Declividade crítica (%)</translation>
+    </message>
+    <message>
+        <source>Velocity (m/s)</source>
+        <translation>Velocidade (m/s)</translation>
+    </message>
+    <message>
+        <source>Headwater HW (m)</source>
+        <translation>Carga a montante HW (m)</translation>
+    </message>
+    <message>
+        <source>Freeboard to the grade (m)</source>
+        <translation>Borda livre até o greide (m)</translation>
+    </message>
+    <message>
+        <source>Hydraulic status</source>
+        <translation>Situação hidráulica</translation>
+    </message>
+    <message>
+        <source>Box culvert (m)</source>
+        <translation>Bueiro celular (m)</translation>
+    </message>
+    <message>
+        <source>Concrete fck 30 MPa (m³)</source>
+        <translation>Concreto fck 30 MPa (m³)</translation>
+    </message>
+    <message>
+        <source>Lean concrete (m³)</source>
+        <translation>Concreto magro (m³)</translation>
+    </message>
+    <message>
+        <source>Steel CA-60 (kg)</source>
+        <translation>Aço CA-60 (kg)</translation>
+    </message>
+    <message>
+        <source>Formwork (m²)</source>
+        <translation>Fôrmas (m²)</translation>
+    </message>
+    <message>
+        <source>The culvert has no slope: it cannot work as a channel. Give the inverts a fall.</source>
+        <translation>O bueiro não tem declividade: não trabalha como canal. Dê caimento às cotas de fundo.</translation>
+    </message>
+    <message>
+        <source>Design flow %1 m³/s is above the channel capacity %2 m³/s (IPR-724).</source>
+        <translation>Vazão de projeto %1 m³/s acima da capacidade como canal %2 m³/s (IPR-724).</translation>
+    </message>
+    <message>
+        <source>Velocity %1 m/s is above %2 m/s (erosion of concrete): reduce the slope or use another section.</source>
+        <translation>Velocidade %1 m/s acima de %2 m/s (erosão do concreto): reduza a declividade ou use outra seção.</translation>
+    </message>
+    <message>
+        <source>Check flood: water level %1 leaves %2 m below the grade; the minimum is %3 m (IN 08/2026).</source>
+        <translation>Cheia de verificação: o nível d'água %1 deixa %2 m até o greide; o mínimo é %3 m (IN 08/2026).</translation>
+    </message>
+    <message>
+        <source>Works as an orifice in the check flood (HW = %1 m): study the flooded area upstream and the stability of the fill (IN 08/2026).</source>
+        <translation>Trabalha como orifício na cheia de verificação (HW = %1 m): estude a área inundada a montante e a estabilidade do aterro (IN 08/2026).</translation>
+    </message>
+    <message>
+        <source>Outlet velocity %1 m/s in the check flood: protect the outlet (riprap or energy dissipator).</source>
+        <translation>Velocidade de saída %1 m/s na cheia de verificação: proteja a saída (enrocamento ou dissipador de energia).</translation>
+    </message>
+    <message>
+        <source>No flow</source>
+        <translation>Sem vazão</translation>
+    </message>
+    <message>
+        <source>The alignment could not be read.</source>
+        <translation>Não foi possível ler o alinhamento.</translation>
+    </message>
+    <message>
+        <source>No inverts: type them or choose a ground surface that covers the culvert.</source>
+        <translation>Sem cotas de fundo: digite-as ou escolha uma superfície de terreno que cubra o bueiro.</translation>
+    </message>
+</context>
+<context>
     <name>export3d</name>
     <message>
         <source>there are no 3D solids or surfaces in the Model</source>
@@ -19642,18 +20932,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <source>Inverts</source>
         <translation>Geratrizes inferiores</translation>
     </message>
-    <message>
-        <source>Profile View</source>
-        <translation>Vista de perfil</translation>
-    </message>
-    <message>
-        <source>Vertical exaggeration</source>
-        <translation>Exagero vertical</translation>
-    </message>
-    <message>
-        <source> (not found)</source>
-        <translation> (não encontrado)</translation>
-    </message>
 </context>
 <context>
     <name>modify</name>
@@ -19776,744 +21054,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
         <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
-    </message>
-</context>
-<context>
-    <name>drainage</name>
-    <message>
-        <source>%1 is not in the DNIT album (IPR-736): use one of the listed diameters.</source>
-        <translation>%1 não consta no álbum do DNIT (IPR-736): use um dos diâmetros da lista.</translation>
-    </message>
-    <message>
-        <source>%1 m (minimum %2 m)</source>
-        <translation>%1 m (mínimo %2 m)</translation>
-    </message>
-    <message>
-        <source>%1 m, slope %2%</source>
-        <translation>%1 m, declividade %2%</translation>
-    </message>
-    <message>
-        <source>%1, station %2, %3</source>
-        <translation>%1, estaca %2, %3</translation>
-    </message>
-    <message>
-        <source>Alignment</source>
-        <translation>Alinhamento</translation>
-    </message>
-    <message>
-        <source>Alignment / station</source>
-        <translation>Alinhamento / estaca</translation>
-    </message>
-    <message>
-        <source>BEAA (skewed, flared wings)</source>
-        <translation>BEAA (esconsa, alas abertas)</translation>
-    </message>
-    <message>
-        <source>BNAA (flared wings)</source>
-        <translation>BNAA (alas abertas)</translation>
-    </message>
-    <message>
-        <source>BNAR (straight wings)</source>
-        <translation>BNAR (alas retas)</translation>
-    </message>
-    <message>
-        <source>Bedding</source>
-        <translation>Berço</translation>
-    </message>
-    <message>
-        <source>Bedding concrete (m³)</source>
-        <translation>Concreto do berço (m³)</translation>
-    </message>
-    <message>
-        <source>Calculation report</source>
-        <translation>Memória de cálculo</translation>
-    </message>
-    <message>
-        <source>Check</source>
-        <translation>Verificação</translation>
-    </message>
-    <message>
-        <source>Concrete fck 20 MPa</source>
-        <translation>Concreto fck 20 MPa</translation>
-    </message>
-    <message>
-        <source>Concrete fck 20 MPa (m³)</source>
-        <translation>Concreto fck 20 MPa (m³)</translation>
-    </message>
-    <message>
-        <source>Cover and pipe class</source>
-        <translation>Recobrimento e classe do tubo</translation>
-    </message>
-    <message>
-        <source>Culvert</source>
-        <translation>Bueiro</translation>
-    </message>
-    <message>
-        <source>DN (m)</source>
-        <translation>DN (m)</translation>
-    </message>
-    <message>
-        <source>DN / DE / wall</source>
-        <translation>DN / DE / parede</translation>
-    </message>
-    <message>
-        <source>Data</source>
-        <translation>Dados</translation>
-    </message>
-    <message>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-    <message>
-        <source>Does not meet</source>
-        <translation>Não atende</translation>
-    </message>
-    <message>
-        <source>Embankment</source>
-        <translation>Aterro</translation>
-    </message>
-    <message>
-        <source>Fill %1 m is above the table (%2 m): special structural design.</source>
-        <translation>Aterro de %1 m acima da tabela (%2 m): projeto estrutural especial.</translation>
-    </message>
-    <message>
-        <source>Fill %1 m is less than the minimum cover %2 m: raise the grade %3 m or lower the culvert.</source>
-        <translation>Aterro de %1 m menor que o recobrimento mínimo de %2 m: subir o greide %3 m ou rebaixar o bueiro.</translation>
-    </message>
-    <message>
-        <source>Fill height</source>
-        <translation>Altura de aterro</translation>
-    </message>
-    <message>
-        <source>Fill height (h = G − T)</source>
-        <translation>Altura de aterro (h = G − T)</translation>
-    </message>
-    <message>
-        <source>Fill height (m)</source>
-        <translation>Altura de aterro (m)</translation>
-    </message>
-    <message>
-        <source>Fill measured at the alignment axis. Pipe outer diameter of class PA4 (as in the album drawings); check the manufacturer's NBR 8890 dimensions.</source>
-        <translation>Aterro medido no eixo do alinhamento. Diâmetro externo do tubo da classe PA4 (como nos desenhos do álbum); confira as dimensões NBR 8890 do fabricante.</translation>
-    </message>
-    <message>
-        <source>Geometry</source>
-        <translation>Geometria</translation>
-    </message>
-    <message>
-        <source>Grade at axis</source>
-        <translation>Greide no eixo</translation>
-    </message>
-    <message>
-        <source>Grade at the axis (G)</source>
-        <translation>Greide no eixo (G)</translation>
-    </message>
-    <message>
-        <source>Granular (crushed stone 1 or sand)</source>
-        <translation>Granular (brita 1 ou areia)</translation>
-    </message>
-    <message>
-        <source>Headwalls (inlet / outlet)</source>
-        <translation>Bocas (montante / jusante)</translation>
-    </message>
-    <message>
-        <source>Inlet / outlet invert</source>
-        <translation>Cota de fundo montante / jusante</translation>
-    </message>
-    <message>
-        <source>Inlet headwall</source>
-        <translation>Boca de montante</translation>
-    </message>
-    <message>
-        <source>Inlet invert</source>
-        <translation>Cota de fundo a montante</translation>
-    </message>
-    <message>
-        <source>Installation</source>
-        <translation>Instalação</translation>
-    </message>
-    <message>
-        <source>Installation / soil</source>
-        <translation>Instalação / solo</translation>
-    </message>
-    <message>
-        <source>Invert at the axis</source>
-        <translation>Cota de fundo no eixo</translation>
-    </message>
-    <message>
-        <source>Length</source>
-        <translation>Comprimento</translation>
-    </message>
-    <message>
-        <source>Length (m)</source>
-        <translation>Comprimento (m)</translation>
-    </message>
-    <message>
-        <source>Lines</source>
-        <translation>Linhas</translation>
-    </message>
-    <message>
-        <source>Meets</source>
-        <translation>Atende</translation>
-    </message>
-    <message>
-        <source>Minimum cover (drawings 6.3)</source>
-        <translation>Recobrimento mínimo (desenhos 6.3)</translation>
-    </message>
-    <message>
-        <source>Minimum cover (m)</source>
-        <translation>Recobrimento mínimo (m)</translation>
-    </message>
-    <message>
-        <source>No grade</source>
-        <translation>Sem greide</translation>
-    </message>
-    <message>
-        <source>No pipe class in the table for this case.</source>
-        <translation>Não há classe de tubo na tabela para este caso.</translation>
-    </message>
-    <message>
-        <source>Note</source>
-        <translation>Observação</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>Observações</translation>
-    </message>
-    <message>
-        <source>Outlet headwall</source>
-        <translation>Boca de jusante</translation>
-    </message>
-    <message>
-        <source>Outlet invert</source>
-        <translation>Cota de fundo a jusante</translation>
-    </message>
-    <message>
-        <source>Pipe class</source>
-        <translation>Classe do tubo</translation>
-    </message>
-    <message>
-        <source>Pipe class (drawing 6.2, NBR 8890)</source>
-        <translation>Classe do tubo (desenho 6.2, NBR 8890)</translation>
-    </message>
-    <message>
-        <source>Pipes (m)</source>
-        <translation>Tubos (m)</translation>
-    </message>
-    <message>
-        <source>Quantities</source>
-        <translation>Quantitativos</translation>
-    </message>
-    <message>
-        <source>Raise grade (m)</source>
-        <translation>Subir greide (m)</translation>
-    </message>
-    <message>
-        <source>Raise the grade</source>
-        <translation>Subir o greide</translation>
-    </message>
-    <message>
-        <source>Reference: DNIT IPR-736, Album of standard drainage devices, 5th ed. 2018, Amendment 3 (drawings 6.1 to 6.9).</source>
-        <translation>Referência: DNIT IPR-736, Álbum de Projetos-Tipo de Dispositivos de Drenagem, 5ª ed. 2018, Emenda 3 (desenhos 6.1 a 6.9).</translation>
-    </message>
-    <message>
-        <source>Result</source>
-        <translation>Resultado</translation>
-    </message>
-    <message>
-        <source>Skew</source>
-        <translation>Esconsidade</translation>
-    </message>
-    <message>
-        <source>Skew (°)</source>
-        <translation>Esconsidade (°)</translation>
-    </message>
-    <message>
-        <source>Skewed culvert with normal headwall: the skewed headwall (BEAA) fits the road better.</source>
-        <translation>Bueiro esconso com boca normal: a boca esconsa (BEAA) se ajusta melhor à via.</translation>
-    </message>
-    <message>
-        <source>Slope</source>
-        <translation>Declividade</translation>
-    </message>
-    <message>
-        <source>Slope (%)</source>
-        <translation>Declividade (%)</translation>
-    </message>
-    <message>
-        <source>Slope above 4%: concrete teeth every 5 m (drawing 6.1 a).</source>
-        <translation>Declividade acima de 4%: dentes de concreto a cada 5 m (desenho 6.1 a).</translation>
-    </message>
-    <message>
-        <source>Slope above 4%: granular bedding is only for slopes under 4% (drawing 6.1 b). Use concrete bedding.</source>
-        <translation>Declividade acima de 4%: berço granular só vale para declividade menor que 4% (desenho 6.1 b). Use berço de concreto.</translation>
-    </message>
-    <message>
-        <source>Special class pipe (ESP) for this fill: ask the manufacturer for the design.</source>
-        <translation>Tubo de classe especial (ESP) para este aterro: peça o projeto ao fabricante.</translation>
-    </message>
-    <message>
-        <source>Station</source>
-        <translation>Estaca</translation>
-    </message>
-    <message>
-        <source>Station %1 is outside the alignment %2 (stations %3 to %4).</source>
-        <translation>A estaca %1 está fora do alinhamento %2 (estacas %3 a %4).</translation>
-    </message>
-    <message>
-        <source>Station (m)</source>
-        <translation>Estaca (m)</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Steel CA-50 (kg)</source>
-        <translation>Aço CA-50 (kg)</translation>
-    </message>
-    <message>
-        <source>The alignment has no design profile (grade): the cover was not checked.</source>
-        <translation>O alinhamento não tem perfil de projeto (greide): o recobrimento não foi verificado.</translation>
-    </message>
-    <message>
-        <source>The alignment has no design profile: the fill over the culvert could not be computed.</source>
-        <translation>O alinhamento não tem perfil de projeto: não foi possível calcular o aterro sobre o bueiro.</translation>
-    </message>
-    <message>
-        <source>Top of pipe (T = invert + DN + e)</source>
-        <translation>Topo do tubo (T = fundo + DN + e)</translation>
-    </message>
-    <message>
-        <source>Trench</source>
-        <translation>Vala</translation>
-    </message>
-    <message>
-        <source>none</source>
-        <translation>nenhuma</translation>
-    </message>
-</context>
-<context>
-    <name>CivilStyleDialog</name>
-    <message>
-        <source>%1 Style - %2</source>
-        <translation>Estilo de %1 - %2</translation>
-    </message>
-    <message>
-        <source>The Standard style cannot be renamed.</source>
-        <translation>O estilo Standard não pode ser renomeado.</translation>
-    </message>
-    <message>
-        <source>Name:</source>
-        <translation>Nome:</translation>
-    </message>
-    <message>
-        <source>Description:</source>
-        <translation>Descrição:</translation>
-    </message>
-    <message>
-        <source>Object type:</source>
-        <translation>Tipo de objeto:</translation>
-    </message>
-    <message>
-        <source>Information</source>
-        <translation>Informações</translation>
-    </message>
-    <message>
-        <source>Component display (plan view):</source>
-        <translation>Exibição dos componentes (planta):</translation>
-    </message>
-    <message>
-        <source>Component</source>
-        <translation>Componente</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>Visível</translation>
-    </message>
-    <message>
-        <source>Layer</source>
-        <translation>Layer</translation>
-    </message>
-    <message>
-        <source>Color</source>
-        <translation>Cor</translation>
-    </message>
-    <message>
-        <source>Linetype</source>
-        <translation>Tipo de linha</translation>
-    </message>
-    <message>
-        <source>LT Scale</source>
-        <translation>Escala TL</translation>
-    </message>
-    <message>
-        <source>Lineweight</source>
-        <translation>Espessura</translation>
-    </message>
-    <message>
-        <source>Display</source>
-        <translation>Exibir</translation>
-    </message>
-    <message>
-        <source>Settings</source>
-        <translation>Configurações</translation>
-    </message>
-    <message>
-        <source>Property</source>
-        <translation>Propriedade</translation>
-    </message>
-    <message>
-        <source>Value</source>
-        <translation>Valor</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>Resumo</translation>
-    </message>
-    <message>
-        <source>Type a name for the style.</source>
-        <translation>Digite um nome para o estilo.</translation>
-    </message>
-    <message>
-        <source>There is already a style named &quot;%1&quot;.</source>
-        <translation>Já existe um estilo chamado &quot;%1&quot;.</translation>
-    </message>
-    <message>
-        <source>General</source>
-        <translation>Geral</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Descrição</translation>
-    </message>
-    <message>
-        <source>Hidden</source>
-        <translation>Oculto</translation>
-    </message>
-</context>
-<context>
-    <name>CivilStylesDialog</name>
-    <message>
-        <source>Civil Object Styles</source>
-        <translation>Estilos dos objetos civis</translation>
-    </message>
-    <message>
-        <source>Style</source>
-        <translation>Estilo</translation>
-    </message>
-    <message>
-        <source>Used by</source>
-        <translation>Usado por</translation>
-    </message>
-    <message>
-        <source>New...</source>
-        <translation>Novo...</translation>
-    </message>
-    <message>
-        <source>Copy...</source>
-        <translation>Copiar...</translation>
-    </message>
-    <message>
-        <source>Edit...</source>
-        <translation>Editar...</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Apagar</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n object(s)</source>
-        <translation>
-            <numerusform>%n objeto</numerusform>
-            <numerusform>%n objetos</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Choose a style. New creates a style for the chosen object type; Copy starts from the chosen style.</source>
-        <translation>Escolha um estilo. Novo cria um estilo para o tipo de objeto escolhido; Copiar parte do estilo escolhido.</translation>
-    </message>
-    <message>
-        <source>%1 (copy)</source>
-        <translation>%1 (cópia)</translation>
-    </message>
-    <message>
-        <source>New Style</source>
-        <translation>Novo estilo</translation>
-    </message>
-    <message>
-        <source>The Standard style cannot be deleted.</source>
-        <translation>O estilo Standard não pode ser apagado.</translation>
-    </message>
-    <message numerus="yes">
-        <source>&quot;%1&quot; is used by %n object(s). Change their style before deleting it.</source>
-        <translation>
-            <numerusform>&quot;%1&quot; é usado por %n objeto. Troque o estilo dele antes de apagar.</numerusform>
-            <numerusform>&quot;%1&quot; é usado por %n objetos. Troque o estilo deles antes de apagar.</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>civilstyle</name>
-    <message>
-        <source>Alignment</source>
-        <translation>Alinhamento</translation>
-    </message>
-    <message>
-        <source>Line (tangent)</source>
-        <translation>Reta (tangente)</translation>
-    </message>
-    <message>
-        <source>Curve</source>
-        <translation>Curva</translation>
-    </message>
-    <message>
-        <source>Spiral</source>
-        <translation>Espiral</translation>
-    </message>
-    <message>
-        <source>Major station tick</source>
-        <translation>Traço da estaca principal</translation>
-    </message>
-    <message>
-        <source>Minor station tick</source>
-        <translation>Traço da estaca intermediária</translation>
-    </message>
-    <message>
-        <source>Major station label</source>
-        <translation>Label da estaca principal</translation>
-    </message>
-    <message>
-        <source>Minor station label</source>
-        <translation>Label da estaca intermediária</translation>
-    </message>
-    <message>
-        <source>Alignment name</source>
-        <translation>Nome do alinhamento</translation>
-    </message>
-    <message>
-        <source>Major station every (stations)</source>
-        <translation>Estaca principal a cada (estacas)</translation>
-    </message>
-    <message>
-        <source>Major tick half-length (m)</source>
-        <translation>Meio comprimento do traço principal (m)</translation>
-    </message>
-    <message>
-        <source>Minor tick half-length (m)</source>
-        <translation>Meio comprimento do traço intermediário (m)</translation>
-    </message>
-    <message>
-        <source>Major label text height (m)</source>
-        <translation>Altura do texto do label principal (m)</translation>
-    </message>
-    <message>
-        <source>Minor label text height (m)</source>
-        <translation>Altura do texto do label intermediário (m)</translation>
-    </message>
-    <message>
-        <source>Name text height (m)</source>
-        <translation>Altura do texto do nome (m)</translation>
-    </message>
-    <message>
-        <source>Surface</source>
-        <translation>Superfície</translation>
-    </message>
-    <message>
-        <source>Border</source>
-        <translation>Borda</translation>
-    </message>
-    <message>
-        <source>Triangles</source>
-        <translation>Triângulos</translation>
-    </message>
-    <message>
-        <source>Major contour</source>
-        <translation>Curva de nível mestra</translation>
-    </message>
-    <message>
-        <source>Minor contour</source>
-        <translation>Curva de nível intermediária</translation>
-    </message>
-    <message>
-        <source>Point</source>
-        <translation>Ponto</translation>
-    </message>
-    <message>
-        <source>Marker</source>
-        <translation>Marcador</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Label</translation>
-    </message>
-    <message>
-        <source>Marker type</source>
-        <translation>Tipo de marcador</translation>
-    </message>
-    <message>
-        <source>X</source>
-        <translation>X</translation>
-    </message>
-    <message>
-        <source>Plus (+)</source>
-        <translation>Cruz (+)</translation>
-    </message>
-    <message>
-        <source>Circle</source>
-        <translation>Círculo</translation>
-    </message>
-    <message>
-        <source>Circle and X</source>
-        <translation>Círculo e X</translation>
-    </message>
-    <message>
-        <source>Marker size (m)</source>
-        <translation>Tamanho do marcador (m)</translation>
-    </message>
-    <message>
-        <source>Label text height (m)</source>
-        <translation>Altura do texto do label (m)</translation>
-    </message>
-    <message>
-        <source>Label shows</source>
-        <translation>O label mostra</translation>
-    </message>
-    <message>
-        <source>Number, elevation and description</source>
-        <translation>Número, cota e descrição</translation>
-    </message>
-    <message>
-        <source>Number and elevation</source>
-        <translation>Número e cota</translation>
-    </message>
-    <message>
-        <source>Number only</source>
-        <translation>Só o número</translation>
-    </message>
-    <message>
-        <source>Elevation only</source>
-        <translation>Só a cota</translation>
-    </message>
-    <message>
-        <source>Profile View</source>
-        <translation>Vista de perfil</translation>
-    </message>
-    <message>
-        <source>Frame</source>
-        <translation>Moldura</translation>
-    </message>
-    <message>
-        <source>Grid</source>
-        <translation>Grade</translation>
-    </message>
-    <message>
-        <source>Station and elevation text</source>
-        <translation>Textos de estacas e cotas</translation>
-    </message>
-    <message>
-        <source>Title</source>
-        <translation>Título</translation>
-    </message>
-    <message>
-        <source>Surface profile</source>
-        <translation>Perfil do terreno</translation>
-    </message>
-    <message>
-        <source>Surface profile name</source>
-        <translation>Nome do perfil do terreno</translation>
-    </message>
-    <message>
-        <source>Design profile</source>
-        <translation>Greide</translation>
-    </message>
-    <message>
-        <source>Vertical curve tangents</source>
-        <translation>Tangentes das curvas verticais</translation>
-    </message>
-    <message>
-        <source>PVI marker</source>
-        <translation>Marcador do PIV</translation>
-    </message>
-    <message>
-        <source>PVI label</source>
-        <translation>Label do PIV</translation>
-    </message>
-    <message>
-        <source>Grade label</source>
-        <translation>Label da rampa</translation>
-    </message>
-    <message>
-        <source>Text height (m, 0 = automatic)</source>
-        <translation>Altura do texto (m, 0 = automática)</translation>
-    </message>
-    <message>
-        <source>Maximum vertical grid lines</source>
-        <translation>Máximo de linhas verticais da grade</translation>
-    </message>
-    <message>
-        <source>Maximum horizontal grid lines</source>
-        <translation>Máximo de linhas horizontais da grade</translation>
-    </message>
-    <message>
-        <source>Parcel</source>
-        <translation>Lote</translation>
-    </message>
-    <message>
-        <source>Boundary</source>
-        <translation>Contorno</translation>
-    </message>
-    <message>
-        <source>Area label</source>
-        <translation>Label de área</translation>
-    </message>
-    <message>
-        <source>Pipe Network</source>
-        <translation>Rede de tubulação</translation>
-    </message>
-    <message>
-        <source>Pipe walls</source>
-        <translation>Paredes do tubo</translation>
-    </message>
-    <message>
-        <source>Pipe centerline</source>
-        <translation>Eixo do tubo</translation>
-    </message>
-    <message>
-        <source>Structure outline</source>
-        <translation>Contorno da estrutura</translation>
-    </message>
-    <message>
-        <source>Structure name</source>
-        <translation>Nome da estrutura</translation>
-    </message>
-    <message>
-        <source>Offset</source>
-        <translation>Paralela</translation>
-    </message>
-    <message>
-        <source>Curb Return</source>
-        <translation>Retorno de meio-fio</translation>
-    </message>
-    <message>
-        <source>Rail</source>
-        <translation>Ferrovia</translation>
-    </message>
-    <message>
-        <source>Miscellaneous</source>
-        <translation>Diversos</translation>
-    </message>
-    <message>
-        <source>Centerline</source>
-        <translation>Eixo</translation>
-    </message>
-    <message>
-        <source>Default style of the program</source>
-        <translation>Estilo padrão do programa</translation>
     </message>
 </context>
 </TS>

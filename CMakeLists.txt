@@ -30,6 +30,10 @@ qt_add_executable(AppRoads WIN32
     src/LandXml.cpp
     src/Drainage.h
     src/Drainage.cpp
+    src/DrainageHydraulics.cpp
+    src/DrainageStudy.cpp
+    src/Spreadsheet.h
+    src/Spreadsheet.cpp
     src/CivilEntity.h
     src/CivilEntity.cpp
     src/CivilDesign.h
@@ -224,6 +228,10 @@ qt_add_executable(tools_test
     src/LandXml.cpp
     src/Drainage.h
     src/Drainage.cpp
+    src/DrainageHydraulics.cpp
+    src/DrainageStudy.cpp
+    src/Spreadsheet.h
+    src/Spreadsheet.cpp
     src/CivilEntity.h
     src/CivilEntity.cpp
     src/CivilDesign.cpp
