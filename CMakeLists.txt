@@ -85,6 +85,7 @@ qt_add_executable(AppRoads WIN32
     src/Icons.h
     src/Icons.cpp
     src/Icons3D.cpp
+    src/IconsCivil.cpp
     src/Document.h
     src/Document.cpp
     src/ToolManager.h

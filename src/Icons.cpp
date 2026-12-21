@@ -20,6 +20,7 @@
 #include <cmath>
 
 bool paintIcon3D(QPainter& p, const QString& name); // Icons3D.cpp
+bool paintIconCivil(QPainter& p, const QString& name); // IconsCivil.cpp
 
 namespace {
 
@@ -54,7 +55,7 @@ void arrow(QPainter& p, QPointF from, QPointF to, const QColor& color)
 
 void paint(QPainter& p, const QString& name)
 {
-    if (paintIcon3D(p, name))
+    if (paintIcon3D(p, name) || paintIconCivil(p, name))
         return;
     p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);

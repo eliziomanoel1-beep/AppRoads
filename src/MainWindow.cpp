@@ -1789,13 +1789,17 @@ void MainWindow::runCommand(const QString& text)
         const QString a = args.trimmed().toUpper();
         if (a.startsWith(QLatin1String("3D")) || a.startsWith(QLatin1String("M")))
             setWorkspace(1);
+        else if (a.startsWith(QLatin1String("I")) || a.startsWith(QLatin1String("C")))
+            setWorkspace(2);
         else if (a.startsWith(QLatin1String("D")) || a.startsWith(QLatin1String("2D")))
             setWorkspace(0);
         else
-            m_commandLine->print(tr("Current workspace: %1. Use WSCURRENT 3D or WSCURRENT DRAFTING.")
-                                     .arg(m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
+            m_commandLine->print(tr("Current workspace: %1. Use WSCURRENT DRAFTING, WSCURRENT 3D or WSCURRENT INFOMODEL.")
+                                     .arg(m_workspace == 2 ? tr("InfoModel 3D") : m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
+    } else if (isCivilPending(name)) {
+        m_commandLine->print(tr("%1: InfoModel 3D (civil) command not available yet. It is being built.").arg(name));
     } else {
         m_commandLine->print(tr("Unknown command: %1. Type HELP.").arg(name));
         if (appOptions().beepOnError)
@@ -2815,6 +2819,8 @@ void MainWindow::createRibbon()
     m_tabs2D = {home, insertTab, annotate, parametric, viewTab, manage, output};
     create3DRibbon();
     m_tabs3D << parametric << insertTab << annotate << viewTab << manage << output;
+    // InfoModel 3D (civil, como o Civil 3D): MainWindowCivil.cpp.
+    createCivilRibbon();
 }
 
 void MainWindow::pickGradientColor(int which)

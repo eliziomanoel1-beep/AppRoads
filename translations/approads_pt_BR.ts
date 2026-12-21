@@ -8559,10 +8559,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>Mapa: desligado.</translation>
     </message>
     <message>
-        <source>Current workspace: %1. Use WSCURRENT 3D or WSCURRENT DRAFTING.</source>
-        <translation>Workspace atual: %1. Use WSCURRENT 3D ou WSCURRENT DRAFTING.</translation>
-    </message>
-    <message>
         <source>3D Modeling</source>
         <translation>Modelagem 3D</translation>
     </message>
@@ -9955,6 +9951,574 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Exported %1 (LandXML). In Civil 3D: open the DXF, then Insert &gt; LandXML and choose this file to bring the alignments, profiles and surfaces as Civil 3D objects.</source>
         <translation>Exportado %1 (LandXML). No Civil 3D: abra o DXF, depois Insert &gt; LandXML e escolha este arquivo para trazer os alinhamentos, perfis e superfícies como objetos do Civil 3D.</translation>
+    </message>
+    <message>
+        <source>Current workspace: %1. Use WSCURRENT DRAFTING, WSCURRENT 3D or WSCURRENT INFOMODEL.</source>
+        <translation>Espaço de trabalho atual: %1. Use WSCURRENT DRAFTING, WSCURRENT 3D ou WSCURRENT INFOMODEL.</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D</source>
+        <translation>InfoModel 3D</translation>
+    </message>
+    <message>
+        <source>%1: InfoModel 3D (civil) command not available yet. It is being built.</source>
+        <translation>%1: comando do InfoModel 3D (civil) ainda não disponível. Está sendo construído.</translation>
+    </message>
+    <message>
+        <source>Toolspace</source>
+        <translation>Toolspace</translation>
+    </message>
+    <message>
+        <source>Prospector: what is in the drawing (SHOWTS)</source>
+        <translation>Prospector: o que há no desenho (SHOWTS)</translation>
+    </message>
+    <message>
+        <source>Properties palette (PROPERTIES)</source>
+        <translation>Paleta de propriedades (PROPERTIES)</translation>
+    </message>
+    <message>
+        <source>Layer Properties Manager (LAYER)</source>
+        <translation>Gerenciador de layers (LAYER)</translation>
+    </message>
+    <message>
+        <source>Project folder: where alignments, profiles and surfaces are kept as LandXML (PROJECTFOLDER)</source>
+        <translation>Pasta do projeto: onde alinhamentos, perfis e superfícies ficam em LandXML (PROJECTFOLDER)</translation>
+    </message>
+    <message>
+        <source>Create Ground Data</source>
+        <translation>Criar dados do terreno</translation>
+    </message>
+    <message>
+        <source>Create COGO points (CREATEPOINTS)</source>
+        <translation>Criar pontos COGO (CREATEPOINTS)</translation>
+    </message>
+    <message>
+        <source>Point Creation Tools</source>
+        <translation>Ferramentas de criação de pontos</translation>
+    </message>
+    <message>
+        <source>Points from File</source>
+        <translation>Pontos de arquivo</translation>
+    </message>
+    <message>
+        <source>Create Point Group</source>
+        <translation>Criar grupo de pontos</translation>
+    </message>
+    <message>
+        <source>Create a TIN surface (CREATESURFACE)</source>
+        <translation>Criar uma superfície TIN (CREATESURFACE)</translation>
+    </message>
+    <message>
+        <source>Create Surface</source>
+        <translation>Criar superfície</translation>
+    </message>
+    <message>
+        <source>Create Surface from Points</source>
+        <translation>Criar superfície de pontos</translation>
+    </message>
+    <message>
+        <source>Import Surface from LandXML...</source>
+        <translation>Importar superfície do LandXML...</translation>
+    </message>
+    <message>
+        <source>Survey</source>
+        <translation>Levantamento</translation>
+    </message>
+    <message>
+        <source>Survey tools (SURVEYTOOLS)</source>
+        <translation>Ferramentas de levantamento (SURVEYTOOLS)</translation>
+    </message>
+    <message>
+        <source>Feature Line</source>
+        <translation>Linha característica</translation>
+    </message>
+    <message>
+        <source>Create feature lines from objects (CREATEFEATURELINES)</source>
+        <translation>Criar linhas características de objetos (CREATEFEATURELINES)</translation>
+    </message>
+    <message>
+        <source>Grading</source>
+        <translation>Terraplenagem</translation>
+    </message>
+    <message>
+        <source>Grading creation tools (GRADINGTOOLS)</source>
+        <translation>Ferramentas de terraplenagem (GRADINGTOOLS)</translation>
+    </message>
+    <message>
+        <source>Create Design</source>
+        <translation>Criar projeto</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Alignment creation tools (CREATEALIGNMENTLAYOUT)</source>
+        <translation>Ferramentas de criação de alinhamento (CREATEALIGNMENTLAYOUT)</translation>
+    </message>
+    <message>
+        <source>Alignment Creation Tools</source>
+        <translation>Ferramentas de criação de alinhamento</translation>
+    </message>
+    <message>
+        <source>Create Alignment from Objects</source>
+        <translation>Criar alinhamento de objetos</translation>
+    </message>
+    <message>
+        <source>Create Offset Alignment</source>
+        <translation>Criar alinhamento de deslocamento</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>Create a profile from a surface (CREATEPROFILEFROMSURFACE)</source>
+        <translation>Criar perfil de uma superfície (CREATEPROFILEFROMSURFACE)</translation>
+    </message>
+    <message>
+        <source>Create Surface Profile</source>
+        <translation>Criar perfil da superfície</translation>
+    </message>
+    <message>
+        <source>Profile Creation Tools</source>
+        <translation>Ferramentas de criação de perfil</translation>
+    </message>
+    <message>
+        <source>Corridor</source>
+        <translation>Corredor</translation>
+    </message>
+    <message>
+        <source>Create a corridor (CREATECORRIDOR)</source>
+        <translation>Criar um corredor (CREATECORRIDOR)</translation>
+    </message>
+    <message>
+        <source>Intersections</source>
+        <translation>Interseções</translation>
+    </message>
+    <message>
+        <source>Create an intersection (CREATEINTERSECTION)</source>
+        <translation>Criar uma interseção (CREATEINTERSECTION)</translation>
+    </message>
+    <message>
+        <source>Assembly</source>
+        <translation>Montagem</translation>
+    </message>
+    <message>
+        <source>Create an assembly (CREATEASSEMBLY)</source>
+        <translation>Criar uma montagem (CREATEASSEMBLY)</translation>
+    </message>
+    <message>
+        <source>Pipe Network</source>
+        <translation>Rede de tubulação</translation>
+    </message>
+    <message>
+        <source>Pipe network creation tools (CREATENETWORK)</source>
+        <translation>Ferramentas de rede de tubulação (CREATENETWORK)</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Parcel creation tools (CREATEPARCELBYLAYOUT)</source>
+        <translation>Ferramentas de criação de lotes (CREATEPARCELBYLAYOUT)</translation>
+    </message>
+    <message>
+        <source>Parcel Creation Tools</source>
+        <translation>Ferramentas de criação de lotes</translation>
+    </message>
+    <message>
+        <source>Create Parcel from Objects</source>
+        <translation>Criar lote de objetos</translation>
+    </message>
+    <message>
+        <source>Profile &amp; Section Views</source>
+        <translation>Vistas de perfil e seção</translation>
+    </message>
+    <message>
+        <source>Profile View</source>
+        <translation>Vista de perfil</translation>
+    </message>
+    <message>
+        <source>Create a profile view (CREATEPROFILEVIEW)</source>
+        <translation>Criar uma vista de perfil (CREATEPROFILEVIEW)</translation>
+    </message>
+    <message>
+        <source>Sample Lines</source>
+        <translation>Linhas de amostra</translation>
+    </message>
+    <message>
+        <source>Create sample lines along an alignment (CREATESAMPLELINES)</source>
+        <translation>Criar linhas de amostra ao longo de um alinhamento (CREATESAMPLELINES)</translation>
+    </message>
+    <message>
+        <source>Section Views</source>
+        <translation>Vistas de seção</translation>
+    </message>
+    <message>
+        <source>Create section views (CREATESECTIONVIEW)</source>
+        <translation>Criar vistas de seção (CREATESECTIONVIEW)</translation>
+    </message>
+    <message>
+        <source>Create Section View</source>
+        <translation>Criar vista de seção</translation>
+    </message>
+    <message>
+        <source>Create Multiple Views</source>
+        <translation>Criar várias vistas</translation>
+    </message>
+    <message>
+        <source>Line (LINE)</source>
+        <translation>Linha (LINE)</translation>
+    </message>
+    <message>
+        <source>Polyline (PLINE)</source>
+        <translation>Polilinha (PLINE)</translation>
+    </message>
+    <message>
+        <source>Circle (CIRCLE)</source>
+        <translation>Círculo (CIRCLE)</translation>
+    </message>
+    <message>
+        <source>Arc (ARC)</source>
+        <translation>Arco (ARC)</translation>
+    </message>
+    <message>
+        <source>Rectangle (RECTANG)</source>
+        <translation>Retângulo (RECTANG)</translation>
+    </message>
+    <message>
+        <source>Hatch (HATCH)</source>
+        <translation>Hachura (HATCH)</translation>
+    </message>
+    <message>
+        <source>Move (MOVE)</source>
+        <translation>Mover (MOVE)</translation>
+    </message>
+    <message>
+        <source>Copy (COPY)</source>
+        <translation>Copiar (COPY)</translation>
+    </message>
+    <message>
+        <source>Rotate (ROTATE)</source>
+        <translation>Girar (ROTATE)</translation>
+    </message>
+    <message>
+        <source>Trim (TRIM)</source>
+        <translation>Aparar (TRIM)</translation>
+    </message>
+    <message>
+        <source>Offset (OFFSET)</source>
+        <translation>Deslocamento (OFFSET)</translation>
+    </message>
+    <message>
+        <source>Erase (ERASE)</source>
+        <translation>Apagar (ERASE)</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importar</translation>
+    </message>
+    <message>
+        <source>LandXML</source>
+        <translation>LandXML</translation>
+    </message>
+    <message>
+        <source>Import LandXML: alignments, profiles, surfaces, points, parcels, pipe networks (LANDXMLIN)</source>
+        <translation>Importar LandXML: alinhamentos, perfis, superfícies, pontos, lotes, redes (LANDXMLIN)</translation>
+    </message>
+    <message>
+        <source>Import points from a text file (IMPORTPOINTS)</source>
+        <translation>Importar pontos de um arquivo de texto (IMPORTPOINTS)</translation>
+    </message>
+    <message>
+        <source>Data Shortcuts</source>
+        <translation>Atalhos de dados</translation>
+    </message>
+    <message>
+        <source>Set Working Folder</source>
+        <translation>Definir pasta de trabalho</translation>
+    </message>
+    <message>
+        <source>Project folder (PROJECTFOLDER): each alignment, profile and surface is kept there as LandXML</source>
+        <translation>Pasta do projeto (PROJECTFOLDER): cada alinhamento, perfil e superfície fica lá em LandXML</translation>
+    </message>
+    <message>
+        <source>Create Data Shortcuts</source>
+        <translation>Criar atalhos de dados</translation>
+    </message>
+    <message>
+        <source>Share objects with other drawings (CREATEDATASHORTCUTS)</source>
+        <translation>Compartilhar objetos com outros desenhos (CREATEDATASHORTCUTS)</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <source>Geographic location and map (GEOGRAPHICLOCATION)</source>
+        <translation>Localização geográfica e mapa (GEOGRAPHICLOCATION)</translation>
+    </message>
+    <message>
+        <source>Drawing coordinate system (COORDSYS)</source>
+        <translation>Sistema de coordenadas do desenho (COORDSYS)</translation>
+    </message>
+    <message>
+        <source>Attach a reference drawing or image (XATTACH)</source>
+        <translation>Anexar um desenho ou imagem de referência (XATTACH)</translation>
+    </message>
+    <message>
+        <source>Insert a block (INSERT)</source>
+        <translation>Inserir um bloco (INSERT)</translation>
+    </message>
+    <message>
+        <source>Labels &amp; Tables</source>
+        <translation>Rótulos e tabelas</translation>
+    </message>
+    <message>
+        <source>Add Labels</source>
+        <translation>Adicionar rótulos</translation>
+    </message>
+    <message>
+        <source>Label alignments, profiles, surfaces, points, parcels (ADDLABELS)</source>
+        <translation>Rotular alinhamentos, perfis, superfícies, pontos, lotes (ADDLABELS)</translation>
+    </message>
+    <message>
+        <source>Add Tables</source>
+        <translation>Adicionar tabelas</translation>
+    </message>
+    <message>
+        <source>Tables of points, segments, parcels (ADDTABLES)</source>
+        <translation>Tabelas de pontos, segmentos, lotes (ADDTABLES)</translation>
+    </message>
+    <message>
+        <source>Dimension (DIM)</source>
+        <translation>Cota (DIM)</translation>
+    </message>
+    <message>
+        <source>Multiline text (MTEXT)</source>
+        <translation>Texto de várias linhas (MTEXT)</translation>
+    </message>
+    <message>
+        <source>Table (TABLE)</source>
+        <translation>Tabela (TABLE)</translation>
+    </message>
+    <message>
+        <source>Ground Data</source>
+        <translation>Dados do terreno</translation>
+    </message>
+    <message>
+        <source>Edit COGO points (EDITPOINTS)</source>
+        <translation>Editar pontos COGO (EDITPOINTS)</translation>
+    </message>
+    <message>
+        <source>Point Group</source>
+        <translation>Grupo de pontos</translation>
+    </message>
+    <message>
+        <source>Edit point groups (EDITPOINTGROUP)</source>
+        <translation>Editar grupos de pontos (EDITPOINTGROUP)</translation>
+    </message>
+    <message>
+        <source>Edit a surface (EDITSURFACE)</source>
+        <translation>Editar uma superfície (EDITSURFACE)</translation>
+    </message>
+    <message>
+        <source>Edit feature lines (EDITFEATURELINE)</source>
+        <translation>Editar linhas características (EDITFEATURELINE)</translation>
+    </message>
+    <message>
+        <source>Edit gradings (EDITGRADING)</source>
+        <translation>Editar terraplenagens (EDITGRADING)</translation>
+    </message>
+    <message>
+        <source>Design</source>
+        <translation>Projeto</translation>
+    </message>
+    <message>
+        <source>Edit an alignment (EDITALIGNMENT)</source>
+        <translation>Editar um alinhamento (EDITALIGNMENT)</translation>
+    </message>
+    <message>
+        <source>Edit a profile (EDITPROFILE)</source>
+        <translation>Editar um perfil (EDITPROFILE)</translation>
+    </message>
+    <message>
+        <source>Edit a profile view (EDITPROFILEVIEW)</source>
+        <translation>Editar uma vista de perfil (EDITPROFILEVIEW)</translation>
+    </message>
+    <message>
+        <source>Edit parcels (EDITPARCEL)</source>
+        <translation>Editar lotes (EDITPARCEL)</translation>
+    </message>
+    <message>
+        <source>Edit a pipe network (EDITNETWORK)</source>
+        <translation>Editar uma rede de tubulação (EDITNETWORK)</translation>
+    </message>
+    <message>
+        <source>Edit a corridor (EDITCORRIDOR)</source>
+        <translation>Editar um corredor (EDITCORRIDOR)</translation>
+    </message>
+    <message>
+        <source>Edit an assembly (EDITASSEMBLY)</source>
+        <translation>Editar uma montagem (EDITASSEMBLY)</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Edit an intersection (EDITINTERSECTION)</source>
+        <translation>Editar uma interseção (EDITINTERSECTION)</translation>
+    </message>
+    <message>
+        <source>Sample Line</source>
+        <translation>Linha de amostra</translation>
+    </message>
+    <message>
+        <source>Edit sample lines (EDITSAMPLELINES)</source>
+        <translation>Editar linhas de amostra (EDITSAMPLELINES)</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Edit section views (EDITSECTIONVIEW)</source>
+        <translation>Editar vistas de seção (EDITSECTIONVIEW)</translation>
+    </message>
+    <message>
+        <source>Mirror (MIRROR)</source>
+        <translation>Espelhar (MIRROR)</translation>
+    </message>
+    <message>
+        <source>Scale (SCALE)</source>
+        <translation>Escala (SCALE)</translation>
+    </message>
+    <message>
+        <source>Surface Analysis</source>
+        <translation>Análise de superfície</translation>
+    </message>
+    <message>
+        <source>Elevations, slopes, watersheds (ANALYZESURFACE)</source>
+        <translation>Elevações, declividades, bacias (ANALYZESURFACE)</translation>
+    </message>
+    <message>
+        <source>Design Checks</source>
+        <translation>Verificações de projeto</translation>
+    </message>
+    <message>
+        <source>Check alignments and profiles against criteria (DESIGNCHECKS)</source>
+        <translation>Verificar alinhamentos e perfis pelos critérios (DESIGNCHECKS)</translation>
+    </message>
+    <message>
+        <source>Superelevation</source>
+        <translation>Superelevação</translation>
+    </message>
+    <message>
+        <source>Calculate superelevation (SUPERELEVATION)</source>
+        <translation>Calcular a superelevação (SUPERELEVATION)</translation>
+    </message>
+    <message>
+        <source>Volumes and Materials</source>
+        <translation>Volumes e materiais</translation>
+    </message>
+    <message>
+        <source>Volumes Dashboard</source>
+        <translation>Painel de volumes</translation>
+    </message>
+    <message>
+        <source>Cut and fill between surfaces (VOLUMESDASHBOARD)</source>
+        <translation>Corte e aterro entre superfícies (VOLUMESDASHBOARD)</translation>
+    </message>
+    <message>
+        <source>Compute Materials</source>
+        <translation>Calcular materiais</translation>
+    </message>
+    <message>
+        <source>Earthwork volumes by sections (COMPUTEMATERIALS)</source>
+        <translation>Volumes de terraplenagem pelas seções (COMPUTEMATERIALS)</translation>
+    </message>
+    <message>
+        <source>Quantity Takeoff</source>
+        <translation>Levantamento de quantidades</translation>
+    </message>
+    <message>
+        <source>Quantities report (QUANTITYTAKEOFF)</source>
+        <translation>Relatório de quantidades (QUANTITYTAKEOFF)</translation>
+    </message>
+    <message>
+        <source>Ground Data Analysis</source>
+        <translation>Análise do terreno</translation>
+    </message>
+    <message>
+        <source>Water Drop</source>
+        <translation>Gota d'água</translation>
+    </message>
+    <message>
+        <source>Path of water on a surface (WATERDROP)</source>
+        <translation>Caminho da água sobre a superfície (WATERDROP)</translation>
+    </message>
+    <message>
+        <source>Catchment</source>
+        <translation>Bacia de contribuição</translation>
+    </message>
+    <message>
+        <source>Catchment area (CREATECATCHMENT)</source>
+        <translation>Área de contribuição (CREATECATCHMENT)</translation>
+    </message>
+    <message>
+        <source>Inquiry</source>
+        <translation>Consulta</translation>
+    </message>
+    <message>
+        <source>Inquiry Tool</source>
+        <translation>Ferramenta de consulta</translation>
+    </message>
+    <message>
+        <source>Station, offset, elevation, angles (INQUIRYTOOL)</source>
+        <translation>Estaca, afastamento, cota, ângulos (INQUIRYTOOL)</translation>
+    </message>
+    <message>
+        <source>Measure distance (DIST)</source>
+        <translation>Medir distância (DIST)</translation>
+    </message>
+    <message>
+        <source>Measure area (AREA)</source>
+        <translation>Medir área (AREA)</translation>
+    </message>
+    <message>
+        <source>Object information (LIST)</source>
+        <translation>Informações do objeto (LIST)</translation>
+    </message>
+    <message>
+        <source>DXF + LandXML side by side (EXPORTCIVIL3D)</source>
+        <translation>DXF + LandXML lado a lado (EXPORTCIVIL3D)</translation>
+    </message>
+    <message>
+        <source>Export civil data as LandXML (LANDXMLOUT)</source>
+        <translation>Exportar os dados de civil em LandXML (LANDXMLOUT)</translation>
+    </message>
+    <message>
+        <source>IFC</source>
+        <translation>IFC</translation>
+    </message>
+    <message>
+        <source>Export IFC 4 for BIM (IFCEXPORT)</source>
+        <translation>Exportar IFC 4 para BIM (IFCEXPORT)</translation>
+    </message>
+    <message>
+        <source>STEP / STL</source>
+        <translation>STEP / STL</translation>
+    </message>
+    <message>
+        <source>Export 3D solids (STEPOUT / STLOUT)</source>
+        <translation>Exportar sólidos 3D (STEPOUT / STLOUT)</translation>
+    </message>
+    <message>
+        <source>Analyze</source>
+        <translation>Analisar</translation>
     </message>
 </context>
 <context>

@@ -369,7 +369,9 @@ private:
     void setWorkspace(int workspace);
     bool is3DPending(const QString& name) const;
     int m_workspace = 0;
-    QStringList m_tabs2D, m_tabs3D;
+    QStringList m_tabs2D, m_tabs3D, m_tabsCivil;
+    void createCivilRibbon();
+    bool isCivilPending(const QString& name) const;
     QToolButton* m_workspaceButton = nullptr;
     QList<QAction*> m_workspaceActions;
     QComboBox* m_visualStyleCombo = nullptr;

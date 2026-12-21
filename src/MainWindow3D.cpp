@@ -48,15 +48,18 @@ bool MainWindow::is3DPending(const QString& name) const
 
 void MainWindow::setWorkspace(int workspace)
 {
-    m_workspace = workspace == 1 ? 1 : 0;
+    m_workspace = workspace == 1 || workspace == 2 ? workspace : 0;
     QSettings().setValue(QStringLiteral("ui/workspace"), m_workspace);
     QStringList managed = m_tabs2D;
-    for (const QString& t : m_tabs3D)
-        if (!managed.contains(t))
-            managed << t;
-    m_ribbon->setWorkspaceTabs(m_workspace == 1 ? m_tabs3D : m_tabs2D, managed);
+    for (const QStringList* list : {&m_tabs3D, &m_tabsCivil})
+        for (const QString& t : *list)
+            if (!managed.contains(t))
+                managed << t;
+    m_ribbon->setWorkspaceTabs(m_workspace == 2 ? m_tabsCivil : m_workspace == 1 ? m_tabs3D : m_tabs2D, managed);
     if (m_workspaceButton)
-        m_workspaceButton->setText(m_workspace == 1 ? tr("3D Modeling") : QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")));
+        m_workspaceButton->setText(m_workspace == 2   ? tr("InfoModel 3D")
+                                   : m_workspace == 1 ? tr("3D Modeling")
+                                                      : QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")));
     for (int k = 0; k < m_workspaceActions.size(); ++k)
         m_workspaceActions[k]->setChecked(k == m_workspace);
 }
@@ -72,8 +75,9 @@ void MainWindow::createWorkspaceButton(QWidget* bar, QLayout* row)
     m_workspaceButton->setPopupMode(QToolButton::InstantPopup);
     m_workspaceButton->setToolTip(tr("Workspace: the set of ribbon tabs (WSCURRENT)"));
     auto* menu = new QMenu(m_workspaceButton);
-    const QString names[] = {QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")), tr("3D Modeling")};
-    for (int k = 0; k < 2; ++k) {
+    const QString names[] = {QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")), tr("3D Modeling"),
+                             tr("InfoModel 3D")};
+    for (int k = 0; k < 3; ++k) {
         QAction* a = menu->addAction(names[k], this, [this, k] { setWorkspace(k); });
         a->setCheckable(true);
         m_workspaceActions << a;

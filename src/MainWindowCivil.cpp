@@ -7,6 +7,8 @@
 #include "DrawingView.h"
 #include "Dxf.h"
 #include "Export3D.h"
+#include "Icons.h"
+#include "Ribbon.h"
 #include "LandXml.h"
 
 #include <QApplication>
@@ -519,4 +521,197 @@ void MainWindow::exportDrawing(const QString& format, QString path)
         }
     }
     QApplication::restoreOverrideCursor();
+}
+
+// ---------------------------------------------------------------- Espaço de trabalho InfoModel 3D
+
+// Comandos de civil que já têm botão mas ainda estão sendo construídos.
+bool MainWindow::isCivilPending(const QString& name) const
+{
+    static const QStringList pending = {
+        "CREATEPOINTS", "IMPORTPOINTS", "CREATEPOINTGROUP", "CREATESURFACE", "CREATESURFACEFROMPOINTS", "CREATEFEATURELINES",
+        "GRADINGTOOLS", "CREATEALIGNMENTLAYOUT", "CREATEALIGNMENTENTITIES", "CREATEOFFSETALIGNMENT", "CREATEPROFILEFROMSURFACE",
+        "CREATEPROFILELAYOUT", "CREATEPROFILEVIEW", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
+        "CREATEPARCELBYLAYOUT", "CREATEPARCELFROMOBJECTS", "CREATESAMPLELINES", "CREATESECTIONVIEW", "CREATEMULTIPLESECTIONVIEW",
+        "SURVEYTOOLS", "CREATEDATASHORTCUTS", "ADDLABELS", "ADDTABLES", "EDITPOINTS", "EDITPOINTGROUP", "EDITSURFACE",
+        "EDITFEATURELINE", "EDITGRADING", "EDITALIGNMENT", "EDITPROFILE", "EDITPROFILEVIEW", "EDITPARCEL", "EDITNETWORK",
+        "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "EDITSAMPLELINES", "EDITSECTIONVIEW", "ANALYZESURFACE",
+        "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
+        "QUANTITYTAKEOFF", "SUPERELEVATION"};
+    return pending.contains(name);
+}
+
+void MainWindow::createCivilRibbon()
+{
+    auto ic = [](const char* name) { return Icons::get(QString::fromLatin1(name)); };
+    auto run = [this](const char* command) {
+        const QString c = QString::fromLatin1(command);
+        return [this, c] { runFromMenu(c); };
+    };
+    // Botão grande com lista (a primeira opção roda no clique; as outras ficam no menu), como no Civil 3D.
+    auto dropdown = [this, ic](RibbonPanel* panel, const QString& text, const char* icon, const QString& tip,
+                               const std::vector<std::pair<QString, const char*>>& items, bool large = true) {
+        QToolButton* b = large ? panel->addLarge(ic(icon), text, tip, [] {}) : panel->addSmall(ic(icon), text, tip, [] {});
+        QObject::disconnect(b, &QToolButton::clicked, nullptr, nullptr);
+        const QString first = QString::fromLatin1(items.front().second);
+        connect(b, &QToolButton::clicked, this, [this, first] { runFromMenu(first); });
+        auto* menu = new QMenu(b);
+        for (const auto& [label, cmd] : items) {
+            const QString c = QString::fromLatin1(cmd);
+            menu->addAction(label, this, [this, c] { runFromMenu(c); });
+        }
+        b->setMenu(menu);
+        b->setPopupMode(QToolButton::MenuButtonPopup);
+        return b;
+    };
+
+    // ---------------------------------------------------------------- Home
+    const QString home = QStringLiteral("CivHome");
+    RibbonPanel* palettes = m_ribbon->addPanel(home, tr("Palettes"));
+    palettes->addLarge(ic("civ_toolspace"), tr("Toolspace"), tr("Prospector: what is in the drawing (SHOWTS)"), run("PROSPECTOR"));
+    palettes->addSmall(ic("properties"), tr("Properties"), tr("Properties palette (PROPERTIES)"), run("PROPERTIES"));
+    palettes->addSmall(ic("layers"), tr("Layers"), tr("Layer Properties Manager (LAYER)"), run("LAYER"));
+    palettes->addSmall(ic("civ_folder"), tr("Project Folder"), tr("Project folder: where alignments, profiles and surfaces are kept as LandXML (PROJECTFOLDER)"),
+                       run("PROJECTFOLDER"));
+
+    RibbonPanel* ground = m_ribbon->addPanel(home, tr("Create Ground Data"));
+    dropdown(ground, tr("Points"), "civ_points", tr("Create COGO points (CREATEPOINTS)"),
+             {{tr("Point Creation Tools"), "CREATEPOINTS"}, {tr("Points from File"), "IMPORTPOINTS"},
+              {tr("Create Point Group"), "CREATEPOINTGROUP"}, {tr("Import LandXML..."), "LANDXMLIN"}});
+    dropdown(ground, tr("Surfaces"), "civ_surface", tr("Create a TIN surface (CREATESURFACE)"),
+             {{tr("Create Surface"), "CREATESURFACE"}, {tr("Create Surface from Points"), "CREATESURFACEFROMPOINTS"},
+              {tr("Import Surface from LandXML..."), "LANDXMLIN"}});
+    ground->addSmall(ic("civ_survey"), tr("Survey"), tr("Survey tools (SURVEYTOOLS)"), run("SURVEYTOOLS"));
+    ground->addSmall(ic("civ_featureline"), tr("Feature Line"), tr("Create feature lines from objects (CREATEFEATURELINES)"), run("CREATEFEATURELINES"));
+    ground->addSmall(ic("civ_grading"), tr("Grading"), tr("Grading creation tools (GRADINGTOOLS)"), run("GRADINGTOOLS"));
+
+    RibbonPanel* design = m_ribbon->addPanel(home, tr("Create Design"));
+    dropdown(design, tr("Alignment"), "civ_alignment", tr("Alignment creation tools (CREATEALIGNMENTLAYOUT)"),
+             {{tr("Alignment Creation Tools"), "CREATEALIGNMENTLAYOUT"}, {tr("Create Alignment from Objects"), "CREATEALIGNMENTENTITIES"},
+              {tr("Create Offset Alignment"), "CREATEOFFSETALIGNMENT"}});
+    dropdown(design, tr("Profile"), "civ_profile", tr("Create a profile from a surface (CREATEPROFILEFROMSURFACE)"),
+             {{tr("Create Surface Profile"), "CREATEPROFILEFROMSURFACE"}, {tr("Profile Creation Tools"), "CREATEPROFILELAYOUT"}});
+    design->addLarge(ic("civ_corridor"), tr("Corridor"), tr("Create a corridor (CREATECORRIDOR)"), run("CREATECORRIDOR"));
+    design->addSmall(ic("civ_intersection"), tr("Intersections"), tr("Create an intersection (CREATEINTERSECTION)"), run("CREATEINTERSECTION"));
+    design->addSmall(ic("civ_assembly"), tr("Assembly"), tr("Create an assembly (CREATEASSEMBLY)"), run("CREATEASSEMBLY"));
+    design->addSmall(ic("civ_pipes"), tr("Pipe Network"), tr("Pipe network creation tools (CREATENETWORK)"), run("CREATENETWORK"));
+    dropdown(design, tr("Parcel"), "civ_parcel", tr("Parcel creation tools (CREATEPARCELBYLAYOUT)"),
+             {{tr("Parcel Creation Tools"), "CREATEPARCELBYLAYOUT"}, {tr("Create Parcel from Objects"), "CREATEPARCELFROMOBJECTS"}}, false);
+
+    RibbonPanel* views = m_ribbon->addPanel(home, tr("Profile & Section Views"));
+    views->addLarge(ic("civ_profileview"), tr("Profile View"), tr("Create a profile view (CREATEPROFILEVIEW)"), run("CREATEPROFILEVIEW"));
+    views->addSmall(ic("civ_samplelines"), tr("Sample Lines"), tr("Create sample lines along an alignment (CREATESAMPLELINES)"), run("CREATESAMPLELINES"));
+    dropdown(views, tr("Section Views"), "civ_sectionview", tr("Create section views (CREATESECTIONVIEW)"),
+             {{tr("Create Section View"), "CREATESECTIONVIEW"}, {tr("Create Multiple Views"), "CREATEMULTIPLESECTIONVIEW"}}, false);
+
+    RibbonPanel* draw = m_ribbon->addPanel(home, tr("Draw"));
+    draw->addSmall(ic("line"), QString(), tr("Line (LINE)"), run("LINE"));
+    draw->addSmall(ic("pline"), QString(), tr("Polyline (PLINE)"), run("PLINE"));
+    draw->addSmall(ic("circle"), QString(), tr("Circle (CIRCLE)"), run("CIRCLE"));
+    draw->addSmall(ic("arc"), QString(), tr("Arc (ARC)"), run("ARC"));
+    draw->addSmall(ic("rect"), QString(), tr("Rectangle (RECTANG)"), run("RECTANG"));
+    draw->addSmall(ic("hatch"), QString(), tr("Hatch (HATCH)"), run("HATCH"));
+    RibbonPanel* modify = m_ribbon->addPanel(home, tr("Modify"));
+    modify->addSmall(ic("move"), QString(), tr("Move (MOVE)"), run("MOVE"));
+    modify->addSmall(ic("copy"), QString(), tr("Copy (COPY)"), run("COPY"));
+    modify->addSmall(ic("rotate"), QString(), tr("Rotate (ROTATE)"), run("ROTATE"));
+    modify->addSmall(ic("trim"), QString(), tr("Trim (TRIM)"), run("TRIM"));
+    modify->addSmall(ic("offset"), QString(), tr("Offset (OFFSET)"), run("OFFSET"));
+    modify->addSmall(ic("erase"), QString(), tr("Erase (ERASE)"), run("ERASE"));
+
+    // ---------------------------------------------------------------- Insert
+    const QString insert = QStringLiteral("CivInsert");
+    RibbonPanel* import = m_ribbon->addPanel(insert, tr("Import"));
+    import->addLarge(ic("civ_landxmlin"), tr("LandXML"), tr("Import LandXML: alignments, profiles, surfaces, points, parcels, pipe networks (LANDXMLIN)"),
+                     run("LANDXMLIN"));
+    import->addLarge(ic("civ_points"), tr("Points from File"), tr("Import points from a text file (IMPORTPOINTS)"), run("IMPORTPOINTS"));
+    RibbonPanel* data = m_ribbon->addPanel(insert, tr("Data Shortcuts"));
+    data->addLarge(ic("civ_folder"), tr("Set Working Folder"), tr("Project folder (PROJECTFOLDER): each alignment, profile and surface is kept there as LandXML"),
+                   run("PROJECTFOLDER"));
+    data->addSmall(ic("civ_shortcut"), tr("Create Data Shortcuts"), tr("Share objects with other drawings (CREATEDATASHORTCUTS)"), run("CREATEDATASHORTCUTS"));
+    RibbonPanel* location = m_ribbon->addPanel(insert, tr("Location"));
+    location->addLarge(ic("civ_geolocation"), tr("Set Location"), tr("Geographic location and map (GEOGRAPHICLOCATION)"), run("GEOGRAPHICLOCATION"));
+    location->addSmall(ic("coordsys"), tr("Coordinate System"), tr("Drawing coordinate system (COORDSYS)"), run("COORDSYS"));
+    RibbonPanel* reference = m_ribbon->addPanel(insert, tr("Reference"));
+    reference->addLarge(ic("xattach"), tr("Attach"), tr("Attach a reference drawing or image (XATTACH)"), run("XATTACH"));
+    RibbonPanel* block = m_ribbon->addPanel(insert, tr("Block"));
+    block->addLarge(ic("insert"), tr("Insert"), tr("Insert a block (INSERT)"), run("INSERT"));
+
+    // ---------------------------------------------------------------- Annotate
+    const QString annotate = QStringLiteral("CivAnnotate");
+    RibbonPanel* labels = m_ribbon->addPanel(annotate, tr("Labels & Tables"));
+    labels->addLarge(ic("civ_labels"), tr("Add Labels"), tr("Label alignments, profiles, surfaces, points, parcels (ADDLABELS)"), run("ADDLABELS"));
+    labels->addLarge(ic("civ_tables"), tr("Add Tables"), tr("Tables of points, segments, parcels (ADDTABLES)"), run("ADDTABLES"));
+    RibbonPanel* dims = m_ribbon->addPanel(annotate, tr("Dimensions"));
+    dims->addLarge(ic("dimlinear"), tr("Dimension"), tr("Dimension (DIM)"), run("DIM"));
+    RibbonPanel* text = m_ribbon->addPanel(annotate, tr("Text"));
+    text->addLarge(ic("text"), tr("Multiline Text"), tr("Multiline text (MTEXT)"), run("MTEXT"));
+    RibbonPanel* leaders = m_ribbon->addPanel(annotate, tr("Leaders"));
+    leaders->addLarge(ic("mleader"), tr("Multileader"), tr("Multileader (MLEADER)"), run("MLEADER"));
+    RibbonPanel* tbl = m_ribbon->addPanel(annotate, tr("Table"));
+    tbl->addLarge(ic("table"), tr("Table"), tr("Table (TABLE)"), run("TABLE"));
+
+    // ---------------------------------------------------------------- Modify
+    const QString modTab = QStringLiteral("CivModify");
+    RibbonPanel* mGround = m_ribbon->addPanel(modTab, tr("Ground Data"));
+    mGround->addLarge(ic("civ_points"), tr("Point"), tr("Edit COGO points (EDITPOINTS)"), run("EDITPOINTS"));
+    mGround->addLarge(ic("civ_pointgroup"), tr("Point Group"), tr("Edit point groups (EDITPOINTGROUP)"), run("EDITPOINTGROUP"));
+    mGround->addLarge(ic("civ_surface"), tr("Surface"), tr("Edit a surface (EDITSURFACE)"), run("EDITSURFACE"));
+    mGround->addSmall(ic("civ_featureline"), tr("Feature Line"), tr("Edit feature lines (EDITFEATURELINE)"), run("EDITFEATURELINE"));
+    mGround->addSmall(ic("civ_grading"), tr("Grading"), tr("Edit gradings (EDITGRADING)"), run("EDITGRADING"));
+    RibbonPanel* mDesign = m_ribbon->addPanel(modTab, tr("Design"));
+    mDesign->addLarge(ic("civ_alignment"), tr("Alignment"), tr("Edit an alignment (EDITALIGNMENT)"), run("EDITALIGNMENT"));
+    mDesign->addLarge(ic("civ_profile"), tr("Profile"), tr("Edit a profile (EDITPROFILE)"), run("EDITPROFILE"));
+    mDesign->addSmall(ic("civ_profileview"), tr("Profile View"), tr("Edit a profile view (EDITPROFILEVIEW)"), run("EDITPROFILEVIEW"));
+    mDesign->addSmall(ic("civ_parcel"), tr("Parcel"), tr("Edit parcels (EDITPARCEL)"), run("EDITPARCEL"));
+    mDesign->addSmall(ic("civ_pipes"), tr("Pipe Network"), tr("Edit a pipe network (EDITNETWORK)"), run("EDITNETWORK"));
+    mDesign->addSmall(ic("civ_corridor"), tr("Corridor"), tr("Edit a corridor (EDITCORRIDOR)"), run("EDITCORRIDOR"));
+    mDesign->addSmall(ic("civ_assembly"), tr("Assembly"), tr("Edit an assembly (EDITASSEMBLY)"), run("EDITASSEMBLY"));
+    mDesign->addSmall(ic("civ_intersection"), tr("Intersection"), tr("Edit an intersection (EDITINTERSECTION)"), run("EDITINTERSECTION"));
+    mDesign->addSmall(ic("civ_samplelines"), tr("Sample Line"), tr("Edit sample lines (EDITSAMPLELINES)"), run("EDITSAMPLELINES"));
+    mDesign->addSmall(ic("civ_sectionview"), tr("Section View"), tr("Edit section views (EDITSECTIONVIEW)"), run("EDITSECTIONVIEW"));
+    RibbonPanel* mModify = m_ribbon->addPanel(modTab, tr("Modify"));
+    mModify->addSmall(ic("move"), tr("Move"), tr("Move (MOVE)"), run("MOVE"));
+    mModify->addSmall(ic("copy"), tr("Copy"), tr("Copy (COPY)"), run("COPY"));
+    mModify->addSmall(ic("rotate"), tr("Rotate"), tr("Rotate (ROTATE)"), run("ROTATE"));
+    mModify->addSmall(ic("mirror"), tr("Mirror"), tr("Mirror (MIRROR)"), run("MIRROR"));
+    mModify->addSmall(ic("scale"), tr("Scale"), tr("Scale (SCALE)"), run("SCALE"));
+    mModify->addSmall(ic("erase"), tr("Erase"), tr("Erase (ERASE)"), run("ERASE"));
+
+    // ---------------------------------------------------------------- Analyze
+    const QString analyze = QStringLiteral("CivAnalyze");
+    RibbonPanel* aGround = m_ribbon->addPanel(analyze, tr("Ground Data"));
+    aGround->addLarge(ic("civ_contours"), tr("Surface Analysis"), tr("Elevations, slopes, watersheds (ANALYZESURFACE)"), run("ANALYZESURFACE"));
+    RibbonPanel* aDesign = m_ribbon->addPanel(analyze, tr("Design"));
+    aDesign->addLarge(ic("civ_alignment"), tr("Design Checks"), tr("Check alignments and profiles against criteria (DESIGNCHECKS)"), run("DESIGNCHECKS"));
+    aDesign->addSmall(ic("civ_alignment"), tr("Superelevation"), tr("Calculate superelevation (SUPERELEVATION)"), run("SUPERELEVATION"));
+    RibbonPanel* aVolumes = m_ribbon->addPanel(analyze, tr("Volumes and Materials"));
+    aVolumes->addLarge(ic("civ_volumes"), tr("Volumes Dashboard"), tr("Cut and fill between surfaces (VOLUMESDASHBOARD)"), run("VOLUMESDASHBOARD"));
+    aVolumes->addSmall(ic("civ_sectionview"), tr("Compute Materials"), tr("Earthwork volumes by sections (COMPUTEMATERIALS)"), run("COMPUTEMATERIALS"));
+    aVolumes->addSmall(ic("civ_tables"), tr("Quantity Takeoff"), tr("Quantities report (QUANTITYTAKEOFF)"), run("QUANTITYTAKEOFF"));
+    RibbonPanel* hydro = m_ribbon->addPanel(analyze, tr("Ground Data Analysis"));
+    hydro->addSmall(ic("civ_hydrology"), tr("Water Drop"), tr("Path of water on a surface (WATERDROP)"), run("WATERDROP"));
+    hydro->addSmall(ic("civ_hydrology"), tr("Catchment"), tr("Catchment area (CREATECATCHMENT)"), run("CREATECATCHMENT"));
+    RibbonPanel* inquiry = m_ribbon->addPanel(analyze, tr("Inquiry"));
+    inquiry->addLarge(ic("civ_inquiry"), tr("Inquiry Tool"), tr("Station, offset, elevation, angles (INQUIRYTOOL)"), run("INQUIRYTOOL"));
+    inquiry->addSmall(ic("measure"), tr("Distance"), tr("Measure distance (DIST)"), run("DIST"));
+    inquiry->addSmall(ic("measure"), tr("Area"), tr("Measure area (AREA)"), run("AREA"));
+    inquiry->addSmall(ic("measure"), tr("List"), tr("Object information (LIST)"), run("LIST"));
+
+    // ---------------------------------------------------------------- Output (exportar), também nos outros espaços
+    const QString output = m_tabs2D.isEmpty() ? QStringLiteral("Output") : m_tabs2D.last();
+    RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
+    exportPanel->addLarge(ic("civ_civil3d"), tr("Export to Civil 3D"), tr("DXF + LandXML side by side (EXPORTCIVIL3D)"), run("EXPORTCIVIL3D"));
+    exportPanel->addSmall(ic("civ_landxmlout"), tr("LandXML"), tr("Export civil data as LandXML (LANDXMLOUT)"), run("LANDXMLOUT"));
+    exportPanel->addSmall(ic("s3_box"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
+    exportPanel->addSmall(ic("s3_extrude"), tr("STEP / STL"), tr("Export 3D solids (STEPOUT / STLOUT)"), run("EXPORT"));
+
+    m_ribbon->setTabLabel(home, tr("Home"));
+    m_ribbon->setTabLabel(insert, tr("Insert"));
+    m_ribbon->setTabLabel(annotate, tr("Annotate"));
+    m_ribbon->setTabLabel(modTab, tr("Modify"));
+    m_ribbon->setTabLabel(analyze, tr("Analyze"));
+    m_tabsCivil = {home, insert, annotate, modTab, analyze};
+    for (int k = 4; k < m_tabs2D.size(); ++k)
+        m_tabsCivil << m_tabs2D[k]; // View, Manage, Output
 }
