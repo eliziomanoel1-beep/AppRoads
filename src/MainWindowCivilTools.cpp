@@ -6,6 +6,7 @@
 
 #include "CivilDesign.h"
 #include "CivilEntity.h"
+#include "CivilStyles.h"
 #include "CommandLine.h"
 #include "Document.h"
 #include "DrawingView.h"
@@ -145,11 +146,28 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
     auto civil = m_doc->civilData();
     std::set<QString> files;
     for (const auto& [file, xml] : changes) {
-        if (xml.isEmpty())
+        if (xml.isEmpty()) {
             civil.erase(file);
-        else
-            civil[file] = xml;
+        } else {
+            // Os editores refazem o LandXML do zero: o estilo (e o tipo) do objeto continuam.
+            const auto old = civil.find(file);
+            const bool keep = old != civil.end() && !civilstyle::isStylesFile(file) && !xml.contains("InfoModelStyle")
+                              && old->second.contains("InfoModelStyle");
+            civil[file] = keep ? civilstyle::carry(old->second, xml) : xml;
+        }
         files.insert(file);
+    }
+    // Estilos mudaram: refaz os objetos dos tipos cujos estilos mudaram.
+    if (const auto st = changes.find(civilstyle::kFile); st != changes.end()) {
+        const auto before = civilstyle::load(&m_doc->civilData());
+        const auto after = civilstyle::load(st->second);
+        std::set<QString> kinds;
+        for (const civilstyle::KindDef& k : civilstyle::kinds())
+            if (civilstyle::save(civilstyle::ofKind(before, k.kind)) != civilstyle::save(civilstyle::ofKind(after, k.kind)))
+                kinds.insert(k.kind);
+        for (const auto& [file, xml] : civil)
+            if (!civilstyle::isStylesFile(file) && kinds.count(civilstyle::kindOfItem(xml)))
+                files.insert(file);
     }
     // Vistas de perfil do alinhamento que mudou: refeitas também.
     for (const auto& [file, xml] : civil) {
@@ -238,6 +256,14 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civEditProfile();
     else if (is({"EDITPROFILEVIEW", "EDITARVISTAPERFIL"}))
         civEditProfileView();
+    else if (is({"CIVILSTYLES", "ESTILOSCIVIL", "ESTILOS"}))
+        civStyles(args.trimmed());
+    else if (is({"ALIGNMENTPROPERTIES", "PROPRIEDADESALINHAMENTO"}))
+        civAlignmentProperties();
+    else if (is({"OBJECTSTYLE", "ESTILOOBJETO"}))
+        civObjectStyle(QString(), false);
+    else if (is({"EDITOBJECTSTYLE", "EDITARESTILOOBJETO"}))
+        civObjectStyle(QString(), true);
     else
         return false;
     return true;
@@ -682,7 +708,9 @@ void MainWindow::civEditPointGroups()
             QMessageBox::warning(&dlg, tr("Rename Point Group"), tr("There is already a group with this name."));
             return;
         }
-        applyCivil({{file, QByteArray()}, {newFile, pointsXml(nn, pointsOf(m_doc->civilData().at(file)))}}, tr("Rename Point Group"), false);
+        applyCivil({{file, QByteArray()},
+                    {newFile, civilstyle::carry(m_doc->civilData().at(file), pointsXml(nn, pointsOf(m_doc->civilData().at(file))))}},
+                   tr("Rename Point Group"), false);
         it->setData(Qt::UserRole, newFile);
         it->setData(Qt::UserRole + 1, nn);
         it->setText(nn);
@@ -904,7 +932,7 @@ void MainWindow::civEditSurface()
         const QString newFile = fileName(QStringLiteral("Surface"), m.name);
         if (newFile != oldFile)
             changes[oldFile] = QByteArray();
-        changes[newFile] = surfaceXml(m);
+        changes[newFile] = civilstyle::carry(m_doc->civilData().at(oldFile), surfaceXml(m));
         QApplication::setOverrideCursor(Qt::WaitCursor);
         applyCivil(changes, tr("Edit Surface"), false);
         QApplication::restoreOverrideCursor();
@@ -1168,7 +1196,8 @@ void MainWindow::civOffsetAlignment()
         o.name = QStringLiteral("%1 - %2 %3").arg(base.name, side, QString::number(std::abs(off), 'f', 3));
         o.desc = tr("Offset of %1").arg(base.name);
         o.staStart = base.staStart;
-        changes[fileName(QStringLiteral("Alignment"), o.name)] = alignmentXml(o);
+        changes[fileName(QStringLiteral("Alignment"), o.name)] = civilstyle::withObjectStyle(
+            alignmentXml(o), {civilstyle::objectStyle(m_doc->civilData().at(which->currentData().toString())).style, QStringLiteral("Offset")});
     }
     if (changes.empty())
         return;
@@ -1274,7 +1303,7 @@ void MainWindow::civEditAlignment()
         m_commandLine->print(tr("Curve reduced to fit between the tangents: %1").arg(w));
     std::map<QString, QByteArray> changes;
     const QString newFile = fileName(QStringLiteral("Alignment"), a.name);
-    QByteArray xml = alignmentXml(a, m_doc->civilData().at(oldFile));
+    QByteArray xml = civilstyle::carry(m_doc->civilData().at(oldFile), alignmentXml(a, m_doc->civilData().at(oldFile)));
     if (newFile != oldFile) {
         changes[oldFile] = QByteArray();
         // As vistas de perfil passam a apontar para o arquivo novo.

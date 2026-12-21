@@ -8,6 +8,7 @@
 #include "DrawingView.h"
 #include "Dxf.h"
 #include "CivilEntity.h"
+#include "CivilStyles.h"
 #include "Export3D.h"
 #include "ObjectViewer.h"
 #include "Icons.h"
@@ -99,7 +100,7 @@ void MainWindow::importLandXml(QString path)
         civil[it.file] = it.xml;
         files.insert(it.file);
         ++count[it.kind];
-        for (EntityPtr& e : landxml::entities(it.file, it.xml))
+        for (EntityPtr& e : landxml::entities(it.file, it.xml, &civil))
             add.push_back(std::move(e));
     }
     std::vector<std::pair<quint64, EntityPtr>> gone;
@@ -221,44 +222,41 @@ void MainWindow::createCivil()
 
     // ---- Aba Settings: estilos e padrões de cada tipo de objeto.
     auto* settings = new QTreeWidget(tabs);
+    m_civilSettings = settings;
     settings->setHeaderLabels({tr("Name"), tr("Information")});
     settings->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     settings->setIconSize(QSize(18, 18));
-    {
-        auto* root = new QTreeWidgetItem(settings, {tr("Drawing")});
-        root->setIcon(0, Icons::get(QStringLiteral("civ_folder")));
-        const struct
-        {
-            const char* text;
-            const char* icon;
-            const char* layer;
-        } kinds[] = {{QT_TR_NOOP("General"), nullptr, "0"},
-                     {QT_TR_NOOP("Point"), "civ_points", "V-NODE"},
-                     {QT_TR_NOOP("Surface"), "civ_surface", "C-TOPO"},
-                     {QT_TR_NOOP("Alignment"), "civ_alignment", "C-ROAD"},
-                     {QT_TR_NOOP("Profile"), "civ_profile", "C-ROAD-PROF"},
-                     {QT_TR_NOOP("Profile View"), "civ_profileview", "C-ROAD-PROF-VIEW"},
-                     {QT_TR_NOOP("Sample Line"), "civ_samplelines", "C-ROAD-SAMP"},
-                     {QT_TR_NOOP("Section View"), "civ_sectionview", "C-ROAD-SCTN"},
-                     {QT_TR_NOOP("Parcel"), "civ_parcel", "C-PROP"},
-                     {QT_TR_NOOP("Grading"), "civ_grading", "C-TOPO-GRAD"},
-                     {QT_TR_NOOP("Pipe Network"), "civ_pipes", "C-UTIL-PIPE"},
-                     {QT_TR_NOOP("Corridor"), "civ_corridor", "C-ROAD-CORR"},
-                     {QT_TR_NOOP("Assembly"), "civ_assembly", "C-ROAD-ASSM"},
-                     {QT_TR_NOOP("Intersection"), "civ_intersection", "C-ROAD-INTS"},
-                     {QT_TR_NOOP("Quantity Takeoff"), "civ_tables", "0"}};
-        for (const auto& k : kinds) {
-            auto* item = new QTreeWidgetItem(root, {tr(k.text)});
-            if (k.icon)
-                item->setIcon(0, Icons::get(QString::fromLatin1(k.icon)));
-            auto* styles = new QTreeWidgetItem(item, {tr("Styles")});
-            new QTreeWidgetItem(styles, {tr("Standard"), tr("Layer %1").arg(QString::fromLatin1(k.layer))});
-            auto* labels = new QTreeWidgetItem(item, {tr("Label Styles")});
-            new QTreeWidgetItem(labels, {tr("Standard")});
-            new QTreeWidgetItem(item, {tr("Commands")});
+    settings->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(settings, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
+        if (!item || !item->data(0, kKeyRole).isValid())
+            return;
+        const QString kind = item->data(0, kKeyRole).toString();
+        const QString style = item->data(0, kFileRole).toString();
+        if (style.isEmpty()) {
+            civStyles(kind);
+            return;
         }
-        root->setExpanded(true);
-    }
+        std::map<QString, QByteArray> changes;
+        if (!civEditStyle(kind, style, changes).isEmpty())
+            applyCivil(changes, tr("Edit Style"), false);
+    });
+    connect(settings, &QWidget::customContextMenuRequested, this, [this, settings](const QPoint& at) {
+        QTreeWidgetItem* item = settings->itemAt(at);
+        if (!item || !item->data(0, kKeyRole).isValid())
+            return;
+        const QString kind = item->data(0, kKeyRole).toString();
+        const QString style = item->data(0, kFileRole).toString();
+        QMenu menu(this);
+        if (!style.isEmpty())
+            menu.addAction(Icons::get(QStringLiteral("properties")), tr("Edit..."), this, [this, kind, style] {
+                std::map<QString, QByteArray> changes;
+                if (!civEditStyle(kind, style, changes).isEmpty())
+                    applyCivil(changes, tr("Edit Style"), false);
+            });
+        menu.addAction(tr("New, Copy, Delete..."), this, [this, kind] { civStyles(kind); });
+        menu.exec(settings->viewport()->mapToGlobal(at));
+    });
+    refreshCivilSettings();
     tabs->addTab(settings, tr("Settings"));
 
     // ---- Aba Survey: bancos de levantamento (em construção).
@@ -344,6 +342,17 @@ void MainWindow::createCivil()
                 civilZoom(key, true);
                 showProperties();
             });
+            const auto data = m_doc->civilData().find(file);
+            const QString styleKind = data == m_doc->civilData().end() ? QString() : civilstyle::kindOfItem(data->second);
+            if (styleKind == QLatin1String("Alignment"))
+                menu.addAction(Icons::get(QStringLiteral("civ_alignment")), tr("Alignment Properties..."), this, [this, key] {
+                    civilZoom(key, true);
+                    civAlignmentProperties();
+                });
+            if (!styleKind.isEmpty()) {
+                menu.addAction(tr("Object Style..."), this, [this, file] { civObjectStyle(file, false); });
+                menu.addAction(tr("Edit Object Style..."), this, [this, file] { civObjectStyle(file, true); });
+            }
             menu.addSeparator();
         }
         if (!file.isEmpty()) {
@@ -372,6 +381,45 @@ void MainWindow::createCivil()
     connect(m_doc, &Document::changed, this, later);
     connect(m_doc, &Document::tablesChanged, this, later);
     refreshCivil();
+}
+
+void MainWindow::refreshCivilSettings()
+{
+    // Aba Settings: os estilos do desenho, por tipo de objeto (duplo clique edita).
+    if (!m_civilSettings)
+        return;
+    QSet<QString> open;
+    for (int i = 0; m_civilSettings->topLevelItemCount() && i < m_civilSettings->topLevelItem(0)->childCount(); ++i) {
+        QTreeWidgetItem* k = m_civilSettings->topLevelItem(0)->child(i);
+        if (k->isExpanded())
+            open.insert(k->text(0));
+        for (int j = 0; j < k->childCount(); ++j)
+            if (k->child(j)->isExpanded())
+                open.insert(k->text(0) + QLatin1Char('/') + k->child(j)->text(0));
+    }
+    m_civilSettings->clear();
+    auto* root = new QTreeWidgetItem(m_civilSettings, {tr("Drawing")});
+    root->setIcon(0, Icons::get(QStringLiteral("civ_folder")));
+    const auto& civil = m_doc->civilData();
+    const std::vector<civilstyle::Style> all = civilstyle::load(&civil);
+    for (const civilstyle::KindDef& k : civilstyle::kinds()) {
+        auto* item = new QTreeWidgetItem(root, {civilstyle::tr(k.label)});
+        item->setIcon(0, Icons::get(QString::fromLatin1(k.icon)));
+        item->setData(0, kKeyRole, k.kind);
+        auto* styles = new QTreeWidgetItem(item, {tr("Styles")});
+        styles->setData(0, kKeyRole, k.kind);
+        for (const civilstyle::Style& s : civilstyle::ofKind(all, k.kind)) {
+            const int n = civilstyle::usage(civil, k.kind, s.name);
+            auto* st = new QTreeWidgetItem(styles, {s.name, n ? tr("%n object(s)", nullptr, n) : s.desc});
+            st->setData(0, kKeyRole, k.kind);
+            st->setData(0, kFileRole, s.name);
+            st->setToolTip(0, s.desc);
+        }
+        styles->setText(1, QString::number(styles->childCount()));
+        item->setExpanded(open.contains(item->text(0)));
+        styles->setExpanded(open.contains(item->text(0) + QLatin1Char('/') + styles->text(0)));
+    }
+    root->setExpanded(true);
 }
 
 void MainWindow::showCivilInfo(QTreeWidgetItem* item)
@@ -503,6 +551,7 @@ void MainWindow::refreshCivil()
     if (!same(civil, m_civilShown)) {
         m_civilShown = civil;
         ++m_civilVersion;
+        refreshCivilSettings();
     }
     // A árvore só é feita com o painel aberto (abrir o painel a atualiza).
     if (!m_prospectorDock->isVisible())
@@ -604,7 +653,17 @@ void MainWindow::refreshCivil()
             break;
         }
         case CivilEntity::Kind::Alignment: {
-            QTreeWidgetItem* a = objectItem(centerline, c, "civ_alignment",
+            // Cada tipo no seu grupo (Centerline, Offset, Curb Return, Rail, Miscellaneous).
+            QTreeWidgetItem* parent = centerline;
+            if (const auto d = civil.find(c.file); d != civil.end()) {
+                const QString t = civilstyle::objectStyle(d->second).type;
+                parent = t == QLatin1String("Offset")        ? offsetAl
+                         : t == QLatin1String("Curb Return") ? curbAl
+                         : t == QLatin1String("Rail")        ? railAl
+                         : t == QLatin1String("Miscellaneous") ? miscAl
+                                                               : centerline;
+            }
+            QTreeWidgetItem* a = objectItem(parent, c, "civ_alignment",
                                             tr("Length %1, stations %2 to %3")
                                                 .arg(infoOf(c, tr("Length")), infoOf(c, tr("Start station")), infoOf(c, tr("End station"))));
             QTreeWidgetItem* profiles = node(a, tr("Profiles"), "civ_profile");
@@ -677,7 +736,8 @@ void MainWindow::refreshCivil()
         finishCollection(c);
     finishCollection(alignments);
     finishCollection(pipeNets);
-    alignments->setText(1, QString::number(centerline->childCount() + offsetAl->childCount() + curbAl->childCount() + miscAl->childCount()));
+    alignments->setText(1, QString::number(centerline->childCount() + offsetAl->childCount() + curbAl->childCount() + railAl->childCount()
+                                           + miscAl->childCount()));
     pipeNets->setText(1, QString::number(networks->childCount()));
 
     // Dados vinculados (Linked Data): objetos compartilhados com outros desenhos (ainda em construção).
@@ -957,6 +1017,14 @@ void MainWindow::createCivilRibbon()
     mDesign->addSmall(ic("civ_intersection"), tr("Intersection"), tr("Edit an intersection (EDITINTERSECTION)"), run("EDITINTERSECTION"));
     mDesign->addSmall(ic("civ_samplelines"), tr("Sample Line"), tr("Edit sample lines (EDITSAMPLELINES)"), run("EDITSAMPLELINES"));
     mDesign->addSmall(ic("civ_sectionview"), tr("Section View"), tr("Edit section views (EDITSECTIONVIEW)"), run("EDITSECTIONVIEW"));
+    RibbonPanel* mStyles = m_ribbon->addPanel(modTab, tr("Styles"));
+    mStyles->addLarge(ic("properties"), tr("Object Styles"), tr("Styles of the civil objects: new, copy, edit, delete (CIVILSTYLES)"),
+                      run("CIVILSTYLES"));
+    mStyles->addSmall(ic("civ_alignment"), tr("Alignment Properties"), tr("Name, type, style and stations of an alignment (ALIGNMENTPROPERTIES)"),
+                      run("ALIGNMENTPROPERTIES"));
+    mStyles->addSmall(ic("properties"), tr("Object Style"), tr("Change the style of the selected civil object (OBJECTSTYLE)"), run("OBJECTSTYLE"));
+    mStyles->addSmall(ic("properties"), tr("Edit Object Style"), tr("Edit the style of the selected civil object (EDITOBJECTSTYLE)"),
+                      run("EDITOBJECTSTYLE"));
     RibbonPanel* mModify = m_ribbon->addPanel(modTab, tr("Modify"));
     mModify->addSmall(ic("move"), tr("Move"), tr("Move (MOVE)"), run("MOVE"));
     mModify->addSmall(ic("copy"), tr("Copy"), tr("Copy (COPY)"), run("COPY"));

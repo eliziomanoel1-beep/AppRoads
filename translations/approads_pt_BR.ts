@@ -3770,6 +3770,189 @@
         <translation>Velocidade do zoom da rodinha (3 a 100, padrão do AutoCAD 60):</translation>
     </message>
     <message>
+        <source>New, Copy, Delete...</source>
+        <translation>Novo, copiar, apagar...</translation>
+    </message>
+    <message>
+        <source>Object Styles</source>
+        <translation>Estilos dos objetos</translation>
+    </message>
+    <message>
+        <source>Styles of the civil objects: new, copy, edit, delete (CIVILSTYLES)</source>
+        <translation>Estilos dos objetos civis: novo, copiar, editar, apagar (CIVILSTYLES)</translation>
+    </message>
+    <message>
+        <source>Name, type, style and stations of an alignment (ALIGNMENTPROPERTIES)</source>
+        <translation>Nome, tipo, estilo e estacas de um alinhamento (ALIGNMENTPROPERTIES)</translation>
+    </message>
+    <message>
+        <source>Change the style of the selected civil object (OBJECTSTYLE)</source>
+        <translation>Troca o estilo do objeto civil selecionado (OBJECTSTYLE)</translation>
+    </message>
+    <message>
+        <source>Edit Object Style</source>
+        <translation>Editar estilo do objeto</translation>
+    </message>
+    <message>
+        <source>Edit the style of the selected civil object (EDITOBJECTSTYLE)</source>
+        <translation>Edita o estilo do objeto civil selecionado (EDITOBJECTSTYLE)</translation>
+    </message>
+    <message>
+        <source>Alignment Properties...</source>
+        <translation>Propriedades do alinhamento...</translation>
+    </message>
+    <message>
+        <source>Object Style...</source>
+        <translation>Estilo do objeto...</translation>
+    </message>
+    <message>
+        <source>Edit Object Style...</source>
+        <translation>Editar estilo do objeto...</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s)</source>
+        <translation>
+            <numerusform>%n objeto</numerusform>
+            <numerusform>%n objetos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Edit Civil Styles</source>
+        <translation>Editar estilos civis</translation>
+    </message>
+    <message>
+        <source>Civil object styles updated.</source>
+        <translation>Estilos dos objetos civis atualizados.</translation>
+    </message>
+    <message>
+        <source>Select a civil object first (alignment, surface, point, profile view, parcel or pipe network).</source>
+        <translation>Selecione antes um objeto civil (alinhamento, superfície, ponto, vista de perfil, lote ou rede de tubulação).</translation>
+    </message>
+    <message>
+        <source>Edit Style</source>
+        <translation>Editar estilo</translation>
+    </message>
+    <message>
+        <source>Object Style</source>
+        <translation>Estilo do objeto</translation>
+    </message>
+    <message>
+        <source>Object:</source>
+        <translation>Objeto:</translation>
+    </message>
+    <message>
+        <source>Edit the chosen style</source>
+        <translation>Edita o estilo escolhido</translation>
+    </message>
+    <message>
+        <source>Copy...</source>
+        <translation>Copiar...</translation>
+    </message>
+    <message>
+        <source>Create a new style from the chosen one</source>
+        <translation>Cria um estilo novo a partir do escolhido</translation>
+    </message>
+    <message>
+        <source>Style:</source>
+        <translation>Estilo:</translation>
+    </message>
+    <message>
+        <source>Alignment type:</source>
+        <translation>Tipo de alinhamento:</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (cópia)</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; now uses the style &quot;%2&quot;.</source>
+        <translation>&quot;%1&quot; agora usa o estilo &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>ALIGNMENTPROPERTIES: the drawing has no alignments.</source>
+        <translation>ALIGNMENTPROPERTIES: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Alignment Properties</source>
+        <translation>Propriedades do alinhamento</translation>
+    </message>
+    <message>
+        <source>Type:</source>
+        <translation>Tipo:</translation>
+    </message>
+    <message>
+        <source>Styles...</source>
+        <translation>Estilos...</translation>
+    </message>
+    <message>
+        <source>New, copy, edit or delete alignment styles</source>
+        <translation>Novo, copiar, editar ou apagar estilos de alinhamento</translation>
+    </message>
+    <message>
+        <source>Object style:</source>
+        <translation>Estilo do objeto:</translation>
+    </message>
+    <message>
+        <source>Station at the start of the alignment: 200+10.00 or meters (4010.00)</source>
+        <translation>Estaca no início do alinhamento: 200+10.00 ou metros (4010.00)</translation>
+    </message>
+    <message>
+        <source>Reference (start) station:</source>
+        <translation>Estaca de referência (inicial):</translation>
+    </message>
+    <message>
+        <source>In meters:</source>
+        <translation>Em metros:</translation>
+    </message>
+    <message>
+        <source>Length:</source>
+        <translation>Comprimento:</translation>
+    </message>
+    <message>
+        <source>Stations: 20 m (Brazilian standard). Profiles and profile views of the alignment move with the start station.</source>
+        <translation>Estacas de 20 m (padrão brasileiro). Os perfis e as vistas de perfil do alinhamento acompanham a estaca inicial.</translation>
+    </message>
+    <message>
+        <source>Station Control</source>
+        <translation>Estaqueamento</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nº</translation>
+    </message>
+    <message>
+        <source>Elements</source>
+        <translation>Elementos</translation>
+    </message>
+    <message>
+        <source>Geometry Editor...</source>
+        <translation>Editor de geometria...</translation>
+    </message>
+    <message>
+        <source>Invalid station</source>
+        <translation>Estaca inválida</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Spiral</source>
+        <translation>Espiral</translation>
+    </message>
+    <message>
+        <source>ALIGNMENTPROPERTIES: invalid start station; it was not changed.</source>
+        <translation>ALIGNMENTPROPERTIES: estaca inicial inválida; não foi alterada.</translation>
+    </message>
+    <message>
+        <source>There is already an alignment named &quot;%1&quot;.</source>
+        <translation>Já existe um alinhamento chamado &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Alignment &quot;%1&quot;: style &quot;%2&quot;, start station %3.</source>
+        <translation>Alinhamento &quot;%1&quot;: estilo &quot;%2&quot;, estaca inicial %3.</translation>
+    </message>
+    <message>
         <source>&lt;%1 on&gt;</source>
         <translation>&lt;%1 ligado&gt;</translation>
     </message>
@@ -19108,6 +19291,10 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>landxml</name>
     <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
         <source>Area: %1 m²</source>
         <translation>Área: %1 m²</translation>
     </message>
@@ -19904,6 +20091,429 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>none</source>
         <translation>nenhuma</translation>
+    </message>
+</context>
+<context>
+    <name>CivilStyleDialog</name>
+    <message>
+        <source>%1 Style - %2</source>
+        <translation>Estilo de %1 - %2</translation>
+    </message>
+    <message>
+        <source>The Standard style cannot be renamed.</source>
+        <translation>O estilo Standard não pode ser renomeado.</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>Descrição:</translation>
+    </message>
+    <message>
+        <source>Object type:</source>
+        <translation>Tipo de objeto:</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <source>Component display (plan view):</source>
+        <translation>Exibição dos componentes (planta):</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation>Componente</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>Visível</translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation>Layer</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Linetype</source>
+        <translation>Tipo de linha</translation>
+    </message>
+    <message>
+        <source>LT Scale</source>
+        <translation>Escala TL</translation>
+    </message>
+    <message>
+        <source>Lineweight</source>
+        <translation>Espessura</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Exibir</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <source>Property</source>
+        <translation>Propriedade</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>Summary</source>
+        <translation>Resumo</translation>
+    </message>
+    <message>
+        <source>Type a name for the style.</source>
+        <translation>Digite um nome para o estilo.</translation>
+    </message>
+    <message>
+        <source>There is already a style named &quot;%1&quot;.</source>
+        <translation>Já existe um estilo chamado &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+</context>
+<context>
+    <name>CivilStylesDialog</name>
+    <message>
+        <source>Civil Object Styles</source>
+        <translation>Estilos dos objetos civis</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Used by</source>
+        <translation>Usado por</translation>
+    </message>
+    <message>
+        <source>New...</source>
+        <translation>Novo...</translation>
+    </message>
+    <message>
+        <source>Copy...</source>
+        <translation>Copiar...</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Apagar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s)</source>
+        <translation>
+            <numerusform>%n objeto</numerusform>
+            <numerusform>%n objetos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose a style. New creates a style for the chosen object type; Copy starts from the chosen style.</source>
+        <translation>Escolha um estilo. Novo cria um estilo para o tipo de objeto escolhido; Copiar parte do estilo escolhido.</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <translation>%1 (cópia)</translation>
+    </message>
+    <message>
+        <source>New Style</source>
+        <translation>Novo estilo</translation>
+    </message>
+    <message>
+        <source>The Standard style cannot be deleted.</source>
+        <translation>O estilo Standard não pode ser apagado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>&quot;%1&quot; is used by %n object(s). Change their style before deleting it.</source>
+        <translation>
+            <numerusform>&quot;%1&quot; é usado por %n objeto. Troque o estilo dele antes de apagar.</numerusform>
+            <numerusform>&quot;%1&quot; é usado por %n objetos. Troque o estilo deles antes de apagar.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>civilstyle</name>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Line (tangent)</source>
+        <translation>Reta (tangente)</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Spiral</source>
+        <translation>Espiral</translation>
+    </message>
+    <message>
+        <source>Major station tick</source>
+        <translation>Traço da estaca principal</translation>
+    </message>
+    <message>
+        <source>Minor station tick</source>
+        <translation>Traço da estaca intermediária</translation>
+    </message>
+    <message>
+        <source>Major station label</source>
+        <translation>Label da estaca principal</translation>
+    </message>
+    <message>
+        <source>Minor station label</source>
+        <translation>Label da estaca intermediária</translation>
+    </message>
+    <message>
+        <source>Alignment name</source>
+        <translation>Nome do alinhamento</translation>
+    </message>
+    <message>
+        <source>Major station every (stations)</source>
+        <translation>Estaca principal a cada (estacas)</translation>
+    </message>
+    <message>
+        <source>Major tick half-length (m)</source>
+        <translation>Meio comprimento do traço principal (m)</translation>
+    </message>
+    <message>
+        <source>Minor tick half-length (m)</source>
+        <translation>Meio comprimento do traço intermediário (m)</translation>
+    </message>
+    <message>
+        <source>Major label text height (m)</source>
+        <translation>Altura do texto do label principal (m)</translation>
+    </message>
+    <message>
+        <source>Minor label text height (m)</source>
+        <translation>Altura do texto do label intermediário (m)</translation>
+    </message>
+    <message>
+        <source>Name text height (m)</source>
+        <translation>Altura do texto do nome (m)</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superfície</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Borda</translation>
+    </message>
+    <message>
+        <source>Triangles</source>
+        <translation>Triângulos</translation>
+    </message>
+    <message>
+        <source>Major contour</source>
+        <translation>Curva de nível mestra</translation>
+    </message>
+    <message>
+        <source>Minor contour</source>
+        <translation>Curva de nível intermediária</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Marker</source>
+        <translation>Marcador</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Label</translation>
+    </message>
+    <message>
+        <source>Marker type</source>
+        <translation>Tipo de marcador</translation>
+    </message>
+    <message>
+        <source>X</source>
+        <translation>X</translation>
+    </message>
+    <message>
+        <source>Plus (+)</source>
+        <translation>Cruz (+)</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Circle and X</source>
+        <translation>Círculo e X</translation>
+    </message>
+    <message>
+        <source>Marker size (m)</source>
+        <translation>Tamanho do marcador (m)</translation>
+    </message>
+    <message>
+        <source>Label text height (m)</source>
+        <translation>Altura do texto do label (m)</translation>
+    </message>
+    <message>
+        <source>Label shows</source>
+        <translation>O label mostra</translation>
+    </message>
+    <message>
+        <source>Number, elevation and description</source>
+        <translation>Número, cota e descrição</translation>
+    </message>
+    <message>
+        <source>Number and elevation</source>
+        <translation>Número e cota</translation>
+    </message>
+    <message>
+        <source>Number only</source>
+        <translation>Só o número</translation>
+    </message>
+    <message>
+        <source>Elevation only</source>
+        <translation>Só a cota</translation>
+    </message>
+    <message>
+        <source>Profile View</source>
+        <translation>Vista de perfil</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Moldura</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grade</translation>
+    </message>
+    <message>
+        <source>Station and elevation text</source>
+        <translation>Textos de estacas e cotas</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <source>Surface profile</source>
+        <translation>Perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Surface profile name</source>
+        <translation>Nome do perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Design profile</source>
+        <translation>Greide</translation>
+    </message>
+    <message>
+        <source>Vertical curve tangents</source>
+        <translation>Tangentes das curvas verticais</translation>
+    </message>
+    <message>
+        <source>PVI marker</source>
+        <translation>Marcador do PIV</translation>
+    </message>
+    <message>
+        <source>PVI label</source>
+        <translation>Label do PIV</translation>
+    </message>
+    <message>
+        <source>Grade label</source>
+        <translation>Label da rampa</translation>
+    </message>
+    <message>
+        <source>Text height (m, 0 = automatic)</source>
+        <translation>Altura do texto (m, 0 = automática)</translation>
+    </message>
+    <message>
+        <source>Maximum vertical grid lines</source>
+        <translation>Máximo de linhas verticais da grade</translation>
+    </message>
+    <message>
+        <source>Maximum horizontal grid lines</source>
+        <translation>Máximo de linhas horizontais da grade</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Boundary</source>
+        <translation>Contorno</translation>
+    </message>
+    <message>
+        <source>Area label</source>
+        <translation>Label de área</translation>
+    </message>
+    <message>
+        <source>Pipe Network</source>
+        <translation>Rede de tubulação</translation>
+    </message>
+    <message>
+        <source>Pipe walls</source>
+        <translation>Paredes do tubo</translation>
+    </message>
+    <message>
+        <source>Pipe centerline</source>
+        <translation>Eixo do tubo</translation>
+    </message>
+    <message>
+        <source>Structure outline</source>
+        <translation>Contorno da estrutura</translation>
+    </message>
+    <message>
+        <source>Structure name</source>
+        <translation>Nome da estrutura</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Paralela</translation>
+    </message>
+    <message>
+        <source>Curb Return</source>
+        <translation>Retorno de meio-fio</translation>
+    </message>
+    <message>
+        <source>Rail</source>
+        <translation>Ferrovia</translation>
+    </message>
+    <message>
+        <source>Miscellaneous</source>
+        <translation>Diversos</translation>
+    </message>
+    <message>
+        <source>Centerline</source>
+        <translation>Eixo</translation>
+    </message>
+    <message>
+        <source>Default style of the program</source>
+        <translation>Estilo padrão do programa</translation>
     </message>
 </context>
 </TS>

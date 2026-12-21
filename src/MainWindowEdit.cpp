@@ -2,6 +2,7 @@
 // coordenadas originais, colar como bloco), seleção (similar, rápida, contar),
 // isolar/esconder objetos, ordem de desenho e o menu do botão direito.
 #include "MainWindow.h"
+#include "CivilStyles.h"
 #include "XrefDialogs.h"
 
 #include "ClipboardData.h"
@@ -1065,6 +1066,13 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
     if (selected) {
         // Objetos de civil (e sólidos): ver em 3D, como no Civil 3D.
         menu.addAction(Icons::get(QStringLiteral("civ_surface")), tr("Object Viewer..."), this, run("OBJECTVIEWER"));
+        if (const QString file = civSelectedObjectFile(); !file.isEmpty()) {
+            const auto d = m_doc->civilData().find(file);
+            if (d != m_doc->civilData().end() && civilstyle::kindOfItem(d->second) == QLatin1String("Alignment"))
+                menu.addAction(Icons::get(QStringLiteral("civ_alignment")), tr("Alignment Properties..."), this, run("ALIGNMENTPROPERTIES"));
+            menu.addAction(tr("Object Style..."), this, run("OBJECTSTYLE"));
+            menu.addAction(tr("Edit Object Style..."), this, run("EDITOBJECTSTYLE"));
+        }
         menu.addSeparator();
         menu.addAction(Icons::get(QStringLiteral("erase")), tr("Erase"), this, run("ERASE"));
         menu.addAction(Icons::get(QStringLiteral("move")), tr("Move"), this, run("MOVE"));
