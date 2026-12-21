@@ -4343,13 +4343,27 @@ int main(int argc, char* argv[])
         row.alignmentFile = c.alignmentFile;
         row.station = 100;
         row.upstream = QStringLiteral("right");
-        row.flowDesign = 3.2;
+        row.flows = {3.2, 4.1, 5.0, 6.3};
+        row.occupation = 2; // classe II (1) + aterro 1,6 m (0) + urbana (2) = 3 -> TR 25/50
+        row.lengthLeft = row.lengthRight = 12;
+        row.inletInvert = 102.5;
+        row.outletInvert = 102.3;
         row.device = QStringLiteral("BSCC 200x200");
         study.rows.push_back(row);
         drainage::Study sb;
         CHECK(drainage::studyFromXml(drainage::studyToXml(study), sb) && sb.rows.size() == 1 && sb.roadClassWeight == 1
-              && sb.rows[0].upstream == QStringLiteral("right") && near(sb.rows[0].flowDesign, 3.2) && sb.rows[0].device == QStringLiteral("BSCC 200x200")
-              && std::isnan(sb.rows[0].inletInvert));
+              && sb.rows[0].upstream == QStringLiteral("right") && near(drainage::studyFlow(sb.rows[0], 100), 5.0) && sb.rows[0].occupation == 2
+              && sb.rows[0].device == QStringLiteral("BSCC 200x200") && near(sb.rows[0].inletInvert, 102.5));
+        // Soma 3 pede TR 25 (canal) e 50 (verificação); com ocupação urbana e classe 0 (3 + 0 + 2 = 5): 50 e 100.
+        {
+            std::map<QString, QByteArray> sc{{c.alignmentFile, axisXml}};
+            drainage::Culvert sx;
+            CHECK(drainage::siteOf(study, study.rows[0], sc, sx, nullptr) && near(sx.flowDesign, 3.2) && near(sx.flowCheck, 4.1) && !sx.leftIsInlet()
+                  && near(sx.invertRight, 102.5) && near(sx.invertLeft, 102.3));
+            drainage::Study s3 = study;
+            s3.roadClassWeight = 3;
+            CHECK(drainage::siteOf(s3, s3.rows[0], sc, sx, nullptr) && near(sx.flowDesign, 4.1) && near(sx.flowCheck, 5.0));
+        }
 
         // Alças: girar encaixa na esconsidade do álbum e troca as bocas; o meio muda a estaca.
         std::map<QString, QByteArray> civil{{c.alignmentFile, axisXml}};

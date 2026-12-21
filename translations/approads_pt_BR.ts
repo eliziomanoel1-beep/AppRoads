@@ -11140,152 +11140,8 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <translation>Bueiros</translation>
     </message>
     <message>
-        <source>Pipe Culvert</source>
-        <translation>Bueiro Tubular</translation>
-    </message>
-    <message>
-        <source>Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)</source>
-        <translation>Bueiro tubular de concreto numa estaca do alinhamento: BSTC, BDTC, BTTC, DN 60 a 150 (CREATEPIPECULVERT)</translation>
-    </message>
-    <message>
-        <source>Single Pipe Culvert (BSTC)</source>
-        <translation>Bueiro Simples Tubular (BSTC)</translation>
-    </message>
-    <message>
-        <source>Double Pipe Culvert (BDTC)</source>
-        <translation>Bueiro Duplo Tubular (BDTC)</translation>
-    </message>
-    <message>
-        <source>Triple Pipe Culvert (BTTC)</source>
-        <translation>Bueiro Triplo Tubular (BTTC)</translation>
-    </message>
-    <message>
-        <source>Box Culvert</source>
-        <translation>Bueiro Celular</translation>
-    </message>
-    <message>
-        <source>Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)</source>
-        <translation>Bueiro celular de concreto, pré-moldado (aduelas) ou moldado in loco: BSCC, BDCC, BTCC, 150x150 a 300x300 (CREATEBOXCULVERT)</translation>
-    </message>
-    <message>
-        <source>Single Box Culvert (BSCC)</source>
-        <translation>Bueiro Simples Celular (BSCC)</translation>
-    </message>
-    <message>
-        <source>Double Box Culvert (BDCC)</source>
-        <translation>Bueiro Duplo Celular (BDCC)</translation>
-    </message>
-    <message>
-        <source>Triple Box Culvert (BTCC)</source>
-        <translation>Bueiro Triplo Celular (BTCC)</translation>
-    </message>
-    <message>
-        <source>Headwalls</source>
-        <translation>Bocas</translation>
-    </message>
-    <message>
-        <source>Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)</source>
-        <translation>Bocas de montante e jusante: BNAR, BNAA, esconsas BEAA 15°, 30° e 45° (CULVERTHEADWALL)</translation>
-    </message>
-    <message>
-        <source>Straight Wings (BNAR)</source>
-        <translation>Alas Retas (BNAR)</translation>
-    </message>
-    <message>
-        <source>Flared Wings (BNAA)</source>
-        <translation>Alas Abertas (BNAA)</translation>
-    </message>
-    <message>
-        <source>Skewed Flared Wings (BEAA)</source>
-        <translation>Esconsa com Alas Abertas (BEAA)</translation>
-    </message>
-    <message>
-        <source>Bedding</source>
-        <translation>Berço</translation>
-    </message>
-    <message>
-        <source>Concrete or granular bedding of the culvert (CULVERTBEDDING)</source>
-        <translation>Berço de concreto ou granular do bueiro (CULVERTBEDDING)</translation>
-    </message>
-    <message>
-        <source>Collector Box (CCT)</source>
-        <translation>Caixa Coletora (CCT)</translation>
-    </message>
-    <message>
-        <source>Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)</source>
-        <translation>Caixa coletora de talvegue com grelha de concreto ou de aço (CREATECOLLECTORBOX)</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Biblioteca</translation>
-    </message>
-    <message>
-        <source>DNIT Library</source>
-        <translation>Biblioteca DNIT</translation>
-    </message>
-    <message>
-        <source>Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)</source>
-        <translation>Dispositivos de drenagem do DNIT IPR-736 com dimensões e consumos (DRAINAGELIBRARY)</translation>
-    </message>
-    <message>
-        <source>Check Cover</source>
-        <translation>Verificar Recobrimento</translation>
-    </message>
-    <message>
-        <source>Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)</source>
-        <translation>Aterro sobre cada bueiro: recobrimento mínimo, classe do tubo e tipo da aduela; diz quanto o greide precisa subir (CULVERTCHECK)</translation>
-    </message>
-    <message>
         <source>Culvert Schedule</source>
         <translation>Nota de Serviço de Bueiros</translation>
-    </message>
-    <message>
-        <source>List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)</source>
-        <translation>Lista dos bueiros por estaca nas sample lines, como uma nota de serviço (CULVERTSCHEDULE)</translation>
-    </message>
-    <message>
-        <source>Calculation Report</source>
-        <translation>Memorial de Cálculo</translation>
-    </message>
-    <message>
-        <source>Calculation report of each culvert: meets or does not meet (CULVERTREPORT)</source>
-        <translation>Memorial de cálculo de cada bueiro: atende ou não atende (CULVERTREPORT)</translation>
-    </message>
-    <message>
-        <source>Edit Culvert</source>
-        <translation>Editar Bueiro</translation>
-    </message>
-    <message>
-        <source>Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)</source>
-        <translation>Editar um bueiro: estaca, esconsidade, cotas, seção, bocas (EDITCULVERT)</translation>
-    </message>
-    <message>
-        <source> &amp;nbsp; raise the grade &lt;b&gt;%1 m&lt;/b&gt;</source>
-        <translation> &amp;nbsp; subir o greide &lt;b&gt;%1 m&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source> (raise the grade %1 m)</source>
-        <translation> (subir o greide %1 m)</translation>
-    </message>
-    <message>
-        <source> | raise the grade %1 m</source>
-        <translation> | subir o greide %1 m</translation>
-    </message>
-    <message>
-        <source>%1 | Est. %2 | %3 | fill %4 m | class %5 | %6%7</source>
-        <translation>%1 | Est. %2 | %3 | aterro %4 m | classe %5 | %6%7</translation>
-    </message>
-    <message>
-        <source>%1: %2 at station %3, L = %4 m, i = %5% - %6%7</source>
-        <translation>%1: %2 na estaca %3, L = %4 m, i = %5% - %6%7</translation>
-    </message>
-    <message>
-        <source>(none)</source>
-        <translation>(nenhuma)</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Choose a ground surface first.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Escolha primeiro uma superfície do terreno.&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Alignment:</source>
@@ -11302,154 +11158,6 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>BNAR - straight wings</source>
         <translation>BNAR - alas retas</translation>
-    </message>
-    <message>
-        <source>Bedding:</source>
-        <translation>Berço:</translation>
-    </message>
-    <message>
-        <source>Beddings - drawings 6.1 a and b</source>
-        <translation>Berços - desenhos 6.1 a e b</translation>
-    </message>
-    <message>
-        <source>Below the ground:</source>
-        <translation>Abaixo do terreno:</translation>
-    </message>
-    <message>
-        <source>Box culverts - chapter 7 (Amendment 4)</source>
-        <translation>Bueiros celulares - capítulo 7 (Emenda 4)</translation>
-    </message>
-    <message>
-        <source>CULVERTCHECK: %1 culvert(s), %2 do not meet.</source>
-        <translation>CULVERTCHECK: %1 bueiro(s), %2 não atendem.</translation>
-    </message>
-    <message>
-        <source>CULVERTCHECK: there are no culverts in the drawing.</source>
-        <translation>CULVERTCHECK: não há bueiros no desenho.</translation>
-    </message>
-    <message>
-        <source>CULVERTREPORT: there are no culverts in the drawing.</source>
-        <translation>CULVERTREPORT: não há bueiros no desenho.</translation>
-    </message>
-    <message>
-        <source>Cast in place</source>
-        <translation>Moldado in loco</translation>
-    </message>
-    <message>
-        <source>Concrete</source>
-        <translation>Concreto</translation>
-    </message>
-    <message>
-        <source>Concrete fck 20 MPa (drawing 6.1 a)</source>
-        <translation>Concreto fck 20 MPa (desenho 6.1 a)</translation>
-    </message>
-    <message>
-        <source>Concrete pipes (TC) - drawing 6.2</source>
-        <translation>Tubos de concreto (TC) - desenho 6.2</translation>
-    </message>
-    <message>
-        <source>Create Culvert</source>
-        <translation>Criar Bueiro</translation>
-    </message>
-    <message>
-        <source>Culvert: an end is outside the surface %1; type that invert.</source>
-        <translation>Bueiro: uma ponta está fora da superfície %1; digite essa cota de fundo.</translation>
-    </message>
-    <message>
-        <source>Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile).</source>
-        <translation>Bueiro: o desenho não tem alinhamento. Importe um com LANDXMLIN (alinhamento com o greide de projeto).</translation>
-    </message>
-    <message>
-        <source>DNIT Library - IPR-736 drainage devices</source>
-        <translation>Biblioteca DNIT - dispositivos de drenagem IPR-736</translation>
-    </message>
-    <message>
-        <source>DRAINAGELIBRARY: the DNIT catalog was not found in the program.</source>
-        <translation>DRAINAGELIBRARY: o catálogo do DNIT não foi encontrado no programa.</translation>
-    </message>
-    <message>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-    <message>
-        <source>Dimensions (cm) and quantities</source>
-        <translation>Dimensões (cm) e consumos</translation>
-    </message>
-    <message>
-        <source>Double (BDTC)</source>
-        <translation>Duplo (BDTC)</translation>
-    </message>
-    <message>
-        <source>EDITCULVERT: select a culvert first.</source>
-        <translation>EDITCULVERT: selecione um bueiro primeiro.</translation>
-    </message>
-    <message>
-        <source>EDITCULVERT: the culvert data was not found in the drawing.</source>
-        <translation>EDITCULVERT: os dados do bueiro não foram encontrados no desenho.</translation>
-    </message>
-    <message>
-        <source>Embankment</source>
-        <translation>Aterro</translation>
-    </message>
-    <message>
-        <source>Est. %1</source>
-        <translation>Est. %1</translation>
-    </message>
-    <message>
-        <source>Grade %1 &amp;nbsp; fill over the pipe &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; pipe class &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</source>
-        <translation>Greide %1 &amp;nbsp; aterro sobre o tubo &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; classe do tubo &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</translation>
-    </message>
-    <message>
-        <source>Granular (embankment)</source>
-        <translation>Granular (aterro)</translation>
-    </message>
-    <message>
-        <source>Granular: crushed stone 1 or sand (drawing 6.1 b)</source>
-        <translation>Granular: brita 1 ou areia (desenho 6.1 b)</translation>
-    </message>
-    <message>
-        <source>Ground surface:</source>
-        <translation>Superfície do terreno:</translation>
-    </message>
-    <message>
-        <source>Headwalls for box culverts (BNAA) - drawings 7.99 to 7.114</source>
-        <translation>Bocas de bueiros celulares (BNAA) - desenhos 7.99 a 7.114</translation>
-    </message>
-    <message>
-        <source>Headwalls for pipe culverts - drawings 6.4 to 6.8</source>
-        <translation>Bocas de bueiros tubulares - desenhos 6.4 a 6.8</translation>
-    </message>
-    <message>
-        <source>How much the invert stays below the ground at each end when read from the surface.</source>
-        <translation>Quanto a cota de fundo fica abaixo do terreno em cada ponta, quando lida da superfície.</translation>
-    </message>
-    <message>
-        <source>Inlet headwall:</source>
-        <translation>Boca de montante:</translation>
-    </message>
-    <message>
-        <source>Installation:</source>
-        <translation>Instalação:</translation>
-    </message>
-    <message>
-        <source>Invert at the left end:</source>
-        <translation>Cota de fundo na ponta esquerda:</translation>
-    </message>
-    <message>
-        <source>Invert at the right end:</source>
-        <translation>Cota de fundo na ponta direita:</translation>
-    </message>
-    <message>
-        <source>Invert elevations</source>
-        <translation>Cotas de fundo</translation>
-    </message>
-    <message>
-        <source>Length to the left of the axis:</source>
-        <translation>Comprimento à esquerda do eixo:</translation>
-    </message>
-    <message>
-        <source>Length to the right of the axis:</source>
-        <translation>Comprimento à direita do eixo:</translation>
     </message>
     <message>
         <source>Survey Points</source>
@@ -11550,82 +11258,6 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>Name:</source>
         <translation>Nome:</translation>
-    </message>
-    <message>
-        <source>Outlet headwall:</source>
-        <translation>Boca de jusante:</translation>
-    </message>
-    <message>
-        <source>PDF (*.pdf)</source>
-        <translation>PDF (*.pdf)</translation>
-    </message>
-    <message>
-        <source>Pipe Culvert (DNIT IPR-736)</source>
-        <translation>Bueiro Tubular (DNIT IPR-736)</translation>
-    </message>
-    <message>
-        <source>Precast (box sections)</source>
-        <translation>Pré-moldado (aduelas)</translation>
-    </message>
-    <message>
-        <source>Read from the surface</source>
-        <translation>Ler da superfície</translation>
-    </message>
-    <message>
-        <source>Save Calculation Report</source>
-        <translation>Salvar Memória de Cálculo</translation>
-    </message>
-    <message>
-        <source>Save as PDF...</source>
-        <translation>Salvar em PDF...</translation>
-    </message>
-    <message>
-        <source>Single (BSTC)</source>
-        <translation>Simples (BSTC)</translation>
-    </message>
-    <message>
-        <source>Soil γ ≤ 19 kN/m³</source>
-        <translation>Solo γ ≤ 19 kN/m³</translation>
-    </message>
-    <message>
-        <source>Soil γ ≤ 21 kN/m³</source>
-        <translation>Solo γ ≤ 21 kN/m³</translation>
-    </message>
-    <message>
-        <source>Soil:</source>
-        <translation>Solo:</translation>
-    </message>
-    <message>
-        <source>Source</source>
-        <translation>Original</translation>
-    </message>
-    <message>
-        <source>Station:</source>
-        <translation>Estaca:</translation>
-    </message>
-    <message>
-        <source>Stream collector boxes (CCT) - drawing 6.9</source>
-        <translation>Caixas coletoras de talvegue (CCT) - desenho 6.9</translation>
-    </message>
-    <message>
-        <source>The alignment could not be read.</source>
-        <translation>Não foi possível ler o alinhamento.</translation>
-    </message>
-    <message>
-        <source>Trench with vertical walls</source>
-        <translation>Vala com paredes verticais</translation>
-    </message>
-    <message>
-        <source>Triple (BTTC)</source>
-        <translation>Triplo (BTTC)</translation>
-    </message>
-    <message>
-        <source>Type %1</source>
-        <translation>Tipo %1</translation>
-    </message>
-    <message>
-        <source>fill types 1 to 7, TB-450, fck 30 MPa</source>
-        <translation>aterro tipos 1 a 7, TB-450, fck 30 MPa</translation>
     </message>
     <message>
         <source>e.g. BORDO* or EIXO,CERCA</source>
@@ -12175,466 +11807,6 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>Edit Profile View</source>
         <translation>Editar vista de perfil</translation>
-    </message>
-    <message>
-        <source>Hydraulics</source>
-        <translation>Hidráulica</translation>
-    </message>
-    <message>
-        <source>Culvert Study</source>
-        <translation>Estudo de Bueiros</translation>
-    </message>
-    <message>
-        <source>Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)</source>
-        <translation>Tabela de estudo: uma linha por estaca de exutório com a vazão da bacia; calcula o TR (IN DNIT 08/2026), indica o bueiro e implanta. Importa/exporta XLSX (CULVERTSTUDY)</translation>
-    </message>
-    <message>
-        <source>Size by Flow</source>
-        <translation>Dimensionar pela Vazão</translation>
-    </message>
-    <message>
-        <source>Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)</source>
-        <translation>Implanta um bueiro pela vazão de projeto: lista todos os tubulares e celulares que atendem e indica o mais baixo (CULVERTSIZE)</translation>
-    </message>
-    <message>
-        <source>Box Culvert (DNIT IPR-736)</source>
-        <translation>Bueiro Celular (DNIT IPR-736)</translation>
-    </message>
-    <message>
-        <source>Left of the alignment</source>
-        <translation>À esquerda do eixo</translation>
-    </message>
-    <message>
-        <source>Right of the alignment</source>
-        <translation>À direita do eixo</translation>
-    </message>
-    <message>
-        <source>0° (square to the road)</source>
-        <translation>0° (normal à via)</translation>
-    </message>
-    <message>
-        <source>Upstream side (inlet):</source>
-        <translation>Lado de montante (entrada):</translation>
-    </message>
-    <message>
-        <source>Skew:</source>
-        <translation>Esconsidade:</translation>
-    </message>
-    <message>
-        <source>Pipe culvert (concrete pipes)</source>
-        <translation>Bueiro tubular (tubos de concreto)</translation>
-    </message>
-    <message>
-        <source>Box culvert (concrete cells)</source>
-        <translation>Bueiro celular (células de concreto)</translation>
-    </message>
-    <message>
-        <source>Lines:</source>
-        <translation>Linhas:</translation>
-    </message>
-    <message>
-        <source>Size:</source>
-        <translation>Tamanho:</translation>
-    </message>
-    <message>
-        <source>Construction:</source>
-        <translation>Execução:</translation>
-    </message>
-    <message>
-        <source>Single (BSCC)</source>
-        <translation>Simples (BSCC)</translation>
-    </message>
-    <message>
-        <source>Double (BDCC)</source>
-        <translation>Duplo (BDCC)</translation>
-    </message>
-    <message>
-        <source>Triple (BTCC)</source>
-        <translation>Triplo (BTCC)</translation>
-    </message>
-    <message>
-        <source>Flows and return period (IN DNIT 08/2026, IPR-724)</source>
-        <translation>Vazões e tempo de recorrência (IN DNIT 08/2026, IPR-724)</translation>
-    </message>
-    <message>
-        <source>Class III or IV (weight 0)</source>
-        <translation>Classe III ou IV (peso 0)</translation>
-    </message>
-    <message>
-        <source>Class II (weight 1)</source>
-        <translation>Classe II (peso 1)</translation>
-    </message>
-    <message>
-        <source>Class 0, IA or IB (weight 3)</source>
-        <translation>Classe 0, IA ou IB (peso 3)</translation>
-    </message>
-    <message>
-        <source>None (weight 0)</source>
-        <translation>Nenhuma (peso 0)</translation>
-    </message>
-    <message>
-        <source>Sparse, rural (weight 1)</source>
-        <translation>Esparsa, rural (peso 1)</translation>
-    </message>
-    <message>
-        <source>Urban density (weight 2)</source>
-        <translation>Adensamento urbano (peso 2)</translation>
-    </message>
-    <message>
-        <source>Road class:</source>
-        <translation>Classe da rodovia:</translation>
-    </message>
-    <message>
-        <source>Occupation downstream:</source>
-        <translation>Ocupação a jusante:</translation>
-    </message>
-    <message>
-        <source>Return period:</source>
-        <translation>Tempo de recorrência:</translation>
-    </message>
-    <message>
-        <source>Design flow (channel):</source>
-        <translation>Vazão de projeto (canal):</translation>
-    </message>
-    <message>
-        <source>Check flow:</source>
-        <translation>Vazão de verificação:</translation>
-    </message>
-    <message>
-        <source>Manning n:</source>
-        <translation>n de Manning:</translation>
-    </message>
-    <message>
-        <source>Album culverts for these flows (best for the grade first)</source>
-        <translation>Bueiros do álbum para estas vazões (o melhor para o greide primeiro)</translation>
-    </message>
-    <message>
-        <source>Height (m)</source>
-        <translation>Altura (m)</translation>
-    </message>
-    <message>
-        <source>Capacity (m³/s)</source>
-        <translation>Capacidade (m³/s)</translation>
-    </message>
-    <message>
-        <source>V (m/s)</source>
-        <translation>V (m/s)</translation>
-    </message>
-    <message>
-        <source>HW (m)</source>
-        <translation>HW (m)</translation>
-    </message>
-    <message>
-        <source>Freeboard (m)</source>
-        <translation>Borda livre (m)</translation>
-    </message>
-    <message>
-        <source>Class / type</source>
-        <translation>Classe / tipo</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Pipe culverts</source>
-        <translation>Bueiros tubulares</translation>
-    </message>
-    <message>
-        <source>Box culverts</source>
-        <translation>Bueiros celulares</translation>
-    </message>
-    <message>
-        <source>Use the selected one</source>
-        <translation>Usar o selecionado</translation>
-    </message>
-    <message>
-        <source>Check (DNIT IPR-736 and IPR-724)</source>
-        <translation>Verificação (DNIT IPR-736 e IPR-724)</translation>
-    </message>
-    <message>
-        <source>automatic (device and station)</source>
-        <translation>automático (dispositivo e estaca)</translation>
-    </message>
-    <message>
-        <source>Type the design flow to see the album culverts that meet it.</source>
-        <translation>Digite a vazão de projeto para ver os bueiros do álbum que atendem.</translation>
-    </message>
-    <message>
-        <source>Meets</source>
-        <translation>Atende</translation>
-    </message>
-    <message>
-        <source>Does not meet</source>
-        <translation>Não atende</translation>
-    </message>
-    <message>
-        <source>Indicated: meets with the smallest height (best for the grade).</source>
-        <translation>Indicado: atende com a menor altura (melhor para o greide).</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1 years&lt;/b&gt; as a channel, check with &lt;b&gt;%2 years&lt;/b&gt; &amp;nbsp; (weights %3 + %4 + %5 = %6, fill %7 m)</source>
-        <translation>&lt;b&gt;%1 anos&lt;/b&gt; como canal, verificação com &lt;b&gt;%2 anos&lt;/b&gt; &amp;nbsp; (pesos %3 + %4 + %5 = %6, aterro %7 m)</translation>
-    </message>
-    <message>
-        <source>Grade %1 &amp;nbsp; fill over the box &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; fill type &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</source>
-        <translation>Greide %1 &amp;nbsp; aterro sobre o celular &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; tipo de aterro &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</translation>
-    </message>
-    <message>
-        <source>Structure: </source>
-        <translation>Estrutura: </translation>
-    </message>
-    <message>
-        <source>Hydraulics: capacity %1 m³/s (%2), V = %3 m/s</source>
-        <translation>Hidráulica: capacidade %1 m³/s (%2), V = %3 m/s</translation>
-    </message>
-    <message>
-        <source>critical regime</source>
-        <translation>regime crítico</translation>
-    </message>
-    <message>
-        <source>subcritical, 80% depth</source>
-        <translation>subcrítico, lâmina de 80%</translation>
-    </message>
-    <message>
-        <source>, HW = %1 m, freeboard %2 m</source>
-        <translation>, HW = %1 m, borda livre %2 m</translation>
-    </message>
-    <message>
-        <source>Grip edit</source>
-        <translation>Editar pela alça</translation>
-    </message>
-    <message>
-        <source>outer diameter %1 m (PA4), single/double/triple lines</source>
-        <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
-    </message>
-    <message>
-        <source>Culvert Study - outlet stations (IN DNIT 08/2026, IPR-724, IPR-736)</source>
-        <translation>Estudo de Bueiros - estacas de exutório (IN DNIT 08/2026, IPR-724, IPR-736)</translation>
-    </message>
-    <message>
-        <source>Study data</source>
-        <translation>Dados do estudo</translation>
-    </message>
-    <message>
-        <source>Invert below the ground:</source>
-        <translation>Fundo abaixo do terreno:</translation>
-    </message>
-    <message>
-        <source>Half platform width:</source>
-        <translation>Meia plataforma:</translation>
-    </message>
-    <message>
-        <source>Fill slope:</source>
-        <translation>Talude do aterro:</translation>
-    </message>
-    <message>
-        <source>Pipe headwalls:</source>
-        <translation>Bocas dos tubulares:</translation>
-    </message>
-    <message>
-        <source>Box culverts:</source>
-        <translation>Bueiros celulares:</translation>
-    </message>
-    <message>
-        <source>One row per outlet station. Blank lengths go to the toe of the fill; blank inverts are read from the ground surface. Leave Device blank to adopt the indicated culvert (the smallest height that meets), or type another one (e.g. BTTC 100).</source>
-        <translation>Uma linha por estaca de exutório. Comprimentos em branco vão até o pé do aterro; cotas de fundo em branco são lidas da superfície do terreno. Deixe Dispositivo em branco para adotar o bueiro indicado (a menor altura que atende) ou digite outro (ex.: BTTC 100).</translation>
-    </message>
-    <message>
-        <source>Station</source>
-        <translation>Estaca</translation>
-    </message>
-    <message>
-        <source>Upstream side</source>
-        <translation>Lado de montante</translation>
-    </message>
-    <message>
-        <source>Skew (°)</source>
-        <translation>Esconsidade (°)</translation>
-    </message>
-    <message>
-        <source>Occupation (0/1/2)</source>
-        <translation>Ocupação (0/1/2)</translation>
-    </message>
-    <message>
-        <source>Design Q (m³/s)</source>
-        <translation>Q projeto (m³/s)</translation>
-    </message>
-    <message>
-        <source>Check Q (m³/s)</source>
-        <translation>Q verificação (m³/s)</translation>
-    </message>
-    <message>
-        <source>Length left (m)</source>
-        <translation>Comprimento esquerdo (m)</translation>
-    </message>
-    <message>
-        <source>Length right (m)</source>
-        <translation>Comprimento direito (m)</translation>
-    </message>
-    <message>
-        <source>Inlet invert</source>
-        <translation>Cota de fundo a montante</translation>
-    </message>
-    <message>
-        <source>Outlet invert</source>
-        <translation>Cota de fundo a jusante</translation>
-    </message>
-    <message>
-        <source>Fill (m)</source>
-        <translation>Aterro (m)</translation>
-    </message>
-    <message>
-        <source>TR (years)</source>
-        <translation>TR (anos)</translation>
-    </message>
-    <message>
-        <source>Indicated</source>
-        <translation>Indicado</translation>
-    </message>
-    <message>
-        <source>Adopted</source>
-        <translation>Adotado</translation>
-    </message>
-    <message>
-        <source>Capacity / V</source>
-        <translation>Capacidade / V</translation>
-    </message>
-    <message>
-        <source>HW / freeboard (m)</source>
-        <translation>HW / borda livre (m)</translation>
-    </message>
-    <message>
-        <source>Raise grade (m)</source>
-        <translation>Subir greide (m)</translation>
-    </message>
-    <message>
-        <source>Notes</source>
-        <translation>Observações</translation>
-    </message>
-    <message>
-        <source>none meets</source>
-        <translation>nenhum atende</translation>
-    </message>
-    <message>
-        <source>Device "%1" not understood (e.g. BSTC 100, BDCC 200x200).</source>
-        <translation>Dispositivo "%1" não reconhecido (ex.: BSTC 100, BDCC 200x200).</translation>
-    </message>
-    <message>
-        <source>No album culvert meets these flows: use a bigger work (bridge) or check the data.</source>
-        <translation>Nenhum bueiro do álbum atende estas vazões: use uma obra maior (ponte) ou confira os dados.</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation>Erro</translation>
-    </message>
-    <message>
-        <source>Add station</source>
-        <translation>Adicionar estaca</translation>
-    </message>
-    <message>
-        <source>Remove rows</source>
-        <translation>Remover linhas</translation>
-    </message>
-    <message>
-        <source>Import spreadsheet...</source>
-        <translation>Importar planilha...</translation>
-    </message>
-    <message>
-        <source>Export spreadsheet / template...</source>
-        <translation>Exportar planilha / modelo...</translation>
-    </message>
-    <message>
-        <source>Calculate</source>
-        <translation>Calcular</translation>
-    </message>
-    <message>
-        <source>Place culverts</source>
-        <translation>Implantar bueiros</translation>
-    </message>
-    <message>
-        <source>Alignment name, as in the drawing (blank: the first one).</source>
-        <translation>Nome do alinhamento, como no desenho (em branco: o primeiro).</translation>
-    </message>
-    <message>
-        <source>Outlet station: estaca+meters (312+5.00) or meters (6245).</source>
-        <translation>Estaca do exutório: estaca+metros (312+5.00) ou metros (6245).</translation>
-    </message>
-    <message>
-        <source>Side of the alignment where the water comes from (inlet): Left or Right.</source>
-        <translation>Lado do eixo de onde vem a água (montante): Left (esquerda) ou Right (direita).</translation>
-    </message>
-    <message>
-        <source>Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative.</source>
-        <translation>Esconsidade do bueiro, em graus: 0, 15, 30 ou 45, positiva ou negativa.</translation>
-    </message>
-    <message>
-        <source>Human occupation downstream (IN 08/2026): 0 none, 1 sparse (rural), 2 urban.</source>
-        <translation>Ocupação humana a jusante (IN 08/2026): 0 nenhuma, 1 esparsa (rural), 2 urbana.</translation>
-    </message>
-    <message>
-        <source>Flow of the design return period, m³/s (the culvert works as a channel).</source>
-        <translation>Vazão do TR de projeto, m³/s (o bueiro trabalha como canal).</translation>
-    </message>
-    <message>
-        <source>Flow of the check return period, m³/s (may work as an orifice, freeboard 1 m).</source>
-        <translation>Vazão do TR de verificação, m³/s (pode trabalhar como orifício, borda livre 1 m).</translation>
-    </message>
-    <message>
-        <source>Length from the axis to the left end, m (blank: toe of the fill).</source>
-        <translation>Comprimento do eixo até a ponta esquerda, m (em branco: pé do aterro).</translation>
-    </message>
-    <message>
-        <source>Length from the axis to the right end, m (blank: toe of the fill).</source>
-        <translation>Comprimento do eixo até a ponta direita, m (em branco: pé do aterro).</translation>
-    </message>
-    <message>
-        <source>Invert at the inlet (upstream), m (blank: ground minus the depth).</source>
-        <translation>Cota de fundo na entrada (montante), m (em branco: terreno menos a profundidade).</translation>
-    </message>
-    <message>
-        <source>Invert at the outlet (downstream), m (blank: ground minus the depth).</source>
-        <translation>Cota de fundo na saída (jusante), m (em branco: terreno menos a profundidade).</translation>
-    </message>
-    <message>
-        <source>Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.</source>
-        <translation>Dispositivo a adotar (em branco: o indicado). Ex.: BSTC 100, BDTC 120, BSCC 200x200.</translation>
-    </message>
-    <message>
-        <source>Result calculated by InfoModel 3D (ignored when importing).</source>
-        <translation>Resultado calculado pelo InfoModel 3D (ignorado na importação).</translation>
-    </message>
-    <message>
-        <source>Export Culvert Study</source>
-        <translation>Exportar Estudo de Bueiros</translation>
-    </message>
-    <message>
-        <source>Excel spreadsheet (*.xlsx)</source>
-        <translation>Planilha Excel (*.xlsx)</translation>
-    </message>
-    <message>
-        <source>Instructions</source>
-        <translation>Instruções</translation>
-    </message>
-    <message>
-        <source>Culvert study saved: %1</source>
-        <translation>Estudo de bueiros salvo: %1</translation>
-    </message>
-    <message>
-        <source>Import Culvert Study</source>
-        <translation>Importar Estudo de Bueiros</translation>
-    </message>
-    <message>
-        <source>Spreadsheets (*.xlsx *.csv)</source>
-        <translation>Planilhas (*.xlsx *.csv)</translation>
-    </message>
-    <message>
-        <source>Culvert study: %1 station(s) imported from %2.</source>
-        <translation>Estudo de bueiros: %1 estaca(s) importada(s) de %2.</translation>
-    </message>
-    <message>
-        <source>Culvert study: %1 culvert(s) placed or updated.</source>
-        <translation>Estudo de bueiros: %1 bueiro(s) implantado(s) ou atualizado(s).</translation>
     </message>
 </context>
 <context>
@@ -20526,6 +19698,842 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>No inverts: type them or choose a ground surface that covers the culvert.</source>
         <translation>Sem cotas de fundo: digite-as ou escolha uma superfície de terreno que cubra o bueiro.</translation>
+    </message>
+    <message>
+        <source>Culverts</source>
+        <translation>Bueiros</translation>
+    </message>
+    <message>
+        <source>Pipe Culvert</source>
+        <translation>Bueiro Tubular</translation>
+    </message>
+    <message>
+        <source>Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)</source>
+        <translation>Bueiro tubular de concreto numa estaca do alinhamento: BSTC, BDTC, BTTC, DN 60 a 150 (CREATEPIPECULVERT)</translation>
+    </message>
+    <message>
+        <source>Single Pipe Culvert (BSTC)</source>
+        <translation>Bueiro Simples Tubular (BSTC)</translation>
+    </message>
+    <message>
+        <source>Double Pipe Culvert (BDTC)</source>
+        <translation>Bueiro Duplo Tubular (BDTC)</translation>
+    </message>
+    <message>
+        <source>Triple Pipe Culvert (BTTC)</source>
+        <translation>Bueiro Triplo Tubular (BTTC)</translation>
+    </message>
+    <message>
+        <source>Box Culvert</source>
+        <translation>Bueiro Celular</translation>
+    </message>
+    <message>
+        <source>Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)</source>
+        <translation>Bueiro celular de concreto, pré-moldado (aduelas) ou moldado in loco: BSCC, BDCC, BTCC, 150x150 a 300x300 (CREATEBOXCULVERT)</translation>
+    </message>
+    <message>
+        <source>Single Box Culvert (BSCC)</source>
+        <translation>Bueiro Simples Celular (BSCC)</translation>
+    </message>
+    <message>
+        <source>Double Box Culvert (BDCC)</source>
+        <translation>Bueiro Duplo Celular (BDCC)</translation>
+    </message>
+    <message>
+        <source>Triple Box Culvert (BTCC)</source>
+        <translation>Bueiro Triplo Celular (BTCC)</translation>
+    </message>
+    <message>
+        <source>Headwalls</source>
+        <translation>Bocas</translation>
+    </message>
+    <message>
+        <source>Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)</source>
+        <translation>Bocas de montante e jusante: BNAR, BNAA, esconsas BEAA 15°, 30° e 45° (CULVERTHEADWALL)</translation>
+    </message>
+    <message>
+        <source>Straight Wings (BNAR)</source>
+        <translation>Alas Retas (BNAR)</translation>
+    </message>
+    <message>
+        <source>Flared Wings (BNAA)</source>
+        <translation>Alas Abertas (BNAA)</translation>
+    </message>
+    <message>
+        <source>Skewed Flared Wings (BEAA)</source>
+        <translation>Esconsa com Alas Abertas (BEAA)</translation>
+    </message>
+    <message>
+        <source>Concrete or granular bedding of the culvert (CULVERTBEDDING)</source>
+        <translation>Berço de concreto ou granular do bueiro (CULVERTBEDDING)</translation>
+    </message>
+    <message>
+        <source>Collector Box (CCT)</source>
+        <translation>Caixa Coletora (CCT)</translation>
+    </message>
+    <message>
+        <source>Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)</source>
+        <translation>Caixa coletora de talvegue com grelha de concreto ou de aço (CREATECOLLECTORBOX)</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>DNIT Library</source>
+        <translation>Biblioteca DNIT</translation>
+    </message>
+    <message>
+        <source>Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)</source>
+        <translation>Dispositivos de drenagem do DNIT IPR-736 com dimensões e consumos (DRAINAGELIBRARY)</translation>
+    </message>
+    <message>
+        <source>Analysis</source>
+        <translation>Análise</translation>
+    </message>
+    <message>
+        <source>Check Cover</source>
+        <translation>Verificar Recobrimento</translation>
+    </message>
+    <message>
+        <source>Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)</source>
+        <translation>Aterro sobre cada bueiro: recobrimento mínimo, classe do tubo e tipo da aduela; diz quanto o greide precisa subir (CULVERTCHECK)</translation>
+    </message>
+    <message>
+        <source>Culvert Schedule</source>
+        <translation>Nota de Serviço de Bueiros</translation>
+    </message>
+    <message>
+        <source>List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)</source>
+        <translation>Lista dos bueiros por estaca nas sample lines, como uma nota de serviço (CULVERTSCHEDULE)</translation>
+    </message>
+    <message>
+        <source>Calculation Report</source>
+        <translation>Memorial de Cálculo</translation>
+    </message>
+    <message>
+        <source>Calculation report of each culvert: meets or does not meet (CULVERTREPORT)</source>
+        <translation>Memorial de cálculo de cada bueiro: atende ou não atende (CULVERTREPORT)</translation>
+    </message>
+    <message>
+        <source>Culvert Study</source>
+        <translation>Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)</source>
+        <translation>Tabela de estudo: uma linha por estaca de exutório com a vazão da bacia; calcula o TR (IN DNIT 08/2026), indica o bueiro e implanta. Importa/exporta XLSX (CULVERTSTUDY)</translation>
+    </message>
+    <message>
+        <source>Size by Flow</source>
+        <translation>Dimensionar pela Vazão</translation>
+    </message>
+    <message>
+        <source>Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)</source>
+        <translation>Implanta um bueiro pela vazão de projeto: lista todos os tubulares e celulares que atendem e indica o mais baixo (CULVERTSIZE)</translation>
+    </message>
+    <message>
+        <source>Modify</source>
+        <translation>Modificar</translation>
+    </message>
+    <message>
+        <source>Edit Culvert</source>
+        <translation>Editar Bueiro</translation>
+    </message>
+    <message>
+        <source>Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)</source>
+        <translation>Editar um bueiro: estaca, esconsidade, cotas, seção, bocas (EDITCULVERT)</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <source>EDITCULVERT: select a culvert first.</source>
+        <translation>EDITCULVERT: selecione um bueiro primeiro.</translation>
+    </message>
+    <message>
+        <source>Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile).</source>
+        <translation>Bueiro: o desenho não tem alinhamento. Importe um com LANDXMLIN (alinhamento com o greide de projeto).</translation>
+    </message>
+    <message>
+        <source>EDITCULVERT: the culvert data was not found in the drawing.</source>
+        <translation>EDITCULVERT: os dados do bueiro não foram encontrados no desenho.</translation>
+    </message>
+    <message>
+        <source>Box Culvert (DNIT IPR-736)</source>
+        <translation>Bueiro Celular (DNIT IPR-736)</translation>
+    </message>
+    <message>
+        <source>Pipe Culvert (DNIT IPR-736)</source>
+        <translation>Bueiro Tubular (DNIT IPR-736)</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <source>0° (square to the road)</source>
+        <translation>0° (normal à via)</translation>
+    </message>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alinhamento:</translation>
+    </message>
+    <message>
+        <source>Station:</source>
+        <translation>Estaca:</translation>
+    </message>
+    <message>
+        <source>Upstream side (inlet):</source>
+        <translation>Lado de montante (entrada):</translation>
+    </message>
+    <message>
+        <source>Skew:</source>
+        <translation>Esconsidade:</translation>
+    </message>
+    <message>
+        <source>Length to the left of the axis:</source>
+        <translation>Comprimento à esquerda do eixo:</translation>
+    </message>
+    <message>
+        <source>Length to the right of the axis:</source>
+        <translation>Comprimento à direita do eixo:</translation>
+    </message>
+    <message>
+        <source>Pipe culvert (concrete pipes)</source>
+        <translation>Bueiro tubular (tubos de concreto)</translation>
+    </message>
+    <message>
+        <source>Box culvert (concrete cells)</source>
+        <translation>Bueiro celular (células de concreto)</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa (drawing 6.1 a)</source>
+        <translation>Concreto fck 20 MPa (desenho 6.1 a)</translation>
+    </message>
+    <message>
+        <source>Granular: crushed stone 1 or sand (drawing 6.1 b)</source>
+        <translation>Granular: brita 1 ou areia (desenho 6.1 b)</translation>
+    </message>
+    <message>
+        <source>Trench with vertical walls</source>
+        <translation>Vala com paredes verticais</translation>
+    </message>
+    <message>
+        <source>Soil γ ≤ 19 kN/m³</source>
+        <translation>Solo γ ≤ 19 kN/m³</translation>
+    </message>
+    <message>
+        <source>Soil γ ≤ 21 kN/m³</source>
+        <translation>Solo γ ≤ 21 kN/m³</translation>
+    </message>
+    <message>
+        <source>Type:</source>
+        <translation>Tipo:</translation>
+    </message>
+    <message>
+        <source>Lines:</source>
+        <translation>Linhas:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamanho:</translation>
+    </message>
+    <message>
+        <source>Construction:</source>
+        <translation>Execução:</translation>
+    </message>
+    <message>
+        <source>Bedding:</source>
+        <translation>Berço:</translation>
+    </message>
+    <message>
+        <source>Installation:</source>
+        <translation>Instalação:</translation>
+    </message>
+    <message>
+        <source>Soil:</source>
+        <translation>Solo:</translation>
+    </message>
+    <message>
+        <source>Inlet headwall:</source>
+        <translation>Boca de montante:</translation>
+    </message>
+    <message>
+        <source>Outlet headwall:</source>
+        <translation>Boca de jusante:</translation>
+    </message>
+    <message>
+        <source>Single (BSCC)</source>
+        <translation>Simples (BSCC)</translation>
+    </message>
+    <message>
+        <source>Single (BSTC)</source>
+        <translation>Simples (BSTC)</translation>
+    </message>
+    <message>
+        <source>Double (BDCC)</source>
+        <translation>Duplo (BDCC)</translation>
+    </message>
+    <message>
+        <source>Double (BDTC)</source>
+        <translation>Duplo (BDTC)</translation>
+    </message>
+    <message>
+        <source>Triple (BTCC)</source>
+        <translation>Triplo (BTCC)</translation>
+    </message>
+    <message>
+        <source>Triple (BTTC)</source>
+        <translation>Triplo (BTTC)</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>BNAA - flared wings</source>
+        <translation>BNAA - alas abertas</translation>
+    </message>
+    <message>
+        <source>Invert elevations</source>
+        <translation>Cotas de fundo</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(nenhuma)</translation>
+    </message>
+    <message>
+        <source>Read from the surface</source>
+        <translation>Ler da superfície</translation>
+    </message>
+    <message>
+        <source>How much the invert stays below the ground at each end when read from the surface.</source>
+        <translation>Quanto a cota de fundo fica abaixo do terreno em cada ponta, quando lida da superfície.</translation>
+    </message>
+    <message>
+        <source>Ground surface:</source>
+        <translation>Superfície do terreno:</translation>
+    </message>
+    <message>
+        <source>Below the ground:</source>
+        <translation>Abaixo do terreno:</translation>
+    </message>
+    <message>
+        <source>Invert at the left end:</source>
+        <translation>Cota de fundo na ponta esquerda:</translation>
+    </message>
+    <message>
+        <source>Invert at the right end:</source>
+        <translation>Cota de fundo na ponta direita:</translation>
+    </message>
+    <message>
+        <source>Flows and return period (IN DNIT 08/2026, IPR-724)</source>
+        <translation>Vazões e tempo de recorrência (IN DNIT 08/2026, IPR-724)</translation>
+    </message>
+    <message>
+        <source>Class III or IV (weight 0)</source>
+        <translation>Classe III ou IV (peso 0)</translation>
+    </message>
+    <message>
+        <source>Class II (weight 1)</source>
+        <translation>Classe II (peso 1)</translation>
+    </message>
+    <message>
+        <source>Class 0, IA or IB (weight 3)</source>
+        <translation>Classe 0, IA ou IB (peso 3)</translation>
+    </message>
+    <message>
+        <source>None (weight 0)</source>
+        <translation>Nenhuma (peso 0)</translation>
+    </message>
+    <message>
+        <source>Sparse, rural (weight 1)</source>
+        <translation>Esparsa, rural (peso 1)</translation>
+    </message>
+    <message>
+        <source>Urban density (weight 2)</source>
+        <translation>Adensamento urbano (peso 2)</translation>
+    </message>
+    <message>
+        <source>Road class:</source>
+        <translation>Classe da rodovia:</translation>
+    </message>
+    <message>
+        <source>Occupation downstream:</source>
+        <translation>Ocupação a jusante:</translation>
+    </message>
+    <message>
+        <source>Return period:</source>
+        <translation>Tempo de recorrência:</translation>
+    </message>
+    <message>
+        <source>Design flow (channel):</source>
+        <translation>Vazão de projeto (canal):</translation>
+    </message>
+    <message>
+        <source>Check flow:</source>
+        <translation>Vazão de verificação:</translation>
+    </message>
+    <message>
+        <source>Manning n:</source>
+        <translation>n de Manning:</translation>
+    </message>
+    <message>
+        <source>Album culverts for these flows (best for the grade first)</source>
+        <translation>Bueiros do álbum para estas vazões (o melhor para o greide primeiro)</translation>
+    </message>
+    <message>
+        <source>Height (m)</source>
+        <translation>Altura (m)</translation>
+    </message>
+    <message>
+        <source>Capacity (m³/s)</source>
+        <translation>Capacidade (m³/s)</translation>
+    </message>
+    <message>
+        <source>V (m/s)</source>
+        <translation>V (m/s)</translation>
+    </message>
+    <message>
+        <source>HW (m)</source>
+        <translation>HW (m)</translation>
+    </message>
+    <message>
+        <source>Freeboard (m)</source>
+        <translation>Borda livre (m)</translation>
+    </message>
+    <message>
+        <source>Class / type</source>
+        <translation>Classe / tipo</translation>
+    </message>
+    <message>
+        <source>Pipe culverts</source>
+        <translation>Bueiros tubulares</translation>
+    </message>
+    <message>
+        <source>Box culverts</source>
+        <translation>Bueiros celulares</translation>
+    </message>
+    <message>
+        <source>Use the selected one</source>
+        <translation>Usar o selecionado</translation>
+    </message>
+    <message>
+        <source>Check (DNIT IPR-736 and IPR-724)</source>
+        <translation>Verificação (DNIT IPR-736 e IPR-724)</translation>
+    </message>
+    <message>
+        <source>automatic (device and station)</source>
+        <translation>automático (dispositivo e estaca)</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Choose a ground surface first.&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Escolha primeiro uma superfície do terreno.&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Culvert: an end is outside the surface %1; type that invert.</source>
+        <translation>Bueiro: uma ponta está fora da superfície %1; digite essa cota de fundo.</translation>
+    </message>
+    <message>
+        <source>Type the design flow to see the album culverts that meet it.</source>
+        <translation>Digite a vazão de projeto para ver os bueiros do álbum que atendem.</translation>
+    </message>
+    <message>
+        <source>Type %1</source>
+        <translation>Tipo %1</translation>
+    </message>
+    <message>
+        <source>Indicated: meets with the smallest height (best for the grade).</source>
+        <translation>Indicado: atende com a menor altura (melhor para o greide).</translation>
+    </message>
+    <message>
+        <source>Est. %1</source>
+        <translation>Est. %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1 years&lt;/b&gt; as a channel, check with &lt;b&gt;%2 years&lt;/b&gt; &amp;nbsp; (weights %3 + %4 + %5 = %6, fill %7 m)</source>
+        <translation>&lt;b&gt;%1 anos&lt;/b&gt; como canal, verificação com &lt;b&gt;%2 anos&lt;/b&gt; &amp;nbsp; (pesos %3 + %4 + %5 = %6, aterro %7 m)</translation>
+    </message>
+    <message>
+        <source>Grade %1 &amp;nbsp; fill over the box &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; fill type &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</source>
+        <translation>Greide %1 &amp;nbsp; aterro sobre o celular &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; tipo de aterro &lt;b&gt;%4&lt;/b&gt;, e = %5 m&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>Grade %1 &amp;nbsp; fill over the pipe &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; pipe class &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</source>
+        <translation>Greide %1 &amp;nbsp; aterro sobre o tubo &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; classe do tubo &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>Structure: </source>
+        <translation>Estrutura: </translation>
+    </message>
+    <message>
+        <source> &amp;nbsp; raise the grade &lt;b&gt;%1 m&lt;/b&gt;</source>
+        <translation> &amp;nbsp; subir o greide &lt;b&gt;%1 m&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Hydraulics: capacity %1 m³/s (%2), V = %3 m/s</source>
+        <translation>Hidráulica: capacidade %1 m³/s (%2), V = %3 m/s</translation>
+    </message>
+    <message>
+        <source>critical regime</source>
+        <translation>regime crítico</translation>
+    </message>
+    <message>
+        <source>subcritical, 80% depth</source>
+        <translation>subcrítico, lâmina de 80%</translation>
+    </message>
+    <message>
+        <source>, HW = %1 m, freeboard %2 m</source>
+        <translation>, HW = %1 m, borda livre %2 m</translation>
+    </message>
+    <message>
+        <source>Create Culvert</source>
+        <translation>Criar Bueiro</translation>
+    </message>
+    <message>
+        <source>Grip edit</source>
+        <translation>Editar pela alça</translation>
+    </message>
+    <message>
+        <source>%1: %2 at station %3, L = %4 m, i = %5% - %6%7</source>
+        <translation>%1: %2 na estaca %3, L = %4 m, i = %5% - %6%7</translation>
+    </message>
+    <message>
+        <source> (raise the grade %1 m)</source>
+        <translation> (subir o greide %1 m)</translation>
+    </message>
+    <message>
+        <source>CULVERTCHECK: there are no culverts in the drawing.</source>
+        <translation>CULVERTCHECK: não há bueiros no desenho.</translation>
+    </message>
+    <message>
+        <source>%1 | Est. %2 | %3 | fill %4 m | class %5 | %6%7</source>
+        <translation>%1 | Est. %2 | %3 | aterro %4 m | classe %5 | %6%7</translation>
+    </message>
+    <message>
+        <source> | raise the grade %1 m</source>
+        <translation> | subir o greide %1 m</translation>
+    </message>
+    <message>
+        <source>CULVERTCHECK: %1 culvert(s), %2 do not meet.</source>
+        <translation>CULVERTCHECK: %1 bueiro(s), %2 não atendem.</translation>
+    </message>
+    <message>
+        <source>CULVERTREPORT: there are no culverts in the drawing.</source>
+        <translation>CULVERTREPORT: não há bueiros no desenho.</translation>
+    </message>
+    <message>
+        <source>Save as PDF...</source>
+        <translation>Salvar em PDF...</translation>
+    </message>
+    <message>
+        <source>Save Calculation Report</source>
+        <translation>Salvar Memória de Cálculo</translation>
+    </message>
+    <message>
+        <source>PDF (*.pdf)</source>
+        <translation>PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Report saved: %1</source>
+        <translation>Relatório salvo: %1</translation>
+    </message>
+    <message>
+        <source>DRAINAGELIBRARY: the DNIT catalog was not found in the program.</source>
+        <translation>DRAINAGELIBRARY: o catálogo do DNIT não foi encontrado no programa.</translation>
+    </message>
+    <message>
+        <source>DNIT Library - IPR-736 drainage devices</source>
+        <translation>Biblioteca DNIT - dispositivos de drenagem IPR-736</translation>
+    </message>
+    <message>
+        <source>Dimensions (cm) and quantities</source>
+        <translation>Dimensões (cm) e consumos</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Concrete pipes (TC) - drawing 6.2</source>
+        <translation>Tubos de concreto (TC) - desenho 6.2</translation>
+    </message>
+    <message>
+        <source>outer diameter %1 m (PA4), single/double/triple lines</source>
+        <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
+    </message>
+    <message>
+        <source>Beddings - drawings 6.1 a and b</source>
+        <translation>Berços - desenhos 6.1 a e b</translation>
+    </message>
+    <message>
+        <source>Concrete</source>
+        <translation>Concreto</translation>
+    </message>
+    <message>
+        <source>Granular (embankment)</source>
+        <translation>Granular (aterro)</translation>
+    </message>
+    <message>
+        <source>Headwalls for pipe culverts - drawings 6.4 to 6.8</source>
+        <translation>Bocas de bueiros tubulares - desenhos 6.4 a 6.8</translation>
+    </message>
+    <message>
+        <source>Stream collector boxes (CCT) - drawing 6.9</source>
+        <translation>Caixas coletoras de talvegue (CCT) - desenho 6.9</translation>
+    </message>
+    <message>
+        <source>Box culverts - chapter 7 (Amendment 4)</source>
+        <translation>Bueiros celulares - capítulo 7 (Emenda 4)</translation>
+    </message>
+    <message>
+        <source>fill types 1 to 7, TB-450, fck 30 MPa</source>
+        <translation>aterro tipos 1 a 7, TB-450, fck 30 MPa</translation>
+    </message>
+    <message>
+        <source>Headwalls for box culverts (BNAA) - drawings 7.99 to 7.114</source>
+        <translation>Bocas de bueiros celulares (BNAA) - desenhos 7.99 a 7.114</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Culvert Study - outlet stations (IN DNIT 08/2026, IPR-724, IPR-736)</source>
+        <translation>Estudo de Bueiros - estacas de exutório (IN DNIT 08/2026, IPR-724, IPR-736)</translation>
+    </message>
+    <message>
+        <source>Study data</source>
+        <translation>Dados do estudo</translation>
+    </message>
+    <message>
+        <source>BNAR - straight wings</source>
+        <translation>BNAR - alas retas</translation>
+    </message>
+    <message>
+        <source>Invert below the ground:</source>
+        <translation>Fundo abaixo do terreno:</translation>
+    </message>
+    <message>
+        <source>Half platform width:</source>
+        <translation>Meia plataforma:</translation>
+    </message>
+    <message>
+        <source>Fill slope:</source>
+        <translation>Talude do aterro:</translation>
+    </message>
+    <message>
+        <source>Pipe headwalls:</source>
+        <translation>Bocas dos tubulares:</translation>
+    </message>
+    <message>
+        <source>Box culverts:</source>
+        <translation>Bueiros celulares:</translation>
+    </message>
+    <message>
+        <source>One row per outlet station. Type the alignment, station, upstream side, lengths and the flow of each return period (IN DNIT 08/2026): the program picks the design and check pair by the weights, reads the inverts from the ground surface and indicates the culvert with the smallest height that meets. The other columns are optional: fill them only to force a value (e.g. Device BTTC 100).</source>
+        <translation>Uma linha por estaca de exutório. Digite o alinhamento, a estaca, o lado de montante, a ocupação, os comprimentos e a vazão de cada tempo de recorrência (IN DNIT 08/2026): o programa escolhe o par de projeto e verificação pelos pesos, lê as cotas de fundo na superfície do terreno e indica o bueiro de menor altura que atende. As outras colunas são opcionais: preencha só para forçar um valor (ex.: Dispositivo BTTC 100).</translation>
+    </message>
+    <message>
+        <source>Occupation (0/1/2)</source>
+        <translation>Ocupação (0/1/2)</translation>
+    </message>
+    <message>
+        <source>Length left (m)</source>
+        <translation>Comprimento esquerdo (m)</translation>
+    </message>
+    <message>
+        <source>Length right (m)</source>
+        <translation>Comprimento direito (m)</translation>
+    </message>
+    <message>
+        <source>Q 25 years (m³/s)</source>
+        <translation>Q 25 anos (m³/s)</translation>
+    </message>
+    <message>
+        <source>Q 50 years (m³/s)</source>
+        <translation>Q 50 anos (m³/s)</translation>
+    </message>
+    <message>
+        <source>Q 100 years (m³/s)</source>
+        <translation>Q 100 anos (m³/s)</translation>
+    </message>
+    <message>
+        <source>Q 200 years (m³/s)</source>
+        <translation>Q 200 anos (m³/s)</translation>
+    </message>
+    <message>
+        <source>Fill (m)</source>
+        <translation>Aterro (m)</translation>
+    </message>
+    <message>
+        <source>TR (years)</source>
+        <translation>TR (anos)</translation>
+    </message>
+    <message>
+        <source>Q design / check</source>
+        <translation>Q projeto / verificação</translation>
+    </message>
+    <message>
+        <source>Indicated</source>
+        <translation>Indicado</translation>
+    </message>
+    <message>
+        <source>Adopted</source>
+        <translation>Adotado</translation>
+    </message>
+    <message>
+        <source>Inverts in / out</source>
+        <translation>Cotas montante / jusante</translation>
+    </message>
+    <message>
+        <source>Capacity / V</source>
+        <translation>Capacidade / V</translation>
+    </message>
+    <message>
+        <source>HW / freeboard (m)</source>
+        <translation>HW / borda livre (m)</translation>
+    </message>
+    <message>
+        <source>Optional: blank lets the program decide.</source>
+        <translation>Opcional: em branco o programa decide.</translation>
+    </message>
+    <message>
+        <source>Type the flow of %1 years: the IN DNIT 08/2026 asks for TR %1 / %2 at this station.</source>
+        <translation>Digite a vazão de %1 anos: a IN DNIT 08/2026 pede TR %1 / %2 nesta estaca.</translation>
+    </message>
+    <message>
+        <source>none meets</source>
+        <translation>nenhum atende</translation>
+    </message>
+    <message>
+        <source>Device "%1" not understood (e.g. BSTC 100, BDCC 200x200).</source>
+        <translation>Dispositivo "%1" não reconhecido (ex.: BSTC 100, BDCC 200x200).</translation>
+    </message>
+    <message>
+        <source>No album culvert meets these flows: use a bigger work (bridge) or check the data.</source>
+        <translation>Nenhum bueiro do álbum atende estas vazões: use uma obra maior (ponte) ou confira os dados.</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Add station</source>
+        <translation>Adicionar estaca</translation>
+    </message>
+    <message>
+        <source>Remove rows</source>
+        <translation>Remover linhas</translation>
+    </message>
+    <message>
+        <source>Import spreadsheet...</source>
+        <translation>Importar planilha...</translation>
+    </message>
+    <message>
+        <source>Export spreadsheet / template...</source>
+        <translation>Exportar planilha / modelo...</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation>Calcular</translation>
+    </message>
+    <message>
+        <source>Place culverts</source>
+        <translation>Implantar bueiros</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Basin flow for TR %1 years, m³/s. The program uses the pair the IN DNIT 08/2026 asks for at the station (25/50, 50/100 or 100/200): the first works as a channel, the second is the check (may work as an orifice, freeboard 1 m).</source>
+        <translation>Vazão da bacia para TR de %1 anos, m³/s. O programa usa o par que a IN DNIT 08/2026 pede na estaca (25/50, 50/100 ou 100/200): o primeiro trabalha como canal, o segundo é a verificação (pode trabalhar como orifício, borda livre de 1 m).</translation>
+    </message>
+    <message>
+        <source>Alignment name, as in the drawing (blank: the first one).</source>
+        <translation>Nome do alinhamento, como no desenho (em branco: o primeiro).</translation>
+    </message>
+    <message>
+        <source>Outlet station: estaca+meters (312+5.00) or meters (6245).</source>
+        <translation>Estaca do exutório: estaca+metros (312+5.00) ou metros (6245).</translation>
+    </message>
+    <message>
+        <source>Side of the alignment where the water comes from (inlet): Left or Right.</source>
+        <translation>Lado do eixo de onde vem a água (montante): Left (esquerda) ou Right (direita).</translation>
+    </message>
+    <message>
+        <source>Human occupation downstream (IN 08/2026): 0 none, 1 sparse (rural), 2 urban.</source>
+        <translation>Ocupação humana a jusante (IN 08/2026): 0 nenhuma, 1 esparsa (rural), 2 urbana.</translation>
+    </message>
+    <message>
+        <source>Length from the axis to the left end, m (blank: toe of the fill).</source>
+        <translation>Comprimento do eixo até a ponta esquerda, m (em branco: pé do aterro).</translation>
+    </message>
+    <message>
+        <source>Length from the axis to the right end, m (blank: toe of the fill).</source>
+        <translation>Comprimento do eixo até a ponta direita, m (em branco: pé do aterro).</translation>
+    </message>
+    <message>
+        <source>Optional. Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative (blank: 0, square to the road).</source>
+        <translation>Opcional. Esconsidade do bueiro, em graus: 0, 15, 30 ou 45, positiva ou negativa (em branco: 0, normal à via).</translation>
+    </message>
+    <message>
+        <source>Optional. Invert at the inlet (upstream), m (blank: ground surface minus the depth).</source>
+        <translation>Opcional. Cota de fundo na entrada (montante), m (em branco: superfície do terreno menos a profundidade).</translation>
+    </message>
+    <message>
+        <source>Optional. Invert at the outlet (downstream), m (blank: ground surface minus the depth).</source>
+        <translation>Opcional. Cota de fundo na saída (jusante), m (em branco: superfície do terreno menos a profundidade).</translation>
+    </message>
+    <message>
+        <source>Optional. Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.</source>
+        <translation>Opcional. Dispositivo a adotar (em branco: o indicado). Ex.: BSTC 100, BDTC 120, BSCC 200x200.</translation>
+    </message>
+    <message>
+        <source>Result calculated by InfoModel 3D (ignored when importing).</source>
+        <translation>Resultado calculado pelo InfoModel 3D (ignorado na importação).</translation>
+    </message>
+    <message>
+        <source>Export Culvert Study</source>
+        <translation>Exportar Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Excel spreadsheet (*.xlsx)</source>
+        <translation>Planilha Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Instructions</source>
+        <translation>Instruções</translation>
+    </message>
+    <message>
+        <source>Culvert study saved: %1</source>
+        <translation>Estudo de bueiros salvo: %1</translation>
+    </message>
+    <message>
+        <source>Import Culvert Study</source>
+        <translation>Importar Estudo de Bueiros</translation>
+    </message>
+    <message>
+        <source>Spreadsheets (*.xlsx *.csv)</source>
+        <translation>Planilhas (*.xlsx *.csv)</translation>
+    </message>
+    <message>
+        <source>Culvert study: %1 station(s) imported from %2.</source>
+        <translation>Estudo de bueiros: %1 estaca(s) importada(s) de %2.</translation>
+    </message>
+    <message>
+        <source>Culvert study: %1 culvert(s) placed or updated.</source>
+        <translation>Estudo de bueiros: %1 bueiro(s) implantado(s) ou atualizado(s).</translation>
     </message>
 </context>
 <context>

@@ -11,7 +11,9 @@
 #include "LandXml.h"
 #include "Spreadsheet.h"
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -28,6 +30,7 @@
 #include <QLineEdit>
 #include <QPrinter>
 #include <QPushButton>
+#include <QTranslator>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -38,6 +41,15 @@
 
 #include <algorithm>
 #include <cmath>
+
+// Textos da drenagem no contexto "drainage": podem aparecer em português com o programa em inglês
+// (DRAINAGELANGUAGE, veja applyDrainageLanguage).
+namespace {
+struct Dr
+{
+    Q_DECLARE_TR_FUNCTIONS(drainage)
+};
+} // namespace
 
 namespace {
 
@@ -77,8 +89,56 @@ void fillHeads(QComboBox* box, const QString& current)
 
 } // namespace
 
+// Drenagem em português com o programa em inglês: um tradutor que só responde aos textos da
+// drenagem (contextos "drainage" e "Spreadsheet"), ligado pela configuração drainage/portuguese.
+namespace {
+class DrainageTranslator : public QTranslator
+{
+public:
+    bool loadPt() { return m_pt.load(QStringLiteral(":/i18n/approads_pt_BR.qm")); }
+    bool isEmpty() const override { return m_pt.isEmpty(); }
+    QString translate(const char* context, const char* source, const char* disambiguation, int n) const override
+    {
+        if (qstrcmp(context, "drainage") != 0 && qstrcmp(context, "Spreadsheet") != 0)
+            return QString();
+        return m_pt.translate(context, source, disambiguation, n);
+    }
+
+private:
+    QTranslator m_pt;
+};
+DrainageTranslator* g_drainageTranslator = nullptr;
+} // namespace
+
+bool drainagePortuguese() { return QSettings().value(QStringLiteral("drainage/portuguese"), false).toBool(); }
+
+void applyDrainageLanguage()
+{
+    // Com o programa todo em português não precisa de nada.
+    const bool appPt = QSettings().value(QStringLiteral("language"), QStringLiteral("en")).toString() == QLatin1String("pt_BR");
+    const bool on = drainagePortuguese() && !appPt;
+    if (on && !g_drainageTranslator) {
+        g_drainageTranslator = new DrainageTranslator;
+        if (g_drainageTranslator->loadPt())
+            QCoreApplication::installTranslator(g_drainageTranslator);
+    } else if (!on && g_drainageTranslator) {
+        QCoreApplication::removeTranslator(g_drainageTranslator);
+        delete g_drainageTranslator;
+        g_drainageTranslator = nullptr;
+    }
+}
+
 bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
 {
+    if (name == QLatin1String("DRAINAGELANGUAGE") || name == QLatin1String("DRENAGEMIDIOMA")) {
+        const bool on = !drainagePortuguese();
+        QSettings().setValue(QStringLiteral("drainage/portuguese"), on);
+        applyDrainageLanguage();
+        m_commandLine->print(on ? QStringLiteral("Drenagem em português: as janelas, tabelas, relatórios e rótulos da drenagem ficam em português "
+                                                 "(a aba Drainage muda ao reabrir o programa).")
+                                : QStringLiteral("Drainage in English (the Drainage tab changes when the program restarts)."));
+        return true;
+    }
     Q_UNUSED(args);
     auto create = [this](const QString& shape, int lines, bool sizing) {
         drainage::Culvert preset;
@@ -133,14 +193,14 @@ bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
     } else if (name == QLatin1String("EDITCULVERT") || name == QLatin1String("EDITARBUEIRO")) {
         const std::vector<quint64> ids = selectedCulverts();
         if (ids.empty()) {
-            m_commandLine->print(tr("EDITCULVERT: select a culvert first."));
+            m_commandLine->print(Dr::tr("EDITCULVERT: select a culvert first."));
             return true;
         }
         culvertDialog(nullptr, ids.front(), false);
     } else if (name == QLatin1String("CULVERTCHECK") || name == QLatin1String("VERIFICARBUEIROS")) {
         culvertCheck();
     } else if (name == QLatin1String("CULVERTSCHEDULE") || name == QLatin1String("NOTABUEIROS")) {
-        civilReport(int(CivilEntity::Kind::Culvert), tr("Culvert Schedule"));
+        civilReport(int(CivilEntity::Kind::Culvert), Dr::tr("Culvert Schedule"));
     } else if (name == QLatin1String("CULVERTREPORT") || name == QLatin1String("MEMORIALBUEIROS")) {
         culvertReport();
     } else if (name == QLatin1String("DRAINAGELIBRARY") || name == QLatin1String("BIBLIOTECADNIT")) {
@@ -188,7 +248,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     const auto alignments = civilItems(civil, QStringLiteral("Alignment"));
     const auto surfaces = civilItems(civil, QStringLiteral("Surface"));
     if (alignments.empty()) {
-        m_commandLine->print(tr("Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile)."));
+        m_commandLine->print(Dr::tr("Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile)."));
         return;
     }
     drainage::Culvert c;
@@ -199,7 +259,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         oldFile = static_cast<const CivilEntity&>(*e).file;
         const auto it = civil.find(oldFile);
         if (it == civil.end() || !drainage::fromXml(it->second, c)) {
-            m_commandLine->print(tr("EDITCULVERT: the culvert data was not found in the drawing."));
+            m_commandLine->print(Dr::tr("EDITCULVERT: the culvert data was not found in the drawing."));
             return;
         }
     } else if (preset) {
@@ -225,7 +285,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     }
 
     QDialog dlg(this);
-    dlg.setWindowTitle(editId ? tr("Edit Culvert") : c.isBox() ? tr("Box Culvert (DNIT IPR-736)") : tr("Pipe Culvert (DNIT IPR-736)"));
+    dlg.setWindowTitle(editId ? Dr::tr("Edit Culvert") : c.isBox() ? Dr::tr("Box Culvert (DNIT IPR-736)") : Dr::tr("Pipe Culvert (DNIT IPR-736)"));
     auto* lay = new QVBoxLayout(&dlg);
     auto* cols = new QHBoxLayout;
     auto* left = new QVBoxLayout;
@@ -235,7 +295,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     lay->addLayout(cols, 1);
 
     // ---- Localização
-    auto* where = new QGroupBox(tr("Location"));
+    auto* where = new QGroupBox(Dr::tr("Location"));
     auto* wf = new QFormLayout(where);
     auto* alignBox = new QComboBox;
     for (const auto& [file, nm] : alignments)
@@ -247,69 +307,69 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     stRow->addWidget(station, 1);
     stRow->addWidget(estacaLabel);
     auto* upBox = new QComboBox;
-    upBox->addItem(tr("Left of the alignment"), QStringLiteral("left"));
-    upBox->addItem(tr("Right of the alignment"), QStringLiteral("right"));
+    upBox->addItem(Dr::tr("Left of the alignment"), QStringLiteral("left"));
+    upBox->addItem(Dr::tr("Right of the alignment"), QStringLiteral("right"));
     upBox->setCurrentIndex(c.upstream == QLatin1String("right") ? 1 : 0);
     auto* skewBox = new QComboBox;
     for (double sk : drainage::albumSkews())
-        skewBox->addItem(sk == 0 ? tr("0° (square to the road)") : QStringLiteral("%1°").arg(sk, 0, 'f', 0), sk);
+        skewBox->addItem(sk == 0 ? Dr::tr("0° (square to the road)") : QStringLiteral("%1°").arg(sk, 0, 'f', 0), sk);
     if (skewBox->findData(c.skew) < 0)
         skewBox->addItem(QStringLiteral("%1°").arg(c.skew, 0, 'f', 1), c.skew);
     skewBox->setCurrentIndex(std::max(0, skewBox->findData(c.skew)));
     auto* lenL = spin(0.5, 500, 2, c.lengthLeft, QStringLiteral(" m"));
     auto* lenR = spin(0.5, 500, 2, c.lengthRight, QStringLiteral(" m"));
-    wf->addRow(tr("Alignment:"), alignBox);
-    wf->addRow(tr("Station:"), stRow);
-    wf->addRow(tr("Upstream side (inlet):"), upBox);
-    wf->addRow(tr("Skew:"), skewBox);
-    wf->addRow(tr("Length to the left of the axis:"), lenL);
-    wf->addRow(tr("Length to the right of the axis:"), lenR);
+    wf->addRow(Dr::tr("Alignment:"), alignBox);
+    wf->addRow(Dr::tr("Station:"), stRow);
+    wf->addRow(Dr::tr("Upstream side (inlet):"), upBox);
+    wf->addRow(Dr::tr("Skew:"), skewBox);
+    wf->addRow(Dr::tr("Length to the left of the axis:"), lenL);
+    wf->addRow(Dr::tr("Length to the right of the axis:"), lenR);
     left->addWidget(where);
 
     // ---- Dispositivo
-    auto* dev = new QGroupBox(tr("Device"));
+    auto* dev = new QGroupBox(Dr::tr("Device"));
     auto* df = new QFormLayout(dev);
     auto* shapeBox = new QComboBox;
-    shapeBox->addItem(tr("Pipe culvert (concrete pipes)"), QStringLiteral("pipe"));
-    shapeBox->addItem(tr("Box culvert (concrete cells)"), QStringLiteral("box"));
+    shapeBox->addItem(Dr::tr("Pipe culvert (concrete pipes)"), QStringLiteral("pipe"));
+    shapeBox->addItem(Dr::tr("Box culvert (concrete cells)"), QStringLiteral("box"));
     shapeBox->setCurrentIndex(c.isBox() ? 1 : 0);
     auto* linesBox = new QComboBox;
     auto* sizeBox = new QComboBox;
     auto* buildBox = new QComboBox;
-    buildBox->addItem(tr("Precast (box sections)"), QStringLiteral("precast"));
-    buildBox->addItem(tr("Cast in place"), QStringLiteral("cast"));
+    buildBox->addItem(Dr::tr("Precast (box sections)"), QStringLiteral("precast"));
+    buildBox->addItem(Dr::tr("Cast in place"), QStringLiteral("cast"));
     buildBox->setCurrentIndex(c.build == QLatin1String("cast") ? 1 : 0);
     auto* bedBox = new QComboBox;
-    bedBox->addItem(tr("Concrete fck 20 MPa (drawing 6.1 a)"), QStringLiteral("concrete"));
-    bedBox->addItem(tr("Granular: crushed stone 1 or sand (drawing 6.1 b)"), QStringLiteral("granular"));
+    bedBox->addItem(Dr::tr("Concrete fck 20 MPa (drawing 6.1 a)"), QStringLiteral("concrete"));
+    bedBox->addItem(Dr::tr("Granular: crushed stone 1 or sand (drawing 6.1 b)"), QStringLiteral("granular"));
     bedBox->setCurrentIndex(std::max(0, bedBox->findData(c.bedding)));
     auto* instBox = new QComboBox;
-    instBox->addItem(tr("Embankment"), QStringLiteral("embankment"));
-    instBox->addItem(tr("Trench with vertical walls"), QStringLiteral("trench"));
+    instBox->addItem(Dr::tr("Embankment"), QStringLiteral("embankment"));
+    instBox->addItem(Dr::tr("Trench with vertical walls"), QStringLiteral("trench"));
     instBox->setCurrentIndex(std::max(0, instBox->findData(c.install)));
     auto* soilBox = new QComboBox;
-    soilBox->addItem(tr("Soil γ ≤ 19 kN/m³"), 19);
-    soilBox->addItem(tr("Soil γ ≤ 21 kN/m³"), 21);
+    soilBox->addItem(Dr::tr("Soil γ ≤ 19 kN/m³"), 19);
+    soilBox->addItem(Dr::tr("Soil γ ≤ 21 kN/m³"), 21);
     soilBox->setCurrentIndex(c.soil >= 21 ? 1 : 0);
     auto* inBox = new QComboBox;
     auto* outBox = new QComboBox;
-    df->addRow(tr("Type:"), shapeBox);
-    df->addRow(tr("Lines:"), linesBox);
-    df->addRow(tr("Size:"), sizeBox);
-    df->addRow(tr("Construction:"), buildBox);
-    df->addRow(tr("Bedding:"), bedBox);
-    df->addRow(tr("Installation:"), instBox);
-    df->addRow(tr("Soil:"), soilBox);
-    df->addRow(tr("Inlet headwall:"), inBox);
-    df->addRow(tr("Outlet headwall:"), outBox);
+    df->addRow(Dr::tr("Type:"), shapeBox);
+    df->addRow(Dr::tr("Lines:"), linesBox);
+    df->addRow(Dr::tr("Size:"), sizeBox);
+    df->addRow(Dr::tr("Construction:"), buildBox);
+    df->addRow(Dr::tr("Bedding:"), bedBox);
+    df->addRow(Dr::tr("Installation:"), instBox);
+    df->addRow(Dr::tr("Soil:"), soilBox);
+    df->addRow(Dr::tr("Inlet headwall:"), inBox);
+    df->addRow(Dr::tr("Outlet headwall:"), outBox);
     left->addWidget(dev);
     // Listas que dependem do tipo (tubular x celular).
     auto fillDevice = [&](bool box, int lines, const QString& size, const QString& inHead, const QString& outHead) {
         const QSignalBlocker b1(linesBox), b2(sizeBox), b3(inBox), b4(outBox);
         linesBox->clear();
-        linesBox->addItem(box ? tr("Single (BSCC)") : tr("Single (BSTC)"), 1);
-        linesBox->addItem(box ? tr("Double (BDCC)") : tr("Double (BDTC)"), 2);
-        linesBox->addItem(box ? tr("Triple (BTCC)") : tr("Triple (BTTC)"), 3);
+        linesBox->addItem(box ? Dr::tr("Single (BSCC)") : Dr::tr("Single (BSTC)"), 1);
+        linesBox->addItem(box ? Dr::tr("Double (BDCC)") : Dr::tr("Double (BDTC)"), 2);
+        linesBox->addItem(box ? Dr::tr("Triple (BTCC)") : Dr::tr("Triple (BTTC)"), 3);
         linesBox->setCurrentIndex(std::clamp(lines, 1, 3) - 1);
         sizeBox->clear();
         if (box) {
@@ -323,9 +383,9 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         for (QComboBox* hb : {inBox, outBox}) {
             const QString cur = hb == inBox ? inHead : outHead;
             hb->clear();
-            hb->addItem(tr("None"), QString());
+            hb->addItem(Dr::tr("None"), QString());
             if (box) {
-                hb->addItem(tr("BNAA - flared wings"), QStringLiteral("BNAA"));
+                hb->addItem(Dr::tr("BNAA - flared wings"), QStringLiteral("BNAA"));
                 hb->setCurrentIndex(cur.isEmpty() ? 0 : 1);
             } else {
                 fillHeads(hb, cur);
@@ -339,67 +399,67 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     fillDevice(c.isBox(), c.lines, c.section(), c.inletHead, c.outletHead);
 
     // ---- Cotas
-    auto* elev = new QGroupBox(tr("Invert elevations"));
+    auto* elev = new QGroupBox(Dr::tr("Invert elevations"));
     auto* ef = new QFormLayout(elev);
     auto* surfBox = new QComboBox;
-    surfBox->addItem(tr("(none)"), QString());
+    surfBox->addItem(Dr::tr("(none)"), QString());
     for (const auto& [file, nm] : surfaces)
         surfBox->addItem(nm, file);
     surfBox->setCurrentIndex(std::max(0, surfBox->findData(c.surfaceFile)));
-    auto* fromSurface = new QPushButton(tr("Read from the surface"));
+    auto* fromSurface = new QPushButton(Dr::tr("Read from the surface"));
     auto* sRow = new QHBoxLayout;
     sRow->addWidget(surfBox, 1);
     sRow->addWidget(fromSurface);
     auto* invL = spin(-1e5, 1e5, 3, c.invertLeft);
     auto* invR = spin(-1e5, 1e5, 3, c.invertRight);
     auto* depth = spin(0, 10, 2, 0.0, QStringLiteral(" m"));
-    depth->setToolTip(tr("How much the invert stays below the ground at each end when read from the surface."));
-    ef->addRow(tr("Ground surface:"), sRow);
-    ef->addRow(tr("Below the ground:"), depth);
-    ef->addRow(tr("Invert at the left end:"), invL);
-    ef->addRow(tr("Invert at the right end:"), invR);
+    depth->setToolTip(Dr::tr("How much the invert stays below the ground at each end when read from the surface."));
+    ef->addRow(Dr::tr("Ground surface:"), sRow);
+    ef->addRow(Dr::tr("Below the ground:"), depth);
+    ef->addRow(Dr::tr("Invert at the left end:"), invL);
+    ef->addRow(Dr::tr("Invert at the right end:"), invR);
     left->addWidget(elev);
     left->addStretch();
 
     // ---- Hidrologia e hidráulica (IN 08/2026, IPR-724)
-    auto* hyd = new QGroupBox(tr("Flows and return period (IN DNIT 08/2026, IPR-724)"));
+    auto* hyd = new QGroupBox(Dr::tr("Flows and return period (IN DNIT 08/2026, IPR-724)"));
     auto* hf = new QFormLayout(hyd);
     auto* roadBox = new QComboBox;
-    roadBox->addItem(tr("Class III or IV (weight 0)"), 0);
-    roadBox->addItem(tr("Class II (weight 1)"), 1);
-    roadBox->addItem(tr("Class 0, IA or IB (weight 3)"), 3);
+    roadBox->addItem(Dr::tr("Class III or IV (weight 0)"), 0);
+    roadBox->addItem(Dr::tr("Class II (weight 1)"), 1);
+    roadBox->addItem(Dr::tr("Class 0, IA or IB (weight 3)"), 3);
     roadBox->setCurrentIndex(std::max(0, roadBox->findData(c.roadClassWeight)));
     auto* occBox = new QComboBox;
-    occBox->addItem(tr("None (weight 0)"), 0);
-    occBox->addItem(tr("Sparse, rural (weight 1)"), 1);
-    occBox->addItem(tr("Urban density (weight 2)"), 2);
+    occBox->addItem(Dr::tr("None (weight 0)"), 0);
+    occBox->addItem(Dr::tr("Sparse, rural (weight 1)"), 1);
+    occBox->addItem(Dr::tr("Urban density (weight 2)"), 2);
     occBox->setCurrentIndex(std::clamp(c.occupation, 0, 2));
     auto* trLabel = new QLabel;
     auto* qd = spin(0, 10000, 3, c.flowDesign, QStringLiteral(" m³/s"));
     auto* qk = spin(0, 10000, 3, c.flowCheck, QStringLiteral(" m³/s"));
     auto* nSpin = spin(0.009, 0.05, 3, c.manningN);
-    hf->addRow(tr("Road class:"), roadBox);
-    hf->addRow(tr("Occupation downstream:"), occBox);
-    hf->addRow(tr("Return period:"), trLabel);
-    hf->addRow(tr("Design flow (channel):"), qd);
-    hf->addRow(tr("Check flow:"), qk);
-    hf->addRow(tr("Manning n:"), nSpin);
+    hf->addRow(Dr::tr("Road class:"), roadBox);
+    hf->addRow(Dr::tr("Occupation downstream:"), occBox);
+    hf->addRow(Dr::tr("Return period:"), trLabel);
+    hf->addRow(Dr::tr("Design flow (channel):"), qd);
+    hf->addRow(Dr::tr("Check flow:"), qk);
+    hf->addRow(Dr::tr("Manning n:"), nSpin);
     right->addWidget(hyd);
 
     // ---- Bueiros do álbum que atendem (o indicado primeiro)
-    auto* optBox = new QGroupBox(tr("Album culverts for these flows (best for the grade first)"));
+    auto* optBox = new QGroupBox(Dr::tr("Album culverts for these flows (best for the grade first)"));
     auto* ol = new QVBoxLayout(optBox);
     auto* opts = new QTreeWidget;
     opts->setRootIsDecorated(false);
-    opts->setHeaderLabels({tr("Device"), tr("Height (m)"), tr("Capacity (m³/s)"), tr("V (m/s)"), tr("HW (m)"), tr("Freeboard (m)"),
-                           tr("Class / type"), tr("Status")});
+    opts->setHeaderLabels({Dr::tr("Device"), Dr::tr("Height (m)"), Dr::tr("Capacity (m³/s)"), Dr::tr("V (m/s)"), Dr::tr("HW (m)"), Dr::tr("Freeboard (m)"),
+                           Dr::tr("Class / type"), Dr::tr("Status")});
     opts->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     opts->setMinimumHeight(220);
-    auto* pipesCheck = new QCheckBox(tr("Pipe culverts"));
-    auto* boxesCheck = new QCheckBox(tr("Box culverts"));
+    auto* pipesCheck = new QCheckBox(Dr::tr("Pipe culverts"));
+    auto* boxesCheck = new QCheckBox(Dr::tr("Box culverts"));
     pipesCheck->setChecked(true);
     boxesCheck->setChecked(true);
-    auto* useBtn = new QPushButton(tr("Use the selected one"));
+    auto* useBtn = new QPushButton(Dr::tr("Use the selected one"));
     auto* ob = new QHBoxLayout;
     ob->addWidget(pipesCheck);
     ob->addWidget(boxesCheck);
@@ -411,7 +471,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     optBox->setVisible(sizing || c.flowDesign > 0);
 
     // ---- Verificação (ao vivo)
-    auto* chkBox = new QGroupBox(tr("Check (DNIT IPR-736 and IPR-724)"));
+    auto* chkBox = new QGroupBox(Dr::tr("Check (DNIT IPR-736 and IPR-724)"));
     auto* cl = new QVBoxLayout(chkBox);
     auto* result = new QLabel;
     result->setWordWrap(true);
@@ -420,9 +480,9 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     right->addWidget(chkBox);
 
     auto* nameEdit = new QLineEdit(c.name == drainage::autoName(c) ? QString() : c.name);
-    nameEdit->setPlaceholderText(tr("automatic (device and station)"));
+    nameEdit->setPlaceholderText(Dr::tr("automatic (device and station)"));
     auto* nf = new QFormLayout;
-    nf->addRow(tr("Name:"), nameEdit);
+    nf->addRow(Dr::tr("Name:"), nameEdit);
     lay->addLayout(nf);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     lay->addWidget(buttons);
@@ -467,7 +527,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         const auto it = m_doc->civilData().find(r.alignmentFile);
         if (it == m_doc->civilData().end() || !landxml::path(it->second, path) || !drainage::locate(r, path, &locateError)) {
             if (locateError.isEmpty())
-                locateError = tr("The alignment could not be read.");
+                locateError = Dr::tr("The alignment could not be read.");
         }
         r.name = nameEdit->text().trimmed().isEmpty() ? drainage::autoName(r) : nameEdit->text().trimmed();
         return r;
@@ -477,7 +537,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         const auto it = m_doc->civilData().find(r.surfaceFile);
         landxml::Tin t;
         if (it == m_doc->civilData().end() || !landxml::tin(it->second, t)) {
-            result->setText(tr("<b>Choose a ground surface first.</b>"));
+            result->setText(Dr::tr("<b>Choose a ground surface first.</b>"));
             return;
         }
         double zl = 0, zr = 0;
@@ -488,13 +548,13 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         if (okR)
             invR->setValue(zr - depth->value());
         if (!okL || !okR)
-            m_commandLine->print(tr("Culvert: an end is outside the surface %1; type that invert.").arg(t.name));
+            m_commandLine->print(Dr::tr("Culvert: an end is outside the surface %1; type that invert.").arg(t.name));
     };
     auto fillOptions = [&](const drainage::Culvert& r) {
         opts->clear();
         options.clear();
         if (r.flowDesign <= 0 || !locateError.isEmpty()) {
-            auto* it = new QTreeWidgetItem(opts, {tr("Type the design flow to see the album culverts that meet it.")});
+            auto* it = new QTreeWidgetItem(opts, {Dr::tr("Type the design flow to see the album culverts that meet it.")});
             it->setFirstColumnSpanned(true);
             return;
         }
@@ -502,13 +562,13 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         for (size_t i = 0; i < options.size(); ++i) {
             const drainage::Option& o = options[i];
             const bool best = i == 0 && o.ok;
-            const QString cls = o.culvert.isBox() ? (o.check.hasGrade ? tr("Type %1").arg(o.check.fillType) : QStringLiteral("-"))
+            const QString cls = o.culvert.isBox() ? (o.check.hasGrade ? Dr::tr("Type %1").arg(o.check.fillType) : QStringLiteral("-"))
                                                   : (o.check.pipeClass.isEmpty() ? QStringLiteral("-") : o.check.pipeClass);
             auto* it = new QTreeWidgetItem(opts, {(best ? QStringLiteral("★ ") : QString()) + o.culvert.code(), num(o.culvert.outerRise(), 2),
                                                   num(o.hydraulic.capacity, 2), num(o.hydraulic.velocity, 2),
                                                   o.hydraulic.hasCheck ? num(o.hydraulic.headwater, 2) : QStringLiteral("-"),
                                                   o.hydraulic.hasCheck && o.check.hasGrade ? num(o.hydraulic.freeboard, 2) : QStringLiteral("-"), cls,
-                                                  o.ok ? tr("Meets") : tr("Does not meet")});
+                                                  o.ok ? Dr::tr("Meets") : Dr::tr("Does not meet")});
             it->setData(0, Qt::UserRole, int(i));
             it->setForeground(7, o.ok ? QColor(0x22, 0xc5, 0x5e) : QColor(0xef, 0x44, 0x44));
             QStringList tip = o.check.notes;
@@ -519,7 +579,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
                 f.setBold(true);
                 for (int k = 0; k < 8; ++k)
                     it->setFont(k, f);
-                it->setToolTip(7, tr("Indicated: meets with the smallest height (best for the grade)."));
+                it->setToolTip(7, Dr::tr("Indicated: meets with the smallest height (best for the grade)."));
             }
             if (o.culvert.code() == r.code())
                 opts->setCurrentItem(it);
@@ -527,9 +587,9 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     };
     auto refresh = [&]() {
         const drainage::Culvert r = read();
-        estacaLabel->setText(tr("Est. %1").arg(landxml::estaca(r.station)));
+        estacaLabel->setText(Dr::tr("Est. %1").arg(landxml::estaca(r.station)));
         const drainage::ReturnPeriod rp = drainage::returnPeriod(r);
-        trLabel->setText(tr("<b>%1 years</b> as a channel, check with <b>%2 years</b> &nbsp; (weights %3 + %4 + %5 = %6, fill %7 m)")
+        trLabel->setText(Dr::tr("<b>%1 years</b> as a channel, check with <b>%2 years</b> &nbsp; (weights %3 + %4 + %5 = %6, fill %7 m)")
                              .arg(rp.design).arg(rp.check).arg(rp.roadWeight).arg(rp.fillWeight).arg(rp.occupationWeight).arg(rp.sum())
                              .arg(num(rp.fillHeight, 2)));
         if (!locateError.isEmpty()) {
@@ -542,21 +602,21 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         const drainage::Check k = drainage::check(r);
         const drainage::Hydraulic h = drainage::hydraulics(r);
         QString html = QStringLiteral("%1: <b>%2</b> &nbsp; L = %3 m &nbsp; i = %4%<br>")
-                           .arg(tr("Device"), r.code(), num(r.length(), 2), num(r.slope() * 100, 2));
+                           .arg(Dr::tr("Device"), r.code(), num(r.length(), 2), num(r.slope() * 100, 2));
         if (k.hasGrade)
-            html += (r.isBox() ? tr("Grade %1 &nbsp; fill over the box <b>%2 m</b> (minimum %3 m) &nbsp; fill type <b>%4</b>, e = %5 m<br>")
+            html += (r.isBox() ? Dr::tr("Grade %1 &nbsp; fill over the box <b>%2 m</b> (minimum %3 m) &nbsp; fill type <b>%4</b>, e = %5 m<br>")
                                      .arg(num(r.gradeZ, 3), num(k.fill, 2), num(k.minCover, 2)).arg(k.fillType).arg(num(k.slab, 2))
-                               : tr("Grade %1 &nbsp; fill over the pipe <b>%2 m</b> (minimum %3 m) &nbsp; pipe class <b>%4</b><br>")
+                               : Dr::tr("Grade %1 &nbsp; fill over the pipe <b>%2 m</b> (minimum %3 m) &nbsp; pipe class <b>%4</b><br>")
                                      .arg(num(r.gradeZ, 3), num(k.fill, 2), num(k.minCover, 2), k.pipeClass.isEmpty() ? QStringLiteral("-") : k.pipeClass));
-        html += tr("Structure: ") + QStringLiteral("<b style='color:%1'>%2</b>").arg(k.ok ? QStringLiteral("#22c55e") : QStringLiteral("#ef4444"), k.status().toHtmlEscaped());
+        html += Dr::tr("Structure: ") + QStringLiteral("<b style='color:%1'>%2</b>").arg(k.ok ? QStringLiteral("#22c55e") : QStringLiteral("#ef4444"), k.status().toHtmlEscaped());
         if (k.raise > 0)
-            html += tr(" &nbsp; raise the grade <b>%1 m</b>").arg(num(k.raise, 2));
+            html += Dr::tr(" &nbsp; raise the grade <b>%1 m</b>").arg(num(k.raise, 2));
         if (h.hasFlow) {
-            html += QStringLiteral("<br>") + tr("Hydraulics: capacity %1 m³/s (%2), V = %3 m/s").arg(num(h.capacity, 2),
-                                                                                              h.supercritical ? tr("critical regime") : tr("subcritical, 80% depth"),
+            html += QStringLiteral("<br>") + Dr::tr("Hydraulics: capacity %1 m³/s (%2), V = %3 m/s").arg(num(h.capacity, 2),
+                                                                                              h.supercritical ? Dr::tr("critical regime") : Dr::tr("subcritical, 80% depth"),
                                                                                               num(h.velocity, 2));
             if (h.hasCheck)
-                html += tr(", HW = %1 m, freeboard %2 m").arg(num(h.headwater, 2), num(h.freeboard, 2));
+                html += Dr::tr(", HW = %1 m, freeboard %2 m").arg(num(h.headwater, 2), num(h.freeboard, 2));
             html += QStringLiteral(" &nbsp; <b style='color:%1'>%2</b>").arg(h.ok() ? QStringLiteral("#22c55e") : QStringLiteral("#ef4444"),
                                                                            drainage::hydraulicStatus(h).toHtmlEscaped());
         }
@@ -652,7 +712,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     }
     s.setValue(QStringLiteral("drainage/upstream"), r.upstream);
     s.setValue(QStringLiteral("drainage/roadClassWeight"), r.roadClassWeight);
-    saveCulvert(r, oldFile, editId ? tr("Edit Culvert") : tr("Create Culvert"));
+    saveCulvert(r, oldFile, editId ? Dr::tr("Edit Culvert") : Dr::tr("Create Culvert"));
 }
 
 bool MainWindow::culvertGripCommit(quint64 id, const EntityPtr& result)
@@ -669,7 +729,7 @@ bool MainWindow::culvertGripCommit(quint64 id, const EntityPtr& result)
     QString base = c.name;
     for (int k = 2; m_doc->civilData().count(drainage::fileName(c)) && drainage::fileName(c) != oldFile; ++k)
         c.name = QStringLiteral("%1 (%2)").arg(base).arg(k);
-    saveCulvert(c, oldFile, tr("Grip edit"));
+    saveCulvert(c, oldFile, Dr::tr("Grip edit"));
     return true;
 }
 
@@ -707,28 +767,28 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
     m_doc->endUndoGroup();
     m_doc->select(ids);
     const drainage::Check k = drainage::check(c);
-    m_commandLine->print(tr("%1: %2 at station %3, L = %4 m, i = %5% - %6%7")
+    m_commandLine->print(Dr::tr("%1: %2 at station %3, L = %4 m, i = %5% - %6%7")
                              .arg(c.name, c.code(), landxml::estaca(c.station), num(c.length(), 2), num(c.slope() * 100, 2), k.status(),
-                                  k.raise > 0 ? tr(" (raise the grade %1 m)").arg(num(k.raise, 2)) : QString()));
+                                  k.raise > 0 ? Dr::tr(" (raise the grade %1 m)").arg(num(k.raise, 2)) : QString()));
 }
 
 void MainWindow::culvertCheck()
 {
     const auto list = culverts(false);
     if (list.empty()) {
-        m_commandLine->print(tr("CULVERTCHECK: there are no culverts in the drawing."));
+        m_commandLine->print(Dr::tr("CULVERTCHECK: there are no culverts in the drawing."));
         return;
     }
     int bad = 0;
     for (const auto& [id, c] : list) {
         const drainage::Check k = drainage::check(c);
         bad += k.hasGrade && !k.ok;
-        m_commandLine->print(tr("%1 | Est. %2 | %3 | fill %4 m | class %5 | %6%7")
+        m_commandLine->print(Dr::tr("%1 | Est. %2 | %3 | fill %4 m | class %5 | %6%7")
                                  .arg(c.name, landxml::estaca(c.station), c.code(), k.hasGrade ? num(k.fill, 2) : QStringLiteral("-"),
                                       k.pipeClass.isEmpty() ? QStringLiteral("-") : k.pipeClass, k.status(),
-                                      k.raise > 0 ? tr(" | raise the grade %1 m").arg(num(k.raise, 2)) : QString()));
+                                      k.raise > 0 ? Dr::tr(" | raise the grade %1 m").arg(num(k.raise, 2)) : QString()));
     }
-    m_commandLine->print(tr("CULVERTCHECK: %1 culvert(s), %2 do not meet.").arg(list.size()).arg(bad));
+    m_commandLine->print(Dr::tr("CULVERTCHECK: %1 culvert(s), %2 do not meet.").arg(list.size()).arg(bad));
 }
 
 void MainWindow::culvertReport()
@@ -737,7 +797,7 @@ void MainWindow::culvertReport()
     if (list.empty())
         list = culverts(false);
     if (list.empty()) {
-        m_commandLine->print(tr("CULVERTREPORT: there are no culverts in the drawing."));
+        m_commandLine->print(Dr::tr("CULVERTREPORT: there are no culverts in the drawing."));
         return;
     }
     QString html = QStringLiteral("<html><body style='font-family:Arial'>");
@@ -749,14 +809,14 @@ void MainWindow::culvertReport()
     html += QStringLiteral("</body></html>");
     auto* dlg = new QDialog(this);
     dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("Calculation Report"));
+    dlg->setWindowTitle(Dr::tr("Calculation Report"));
     dlg->resize(820, 700);
     auto* view = new QTextBrowser(dlg);
     view->setHtml(html);
-    auto* pdf = new QPushButton(tr("Save as PDF..."), dlg);
+    auto* pdf = new QPushButton(Dr::tr("Save as PDF..."), dlg);
     connect(pdf, &QPushButton::clicked, dlg, [this, dlg, html] {
         const QString folder = QSettings().value(QStringLiteral("lastFolder")).toString();
-        const QString path = QFileDialog::getSaveFileName(dlg, tr("Save Calculation Report"), folder + QStringLiteral("/Memorial bueiros.pdf"), tr("PDF (*.pdf)"));
+        const QString path = QFileDialog::getSaveFileName(dlg, Dr::tr("Save Calculation Report"), folder + QStringLiteral("/Memorial bueiros.pdf"), Dr::tr("PDF (*.pdf)"));
         if (path.isEmpty())
             return;
         QPrinter printer(QPrinter::HighResolution);
@@ -766,7 +826,7 @@ void MainWindow::culvertReport()
         QTextDocument doc;
         doc.setHtml(html);
         doc.print(&printer);
-        m_commandLine->print(tr("Report saved: %1").arg(QDir::toNativeSeparators(path)));
+        m_commandLine->print(Dr::tr("Report saved: %1").arg(QDir::toNativeSeparators(path)));
     });
     auto* lay = new QVBoxLayout(dlg);
     lay->addWidget(view, 1);
@@ -781,15 +841,15 @@ void MainWindow::drainageLibrary()
 {
     const QJsonObject cat = drainage::catalog();
     if (cat.isEmpty()) {
-        m_commandLine->print(tr("DRAINAGELIBRARY: the DNIT catalog was not found in the program."));
+        m_commandLine->print(Dr::tr("DRAINAGELIBRARY: the DNIT catalog was not found in the program."));
         return;
     }
     auto* dlg = new QDialog(this);
     dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("DNIT Library - IPR-736 drainage devices"));
+    dlg->setWindowTitle(Dr::tr("DNIT Library - IPR-736 drainage devices"));
     dlg->resize(900, 640);
     auto* tree = new QTreeWidget(dlg);
-    tree->setHeaderLabels({tr("Device"), tr("Dimensions (cm) and quantities")});
+    tree->setHeaderLabels({Dr::tr("Device"), Dr::tr("Dimensions (cm) and quantities")});
     tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     auto dims = [](const QJsonObject& o) {
         QStringList parts;
@@ -809,29 +869,29 @@ void MainWindow::drainageLibrary()
         return parts.join(QStringLiteral("  "));
     };
     const QJsonObject fonte = cat.value(QStringLiteral("fonte")).toObject();
-    auto* src = new QTreeWidgetItem(tree, {tr("Source"), fonte.value(QStringLiteral("publicacao")).toString()});
+    auto* src = new QTreeWidgetItem(tree, {Dr::tr("Source"), fonte.value(QStringLiteral("publicacao")).toString()});
     for (const QJsonValue& v : fonte.value(QStringLiteral("emendas")).toArray())
         new QTreeWidgetItem(src, {QString(), v.toString()});
     // Tubos
     const QJsonObject tubos = cat.value(QStringLiteral("tubos_concreto")).toObject();
-    auto* tub = new QTreeWidgetItem(tree, {tr("Concrete pipes (TC) - drawing 6.2"), tubos.value(QStringLiteral("norma")).toString()});
+    auto* tub = new QTreeWidgetItem(tree, {Dr::tr("Concrete pipes (TC) - drawing 6.2"), tubos.value(QStringLiteral("norma")).toString()});
     for (const QJsonValue& d : tubos.value(QStringLiteral("DN")).toArray())
         new QTreeWidgetItem(tub, {QStringLiteral("DN %1").arg(d.toInt()),
-                                  tr("outer diameter %1 m (PA4), single/double/triple lines").arg(num(drainage::outerDiameter(d.toInt()), 3))});
+                                  Dr::tr("outer diameter %1 m (PA4), single/double/triple lines").arg(num(drainage::outerDiameter(d.toInt()), 3))});
     // Berços
     const QJsonObject bercos = cat.value(QStringLiteral("bercos")).toObject();
-    auto* ber = new QTreeWidgetItem(tree, {tr("Beddings - drawings 6.1 a and b")});
+    auto* ber = new QTreeWidgetItem(tree, {Dr::tr("Beddings - drawings 6.1 a and b")});
     const QJsonObject bc = bercos.value(QStringLiteral("concreto")).toObject().value(QStringLiteral("tabela")).toObject();
-    auto* bci = new QTreeWidgetItem(ber, {tr("Concrete")});
+    auto* bci = new QTreeWidgetItem(ber, {Dr::tr("Concrete")});
     for (auto it = bc.begin(); it != bc.end(); ++it)
         new QTreeWidgetItem(bci, {QStringLiteral("DN %1").arg(it.key()), dims(it.value().toObject())});
     const QJsonObject bg = bercos.value(QStringLiteral("granular")).toObject().value(QStringLiteral("aterro")).toObject();
-    auto* bgi = new QTreeWidgetItem(ber, {tr("Granular (embankment)")});
+    auto* bgi = new QTreeWidgetItem(ber, {Dr::tr("Granular (embankment)")});
     for (auto it = bg.begin(); it != bg.end(); ++it)
         new QTreeWidgetItem(bgi, {QStringLiteral("DN %1").arg(it.key()), dims(it.value().toObject())});
     // Bocas
     const QJsonObject bocas = cat.value(QStringLiteral("bocas_tubulares")).toObject();
-    auto* boc = new QTreeWidgetItem(tree, {tr("Headwalls for pipe culverts - drawings 6.4 to 6.8")});
+    auto* boc = new QTreeWidgetItem(tree, {Dr::tr("Headwalls for pipe culverts - drawings 6.4 to 6.8")});
     for (const char* fam : {"BNAR", "BNAA", "BEAA_15", "BEAA_30", "BEAA_45"}) {
         const QJsonObject f = bocas.value(QLatin1String(fam)).toObject();
         auto* fi = new QTreeWidgetItem(boc, {QString::fromLatin1(fam), f.value(QStringLiteral("descricao")).toString() + QStringLiteral(" - ") + f.value(QStringLiteral("desenho")).toString()});
@@ -841,30 +901,30 @@ void MainWindow::drainageLibrary()
     }
     // CCT
     const QJsonObject cct = cat.value(QStringLiteral("caixas_coletoras_talvegue")).toObject();
-    auto* cci = new QTreeWidgetItem(tree, {tr("Stream collector boxes (CCT) - drawing 6.9")});
+    auto* cci = new QTreeWidgetItem(tree, {Dr::tr("Stream collector boxes (CCT) - drawing 6.9")});
     const QJsonObject cd = cct.value(QStringLiteral("dados")).toObject();
     for (auto it = cd.begin(); it != cd.end(); ++it)
         new QTreeWidgetItem(cci, {it.key(), dims(it.value().toObject())});
     // Celulares
     const QJsonObject cel = cat.value(QStringLiteral("bueiros_celulares")).toObject();
-    auto* cel0 = new QTreeWidgetItem(tree, {tr("Box culverts - chapter 7 (Amendment 4)"), tr("fill types 1 to 7, TB-450, fck 30 MPa")});
+    auto* cel0 = new QTreeWidgetItem(tree, {Dr::tr("Box culverts - chapter 7 (Amendment 4)"), Dr::tr("fill types 1 to 7, TB-450, fck 30 MPa")});
     for (const char* fam : {"BSCC", "BDCC", "BTCC"}) {
         auto* fi = new QTreeWidgetItem(cel0, {QString::fromLatin1(fam)});
         const QJsonObject mods = cel.value(QLatin1String(fam)).toObject();
         for (auto m = mods.begin(); m != mods.end(); ++m) {
-            auto* mi = new QTreeWidgetItem(fi, {m.key() == QLatin1String("in_loco") ? tr("Cast in place") : tr("Precast (box sections)"),
+            auto* mi = new QTreeWidgetItem(fi, {m.key() == QLatin1String("in_loco") ? Dr::tr("Cast in place") : Dr::tr("Precast (box sections)"),
                                                 m.value().toObject().value(QStringLiteral("desenhos")).toString()});
             const QJsonObject t = m.value().toObject().value(QStringLiteral("tabela")).toObject();
             for (auto s = t.begin(); s != t.end(); ++s) {
                 auto* si = new QTreeWidgetItem(mi, {s.key()});
                 const QJsonObject tipos = s.value().toObject();
                 for (auto k = tipos.begin(); k != tipos.end(); ++k)
-                    new QTreeWidgetItem(si, {tr("Type %1").arg(k.key()), dims(k.value().toObject())});
+                    new QTreeWidgetItem(si, {Dr::tr("Type %1").arg(k.key()), dims(k.value().toObject())});
             }
         }
     }
     const QJsonObject bcel = cat.value(QStringLiteral("bocas_celulares")).toObject().value(QStringLiteral("BNAA")).toObject();
-    auto* bci2 = new QTreeWidgetItem(tree, {tr("Headwalls for box culverts (BNAA) - drawings 7.99 to 7.114")});
+    auto* bci2 = new QTreeWidgetItem(tree, {Dr::tr("Headwalls for box culverts (BNAA) - drawings 7.99 to 7.114")});
     const QJsonObject bd = bcel.value(QStringLiteral("dados")).toObject();
     for (auto it = bd.begin(); it != bd.end(); ++it)
         new QTreeWidgetItem(bci2, {it.key(), dims(it.value().toObject())});
@@ -878,12 +938,13 @@ void MainWindow::drainageLibrary()
 namespace {
 
 enum StudyCol {
-    SAlign, SStation, SUp, SSkew, SOcc, SQd, SQk, SLenL, SLenR, SInvIn, SInvOut, SDevice, // entradas
-    SFill, STr, SIndicated, SAdopted, SCap, SHw, SStatus, SRaise, SNotes,                 // resultados
+    SAlign, SStation, SUp, SOcc, SLenL, SLenR, SQ25, SQ50, SQ100, SQ200, // entradas principais
+    SSkew, SInvIn, SInvOut, SDevice,                                      // opcionais (em branco: o programa decide)
+    SFill, STr, SQUsed, SIndicated, SAdopted, SInvRes, SCap, SHw, SStatus, SRaise, SNotes, // resultados
     SCount
 };
 
-QString upText(const QString& u) { return u == QLatin1String("right") ? MainWindow::tr("Right") : MainWindow::tr("Left"); }
+QString upText(const QString& u) { return u == QLatin1String("right") ? Dr::tr("Right") : Dr::tr("Left"); }
 
 QString parseUp(const QString& t)
 {
@@ -900,7 +961,7 @@ void MainWindow::culvertStudy()
     const auto alignments = civilItems(m_doc->civilData(), QStringLiteral("Alignment"));
     const auto surfaces = civilItems(m_doc->civilData(), QStringLiteral("Surface"));
     if (alignments.empty()) {
-        m_commandLine->print(tr("Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile)."));
+        m_commandLine->print(Dr::tr("Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile)."));
         return;
     }
     auto study = std::make_shared<drainage::Study>();
@@ -912,20 +973,20 @@ void MainWindow::culvertStudy()
 
     auto* dlg = new QDialog(this);
     dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("Culvert Study - outlet stations (IN DNIT 08/2026, IPR-724, IPR-736)"));
+    dlg->setWindowTitle(Dr::tr("Culvert Study - outlet stations (IN DNIT 08/2026, IPR-724, IPR-736)"));
     dlg->resize(1500, 720);
     auto* lay = new QVBoxLayout(dlg);
 
     // ---- Dados gerais
-    auto* top = new QGroupBox(tr("Study data"));
+    auto* top = new QGroupBox(Dr::tr("Study data"));
     auto* tf = new QGridLayout(top);
     auto* roadBox = new QComboBox;
-    roadBox->addItem(tr("Class III or IV (weight 0)"), 0);
-    roadBox->addItem(tr("Class II (weight 1)"), 1);
-    roadBox->addItem(tr("Class 0, IA or IB (weight 3)"), 3);
+    roadBox->addItem(Dr::tr("Class III or IV (weight 0)"), 0);
+    roadBox->addItem(Dr::tr("Class II (weight 1)"), 1);
+    roadBox->addItem(Dr::tr("Class 0, IA or IB (weight 3)"), 3);
     roadBox->setCurrentIndex(std::max(0, roadBox->findData(study->roadClassWeight)));
     auto* surfBox = new QComboBox;
-    surfBox->addItem(tr("(none)"), QString());
+    surfBox->addItem(Dr::tr("(none)"), QString());
     for (const auto& [file, nm] : surfaces)
         surfBox->addItem(nm, file);
     surfBox->setCurrentIndex(std::max(0, surfBox->findData(study->surfaceFile)));
@@ -933,17 +994,17 @@ void MainWindow::culvertStudy()
     auto* halfW = spin(1, 60, 2, study->halfWidth, QStringLiteral(" m"));
     auto* slopeH = spin(0.5, 5, 2, study->fillSlope, QStringLiteral(" H:1V"));
     auto* headBox = new QComboBox;
-    headBox->addItem(tr("None"), QString());
-    headBox->addItem(tr("BNAR - straight wings"), QStringLiteral("BNAR"));
-    headBox->addItem(tr("BNAA - flared wings"), QStringLiteral("BNAA"));
+    headBox->addItem(Dr::tr("None"), QString());
+    headBox->addItem(Dr::tr("BNAR - straight wings"), QStringLiteral("BNAR"));
+    headBox->addItem(Dr::tr("BNAA - flared wings"), QStringLiteral("BNAA"));
     headBox->setCurrentIndex(std::max(0, headBox->findData(study->heads)));
     auto* buildBox = new QComboBox;
-    buildBox->addItem(tr("Precast (box sections)"), QStringLiteral("precast"));
-    buildBox->addItem(tr("Cast in place"), QStringLiteral("cast"));
+    buildBox->addItem(Dr::tr("Precast (box sections)"), QStringLiteral("precast"));
+    buildBox->addItem(Dr::tr("Cast in place"), QStringLiteral("cast"));
     buildBox->setCurrentIndex(study->build == QLatin1String("cast") ? 1 : 0);
     auto* nSpin = spin(0.009, 0.05, 3, study->manningN);
-    auto* pipesCheck = new QCheckBox(tr("Pipe culverts"));
-    auto* boxesCheck = new QCheckBox(tr("Box culverts"));
+    auto* pipesCheck = new QCheckBox(Dr::tr("Pipe culverts"));
+    auto* boxesCheck = new QCheckBox(Dr::tr("Box culverts"));
     pipesCheck->setChecked(study->pipes);
     boxesCheck->setChecked(study->boxes);
     int col = 0;
@@ -951,16 +1012,16 @@ void MainWindow::culvertStudy()
         tf->addWidget(new QLabel(label), row, col);
         tf->addWidget(w, row, col + 1);
     };
-    put(tr("Road class:"), roadBox, 0);
-    put(tr("Ground surface:"), surfBox, 1);
-    put(tr("Invert below the ground:"), depth, 2);
+    put(Dr::tr("Road class:"), roadBox, 0);
+    put(Dr::tr("Ground surface:"), surfBox, 1);
+    put(Dr::tr("Invert below the ground:"), depth, 2);
     col = 2;
-    put(tr("Half platform width:"), halfW, 0);
-    put(tr("Fill slope:"), slopeH, 1);
-    put(tr("Manning n:"), nSpin, 2);
+    put(Dr::tr("Half platform width:"), halfW, 0);
+    put(Dr::tr("Fill slope:"), slopeH, 1);
+    put(Dr::tr("Manning n:"), nSpin, 2);
     col = 4;
-    put(tr("Pipe headwalls:"), headBox, 0);
-    put(tr("Box culverts:"), buildBox, 1);
+    put(Dr::tr("Pipe headwalls:"), headBox, 0);
+    put(Dr::tr("Box culverts:"), buildBox, 1);
     auto* kinds = new QHBoxLayout;
     kinds->addWidget(pipesCheck);
     kinds->addWidget(boxesCheck);
@@ -968,24 +1029,41 @@ void MainWindow::culvertStudy()
     lay->addWidget(top);
 
     // ---- Tabela
-    auto* help = new QLabel(tr("One row per outlet station. Blank lengths go to the toe of the fill; blank inverts are read from the ground surface. "
-                               "Leave Device blank to adopt the indicated culvert (the smallest height that meets), or type another one (e.g. BTTC 100)."));
+    auto* help = new QLabel(Dr::tr("One row per outlet station. Type the alignment, station, upstream side, lengths and the flow of each return period "
+                               "(IN DNIT 08/2026): the program picks the design and check pair by the weights, reads the inverts from the ground "
+                               "surface and indicates the culvert with the smallest height that meets. The other columns are optional: fill them only "
+                               "to force a value (e.g. Device BTTC 100)."));
     help->setWordWrap(true);
     lay->addWidget(help);
     auto* table = new QTableWidget(0, SCount);
-    const QStringList headers = {tr("Alignment"), tr("Station"), tr("Upstream side"), tr("Skew (°)"), tr("Occupation (0/1/2)"),
-                                 tr("Design Q (m³/s)"), tr("Check Q (m³/s)"), tr("Length left (m)"), tr("Length right (m)"),
-                                 tr("Inlet invert"), tr("Outlet invert"), tr("Device"),
-                                 tr("Fill (m)"), tr("TR (years)"), tr("Indicated"), tr("Adopted"), tr("Capacity / V"), tr("HW / freeboard (m)"),
-                                 tr("Status"), tr("Raise grade (m)"), tr("Notes")};
+    const QStringList headers = {Dr::tr("Alignment"), Dr::tr("Station"), Dr::tr("Upstream side"), Dr::tr("Occupation (0/1/2)"), Dr::tr("Length left (m)"), Dr::tr("Length right (m)"),
+                                 Dr::tr("Q 25 years (m³/s)"), Dr::tr("Q 50 years (m³/s)"), Dr::tr("Q 100 years (m³/s)"), Dr::tr("Q 200 years (m³/s)"),
+                                 Dr::tr("Skew (°)"), Dr::tr("Inlet invert"), Dr::tr("Outlet invert"), Dr::tr("Device"),
+                                 Dr::tr("Fill (m)"), Dr::tr("TR (years)"), Dr::tr("Q design / check"), Dr::tr("Indicated"), Dr::tr("Adopted"), Dr::tr("Inverts in / out"),
+                                 Dr::tr("Capacity / V"), Dr::tr("HW / freeboard (m)"), Dr::tr("Status"), Dr::tr("Raise grade (m)"), Dr::tr("Notes")};
     // Os mesmos cabeçalhos em inglês: a planilha importa nos dois idiomas.
-    const QStringList headersEn = {QStringLiteral("Alignment"), QStringLiteral("Station"), QStringLiteral("Upstream side"), QStringLiteral("Skew (°)"),
-                                   QStringLiteral("Occupation (0/1/2)"), QStringLiteral("Design Q (m³/s)"), QStringLiteral("Check Q (m³/s)"),
-                                   QStringLiteral("Length left (m)"), QStringLiteral("Length right (m)"), QStringLiteral("Inlet invert"),
+    const QStringList headersEn = {QStringLiteral("Alignment"), QStringLiteral("Station"), QStringLiteral("Upstream side"),
+                                   QStringLiteral("Occupation (0/1/2)"), QStringLiteral("Length left (m)"), QStringLiteral("Length right (m)"), QStringLiteral("Q 25 years (m³/s)"),
+                                   QStringLiteral("Q 50 years (m³/s)"), QStringLiteral("Q 100 years (m³/s)"), QStringLiteral("Q 200 years (m³/s)"),
+                                   QStringLiteral("Skew (°)"), QStringLiteral("Inlet invert"),
                                    QStringLiteral("Outlet invert"), QStringLiteral("Device")};
+    // E em português, para a planilha modelo abrir com o programa em inglês.
+    const QStringList headersPt = {QStringLiteral("Alinhamento"), QStringLiteral("Estaca"), QStringLiteral("Lado de montante"),
+                                   QStringLiteral("Ocupação (0/1/2)"), QStringLiteral("Comprimento esquerdo (m)"),
+                                   QStringLiteral("Comprimento direito (m)"), QStringLiteral("Q 25 anos (m³/s)"), QStringLiteral("Q 50 anos (m³/s)"),
+                                   QStringLiteral("Q 100 anos (m³/s)"), QStringLiteral("Q 200 anos (m³/s)"), QStringLiteral("Esconsidade (°)"),
+                                   QStringLiteral("Cota de fundo a montante"), QStringLiteral("Cota de fundo a jusante"), QStringLiteral("Dispositivo")};
     table->setHorizontalHeaderLabels(headers);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
+    // Opcionais com o cabeçalho em itálico e a dica de que o programa decide quando em branco.
+    for (int c = SSkew; c <= SDevice; ++c)
+        if (auto* h = table->horizontalHeaderItem(c)) {
+            QFont f = h->font();
+            f.setItalic(true);
+            h->setFont(f);
+            h->setToolTip(Dr::tr("Optional: blank lets the program decide."));
+        }
     lay->addWidget(table, 1);
 
     auto alignName = [alignments](const QString& file) {
@@ -1017,10 +1095,10 @@ void MainWindow::culvertStudy()
         setText(r, SAlign, alignName(row.alignmentFile));
         setText(r, SStation, landxml::estaca(row.station));
         setText(r, SUp, upText(row.upstream));
-        setText(r, SSkew, num(row.skew, 0));
+        setText(r, SSkew, std::abs(row.skew) > 1e-9 ? num(row.skew, 0) : QString());
         setText(r, SOcc, QString::number(row.occupation));
-        setText(r, SQd, row.flowDesign > 0 ? num(row.flowDesign, 3) : QString());
-        setText(r, SQk, row.flowCheck > 0 ? num(row.flowCheck, 3) : QString());
+        for (int i = 0; i < 4; ++i)
+            setText(r, SQ25 + i, cellNum(row.flows[size_t(i)], 3));
         setText(r, SLenL, cellNum(row.lengthLeft, 2));
         setText(r, SLenR, cellNum(row.lengthRight, 2));
         setText(r, SInvIn, cellNum(row.inletInvert, 3));
@@ -1039,10 +1117,10 @@ void MainWindow::culvertStudy()
             row.station = st;
         row.upstream = parseUp(text(r, SUp));
         row.skew = sheet::number(text(r, SSkew)).value_or(0.0);
-        row.occupation = std::clamp(int(sheet::number(text(r, SOcc)).value_or(0.0)), 0, 2);
-        row.flowDesign = sheet::number(text(r, SQd)).value_or(0.0);
-        row.flowCheck = sheet::number(text(r, SQk)).value_or(0.0);
+        row.occupation = std::clamp(int(std::lround(sheet::number(text(r, SOcc)).value_or(0.0))), 0, 2);
         const double nan = std::numeric_limits<double>::quiet_NaN();
+        for (int i = 0; i < 4; ++i)
+            row.flows[size_t(i)] = sheet::number(text(r, SQ25 + i)).value_or(nan);
         row.lengthLeft = sheet::number(text(r, SLenL)).value_or(nan);
         row.lengthRight = sheet::number(text(r, SLenR)).value_or(nan);
         row.inletInvert = sheet::number(text(r, SInvIn)).value_or(nan);
@@ -1078,19 +1156,25 @@ void MainWindow::culvertStudy()
         drainage::Culvert site;
         if (!drainage::siteOf(*study, row, m_doc->civilData(), site, &res.error))
             return res;
+        const drainage::ReturnPeriod rp = drainage::returnPeriod(site);
+        if (site.flowDesign <= 0) {
+            res.error = Dr::tr("Type the flow of %1 years: the IN DNIT 08/2026 asks for TR %1 / %2 at this station.").arg(rp.design).arg(rp.check);
+            res.adopted = site;
+            return res;
+        }
         const auto opts = drainage::sizeOptions(site, study->pipes, study->boxes);
         const drainage::Option* best = !opts.empty() && opts.front().ok ? &opts.front() : nullptr;
-        res.indicated = best ? best->culvert.code() : tr("none meets");
+        res.indicated = best ? best->culvert.code() : Dr::tr("none meets");
         res.adopted = best ? best->culvert : site;
         if (!row.device.isEmpty()) {
             drainage::Culvert c = site;
             if (!drainage::applyDevice(row.device, c)) {
-                res.error = tr("Device \"%1\" not understood (e.g. BSTC 100, BDCC 200x200).").arg(row.device);
+                res.error = Dr::tr("Device \"%1\" not understood (e.g. BSTC 100, BDCC 200x200).").arg(row.device);
                 return res;
             }
             res.adopted = c;
         } else if (!best) {
-            res.error = tr("No album culvert meets these flows: use a bigger work (bridge) or check the data.");
+            res.error = Dr::tr("No album culvert meets these flows: use a bigger work (bridge) or check the data.");
             res.adopted = site;
             return res;
         }
@@ -1106,7 +1190,7 @@ void MainWindow::culvertStudy()
             for (int c = SFill; c < SCount; ++c)
                 setText(r, c, QString(), true);
             if (!res.ok && res.adopted.alignmentFile.isEmpty()) {
-                setText(r, SStatus, tr("Error"), true);
+                setText(r, SStatus, Dr::tr("Error"), true);
                 setText(r, SNotes, res.error, true);
                 table->item(r, SStatus)->setForeground(QColor(0xef, 0x44, 0x44));
                 continue;
@@ -1118,11 +1202,14 @@ void MainWindow::culvertStudy()
             const bool ok = res.ok && h.ok() && (k.ok || !k.hasGrade);
             setText(r, SFill, k.hasGrade ? num(k.fill, 2) : QStringLiteral("-"), true);
             setText(r, STr, QStringLiteral("%1 / %2").arg(rp.design).arg(rp.check), true);
+            setText(r, SQUsed, QStringLiteral("%1 / %2").arg(c.flowDesign > 0 ? num(c.flowDesign, 2) : QStringLiteral("-"),
+                                                            c.flowCheck > 0 ? num(c.flowCheck, 2) : QStringLiteral("-")), true);
+            setText(r, SInvRes, QStringLiteral("%1 / %2").arg(num(c.inletInvert(), 3), num(c.outletInvert(), 3)), true);
             setText(r, SIndicated, res.indicated, true);
             setText(r, SAdopted, res.ok ? c.code() : QStringLiteral("-"), true);
             setText(r, SCap, QStringLiteral("%1 / %2").arg(num(h.capacity, 2), num(h.velocity, 2)), true);
             setText(r, SHw, h.hasCheck ? QStringLiteral("%1 / %2").arg(num(h.headwater, 2), k.hasGrade ? num(h.freeboard, 2) : QStringLiteral("-")) : QStringLiteral("-"), true);
-            setText(r, SStatus, ok ? tr("Meets") : tr("Does not meet"), true);
+            setText(r, SStatus, ok ? Dr::tr("Meets") : Dr::tr("Does not meet"), true);
             table->item(r, SStatus)->setForeground(ok ? QColor(0x22, 0xc5, 0x5e) : QColor(0xef, 0x44, 0x44));
             setText(r, SRaise, k.raise > 0 ? num(k.raise, 2) : QString(), true);
             QStringList notes;
@@ -1148,13 +1235,13 @@ void MainWindow::culvertStudy()
 
     // ---- Botões
     auto* bar = new QHBoxLayout;
-    auto* addBtn = new QPushButton(tr("Add station"));
-    auto* delBtn = new QPushButton(tr("Remove rows"));
-    auto* impBtn = new QPushButton(tr("Import spreadsheet..."));
-    auto* expBtn = new QPushButton(tr("Export spreadsheet / template..."));
-    auto* calcBtn = new QPushButton(tr("Calculate"));
-    auto* goBtn = new QPushButton(tr("Place culverts"));
-    auto* closeBtn = new QPushButton(tr("Close"));
+    auto* addBtn = new QPushButton(Dr::tr("Add station"));
+    auto* delBtn = new QPushButton(Dr::tr("Remove rows"));
+    auto* impBtn = new QPushButton(Dr::tr("Import spreadsheet..."));
+    auto* expBtn = new QPushButton(Dr::tr("Export spreadsheet / template..."));
+    auto* calcBtn = new QPushButton(Dr::tr("Calculate"));
+    auto* goBtn = new QPushButton(Dr::tr("Place culverts"));
+    auto* closeBtn = new QPushButton(Dr::tr("Close"));
     for (QPushButton* b : {addBtn, delBtn, impBtn, expBtn})
         bar->addWidget(b);
     bar->addStretch();
@@ -1192,26 +1279,27 @@ void MainWindow::culvertStudy()
     // Colunas da planilha (as mesmas da tabela, só as entradas, mais os resultados para conferir).
     auto columns = [=, this]() {
         std::vector<sheet::Column> cols;
+        const QString flowHelp = Dr::tr("Basin flow for TR %1 years, m³/s. The program uses the pair the IN DNIT 08/2026 asks for at the station "
+                                    "(25/50, 50/100 or 100/200): the first works as a channel, the second is the check (may work as an orifice, freeboard 1 m).");
         const QStringList helps = {
-            tr("Alignment name, as in the drawing (blank: the first one)."),
-            tr("Outlet station: estaca+meters (312+5.00) or meters (6245)."),
-            tr("Side of the alignment where the water comes from (inlet): Left or Right."),
-            tr("Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative."),
-            tr("Human occupation downstream (IN 08/2026): 0 none, 1 sparse (rural), 2 urban."),
-            tr("Flow of the design return period, m³/s (the culvert works as a channel)."),
-            tr("Flow of the check return period, m³/s (may work as an orifice, freeboard 1 m)."),
-            tr("Length from the axis to the left end, m (blank: toe of the fill)."),
-            tr("Length from the axis to the right end, m (blank: toe of the fill)."),
-            tr("Invert at the inlet (upstream), m (blank: ground minus the depth)."),
-            tr("Invert at the outlet (downstream), m (blank: ground minus the depth)."),
-            tr("Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.")};
+            Dr::tr("Alignment name, as in the drawing (blank: the first one)."),
+            Dr::tr("Outlet station: estaca+meters (312+5.00) or meters (6245)."),
+            Dr::tr("Side of the alignment where the water comes from (inlet): Left or Right."),
+            Dr::tr("Human occupation downstream (IN 08/2026): 0 none, 1 sparse (rural), 2 urban."),
+            Dr::tr("Length from the axis to the left end, m (blank: toe of the fill)."),
+            Dr::tr("Length from the axis to the right end, m (blank: toe of the fill)."),
+            flowHelp.arg(25), flowHelp.arg(50), flowHelp.arg(100), flowHelp.arg(200),
+            Dr::tr("Optional. Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative (blank: 0, square to the road)."),
+            Dr::tr("Optional. Invert at the inlet (upstream), m (blank: ground surface minus the depth)."),
+            Dr::tr("Optional. Invert at the outlet (downstream), m (blank: ground surface minus the depth)."),
+            Dr::tr("Optional. Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.")};
         for (int c = 0; c < SCount; ++c) {
             sheet::Column k;
             k.header = headers[c];
             k.width = c == SNotes ? 60 : 16;
-            k.help = c < helps.size() ? helps[c] : tr("Result calculated by InfoModel 3D (ignored when importing).");
+            k.help = c < helps.size() ? helps[c] : Dr::tr("Result calculated by InfoModel 3D (ignored when importing).");
             if (c == SUp)
-                k.choices = {tr("Left"), tr("Right")};
+                k.choices = {Dr::tr("Left"), Dr::tr("Right")};
             else if (c == SOcc)
                 k.choices = {QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("2")};
             else if (c == SSkew)
@@ -1224,8 +1312,8 @@ void MainWindow::culvertStudy()
     connect(expBtn, &QPushButton::clicked, dlg, [=, this] {
         calculate();
         const QString folder = QSettings().value(QStringLiteral("lastFolder")).toString();
-        const QString path = QFileDialog::getSaveFileName(dlg, tr("Export Culvert Study"), folder + QStringLiteral("/Estudo de bueiros.xlsx"),
-                                                          tr("Excel spreadsheet (*.xlsx)"));
+        const QString path = QFileDialog::getSaveFileName(dlg, Dr::tr("Export Culvert Study"), folder + QStringLiteral("/Estudo de bueiros.xlsx"),
+                                                          Dr::tr("Excel spreadsheet (*.xlsx)"));
         if (path.isEmpty())
             return;
         std::vector<std::vector<QVariant>> rows;
@@ -1233,24 +1321,24 @@ void MainWindow::culvertStudy()
             std::vector<QVariant> row;
             for (int c = 0; c < SCount; ++c) {
                 const QString t = text(r, c);
-                const bool numeric = c >= SSkew && c <= SInvOut && sheet::number(t);
+                const bool numeric = c >= SOcc && c <= SInvOut && sheet::number(t);
                 row.push_back(numeric ? QVariant(*sheet::number(t)) : QVariant(t));
             }
             rows.push_back(row);
         }
         QString error;
-        if (!sheet::writeXlsx(path, tr("Culverts"), columns(), rows, tr("Instructions"), &error))
+        if (!sheet::writeXlsx(path, Dr::tr("Culverts"), columns(), rows, Dr::tr("Instructions"), &error))
             m_commandLine->print(error);
         else
-            m_commandLine->print(tr("Culvert study saved: %1").arg(QDir::toNativeSeparators(path)));
+            m_commandLine->print(Dr::tr("Culvert study saved: %1").arg(QDir::toNativeSeparators(path)));
     });
     connect(impBtn, &QPushButton::clicked, dlg, [=, this] {
         const QString folder = QSettings().value(QStringLiteral("lastFolder")).toString();
-        const QString path = QFileDialog::getOpenFileName(dlg, tr("Import Culvert Study"), folder, tr("Spreadsheets (*.xlsx *.csv)"));
+        const QString path = QFileDialog::getOpenFileName(dlg, Dr::tr("Import Culvert Study"), folder, Dr::tr("Spreadsheets (*.xlsx *.csv)"));
         if (path.isEmpty())
             return;
         QString error;
-        const auto t = sheet::read(path, tr("Culverts"), &error);
+        const auto t = sheet::read(path, Dr::tr("Culverts"), &error);
         if (!t) {
             m_commandLine->print(error);
             return;
@@ -1261,7 +1349,8 @@ void MainWindow::culvertStudy()
         for (int c = 0; c <= SDevice; ++c)
             for (int h = 0; h < int(head.size()); ++h) {
                 const QString hh = head[size_t(h)].trimmed();
-                if (hh.compare(headers[c], Qt::CaseInsensitive) == 0 || (c < headersEn.size() && hh.compare(headersEn[c], Qt::CaseInsensitive) == 0))
+                if (hh.compare(headers[c], Qt::CaseInsensitive) == 0 || (c < headersEn.size() && hh.compare(headersEn[c], Qt::CaseInsensitive) == 0)
+                    || (c < headersPt.size() && hh.compare(headersPt[c], Qt::CaseInsensitive) == 0))
                     map[size_t(c)] = h;
             }
         const bool byHeader = std::count(map.begin(), map.end(), -1) < int(map.size()) / 2;
@@ -1297,11 +1386,11 @@ void MainWindow::culvertStudy()
             ++added;
         }
         calculate();
-        m_commandLine->print(tr("Culvert study: %1 station(s) imported from %2.").arg(added).arg(QDir::toNativeSeparators(path)));
+        m_commandLine->print(Dr::tr("Culvert study: %1 station(s) imported from %2.").arg(added).arg(QDir::toNativeSeparators(path)));
     });
     connect(calcBtn, &QPushButton::clicked, dlg, [=, this] {
         calculate();
-        save(tr("Culvert Study"));
+        save(Dr::tr("Culvert Study"));
     });
     connect(goBtn, &QPushButton::clicked, dlg, [=, this] {
         calculate();
@@ -1316,18 +1405,18 @@ void MainWindow::culvertStudy()
             QString base = c.name;
             for (int k = 2; m_doc->civilData().count(drainage::fileName(c)) && drainage::fileName(c) != oldFile; ++k)
                 c.name = QStringLiteral("%1 (%2)").arg(base).arg(k);
-            saveCulvert(c, oldFile, tr("Place culverts"));
+            saveCulvert(c, oldFile, Dr::tr("Place culverts"));
             row.culvertFile = drainage::fileName(c);
             ++placed;
         }
         // Guarda a tabela com os bueiros de cada linha (sem reler a tabela, que não sabe deles).
         auto civil = m_doc->civilData();
         civil[drainage::kStudyFile] = drainage::studyToXml(*study);
-        m_doc->setCivilData(std::move(civil), tr("Culvert Study"));
-        m_commandLine->print(tr("Culvert study: %1 culvert(s) placed or updated.").arg(placed));
+        m_doc->setCivilData(std::move(civil), Dr::tr("Culvert Study"));
+        m_commandLine->print(Dr::tr("Culvert study: %1 culvert(s) placed or updated.").arg(placed));
     });
     connect(closeBtn, &QPushButton::clicked, dlg, [=, this] {
-        save(tr("Culvert Study"));
+        save(Dr::tr("Culvert Study"));
         dlg->close();
     });
     if (table->rowCount())

@@ -4236,6 +4236,20 @@ PT.update({
     "Outlet velocity %1 m/s in the check flood: protect the outlet (riprap or energy dissipator).": "Velocidade de saída %1 m/s na cheia de verificação: proteja a saída (enrocamento ou dissipador de energia).",
     "No flow": "Sem vazão",
     "No inverts: type them or choose a ground surface that covers the culvert.": "Sem cotas de fundo: digite-as ou escolha uma superfície de terreno que cubra o bueiro.",
+    "One row per outlet station. Type the alignment, station, upstream side, lengths and the flow of each return period (IN DNIT 08/2026): the program picks the design and check pair by the weights, reads the inverts from the ground surface and indicates the culvert with the smallest height that meets. The other columns are optional: fill them only to force a value (e.g. Device BTTC 100).": "Uma linha por estaca de exutório. Digite o alinhamento, a estaca, o lado de montante, a ocupação, os comprimentos e a vazão de cada tempo de recorrência (IN DNIT 08/2026): o programa escolhe o par de projeto e verificação pelos pesos, lê as cotas de fundo na superfície do terreno e indica o bueiro de menor altura que atende. As outras colunas são opcionais: preencha só para forçar um valor (ex.: Dispositivo BTTC 100).",
+    "Q 25 years (m³/s)": "Q 25 anos (m³/s)",
+    "Q 50 years (m³/s)": "Q 50 anos (m³/s)",
+    "Q 100 years (m³/s)": "Q 100 anos (m³/s)",
+    "Q 200 years (m³/s)": "Q 200 anos (m³/s)",
+    "Q design / check": "Q projeto / verificação",
+    "Inverts in / out": "Cotas montante / jusante",
+    "Optional: blank lets the program decide.": "Opcional: em branco o programa decide.",
+    "Type the flow of %1 years: the IN DNIT 08/2026 asks for TR %1 / %2 at this station.": "Digite a vazão de %1 anos: a IN DNIT 08/2026 pede TR %1 / %2 nesta estaca.",
+    "Basin flow for TR %1 years, m³/s. The program uses the pair the IN DNIT 08/2026 asks for at the station (25/50, 50/100 or 100/200): the first works as a channel, the second is the check (may work as an orifice, freeboard 1 m).": "Vazão da bacia para TR de %1 anos, m³/s. O programa usa o par que a IN DNIT 08/2026 pede na estaca (25/50, 50/100 ou 100/200): o primeiro trabalha como canal, o segundo é a verificação (pode trabalhar como orifício, borda livre de 1 m).",
+    "Optional. Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative (blank: 0, square to the road).": "Opcional. Esconsidade do bueiro, em graus: 0, 15, 30 ou 45, positiva ou negativa (em branco: 0, normal à via).",
+    "Optional. Invert at the inlet (upstream), m (blank: ground surface minus the depth).": "Opcional. Cota de fundo na entrada (montante), m (em branco: superfície do terreno menos a profundidade).",
+    "Optional. Invert at the outlet (downstream), m (blank: ground surface minus the depth).": "Opcional. Cota de fundo na saída (jusante), m (em branco: superfície do terreno menos a profundidade).",
+    "Optional. Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.": "Opcional. Dispositivo a adotar (em branco: o indicado). Ex.: BSTC 100, BDTC 120, BSCC 200x200.",
 })
 
 

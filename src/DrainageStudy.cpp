@@ -24,6 +24,14 @@ void setD(QDomElement& e, const char* k, double v)
 }
 } // namespace
 
+double studyFlow(const StudyRow& r, int tr)
+{
+    for (size_t i = 0; i < kStudyReturnPeriods.size(); ++i)
+        if (kStudyReturnPeriods[i] == tr)
+            return r.flows[i];
+    return std::numeric_limits<double>::quiet_NaN();
+}
+
 QByteArray studyToXml(const Study& s)
 {
     QDomDocument doc;
@@ -49,8 +57,8 @@ QByteArray studyToXml(const Study& s)
         setD(e, "lengthLeft", r.lengthLeft);
         setD(e, "lengthRight", r.lengthRight);
         e.setAttribute(QStringLiteral("occupation"), r.occupation);
-        setD(e, "flowDesign", r.flowDesign);
-        setD(e, "flowCheck", r.flowCheck);
+        for (size_t i = 0; i < kStudyReturnPeriods.size(); ++i)
+            setD(e, QStringLiteral("q%1").arg(kStudyReturnPeriods[i]).toLatin1().constData(), r.flows[i]);
         setD(e, "inletInvert", r.inletInvert);
         setD(e, "outletInvert", r.outletInvert);
         e.setAttribute(QStringLiteral("device"), r.device);
@@ -87,8 +95,8 @@ bool studyFromXml(const QByteArray& xml, Study& s)
         r.lengthLeft = attr(e, "lengthLeft");
         r.lengthRight = attr(e, "lengthRight");
         r.occupation = std::clamp(e.attribute(QStringLiteral("occupation"), QStringLiteral("0")).toInt(), 0, 2);
-        r.flowDesign = attr(e, "flowDesign", 0.0);
-        r.flowCheck = attr(e, "flowCheck", 0.0);
+        for (size_t i = 0; i < kStudyReturnPeriods.size(); ++i)
+            r.flows[i] = attr(e, QStringLiteral("q%1").arg(kStudyReturnPeriods[i]).toLatin1().constData());
         r.inletInvert = attr(e, "inletInvert");
         r.outletInvert = attr(e, "outletInvert");
         r.device = e.attribute(QStringLiteral("device"));
@@ -133,8 +141,6 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     c.upstream = r.upstream;
     c.skew = r.skew;
     c.occupation = r.occupation;
-    c.flowDesign = r.flowDesign;
-    c.flowCheck = r.flowCheck;
     c.roadClassWeight = s.roadClassWeight;
     c.manningN = s.manningN;
     c.build = s.build;
@@ -188,6 +194,11 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     }
     c.invertLeft = leftIn ? in : out;
     c.invertRight = leftIn ? out : in;
+    // Vazões do par de TR que a IN 08/2026 pede nesta estaca (o aterro já é conhecido).
+    const ReturnPeriod rp = returnPeriod(c);
+    const double qd = studyFlow(r, rp.design), qk = studyFlow(r, rp.check);
+    c.flowDesign = std::isfinite(qd) ? qd : 0.0;
+    c.flowCheck = std::isfinite(qk) ? qk : 0.0;
     return true;
 }
 

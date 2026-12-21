@@ -15,6 +15,7 @@
 #include <QStringList>
 
 #include <cmath>
+#include <array>
 #include <functional>
 #include <map>
 #include <limits>
@@ -206,8 +207,11 @@ struct StudyRow
     double skew = 0.0;
     double lengthLeft = std::numeric_limits<double>::quiet_NaN();  // NaN: pelo aterro (pé do talude)
     double lengthRight = std::numeric_limits<double>::quiet_NaN();
-    int occupation = 0;
-    double flowDesign = 0.0, flowCheck = 0.0;
+    int occupation = 0;        // ocupação a jusante (IN 08/2026): 0 nenhuma, 1 esparsa (rural), 2 urbana
+    // Vazões por TR da IN 08/2026 (25, 50, 100 e 200 anos), m³/s; NaN: não informada. O programa
+    // escolhe o par (projeto / verificação) pelos pesos da estaca.
+    std::array<double, 4> flows{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN(),
+                                std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
     double inletInvert = std::numeric_limits<double>::quiet_NaN();  // NaN: do terreno
     double outletInvert = std::numeric_limits<double>::quiet_NaN();
     QString device;            // vazio: o indicado; ou "BDTC 100", "BSCC 200x200"
@@ -227,6 +231,9 @@ struct Study
     bool pipes = true, boxes = true;
     std::vector<StudyRow> rows;
 };
+// Os TR da tabela (IN 08/2026) e a vazão de um TR na linha (NaN quando não informada).
+constexpr std::array<int, 4> kStudyReturnPeriods{25, 50, 100, 200};
+double studyFlow(const StudyRow& r, int tr);
 QByteArray studyToXml(const Study& s);
 bool studyFromXml(const QByteArray& xml, Study& s);
 // O local da linha como um bueiro (sem dispositivo escolhido): eixo, greide, comprimentos e cotas.

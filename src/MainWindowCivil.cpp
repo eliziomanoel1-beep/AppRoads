@@ -3,6 +3,8 @@
 // Por enquanto só o que foi importado: mostrar e listar (sem ferramentas de criação).
 #include "MainWindow.h"
 
+#include <QCoreApplication>
+
 #include "CommandLine.h"
 #include "Document.h"
 #include "DrawingView.h"
@@ -39,6 +41,15 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QUrl>
+
+namespace {
+// Rótulos da aba Drenagem no contexto "drainage" (podem ficar em português com o programa em inglês).
+struct DrainageText
+{
+    Q_DECLARE_TR_FUNCTIONS(drainage)
+};
+} // namespace
+void applyDrainageLanguage(); // MainWindowDrainage.cpp
 
 namespace {
 QString lastFolder()
@@ -1055,39 +1066,45 @@ void MainWindow::createCivilRibbon()
 
     // ---------------------------------------------------------------- Drainage (drenagem, DNIT IPR-736)
     // Bueiros (OAC) como objetos paramétricos da biblioteca DNIT, verificação de recobrimento e nota de serviço.
+    applyDrainageLanguage();
     const QString drainage = QStringLiteral("CivDrainage");
-    RibbonPanel* oac = m_ribbon->addPanel(drainage, tr("Culverts"));
-    dropdown(oac, tr("Pipe Culvert"), "civ_culvert", tr("Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)"),
-             {{tr("Single Pipe Culvert (BSTC)"), "CREATEPIPECULVERT"}, {tr("Double Pipe Culvert (BDTC)"), "CREATEPIPECULVERT2"},
-              {tr("Triple Pipe Culvert (BTTC)"), "CREATEPIPECULVERT3"}});
-    dropdown(oac, tr("Box Culvert"), "civ_boxculvert", tr("Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)"),
-             {{tr("Single Box Culvert (BSCC)"), "CREATEBOXCULVERT"}, {tr("Double Box Culvert (BDCC)"), "CREATEBOXCULVERT2"},
-              {tr("Triple Box Culvert (BTCC)"), "CREATEBOXCULVERT3"}});
-    dropdown(oac, tr("Headwalls"), "civ_headwall", tr("Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)"),
-             {{tr("Straight Wings (BNAR)"), "CULVERTHEADWALL"}, {tr("Flared Wings (BNAA)"), "CULVERTHEADWALL"},
-              {tr("Skewed Flared Wings (BEAA)"), "CULVERTHEADWALL"}}, false);
-    oac->addSmall(ic("civ_bedding"), tr("Bedding"), tr("Concrete or granular bedding of the culvert (CULVERTBEDDING)"), run("CULVERTBEDDING"));
-    oac->addSmall(ic("civ_collectorbox"), tr("Collector Box (CCT)"), tr("Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)"),
+    RibbonPanel* oac = m_ribbon->addPanel(drainage, DrainageText::tr("Culverts"));
+    dropdown(oac, DrainageText::tr("Pipe Culvert"), "civ_culvert", DrainageText::tr("Concrete pipe culvert on an alignment station: BSTC, BDTC, BTTC, DN 60 to 150 (CREATEPIPECULVERT)"),
+             {{DrainageText::tr("Single Pipe Culvert (BSTC)"), "CREATEPIPECULVERT"}, {DrainageText::tr("Double Pipe Culvert (BDTC)"), "CREATEPIPECULVERT2"},
+              {DrainageText::tr("Triple Pipe Culvert (BTTC)"), "CREATEPIPECULVERT3"}});
+    dropdown(oac, DrainageText::tr("Box Culvert"), "civ_boxculvert", DrainageText::tr("Concrete box culvert, precast or cast in place: BSCC, BDCC, BTCC, 150x150 to 300x300 (CREATEBOXCULVERT)"),
+             {{DrainageText::tr("Single Box Culvert (BSCC)"), "CREATEBOXCULVERT"}, {DrainageText::tr("Double Box Culvert (BDCC)"), "CREATEBOXCULVERT2"},
+              {DrainageText::tr("Triple Box Culvert (BTCC)"), "CREATEBOXCULVERT3"}});
+    dropdown(oac, DrainageText::tr("Headwalls"), "civ_headwall", DrainageText::tr("Culvert inlet and outlet: BNAR, BNAA, skewed BEAA 15, 30 and 45 degrees (CULVERTHEADWALL)"),
+             {{DrainageText::tr("Straight Wings (BNAR)"), "CULVERTHEADWALL"}, {DrainageText::tr("Flared Wings (BNAA)"), "CULVERTHEADWALL"},
+              {DrainageText::tr("Skewed Flared Wings (BEAA)"), "CULVERTHEADWALL"}}, false);
+    oac->addSmall(ic("civ_bedding"), DrainageText::tr("Bedding"), DrainageText::tr("Concrete or granular bedding of the culvert (CULVERTBEDDING)"), run("CULVERTBEDDING"));
+    oac->addSmall(ic("civ_collectorbox"), DrainageText::tr("Collector Box (CCT)"), DrainageText::tr("Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)"),
                   run("CREATECOLLECTORBOX"));
-    RibbonPanel* drLib = m_ribbon->addPanel(drainage, tr("Library"));
-    drLib->addLarge(ic("civ_drainlib"), tr("DNIT Library"), tr("Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)"),
+    RibbonPanel* drLib = m_ribbon->addPanel(drainage, DrainageText::tr("Library"));
+    drLib->addLarge(ic("civ_drainlib"), DrainageText::tr("DNIT Library"), DrainageText::tr("Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)"),
                     run("DRAINAGELIBRARY"));
-    RibbonPanel* drCheck = m_ribbon->addPanel(drainage, tr("Analysis"));
-    drCheck->addLarge(ic("civ_cover"), tr("Check Cover"), tr("Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)"),
+    RibbonPanel* drCheck = m_ribbon->addPanel(drainage, DrainageText::tr("Analysis"));
+    drCheck->addLarge(ic("civ_cover"), DrainageText::tr("Check Cover"), DrainageText::tr("Fill over each culvert: minimum cover, pipe class and box type; says how much the grade must rise (CULVERTCHECK)"),
                       run("CULVERTCHECK"));
-    drCheck->addSmall(ic("civ_culvertlist"), tr("Culvert Schedule"), tr("List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)"),
+    drCheck->addSmall(ic("civ_culvertlist"), DrainageText::tr("Culvert Schedule"), DrainageText::tr("List of culverts by station along the sample lines, like a service note (CULVERTSCHEDULE)"),
                       run("CULVERTSCHEDULE"));
-    drCheck->addSmall(ic("civ_culvertcalc"), tr("Calculation Report"), tr("Calculation report of each culvert: meets or does not meet (CULVERTREPORT)"),
+    drCheck->addSmall(ic("civ_culvertcalc"), DrainageText::tr("Calculation Report"), DrainageText::tr("Calculation report of each culvert: meets or does not meet (CULVERTREPORT)"),
                       run("CULVERTREPORT"));
-    RibbonPanel* drHydro = m_ribbon->addPanel(drainage, tr("Hydraulics"));
-    drHydro->addLarge(ic("civ_culvertstudy"), tr("Culvert Study"),
-                      tr("Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)"),
+    RibbonPanel* drHydro = m_ribbon->addPanel(drainage, DrainageText::tr("Hydraulics"));
+    drHydro->addLarge(ic("civ_culvertstudy"), DrainageText::tr("Culvert Study"),
+                      DrainageText::tr("Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)"),
                       run("CULVERTSTUDY"));
-    drHydro->addLarge(ic("civ_culvertsize"), tr("Size by Flow"),
-                      tr("Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)"),
+    drHydro->addLarge(ic("civ_culvertsize"), DrainageText::tr("Size by Flow"),
+                      DrainageText::tr("Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)"),
                       run("CULVERTSIZE"));
-    RibbonPanel* drModify = m_ribbon->addPanel(drainage, tr("Modify"));
-    drModify->addLarge(ic("civ_editculvert"), tr("Edit Culvert"), tr("Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)"), run("EDITCULVERT"));
+    RibbonPanel* drModify = m_ribbon->addPanel(drainage, DrainageText::tr("Modify"));
+    drModify->addLarge(ic("civ_editculvert"), DrainageText::tr("Edit Culvert"), DrainageText::tr("Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)"), run("EDITCULVERT"));
+    RibbonPanel* drLang = m_ribbon->addPanel(drainage, DrainageText::tr("Language"));
+    drLang->addLarge(ic("civ_drainlib"), QStringLiteral("Português"),
+                     QStringLiteral("Drainage in Portuguese with the program in English, and back (DRAINAGELANGUAGE). "
+                                    "Drenagem em português com o programa em inglês."),
+                     run("DRAINAGELANGUAGE"));
 
     // ---------------------------------------------------------------- Output (exportar), também nos outros espaços
     const QString output = m_tabs2D.isEmpty() ? QStringLiteral("Output") : m_tabs2D.last();
