@@ -680,19 +680,31 @@ void MainWindow::refreshCivil()
     alignments->setText(1, QString::number(centerline->childCount() + offsetAl->childCount() + curbAl->childCount() + miscAl->childCount()));
     pipeNets->setText(1, QString::number(networks->childCount()));
 
+    // Dados vinculados (Linked Data): objetos compartilhados com outros desenhos (ainda em construção).
+    auto* linked = new QTreeWidgetItem(m_prospector, {tr("Linked Data")});
+    linked->setIcon(0, Icons::get(QStringLiteral("civ_shortcut")));
+    linked->setFont(0, bold);
+    for (QTreeWidgetItem* c : {node(linked, tr("Surfaces"), "civ_surface"), node(linked, tr("Alignments"), "civ_alignment"),
+                               node(linked, tr("Pipe Networks"), "civ_pipes"), node(linked, tr("Pressure Networks"), "civ_pipes"),
+                               node(linked, tr("View Frame Groups"), "civ_profileview")})
+        finishCollection(c);
+
     // Volta o que estava aberto (na primeira vez: o desenho e os grupos com objetos).
     std::function<void(QTreeWidgetItem*, const QString&)> restore = [&](QTreeWidgetItem* it, const QString& path) {
         const QString p = path + QLatin1Char('/') + it->text(0);
         if (first ? (it == drawing || it == alignments || it == centerline || it == pipeNets || it == networks || it == sites
-                     || it == surfaces)
+                     || it == surfaces || it == linked)
                   : expanded.contains(p))
             it->setExpanded(true);
         for (int i = 0; i < it->childCount(); ++i)
             restore(it->child(i), p);
     };
     restore(drawing, QString());
-    if (first)
+    restore(linked, QString());
+    if (first) {
         drawing->setExpanded(true);
+        linked->setExpanded(true);
+    }
     m_explorerInfo->clear();
 }
 
