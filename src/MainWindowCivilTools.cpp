@@ -67,29 +67,6 @@ QDialogButtonBox* okCancel(QDialog* dlg)
     return b;
 }
 
-QString stationText(double s)
-{
-    const bool neg = s < 0;
-    s = std::abs(s);
-    const int km = int(std::floor(s / 1000.0 + 1e-9));
-    return (neg ? QStringLiteral("-") : QString()) + QStringLiteral("%1+%2").arg(km).arg(s - km * 1000.0, 6, 'f', 2, QLatin1Char('0'));
-}
-
-// Estaca digitada: 1+234.5 ou 1234.5.
-bool parseStation(const QString& t, double& s)
-{
-    QString x = t.trimmed();
-    bool ok = false;
-    if (const int plus = int(x.indexOf(QLatin1Char('+'))); plus > 0) {
-        bool ok1 = false, ok2 = false;
-        const double km = QLocale::c().toDouble(x.left(plus), &ok1);
-        const double m = QLocale::c().toDouble(x.mid(plus + 1), &ok2);
-        s = km * 1000 + m;
-        return ok1 && ok2;
-    }
-    s = QLocale::c().toDouble(x, &ok);
-    return ok;
-}
 
 bool parseNumber(const QString& t, double& v)
 {
@@ -1502,7 +1479,7 @@ void MainWindow::civProfileLayout()
     auto* curve = spin(&dlg, 0, 1e5, 2, QSettings().value(QStringLiteral("civil/vcurve"), 40.0).toDouble(), QStringLiteral(" m"));
     curve->setSpecialValueText(tr("No curve"));
     form->addRow(tr("Vertical curve length:"), curve);
-    auto* note = new QLabel(tr("Click the PVIs inside the profile view, or type station,elevation (e.g. 0+120,512.5). L changes the curve "
+    auto* note = new QLabel(tr("Click the PVIs inside the profile view, or type station,elevation (e.g. 6+0.00,512.5). L changes the curve "
                                "length, U undoes the last PVI, Enter finishes. A profile with the same name is replaced."),
                             &dlg);
     note->setWordWrap(true);

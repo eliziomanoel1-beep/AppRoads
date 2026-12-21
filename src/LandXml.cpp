@@ -98,14 +98,7 @@ QString safeName(QString s)
 
 QString num(double v, int decimals) { return QLocale().toString(v, 'f', decimals); }
 
-QString station(double s)
-{
-    const bool neg = s < 0;
-    s = std::abs(s);
-    const int km = int(std::floor(s / 1000.0 + 1e-9));
-    const double m = s - km * 1000.0;
-    return (neg ? QStringLiteral("-") : QString()) + QStringLiteral("%1+%2").arg(km).arg(m, 6, 'f', 2, QLatin1Char('0'));
-}
+QString station(double s) { return civildesign::stationText(s); }
 
 // Geometria (CoordGeom): retas, curvas e espirais numa polilinha com bulges.
 struct Geom
@@ -300,28 +293,31 @@ std::shared_ptr<CivilEntity> alignmentEntity(const QString& file, const QDomElem
         p = {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
         ang = std::atan2(b.y - a.y, b.x - a.x);
     };
-    for (double s = std::ceil(sta0 / 20.0 - 1e-9) * 20.0; (s - sta0) * scale <= total + 1e-6; s += 20.0) {
+    // Estacas de 20 m (padrão brasileiro): traço e número em cada estaca; a cada 5 estacas (100 m),
+    // traço maior e o texto completo ("200+0.00").
+    const double E = civildesign::kStationLength;
+    for (double s = std::ceil(sta0 / E - 1e-9) * E; (s - sta0) * scale <= total + 1e-6; s += E) {
         WorldPoint p;
         double ang = 0;
         at((s - sta0) * scale, p, ang);
-        const bool major = std::fmod(std::abs(s) + 1e-6, 100.0) < 1e-3;
+        const long long est = std::llround(s / E);
+        const bool major = est % 5 == 0;
         const double h = major ? 3.0 : 1.5;
         const WorldPoint n{-std::sin(ang), std::cos(ang)};
         out.push_back(tagged(std::make_shared<LineEntity>(WorldPoint{p.x - n.x * h, p.y - n.y * h}, WorldPoint{p.x + n.x * h, p.y + n.y * h}),
                              kAlignLayer, file));
-        if (major) {
-            // Texto ao longo da estaca, lido da esquerda para a direita.
-            double ta = ang + kPi / 2;
-            const QString text = station(s);
-            WorldPoint tp{p.x + n.x * (h + 0.5), p.y + n.y * (h + 0.5)};
-            if (std::cos(ta) < -1e-9) {
-                // De cabeça para baixo: gira 180° e começa do outro lado (o fim do texto fica junto da estaca).
-                ta += kPi;
-                const double w = h + 0.5 + 1.8 * 0.75 * text.size();
-                tp = {p.x + n.x * w, p.y + n.y * w};
-            }
-            out.push_back(tagged(label(tp, 1.8, ta, text), kAlignText, file));
+        // Texto ao longo da estaca, lido da esquerda para a direita.
+        const QString text = major ? station(s) : QString::number(est);
+        const double th = major ? 1.8 : 1.2;
+        double ta = ang + kPi / 2;
+        WorldPoint tp{p.x + n.x * (h + 0.5), p.y + n.y * (h + 0.5)};
+        if (std::cos(ta) < -1e-9) {
+            // De cabeça para baixo: gira 180° e começa do outro lado (o fim do texto fica junto da estaca).
+            ta += kPi;
+            const double w = h + 0.5 + th * 0.75 * text.size();
+            tp = {p.x + n.x * w, p.y + n.y * w};
         }
+        out.push_back(tagged(label(tp, th, ta, text), kAlignText, file));
     }
     WorldPoint p0;
     double a0 = 0;

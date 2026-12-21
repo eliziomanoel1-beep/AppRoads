@@ -1,4 +1,6 @@
 #include "DrawingView.h"
+
+#include "CivilEntity.h"
 #include "Geodesy.h"
 #include "MapTiles.h"
 #include "Theme.h"
@@ -481,10 +483,21 @@ void DrawingView::updateCursorPoint()
             if (!near)
                 continue;
             std::vector<Segment> segs;
-            if (e->type() == EntityType::Hatch)
+            if (e->type() == EntityType::Hatch) {
                 e->hitSegments(segs, m_pixelsPerMeter);
-            else
+            } else if (e->type() == EntityType::Civil) {
+                // Objeto de civil: só as partes que aparecem (layer ligado), sem os textos.
+                // Ex.: superfície mostrando contorno e curvas de nível: o Nearest não pega os triângulos ocultos.
+                for (const EntityPtr& part : static_cast<const CivilEntity&>(*e).items) {
+                    if (part->type() == EntityType::Text)
+                        continue;
+                    const Layer* l = m_doc->layer(part->props.layer);
+                    if (!l || l->visible())
+                        part->segments(segs, m_pixelsPerMeter);
+                }
+            } else {
                 e->segments(segs, m_pixelsPerMeter);
+            }
             const bool isStraight = e->type() == EntityType::Line || e->type() == EntityType::Polyline;
             for (const Segment& s : segs)
                 if (segmentIntersectsBox(s, ebox)) {

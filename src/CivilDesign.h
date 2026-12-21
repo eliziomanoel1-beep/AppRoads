@@ -25,6 +25,12 @@ QByteArray emptyItem(const QString& collectionTag, const QString& collectionName
 QString fileName(const QString& prefix, const QString& name); // "Points - Levantamento.xml"
 QString uniqueName(const QString& base, const QStringList& taken); // "Superfície 1", "Superfície 2"...
 
+// Estaqueamento no padrão brasileiro: estaca de 20 m, "estaca+metros" (1234.5 m = "61+14.50").
+constexpr double kStationLength = 20.0;
+QString stationText(double s);
+// Lê "61+14.50" (estaca+metros) ou só os metros ("1234.5").
+bool parseStation(const QString& text, double& s);
+
 // ---------------------------------------------------------------- Pontos COGO
 
 struct CogoPoint

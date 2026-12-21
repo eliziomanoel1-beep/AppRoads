@@ -111,6 +111,33 @@ QString uniqueName(const QString& base, const QStringList& taken)
     }
 }
 
+QString stationText(double s)
+{
+    const bool neg = s < -1e-9;
+    s = std::abs(s);
+    long long est = (long long)std::floor(s / kStationLength + 1e-9);
+    double m = s - est * kStationLength;
+    if (m >= kStationLength - 0.005) { // 19.999 arredonda para a próxima estaca
+        ++est;
+        m = 0;
+    }
+    return (neg ? QStringLiteral("-") : QString()) + QStringLiteral("%1+%2").arg(est).arg(std::max(0.0, m), 0, 'f', 2);
+}
+
+bool parseStation(const QString& text, double& s)
+{
+    const QString t = text.trimmed();
+    bool ok1 = false, ok2 = false;
+    if (const int plus = int(t.indexOf(QLatin1Char('+'))); plus > 0) {
+        const double est = t.left(plus).trimmed().toDouble(&ok1);
+        const double m = t.mid(plus + 1).trimmed().toDouble(&ok2);
+        s = est * kStationLength + (est < 0 ? -m : m);
+        return ok1 && ok2;
+    }
+    s = t.toDouble(&ok1);
+    return ok1;
+}
+
 // ---------------------------------------------------------------- Pontos COGO
 
 const std::vector<PointFormat>& pointFormats()

@@ -4238,6 +4238,10 @@ int main(int argc, char* argv[])
     // InfoModel 3D: pontos COGO, TIN (Delaunay), alinhamentos, perfis e vista de perfil.
     {
         using namespace civildesign;
+        // Estacas no padrão brasileiro (20 m).
+        CHECK(stationText(4000) == QStringLiteral("200+0.00") && stationText(1234.5) == QStringLiteral("61+14.50") && stationText(39.999) == QStringLiteral("2+0.00"));
+        double es = 0;
+        CHECK(parseStation(QStringLiteral("200+10.00"), es) && near(es, 4010) && parseStation(QStringLiteral("4010"), es) && near(es, 4010));
         // Pontos: arquivo PNEZD com vírgula, espaço e ponto e vírgula (vírgula decimal).
         const auto p = parsePoints(QStringLiteral("1,7500000.123,500000.5,100.2,BORDO\n2 7500010 500010 101 EIXO PISTA\nN E Z\n3;7500020,5;500020,25;102,1;CERCA\n"),
                                    QStringLiteral("PNEZD"));

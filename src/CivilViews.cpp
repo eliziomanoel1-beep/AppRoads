@@ -25,13 +25,7 @@ const QString kFG = QStringLiteral("C-ROAD-PROF-FG");
 
 QString fmt(double v, int d) { return QString::number(v, 'f', d); }
 
-QString stationText(double s)
-{
-    const bool neg = s < 0;
-    s = std::abs(s);
-    const int km = int(std::floor(s / 1000.0 + 1e-9));
-    return (neg ? QStringLiteral("-") : QString()) + QStringLiteral("%1+%2").arg(km).arg(s - km * 1000.0, 6, 'f', 2, QLatin1Char('0'));
-}
+QString stationText(double s) { return civildesign::stationText(s); }
 
 template <class T> EntityPtr on(std::shared_ptr<T> e, const QString& layer)
 {
@@ -75,7 +69,14 @@ EntityPtr profileViewEntity(const QString& file, const QByteArray& xml, const st
     // Quadro e grade.
     auto frame = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{P(s0, z0), P(s1, z0), P(s1, z1), P(s0, z1)}, true);
     out.push_back(on(frame, kGrid));
-    const double ds = niceStep(width, 25), dz = niceStep(z1 - z0, 12);
+    // Linhas verticais nas estacas (múltiplos de 20 m): 1, 2, 5, 10... estacas.
+    double ds = civildesign::kStationLength;
+    for (double k : {1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0})
+        if (width / (k * civildesign::kStationLength) <= 25) {
+            ds = k * civildesign::kStationLength;
+            break;
+        }
+    const double dz = niceStep(z1 - z0, 12);
     for (double s = std::ceil(s0 / ds - 1e-9) * ds; s <= s1 + 1e-9; s += ds) {
         out.push_back(on(std::make_shared<LineEntity>(P(s, z0), P(s, z1)), kGrid));
         const QString t = stationText(s);

@@ -11801,8 +11801,8 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Comprimento da curva vertical:</translation>
     </message>
     <message>
-        <source>Click the PVIs inside the profile view, or type station,elevation (e.g. 0+120,512.5). L changes the curve length, U undoes the last PVI, Enter finishes. A profile with the same name is replaced.</source>
-        <translation>Clique os PIVs dentro da vista de perfil, ou digite estaca,cota (ex.: 0+120,512.5). L muda o comprimento da curva, U desfaz o último PIV, Enter termina. Um perfil com o mesmo nome é substituído.</translation>
+        <source>Click the PVIs inside the profile view, or type station,elevation (e.g. 6+0.00,512.5). L changes the curve length, U undoes the last PVI, Enter finishes. A profile with the same name is replaced.</source>
+        <translation>Clique os PIVs dentro da vista de perfil, ou digite estaca,cota (ex.: 6+0.00,512.5). L muda o comprimento da curva, U desfaz o último PIV, Enter termina. Um perfil com o mesmo nome é substituído.</translation>
     </message>
     <message>
         <source>The alignment of this profile view is not in the drawing.</source>
