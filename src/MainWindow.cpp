@@ -1798,6 +1798,8 @@ void MainWindow::runCommand(const QString& text)
         else
             m_commandLine->print(tr("Current workspace: %1. Use WSCURRENT DRAFTING, WSCURRENT 3D or WSCURRENT INFOMODEL.")
                                      .arg(m_workspace == 2 ? tr("InfoModel 3D") : m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
+    } else if (runDrainageCommand(name, args)) {
+        // Drenagem: MainWindowDrainage.cpp
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
     } else if (isCivilPending(name)) {

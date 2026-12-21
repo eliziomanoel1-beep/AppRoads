@@ -38,6 +38,10 @@ class QHBoxLayout;
 class QFileSystemWatcher;
 class QTreeWidget;
 class QTreeWidgetItem;
+namespace drainage {
+struct Culvert;
+}
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -379,6 +383,15 @@ private:
     QStringList m_tabs2D, m_tabs3D, m_tabsCivil;
     void createCivilRibbon();
     bool isCivilPending(const QString& name) const;
+    // Drenagem (MainWindowDrainage.cpp): bueiros DNIT IPR-736.
+    bool runDrainageCommand(const QString& name, const QString& args);
+    void pipeCulvertDialog(int lines, quint64 editId);
+    void saveCulvert(const drainage::Culvert& c, const QString& oldFile, const QString& what);
+    std::vector<quint64> selectedCulverts() const;
+    std::vector<std::pair<quint64, drainage::Culvert>> culverts(bool selectedOnly) const;
+    void culvertCheck();
+    void culvertReport();
+    void drainageLibrary();
     QToolButton* m_workspaceButton = nullptr;
     QList<QAction*> m_workspaceActions;
     QComboBox* m_visualStyleCombo = nullptr;

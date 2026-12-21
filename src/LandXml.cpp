@@ -1,6 +1,7 @@
 #include "LandXml.h"
 
 #include "CivilEntity.h"
+#include "Drainage.h"
 #include "Modeler.h"
 
 #include <QCoreApplication>
@@ -845,6 +846,151 @@ void pipeEntities(const QString& file, const QDomElement& net, std::vector<Entit
 
 } // namespace
 
+// ---------------------------------------------------------------- Eixo e TIN para objetos por estaca
+
+bool path(const QByteArray& xml, Path& out)
+{
+    QDomDocument doc;
+    if (!doc.setContent(xml))
+        return false;
+    QString t;
+    const QDomElement col = itemOf(doc, &t);
+    if (t != QLatin1String("Alignments"))
+        return false;
+    const QDomElement al = col.firstChildElement(QStringLiteral("Alignment"));
+    const Geom g = coordGeom(al.firstChildElement(QStringLiteral("CoordGeom")));
+    if (g.pts.size() < 2)
+        return false;
+    PolylineEntity pl(g.pts, false);
+    pl.bulges = g.bulges;
+    const PolylineEntity flat = pl.flattened();
+    out = Path();
+    out.name = al.attribute(QStringLiteral("name"));
+    out.staStart = al.attribute(QStringLiteral("staStart")).toDouble();
+    out.pts = flat.points;
+    out.cum = {0.0};
+    for (size_t i = 1; i < out.pts.size(); ++i)
+        out.cum.push_back(out.cum.back() + dist(out.pts[i - 1], out.pts[i]));
+    out.length = al.hasAttribute(QStringLiteral("length")) ? al.attribute(QStringLiteral("length")).toDouble() : g.length;
+    if (out.length <= 0)
+        out.length = out.cum.back();
+    out.scale = out.cum.back() / std::max(out.length, 1e-9);
+    for (const Pvi& v : designPvis(al, &out.profile))
+        out.pvis.push_back({v.sta, v.z, v.len});
+    return true;
+}
+
+bool Path::at(double station, WorldPoint& p, double& direction) const
+{
+    if (pts.size() < 2 || station < staStart - 1e-6 || station > staEnd() + 1e-6)
+        return false;
+    const double total = cum.back();
+    const double along = std::clamp((station - staStart) * scale, 0.0, total);
+    size_t i = size_t(std::upper_bound(cum.begin(), cum.end(), along) - cum.begin());
+    i = std::clamp<size_t>(i, 1, pts.size() - 1);
+    const WorldPoint a = pts[i - 1], b = pts[i];
+    const double seg = std::max(cum[i] - cum[i - 1], 1e-12), u = (along - cum[i - 1]) / seg;
+    p = {a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u};
+    direction = std::atan2(b.y - a.y, b.x - a.x);
+    return true;
+}
+
+double Path::grade(double station) const
+{
+    std::vector<Pvi> v;
+    for (const auto& q : pvis)
+        v.push_back({q[0], q[1], q[2]});
+    return gradeElevation(v, station);
+}
+
+bool Path::stationOf(const WorldPoint& p, double& station, double& offset) const
+{
+    double best = 1e300;
+    for (size_t i = 1; i < pts.size(); ++i) {
+        const WorldPoint a = pts[i - 1], b = pts[i];
+        const double dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+        const double u = L2 > 0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L2, 0.0, 1.0) : 0.0;
+        const WorldPoint q{a.x + dx * u, a.y + dy * u};
+        const double d = dist(p, q);
+        if (d < best) {
+            best = d;
+            station = staStart + (cum[i - 1] + std::sqrt(L2) * u) / scale;
+            offset = ((p.x - a.x) * dy - (p.y - a.y) * dx) >= 0 ? d : -d; // + à direita
+        }
+    }
+    return best < 1e299;
+}
+
+bool tin(const QByteArray& xml, Tin& out)
+{
+    QDomDocument doc;
+    if (!doc.setContent(xml))
+        return false;
+    QString t;
+    const QDomElement col = itemOf(doc, &t);
+    if (t != QLatin1String("Surfaces"))
+        return false;
+    const QDomElement sf = col.firstChildElement(QStringLiteral("Surface"));
+    const QDomElement def = sf.firstChildElement(QStringLiteral("Definition"));
+    out = Tin();
+    out.name = sf.attribute(QStringLiteral("name"));
+    std::unordered_map<QString, int> index;
+    for (const QDomElement& p : children(def.firstChildElement(QStringLiteral("Pnts")), QStringLiteral("P"))) {
+        const std::vector<double> v = numbers(p.text());
+        if (v.size() < 3)
+            continue;
+        index[p.attribute(QStringLiteral("id"))] = int(out.v.size());
+        out.v.push_back({v[1], v[0], v[2]});
+    }
+    for (const QDomElement& f : children(def.firstChildElement(QStringLiteral("Faces")), QStringLiteral("F"))) {
+        if (f.attribute(QStringLiteral("i")) == QLatin1String("1"))
+            continue;
+        const QStringList ids = f.text().split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        if (ids.size() < 3)
+            continue;
+        std::array<int, 3> tri{};
+        bool ok = true;
+        for (int k = 0; k < 3 && ok; ++k) {
+            const auto it = index.find(ids[k]);
+            ok = it != index.end();
+            if (ok)
+                tri[size_t(k)] = it->second;
+        }
+        if (ok)
+            out.t.push_back(tri);
+    }
+    return !out.t.empty();
+}
+
+bool Tin::elevation(double x, double y, double& z) const
+{
+    for (const auto& tri : t) {
+        const ModelerEntity::V3 &a = v[size_t(tri[0])], &b = v[size_t(tri[1])], &c = v[size_t(tri[2])];
+        const double d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+        if (std::abs(d) < 1e-12)
+            continue;
+        const double l1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / d;
+        const double l2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / d;
+        const double l3 = 1.0 - l1 - l2;
+        if (l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9) {
+            z = l1 * a.z + l2 * b.z + l3 * c.z;
+            return true;
+        }
+    }
+    return false;
+}
+
+QString estaca(double station)
+{
+    const bool neg = station < 0;
+    station = std::abs(station);
+    long long e = static_cast<long long>(std::floor(station / 20.0 + 1e-9));
+    double m = station - double(e) * 20.0;
+    if (m < 0)
+        m = 0;
+    return (neg ? QStringLiteral("-") : QString()) + QStringLiteral("%1 + %2").arg(e).arg(QString::number(m, 'f', 2));
+}
+
 QString tag(const QString& file) { return QStringLiteral("CV;") + file; }
 
 void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArray>& civil)
@@ -870,7 +1016,8 @@ void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArra
             c->props.layer = e->props.layer;
             c->space = e->space;
             using K = CivilEntity::Kind;
-            c->kind = file.startsWith(QLatin1String("Alignment")) ? K::Alignment
+            c->kind = file.startsWith(QLatin1String("Culvert"))     ? K::Culvert
+                      : file.startsWith(QLatin1String("Alignment")) ? K::Alignment
                       : file.startsWith(QLatin1String("Surface")) ? K::Surface
                       : file.startsWith(QLatin1String("Parcels")) ? K::Parcel
                       : file.startsWith(QLatin1String("Points"))  ? K::Point
@@ -1006,8 +1153,8 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()))
-                continue;
+            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection)
+                continue; // bueiros do InfoModel: o Civil 3D não conhece
             static const QStringList joinable = {QStringLiteral("Alignments"), QStringLiteral("Surfaces"), QStringLiteral("PipeNetworks")};
             QDomElement target;
             if (joinable.contains(c.tagName()))
@@ -1036,11 +1183,12 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("Surfaces"), QStringLiteral("Surface")},
                                                      {QStringLiteral("PipeNetworks"), QStringLiteral("PipeNetwork")},
                                                      {QStringLiteral("CgPoints"), QStringLiteral("Points")},
-                                                     {QStringLiteral("Parcels"), QStringLiteral("Parcels")}};
+                                                     {QStringLiteral("Parcels"), QStringLiteral("Parcels")},
+                                                     {drainage::kCollection, QStringLiteral("Culvert")}};
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
-        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other"))
+        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert"))
                     ? col.attribute(QStringLiteral("name"), t)
                     : first.attribute(QStringLiteral("name"));
     return kind;
@@ -1070,6 +1218,8 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
     else if (t == QLatin1String("PipeNetworks"))
         for (const QDomElement& n : children(col, QStringLiteral("PipeNetwork")))
             pipeEntities(file, n, out);
+    else if (t == drainage::kCollection)
+        return drainage::entities(file, xml);
     return out;
 }
 
@@ -1081,6 +1231,8 @@ Node summary(const QString& file, const QByteArray& xml)
         return node;
     QString t;
     const QDomElement col = itemOf(doc, &t);
+    if (t == drainage::kCollection)
+        return drainage::summary(file, xml);
     if (t == QLatin1String("Alignments")) {
         const QDomElement al = col.firstChildElement(QStringLiteral("Alignment"));
         const Geom g = coordGeom(al.firstChildElement(QStringLiteral("CoordGeom")));

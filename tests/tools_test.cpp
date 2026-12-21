@@ -25,6 +25,7 @@
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
 #include "../src/Export3D.h"
+#include "../src/Drainage.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -4137,6 +4138,100 @@ int main(int argc, char* argv[])
         wt.input(QStringLiteral("0.75"));
         wt.enter();
         CHECK(std::abs(static_cast<const PolylineEntity&>(*wd.entity(pid)).width - 0.75) < 1e-9);
+    }
+
+    // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.
+    {
+        const QByteArray axisXml = R"(<?xml version="1.0"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2"><Units><Metric linearUnit="meter"/></Units>
+<Alignments><Alignment name="Eixo D" length="200" staStart="0"><CoordGeom><Line><Start>0 0</Start><End>200 0</End></Line></CoordGeom>
+<Profile><ProfAlign name="Greide"><PVI>0 105</PVI><PVI>200 105</PVI></ProfAlign></Profile></Alignment></Alignments></LandXML>)";
+        landxml::Path path;
+        CHECK(landxml::path(axisXml, path) && near(path.length, 200) && path.hasGrade() && near(path.grade(80), 105));
+        WorldPoint p;
+        double dir = 0;
+        CHECK(path.at(100, p, dir) && near(p.x, 0) && near(p.y, 100) && near(dir, 3.14159265358979 / 2, 1e-9));
+        double st = 0, off = 0;
+        CHECK(path.stationOf({5, 50}, st, off) && near(st, 50) && near(off, 5)); // à direita (leste) do eixo para o norte
+        CHECK(landxml::estaca(245) == QStringLiteral("12 + 5.00"));
+        CHECK(!drainage::catalog().isEmpty());
+        CHECK(near(drainage::outerDiameter(100), 1.25) && near(drainage::wallThickness(100), 0.125));
+
+        drainage::Culvert c;
+        c.name = QStringLiteral("BSTC-1");
+        c.dn = 100;
+        c.station = 100;
+        c.lengthLeft = c.lengthRight = 12;
+        c.invertLeft = 102.5;
+        c.invertRight = 102.3;
+        c.alignmentFile = QStringLiteral("Alignment - Eixo D.xml");
+        CHECK(drainage::locate(c, path));
+        CHECK(near(c.gradeZ, 105) && near(c.leftEnd().x, -12) && near(c.leftEnd().y, 100) && near(c.rightEnd().x, 12));
+        CHECK(c.leftIsInlet() && near(c.slope(), 0.2 / 24) && near(c.invertAtAxis(), 102.4));
+        drainage::Check k = drainage::check(c);
+        CHECK(k.hasGrade && near(k.fill, 105 - (102.4 + 1.0 + 0.125)) && k.ok && k.pipeClass == QStringLiteral("PA1"));
+        CHECK(drainage::headFor(c, QStringLiteral("BNAR")).code == QStringLiteral("BNAR 03"));
+        CHECK(drainage::headFor(c, QStringLiteral("BNAA")).code == QStringLiteral("BNAA 03"));
+        drainage::Culvert skewed = c;
+        skewed.skew = 30;
+        CHECK(drainage::headFor(skewed, QStringLiteral("BEAA")).code == QStringLiteral("BEAA 14"));
+
+        // Recobrimento insuficiente: diz quanto o greide precisa subir.
+        drainage::Culvert low = c;
+        low.gradeZ = 103.9;
+        k = drainage::check(low);
+        CHECK(k.hasGrade && !k.ok && near(k.raise, 1.0 - (103.9 - 103.525), 1e-9));
+        // Aterro alto em vala com solo de 21 kN/m3 e berço granular: classe pela tabela do desenho 6.2.
+        drainage::Culvert deep = c;
+        deep.gradeZ = 102.4 + 1.125 + 6.2; // h = 6,20 m -> coluna 6,50
+        deep.install = QStringLiteral("trench");
+        deep.soil = 21;
+        deep.bedding = QStringLiteral("granular");
+        k = drainage::check(deep);
+        CHECK(k.ok && k.pipeClass == QStringLiteral("PA4"));
+
+        // Item no desenho: LandXML próprio, objeto inteligente com planta, sólidos e propriedades.
+        const QByteArray xml = drainage::toXml(c);
+        const QString file = drainage::fileName(c);
+        CHECK(file == QStringLiteral("Culvert - BSTC-1.xml") && drainage::isDrainage(xml));
+        QString kname;
+        CHECK(landxml::kindOf(xml, &kname) == QStringLiteral("Culvert") && kname == QStringLiteral("BSTC-1"));
+        drainage::Culvert back;
+        CHECK(drainage::fromXml(xml, back) && back.dn == 100 && near(back.station, 100) && near(back.gradeZ, 105) && back.inletHead == QStringLiteral("BNAR"));
+        const auto ents = landxml::entities(file, xml);
+        CHECK(ents.size() == 1 && ents[0]->type() == EntityType::Civil);
+        if (ents.size() == 1) {
+            const auto& cv = static_cast<const CivilEntity&>(*ents[0]);
+            CHECK(cv.kind == CivilEntity::Kind::Culvert && cv.name == QStringLiteral("BSTC-1") && landxml::fileOfTag(cv.xinfo) == file);
+            // 1 tubo + berço + 2 bocas BNAR (testa, 2 alas, soleira, dente).
+            CHECK(cv.model.size() == 12);
+            double vol = 0, area = 0;
+            ModelerEntity::V3 cg;
+            CHECK(!cv.model.empty() && solid3d::massProps(static_cast<const ModelerEntity&>(*cv.model[0]), vol, area, cg)
+                  && near(vol, 3.14159265358979 * (0.625 * 0.625 - 0.5 * 0.5) * 24, 0.05));
+            bool status = false;
+            for (const CivilEntity::Info& i : cv.info)
+                status = status || (i.value == QStringLiteral("Meets"));
+            CHECK(status);
+            std::vector<SnapPoint> snaps;
+            cv.snapPoints(snaps);
+            CHECK(!snaps.empty());
+        }
+        const landxml::Node n = landxml::summary(file, xml);
+        CHECK(n.text == QStringLiteral("BSTC-1") && n.detail.contains(QStringLiteral("BSTC 100")));
+        // Exportar para o Civil 3D: o bueiro fica de fora do LandXML juntado.
+        CHECK(!landxml::merge({axisXml, xml}).contains("InfoModelDrainage"));
+        // Ao abrir o desenho, o bueiro é refeito do item guardado.
+        std::vector<EntityPtr> loaded;
+        landxml::regroup(loaded, {{file, xml}});
+        CHECK(loaded.size() == 1 && static_cast<const CivilEntity&>(*loaded[0]).kind == CivilEntity::Kind::Culvert);
+        CHECK(drainage::reportHtml(c).contains(QStringLiteral("PA1")));
+        // Duplo e triplo: tubos lado a lado.
+        drainage::Culvert triple = c;
+        triple.lines = 3;
+        const auto t3 = drainage::entities(file, drainage::toXml(triple));
+        CHECK(t3.size() == 1 && static_cast<const CivilEntity&>(*t3[0]).model.size() == 14);
+        CHECK(drainage::headFor(triple, QStringLiteral("BNAR")).code == QStringLiteral("BNAR 10"));
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

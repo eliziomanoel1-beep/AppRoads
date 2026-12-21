@@ -11,6 +11,7 @@ QString CivilEntity::kindName(Kind k)
     case Kind::Parcel: return QCoreApplication::translate("Entity", "Parcel");
     case Kind::Pipe: return QCoreApplication::translate("Entity", "Pipe");
     case Kind::Structure: return QCoreApplication::translate("Entity", "Structure");
+    case Kind::Culvert: return QCoreApplication::translate("Entity", "Culvert");
     case Kind::Other: break;
     }
     return QCoreApplication::translate("Entity", "Civil Object");
@@ -65,6 +66,7 @@ void CivilEntity::snapPoints(std::vector<SnapPoint>& out) const
         if (first.type() == EntityType::Circle)
             out.push_back({SnapType::Center, static_cast<const CircleEntity&>(first).center, first.elevation});
         break;
+    case Kind::Culvert: first.snapPoints(out); break; // eixo do bueiro: pontas e meio
     case Kind::Pipe:
         if (items.size() >= 3)
             items[2]->snapPoints(out); // eixo do tubo: pontas e meio

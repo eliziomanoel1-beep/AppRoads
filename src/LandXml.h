@@ -1,11 +1,13 @@
 #pragma once
 
 #include "Entity.h"
+#include "Modeler.h"
 
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <map>
 #include <vector>
 
@@ -53,5 +55,39 @@ struct Node
     std::vector<Node> children;
 };
 Node summary(const QString& file, const QByteArray& xml);
+
+
+// Eixo de um alinhamento para localizar objetos pela estaca (bueiros...): planta e greide.
+struct Path
+{
+    QString name, profile;     // alinhamento e perfil de projeto (greide)
+    double staStart = 0.0, length = 0.0;
+    std::vector<WorldPoint> pts; // eixo em planta (arcos já em segmentos)
+    std::vector<double> cum;     // distância acumulada em cada ponto
+    double scale = 1.0;          // comprimento da polilinha / comprimento do LandXML
+    std::vector<std::array<double, 3>> pvis; // estaca, cota, comprimento da curva vertical
+    bool hasGrade() const { return !pvis.empty(); }
+    double staEnd() const { return staStart + length; }
+    // Ponto e direção (radianos, sentido das estacas) na estaca. Falso fora do eixo.
+    bool at(double station, WorldPoint& p, double& direction) const;
+    // Cota do greide na estaca (curvas verticais parabólicas).
+    double grade(double station) const;
+    // Estaca e afastamento (+ à direita) do ponto mais próximo do eixo.
+    bool stationOf(const WorldPoint& p, double& station, double& offset) const;
+};
+bool path(const QByteArray& alignmentXml, Path& out);
+
+// Superfície TIN para cotas do terreno.
+struct Tin
+{
+    QString name;
+    std::vector<ModelerEntity::V3> v;
+    std::vector<std::array<int, 3>> t;
+    bool elevation(double x, double y, double& z) const;
+};
+bool tin(const QByteArray& surfaceXml, Tin& out);
+
+// Estaca no formato brasileiro (estacas de 20 m): "12 + 5,00".
+QString estaca(double station);
 
 } // namespace landxml

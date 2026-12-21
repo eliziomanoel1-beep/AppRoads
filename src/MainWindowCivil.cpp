@@ -340,7 +340,8 @@ void MainWindow::createCivil()
                     {QT_TR_NOOP("Surface"), QT_TR_NOOP("Surface Statistics"), CivilEntity::Kind::Surface},
                     {QT_TR_NOOP("Parcel"), QT_TR_NOOP("Parcel Area Report"), CivilEntity::Kind::Parcel},
                     {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Pipes Report"), CivilEntity::Kind::Pipe},
-                    {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Structures Report"), CivilEntity::Kind::Structure}};
+                    {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Structures Report"), CivilEntity::Kind::Structure},
+                    {QT_TR_NOOP("Drainage"), QT_TR_NOOP("Culvert Schedule"), CivilEntity::Kind::Culvert}};
         std::map<QString, QTreeWidgetItem*> groups;
         for (const auto& r : list) {
             QTreeWidgetItem*& g = groups[QString::fromLatin1(r.group)];
@@ -637,6 +638,7 @@ void MainWindow::refreshCivil()
     auto* pipeNets = node(drawing, tr("Pipe Networks"), "civ_pipes");
     auto* networks = node(pipeNets, tr("Networks"), "civ_pipes");
     auto* pressure = node(drawing, tr("Pressure Networks"), "civ_pipes");
+    auto* culvertsNode = node(drawing, tr("Culverts"), "civ_culvert");
     auto* corridors = node(drawing, tr("Corridors"), "civ_corridor");
     auto* assemblies = node(drawing, tr("Assemblies"), "civ_assembly");
     auto* subassemblies = node(drawing, tr("Subassemblies"), "civ_assembly");
@@ -736,6 +738,15 @@ void MainWindow::refreshCivil()
                            tr("rim %1, sump %2").arg(infoOf(c, tr("Rim elevation")), infoOf(c, tr("Sump elevation"))));
             break;
         }
+        case CivilEntity::Kind::Culvert: {
+            QString detail;
+            for (const CivilEntity::Info& i : c.info)
+                if (i.label == QCoreApplication::translate("drainage", "Device") || i.label == QCoreApplication::translate("drainage", "Station")
+                    || i.label == QCoreApplication::translate("drainage", "Status"))
+                    detail += (detail.isEmpty() ? QString() : QStringLiteral(", ")) + i.value;
+            objectItem(culvertsNode, c, "civ_culvert", detail);
+            break;
+        }
         case CivilEntity::Kind::Other: break;
         }
     }
@@ -746,7 +757,7 @@ void MainWindow::refreshCivil()
     for (auto& [n, si] : siteItems)
         finishCollection(si->child(3));
     for (QTreeWidgetItem* c : {points, groups, clouds, surfaces, centerline, offsetAl, curbAl, railAl, miscAl, sites, catchments, networks,
-                               pressure, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
+                               pressure, culvertsNode, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
         finishCollection(c);
     finishCollection(alignments);
     finishCollection(pipeNets);
@@ -1011,9 +1022,7 @@ bool MainWindow::isCivilPending(const QString& name) const
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",
         // Drenagem (DNIT IPR-736)
-        "CREATEPIPECULVERT", "CREATEPIPECULVERT2", "CREATEPIPECULVERT3", "CREATEBOXCULVERT", "CREATEBOXCULVERT2", "CREATEBOXCULVERT3",
-        "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX", "DRAINAGELIBRARY", "CULVERTCHECK", "CULVERTSCHEDULE", "CULVERTREPORT",
-        "EDITCULVERT"};
+        "CREATEBOXCULVERT", "CREATEBOXCULVERT2", "CREATEBOXCULVERT3", "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
     return pending.contains(name);
 }
 

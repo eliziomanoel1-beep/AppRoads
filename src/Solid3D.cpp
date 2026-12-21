@@ -741,6 +741,66 @@ std::vector<std::shared_ptr<Entity>> edgesAsCurves(const ModelerEntity& e)
     return out;
 }
 
+// ---------------------------------------------------------------- Peças orientadas (bueiros)
+
+namespace {
+
+TopoDS_Shape cylinderBetween(const V3& a, const V3& b, double r)
+{
+    const gp_Vec v(P(a), P(b));
+    if (v.Magnitude() < 1e-9 || r <= 0)
+        return TopoDS_Shape();
+    return BRepPrimAPI_MakeCylinder(gp_Ax2(P(a), gp_Dir(v)), r, v.Magnitude()).Shape();
+}
+
+} // namespace
+
+std::shared_ptr<ModelerEntity> prism(const std::vector<V3>& polygon, const V3& vec, const std::vector<CutCylinder>& cuts)
+{
+    return guarded([&]() -> std::shared_ptr<ModelerEntity> {
+        if (polygon.size() < 3 || std::sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z) < 1e-9)
+            return nullptr;
+        BRepBuilderAPI_MakePolygon poly;
+        for (const V3& q : polygon)
+            poly.Add(P(q));
+        poly.Close();
+        if (!poly.IsDone())
+            return nullptr;
+        BRepBuilderAPI_MakeFace face(poly.Wire(), true);
+        if (!face.IsDone())
+            return nullptr;
+        TopoDS_Shape s = BRepPrimAPI_MakePrism(face.Face(), gp_Vec(vec.x, vec.y, vec.z)).Shape();
+        for (const CutCylinder& c : cuts) {
+            const TopoDS_Shape tool = cylinderBetween(c.a, c.b, c.radius);
+            if (tool.IsNull())
+                continue;
+            BRepAlgoAPI_Cut cut(s, tool);
+            if (cut.IsDone())
+                s = cut.Shape();
+        }
+        return make(s);
+    });
+}
+
+std::shared_ptr<ModelerEntity> tube(const V3& a, const V3& b, double rInner, double rOuter)
+{
+    return guarded([&]() -> std::shared_ptr<ModelerEntity> {
+        TopoDS_Shape s = cylinderBetween(a, b, rOuter);
+        if (s.IsNull())
+            return nullptr;
+        if (rInner > 0 && rInner < rOuter) {
+            // Furo um pouco mais longo que o tubo, para não deixar película nas pontas.
+            const double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = std::sqrt(dx * dx + dy * dy + dz * dz);
+            const double k = 0.01 / L;
+            const V3 a2{a.x - dx * k, a.y - dy * k, a.z - dz * k}, b2{b.x + dx * k, b.y + dy * k, b.z + dz * k};
+            BRepAlgoAPI_Cut cut(s, cylinderBetween(a2, b2, rInner));
+            if (cut.IsDone())
+                s = cut.Shape();
+        }
+        return make(s);
+    });
+}
+
 bool massProps(const ModelerEntity& e, double& volume, double& area, V3& centroid)
 {
     try {

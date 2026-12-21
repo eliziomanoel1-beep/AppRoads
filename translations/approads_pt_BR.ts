@@ -2622,6 +2622,10 @@
         <source>Civil Object</source>
         <translation>Objeto de civil</translation>
     </message>
+    <message>
+        <source>Culvert</source>
+        <translation>Bueiro</translation>
+    </message>
 </context>
 <context>
     <name>FindReplaceDialog</name>
@@ -11020,6 +11024,298 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <source>Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)</source>
         <translation>Editar um bueiro: estaca, esconsidade, cotas, seção, bocas (EDITCULVERT)</translation>
     </message>
+    <message>
+        <source> &amp;nbsp; raise the grade &lt;b&gt;%1 m&lt;/b&gt;</source>
+        <translation> &amp;nbsp; subir o greide &lt;b&gt;%1 m&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source> (raise the grade %1 m)</source>
+        <translation> (subir o greide %1 m)</translation>
+    </message>
+    <message>
+        <source> | raise the grade %1 m</source>
+        <translation> | subir o greide %1 m</translation>
+    </message>
+    <message>
+        <source>%1 | Est. %2 | %3 | fill %4 m | class %5 | %6%7</source>
+        <translation>%1 | Est. %2 | %3 | aterro %4 m | classe %5 | %6%7</translation>
+    </message>
+    <message>
+        <source>%1: %2 at station %3, L = %4 m, i = %5% - %6%7</source>
+        <translation>%1: %2 na estaca %3, L = %4 m, i = %5% - %6%7</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation>(nenhuma)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Choose a ground surface first.&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Escolha primeiro uma superfície do terreno.&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Alignment:</source>
+        <translation>Alinhamento:</translation>
+    </message>
+    <message>
+        <source>BEAA - skewed, flared wings</source>
+        <translation>BEAA - esconsa, alas abertas</translation>
+    </message>
+    <message>
+        <source>BNAA - flared wings</source>
+        <translation>BNAA - alas abertas</translation>
+    </message>
+    <message>
+        <source>BNAR - straight wings</source>
+        <translation>BNAR - alas retas</translation>
+    </message>
+    <message>
+        <source>Bedding:</source>
+        <translation>Berço:</translation>
+    </message>
+    <message>
+        <source>Beddings - drawings 6.1 a and b</source>
+        <translation>Berços - desenhos 6.1 a e b</translation>
+    </message>
+    <message>
+        <source>Below the ground:</source>
+        <translation>Abaixo do terreno:</translation>
+    </message>
+    <message>
+        <source>Box culverts - chapter 7 (Amendment 4)</source>
+        <translation>Bueiros celulares - capítulo 7 (Emenda 4)</translation>
+    </message>
+    <message>
+        <source>CULVERTCHECK: %1 culvert(s), %2 do not meet.</source>
+        <translation>CULVERTCHECK: %1 bueiro(s), %2 não atendem.</translation>
+    </message>
+    <message>
+        <source>CULVERTCHECK: there are no culverts in the drawing.</source>
+        <translation>CULVERTCHECK: não há bueiros no desenho.</translation>
+    </message>
+    <message>
+        <source>CULVERTREPORT: there are no culverts in the drawing.</source>
+        <translation>CULVERTREPORT: não há bueiros no desenho.</translation>
+    </message>
+    <message>
+        <source>Cast in place</source>
+        <translation>Moldado in loco</translation>
+    </message>
+    <message>
+        <source>Check (DNIT IPR-736, drawings 6.2 and 6.3)</source>
+        <translation>Verificação (DNIT IPR-736, desenhos 6.2 e 6.3)</translation>
+    </message>
+    <message>
+        <source>Concrete</source>
+        <translation>Concreto</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa (drawing 6.1 a)</source>
+        <translation>Concreto fck 20 MPa (desenho 6.1 a)</translation>
+    </message>
+    <message>
+        <source>Concrete pipes (TC) - drawing 6.2</source>
+        <translation>Tubos de concreto (TC) - desenho 6.2</translation>
+    </message>
+    <message>
+        <source>Create Culvert</source>
+        <translation>Criar Bueiro</translation>
+    </message>
+    <message>
+        <source>Culvert: an end is outside the surface %1; type that invert.</source>
+        <translation>Bueiro: uma ponta está fora da superfície %1; digite essa cota de fundo.</translation>
+    </message>
+    <message>
+        <source>Culvert: the drawing has no alignment. Import one with LANDXMLIN (alignment with its design profile).</source>
+        <translation>Bueiro: o desenho não tem alinhamento. Importe um com LANDXMLIN (alinhamento com o greide de projeto).</translation>
+    </message>
+    <message>
+        <source>DNIT Library - IPR-736 drainage devices</source>
+        <translation>Biblioteca DNIT - dispositivos de drenagem IPR-736</translation>
+    </message>
+    <message>
+        <source>DRAINAGELIBRARY: the DNIT catalog was not found in the program.</source>
+        <translation>DRAINAGELIBRARY: o catálogo do DNIT não foi encontrado no programa.</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Diameter:</source>
+        <translation>Diâmetro:</translation>
+    </message>
+    <message>
+        <source>Dimensions (cm) and quantities</source>
+        <translation>Dimensões (cm) e consumos</translation>
+    </message>
+    <message>
+        <source>Double (BDTC)</source>
+        <translation>Duplo (BDTC)</translation>
+    </message>
+    <message>
+        <source>EDITCULVERT: select a culvert first.</source>
+        <translation>EDITCULVERT: selecione um bueiro primeiro.</translation>
+    </message>
+    <message>
+        <source>EDITCULVERT: the culvert data was not found in the drawing.</source>
+        <translation>EDITCULVERT: os dados do bueiro não foram encontrados no desenho.</translation>
+    </message>
+    <message>
+        <source>Embankment</source>
+        <translation>Aterro</translation>
+    </message>
+    <message>
+        <source>Est. %1</source>
+        <translation>Est. %1</translation>
+    </message>
+    <message>
+        <source>Grade %1 &amp;nbsp; fill over the pipe &lt;b&gt;%2 m&lt;/b&gt; (minimum %3 m) &amp;nbsp; pipe class &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</source>
+        <translation>Greide %1 &amp;nbsp; aterro sobre o tubo &lt;b&gt;%2 m&lt;/b&gt; (mínimo %3 m) &amp;nbsp; classe do tubo &lt;b&gt;%4&lt;/b&gt;&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>Granular (embankment)</source>
+        <translation>Granular (aterro)</translation>
+    </message>
+    <message>
+        <source>Granular: crushed stone 1 or sand (drawing 6.1 b)</source>
+        <translation>Granular: brita 1 ou areia (desenho 6.1 b)</translation>
+    </message>
+    <message>
+        <source>Ground surface:</source>
+        <translation>Superfície do terreno:</translation>
+    </message>
+    <message>
+        <source>Headwalls for box culverts (BNAA) - drawings 7.99 to 7.114</source>
+        <translation>Bocas de bueiros celulares (BNAA) - desenhos 7.99 a 7.114</translation>
+    </message>
+    <message>
+        <source>Headwalls for pipe culverts - drawings 6.4 to 6.8</source>
+        <translation>Bocas de bueiros tubulares - desenhos 6.4 a 6.8</translation>
+    </message>
+    <message>
+        <source>How much the invert stays below the ground at each end when read from the surface.</source>
+        <translation>Quanto a cota de fundo fica abaixo do terreno em cada ponta, quando lida da superfície.</translation>
+    </message>
+    <message>
+        <source>Inlet headwall:</source>
+        <translation>Boca de montante:</translation>
+    </message>
+    <message>
+        <source>Installation:</source>
+        <translation>Instalação:</translation>
+    </message>
+    <message>
+        <source>Invert at the left end:</source>
+        <translation>Cota de fundo na ponta esquerda:</translation>
+    </message>
+    <message>
+        <source>Invert at the right end:</source>
+        <translation>Cota de fundo na ponta direita:</translation>
+    </message>
+    <message>
+        <source>Invert elevations</source>
+        <translation>Cotas de fundo</translation>
+    </message>
+    <message>
+        <source>Length to the left of the axis:</source>
+        <translation>Comprimento à esquerda do eixo:</translation>
+    </message>
+    <message>
+        <source>Length to the right of the axis:</source>
+        <translation>Comprimento à direita do eixo:</translation>
+    </message>
+    <message>
+        <source>Lines:</source>
+        <translation>Linhas:</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nome:</translation>
+    </message>
+    <message>
+        <source>Outlet headwall:</source>
+        <translation>Boca de jusante:</translation>
+    </message>
+    <message>
+        <source>PDF (*.pdf)</source>
+        <translation>PDF (*.pdf)</translation>
+    </message>
+    <message>
+        <source>Pipe Culvert (DNIT IPR-736)</source>
+        <translation>Bueiro Tubular (DNIT IPR-736)</translation>
+    </message>
+    <message>
+        <source>Precast (box sections)</source>
+        <translation>Pré-moldado (aduelas)</translation>
+    </message>
+    <message>
+        <source>Read from the surface</source>
+        <translation>Ler da superfície</translation>
+    </message>
+    <message>
+        <source>Save Calculation Report</source>
+        <translation>Salvar Memória de Cálculo</translation>
+    </message>
+    <message>
+        <source>Save as PDF...</source>
+        <translation>Salvar em PDF...</translation>
+    </message>
+    <message>
+        <source>Single (BSTC)</source>
+        <translation>Simples (BSTC)</translation>
+    </message>
+    <message>
+        <source>Skew (0 = square to the road):</source>
+        <translation>Esconsidade (0 = perpendicular à via):</translation>
+    </message>
+    <message>
+        <source>Soil γ ≤ 19 kN/m³</source>
+        <translation>Solo γ ≤ 19 kN/m³</translation>
+    </message>
+    <message>
+        <source>Soil γ ≤ 21 kN/m³</source>
+        <translation>Solo γ ≤ 21 kN/m³</translation>
+    </message>
+    <message>
+        <source>Soil:</source>
+        <translation>Solo:</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Original</translation>
+    </message>
+    <message>
+        <source>Station:</source>
+        <translation>Estaca:</translation>
+    </message>
+    <message>
+        <source>Stream collector boxes (CCT) - drawing 6.9</source>
+        <translation>Caixas coletoras de talvegue (CCT) - desenho 6.9</translation>
+    </message>
+    <message>
+        <source>The alignment could not be read.</source>
+        <translation>Não foi possível ler o alinhamento.</translation>
+    </message>
+    <message>
+        <source>Trench with vertical walls</source>
+        <translation>Vala com paredes verticais</translation>
+    </message>
+    <message>
+        <source>Triple (BTTC)</source>
+        <translation>Triplo (BTTC)</translation>
+    </message>
+    <message>
+        <source>Type %1</source>
+        <translation>Tipo %1</translation>
+    </message>
+    <message>
+        <source>fill types 1 to 7, TB-450, fck 30 MPa</source>
+        <translation>aterro tipos 1 a 7, TB-450, fck 30 MPa</translation>
+    </message>
+    <message>
+        <source>outer diameter %1 m (PA4), single/double/triple lines</source>
+        <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
+    </message>
 </context>
 <context>
     <name>ObjectViewer</name>
@@ -18665,6 +18961,321 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
         <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+</context>
+<context>
+    <name>drainage</name>
+    <message>
+        <source>%1 is not in the DNIT album (IPR-736): use one of the listed diameters.</source>
+        <translation>%1 não consta no álbum do DNIT (IPR-736): use um dos diâmetros da lista.</translation>
+    </message>
+    <message>
+        <source>%1 m (minimum %2 m)</source>
+        <translation>%1 m (mínimo %2 m)</translation>
+    </message>
+    <message>
+        <source>%1 m, slope %2%</source>
+        <translation>%1 m, declividade %2%</translation>
+    </message>
+    <message>
+        <source>%1, station %2, %3</source>
+        <translation>%1, estaca %2, %3</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Alignment / station</source>
+        <translation>Alinhamento / estaca</translation>
+    </message>
+    <message>
+        <source>BEAA (skewed, flared wings)</source>
+        <translation>BEAA (esconsa, alas abertas)</translation>
+    </message>
+    <message>
+        <source>BNAA (flared wings)</source>
+        <translation>BNAA (alas abertas)</translation>
+    </message>
+    <message>
+        <source>BNAR (straight wings)</source>
+        <translation>BNAR (alas retas)</translation>
+    </message>
+    <message>
+        <source>Bedding</source>
+        <translation>Berço</translation>
+    </message>
+    <message>
+        <source>Bedding concrete (m³)</source>
+        <translation>Concreto do berço (m³)</translation>
+    </message>
+    <message>
+        <source>Calculation report</source>
+        <translation>Memória de cálculo</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Verificação</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa</source>
+        <translation>Concreto fck 20 MPa</translation>
+    </message>
+    <message>
+        <source>Concrete fck 20 MPa (m³)</source>
+        <translation>Concreto fck 20 MPa (m³)</translation>
+    </message>
+    <message>
+        <source>Cover and pipe class</source>
+        <translation>Recobrimento e classe do tubo</translation>
+    </message>
+    <message>
+        <source>Culvert</source>
+        <translation>Bueiro</translation>
+    </message>
+    <message>
+        <source>DN (m)</source>
+        <translation>DN (m)</translation>
+    </message>
+    <message>
+        <source>DN / DE / wall</source>
+        <translation>DN / DE / parede</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dados</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Does not meet</source>
+        <translation>Não atende</translation>
+    </message>
+    <message>
+        <source>Embankment</source>
+        <translation>Aterro</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is above the table (%2 m): special structural design.</source>
+        <translation>Aterro de %1 m acima da tabela (%2 m): projeto estrutural especial.</translation>
+    </message>
+    <message>
+        <source>Fill %1 m is less than the minimum cover %2 m: raise the grade %3 m or lower the culvert.</source>
+        <translation>Aterro de %1 m menor que o recobrimento mínimo de %2 m: subir o greide %3 m ou rebaixar o bueiro.</translation>
+    </message>
+    <message>
+        <source>Fill height</source>
+        <translation>Altura de aterro</translation>
+    </message>
+    <message>
+        <source>Fill height (h = G − T)</source>
+        <translation>Altura de aterro (h = G − T)</translation>
+    </message>
+    <message>
+        <source>Fill height (m)</source>
+        <translation>Altura de aterro (m)</translation>
+    </message>
+    <message>
+        <source>Fill measured at the alignment axis. Pipe outer diameter of class PA4 (as in the album drawings); check the manufacturer's NBR 8890 dimensions.</source>
+        <translation>Aterro medido no eixo do alinhamento. Diâmetro externo do tubo da classe PA4 (como nos desenhos do álbum); confira as dimensões NBR 8890 do fabricante.</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <source>Grade at axis</source>
+        <translation>Greide no eixo</translation>
+    </message>
+    <message>
+        <source>Grade at the axis (G)</source>
+        <translation>Greide no eixo (G)</translation>
+    </message>
+    <message>
+        <source>Granular (crushed stone 1 or sand)</source>
+        <translation>Granular (brita 1 ou areia)</translation>
+    </message>
+    <message>
+        <source>Headwalls (inlet / outlet)</source>
+        <translation>Bocas (montante / jusante)</translation>
+    </message>
+    <message>
+        <source>Inlet / outlet invert</source>
+        <translation>Cota de fundo montante / jusante</translation>
+    </message>
+    <message>
+        <source>Inlet headwall</source>
+        <translation>Boca de montante</translation>
+    </message>
+    <message>
+        <source>Inlet invert</source>
+        <translation>Cota de fundo a montante</translation>
+    </message>
+    <message>
+        <source>Installation</source>
+        <translation>Instalação</translation>
+    </message>
+    <message>
+        <source>Installation / soil</source>
+        <translation>Instalação / solo</translation>
+    </message>
+    <message>
+        <source>Invert at the axis</source>
+        <translation>Cota de fundo no eixo</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Meets</source>
+        <translation>Atende</translation>
+    </message>
+    <message>
+        <source>Minimum cover (drawings 6.3)</source>
+        <translation>Recobrimento mínimo (desenhos 6.3)</translation>
+    </message>
+    <message>
+        <source>Minimum cover (m)</source>
+        <translation>Recobrimento mínimo (m)</translation>
+    </message>
+    <message>
+        <source>No grade</source>
+        <translation>Sem greide</translation>
+    </message>
+    <message>
+        <source>No pipe class in the table for this case.</source>
+        <translation>Não há classe de tubo na tabela para este caso.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Observação</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Observações</translation>
+    </message>
+    <message>
+        <source>Outlet headwall</source>
+        <translation>Boca de jusante</translation>
+    </message>
+    <message>
+        <source>Outlet invert</source>
+        <translation>Cota de fundo a jusante</translation>
+    </message>
+    <message>
+        <source>Pipe class</source>
+        <translation>Classe do tubo</translation>
+    </message>
+    <message>
+        <source>Pipe class (drawing 6.2, NBR 8890)</source>
+        <translation>Classe do tubo (desenho 6.2, NBR 8890)</translation>
+    </message>
+    <message>
+        <source>Pipes (m)</source>
+        <translation>Tubos (m)</translation>
+    </message>
+    <message>
+        <source>Quantities</source>
+        <translation>Quantitativos</translation>
+    </message>
+    <message>
+        <source>Raise grade (m)</source>
+        <translation>Subir greide (m)</translation>
+    </message>
+    <message>
+        <source>Raise the grade</source>
+        <translation>Subir o greide</translation>
+    </message>
+    <message>
+        <source>Reference: DNIT IPR-736, Album of standard drainage devices, 5th ed. 2018, Amendment 3 (drawings 6.1 to 6.9).</source>
+        <translation>Referência: DNIT IPR-736, Álbum de Projetos-Tipo de Dispositivos de Drenagem, 5ª ed. 2018, Emenda 3 (desenhos 6.1 a 6.9).</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Resultado</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Esconsidade</translation>
+    </message>
+    <message>
+        <source>Skew (°)</source>
+        <translation>Esconsidade (°)</translation>
+    </message>
+    <message>
+        <source>Skewed culvert with normal headwall: the skewed headwall (BEAA) fits the road better.</source>
+        <translation>Bueiro esconso com boca normal: a boca esconsa (BEAA) se ajusta melhor à via.</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>Slope (%)</source>
+        <translation>Declividade (%)</translation>
+    </message>
+    <message>
+        <source>Slope above 4%: concrete teeth every 5 m (drawing 6.1 a).</source>
+        <translation>Declividade acima de 4%: dentes de concreto a cada 5 m (desenho 6.1 a).</translation>
+    </message>
+    <message>
+        <source>Slope above 4%: granular bedding is only for slopes under 4% (drawing 6.1 b). Use concrete bedding.</source>
+        <translation>Declividade acima de 4%: berço granular só vale para declividade menor que 4% (desenho 6.1 b). Use berço de concreto.</translation>
+    </message>
+    <message>
+        <source>Special class pipe (ESP) for this fill: ask the manufacturer for the design.</source>
+        <translation>Tubo de classe especial (ESP) para este aterro: peça o projeto ao fabricante.</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Station %1 is outside the alignment %2 (stations %3 to %4).</source>
+        <translation>A estaca %1 está fora do alinhamento %2 (estacas %3 a %4).</translation>
+    </message>
+    <message>
+        <source>Station (m)</source>
+        <translation>Estaca (m)</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Steel CA-50 (kg)</source>
+        <translation>Aço CA-50 (kg)</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile (grade): the cover was not checked.</source>
+        <translation>O alinhamento não tem perfil de projeto (greide): o recobrimento não foi verificado.</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile: the fill over the culvert could not be computed.</source>
+        <translation>O alinhamento não tem perfil de projeto: não foi possível calcular o aterro sobre o bueiro.</translation>
+    </message>
+    <message>
+        <source>Top of pipe (T = invert + DN + e)</source>
+        <translation>Topo do tubo (T = fundo + DN + e)</translation>
+    </message>
+    <message>
+        <source>Trench</source>
+        <translation>Vala</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>nenhuma</translation>
     </message>
 </context>
 </TS>

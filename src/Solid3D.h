@@ -47,6 +47,18 @@ std::shared_ptr<ModelerEntity> revolve(const Profile& p, const V3& a, const V3& 
 std::shared_ptr<ModelerEntity> loft(const std::vector<Profile>& sections);
 // PRESSPULL / POLYSOLID usam extrude.
 
+// Peças orientadas no espaço (bueiros e outros objetos paramétricos de civil):
+// PRISMA: polígono plano (pontos 3D, fechado) varrido pelo vetor; os cilindros de "cuts"
+// (eixo a-b, raio) são furados no resultado (passagem dos tubos).
+struct CutCylinder
+{
+    V3 a, b;
+    double radius = 0.0;
+};
+std::shared_ptr<ModelerEntity> prism(const std::vector<V3>& polygon, const V3& vector, const std::vector<CutCylinder>& cuts = {});
+// TUBO: cilindro oco entre a e b (raio interno e externo); rInner = 0 dá um cilindro cheio.
+std::shared_ptr<ModelerEntity> tube(const V3& a, const V3& b, double rInner, double rOuter);
+
 // Booleanas: 0 = UNION, 1 = SUBTRACT (b de a), 2 = INTERSECT.
 std::shared_ptr<ModelerEntity> boolean(int op, const std::vector<const ModelerEntity*>& a, const std::vector<const ModelerEntity*>& b,
                                        QString* error = nullptr);
