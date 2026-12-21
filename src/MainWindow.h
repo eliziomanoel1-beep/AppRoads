@@ -164,10 +164,8 @@ private:
     void updateUnitsButton();
     void unitsDialog();
     void geographicLocation();
-    // Civil (MainWindowCivil.cpp): pasta do projeto, LandXML e Prospector.
-    void createProjectButton(QWidget* bar, QHBoxLayout* row);
+    // Civil (MainWindowCivil.cpp): LandXML e Prospector.
     void createCivil();
-    bool chooseProjectFolder(QString folder, bool forImport);
     void importLandXml(QString path);
     void civilZoom(const QString& key, bool select); // key: arquivo LandXML ou a marca de um objeto
     void refreshCivil();
@@ -177,18 +175,10 @@ private:
     QTreeWidget* m_explorerInfo = nullptr;
     QString m_civilSignature;
     int m_civilVersion = 0;
-    void syncCivilFolder();
-    void reloadCivilFiles();
     void exportDrawing(const QString& format, QString path);
-    QToolButton* m_projectButton = nullptr;
     QDockWidget* m_prospectorDock = nullptr;
     QTreeWidget* m_prospector = nullptr;
-    QFileSystemWatcher* m_civilWatcher = nullptr;
-    QTimer* m_civilTimer = nullptr;
-    QSet<QString> m_civilChanged;
-    std::map<QString, QByteArray> m_civilOnDisk;
     std::map<QString, QByteArray> m_civilShown;
-    QString m_civilShownFolder;
     bool m_civilRefreshQueued = false;
     void geoMap(const QString& option);
 

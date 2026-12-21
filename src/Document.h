@@ -88,7 +88,7 @@ struct DocTables
     // Dados de civil (alinhamentos, perfis, superfícies...) em LandXML, por nome de arquivo.
     // O DXF não guarda: um desenho com eles é salvo em .im3d.
     std::map<QString, QByteArray> civil;
-    // Pasta do projeto: cada item de civil fica lá como um arquivo LandXML (atalhos de dados).
+    // Pasta do projeto (antiga, só lida de arquivos velhos; não é mais usada).
     QString projectFolder;
 };
 

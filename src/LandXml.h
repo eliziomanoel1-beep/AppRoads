@@ -13,7 +13,7 @@
 
 // LandXML (como o Civil 3D importa): alinhamentos com perfis, superfícies (TIN), pontos,
 // lotes (parcels) e redes de tubulação. Por enquanto o InfoModel só mostra e lista o que foi
-// importado; cada item fica num LandXML próprio (na pasta do projeto e dentro do .im3d).
+// importado; cada item fica num LandXML próprio (dentro do .im3d).
 namespace landxml {
 
 struct Item

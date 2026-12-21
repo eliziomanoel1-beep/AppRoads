@@ -10233,8 +10233,8 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Importar pontos de um arquivo de texto (IMPORTPOINTS)</translation>
     </message>
     <message>
-        <source>Data Shortcuts</source>
-        <translation>Atalhos de dados</translation>
+        <source>Linked Data</source>
+        <translation>Dados vinculados</translation>
     </message>
     <message>
         <source>Set Working Folder</source>
@@ -10245,12 +10245,12 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Pasta do projeto (PROJECTFOLDER): cada alinhamento, perfil e superfície fica lá em LandXML</translation>
     </message>
     <message>
-        <source>Create Data Shortcuts</source>
-        <translation>Criar atalhos de dados</translation>
+        <source>Create Linked Data</source>
+        <translation>Criar dados vinculados</translation>
     </message>
     <message>
-        <source>Share objects with other drawings (CREATEDATASHORTCUTS)</source>
-        <translation>Compartilhar objetos com outros desenhos (CREATEDATASHORTCUTS)</translation>
+        <source>Share objects with other drawings (CREATELINKEDDATA)</source>
+        <translation>Compartilhar objetos com outros desenhos (CREATELINKEDDATA)</translation>
     </message>
     <message>
         <source>Location</source>
@@ -10875,14 +10875,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Sump elevation</source>
         <translation>Cota do fundo</translation>
-    </message>
-    <message>
-        <source>Data Shortcuts [no project folder]</source>
-        <translation>Atalhos de dados [sem pasta do projeto]</translation>
-    </message>
-    <message>
-        <source>Data Shortcuts [%1]</source>
-        <translation>Atalhos de dados [%1]</translation>
     </message>
     <message>
         <source>In this drawing</source>

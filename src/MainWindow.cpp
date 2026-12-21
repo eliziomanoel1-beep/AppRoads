@@ -702,7 +702,6 @@ void MainWindow::createMenus()
     exportAll->addAction(tr("Export to Civil 3D (DXF + LandXML)..."), this, [this] { runFromMenu(QStringLiteral("EXPORTCIVIL3D")); });
     QMenu* importMenu = fileMenu->addMenu(tr("&Import"));
     importMenu->addAction(tr("LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
-    fileMenu->addAction(tr("Project &Folder..."), this, [this] { runFromMenu(QStringLiteral("PROJECTFOLDER")); });
     fileMenu->addAction(tr("Pro&ject Explorer"), this, [this] { runFromMenu(QStringLiteral("PROJECTEXPLORER")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
@@ -1734,8 +1733,6 @@ void MainWindow::runCommand(const QString& text)
     } else if (isOneOf(name, {"PROSPECTOR", "TOOLSPACE", "SHOWTS", "PROJECTEXPLORER", "EXPLORER", "EXPLORADOR"})) {
         m_prospectorDock->show();
         m_prospectorDock->raise();
-    } else if (isOneOf(name, {"PROJECTFOLDER", "PASTAPROJETO", "PASTADOPROJETO"})) {
-        chooseProjectFolder(args, false);
     } else if (isOneOf(name, {"GEOMAP", "MAPA"})) {
         geoMap(argsUpper);
     } else if (isOneOf(name, {"CONVCOORD", "CONVERTCOORD", "CONVERTERCOORD"})) {
@@ -3658,7 +3655,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
         QFile::remove(bak);
         QFile::copy(path, bak);
     }
-    if (native ? !im3d::writeFile(path, *m_doc, m_doc->projectFolder(), &error) : !writeDxfFile(path, *m_doc, &error, saveVersion)) {
+    if (native ? !im3d::writeFile(path, *m_doc, QString(), &error) : !writeDxfFile(path, *m_doc, &error, saveVersion)) {
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
@@ -5645,7 +5642,6 @@ void MainWindow::createFileTabs(QWidget* canvas)
     connect(plus, &QToolButton::clicked, this, [this] { newDrawing(); });
     row->addWidget(plus);
     row->addStretch();
-    createProjectButton(bar, row);
     col->addWidget(bar);
 
     m_centerStack = new QStackedWidget(central);

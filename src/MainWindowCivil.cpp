@@ -1,4 +1,5 @@
-// InfoModel 3D (civil): pasta do projeto, importação de LandXML e o Prospector.
+// InfoModel 3D (civil): importação de LandXML e o Prospector.
+// Os dados de civil ficam dentro do desenho (.im3d); para levar a outro programa: Arquivo > Exportar.
 // Por enquanto só o que foi importado: mostrar e listar (sem ferramentas de criação).
 #include "MainWindow.h"
 
@@ -45,58 +46,7 @@ QString lastFolder()
     return folder.isEmpty() ? QDir::homePath() : folder;
 }
 
-QString civilDir(const QString& projectFolder) { return QDir(projectFolder).filePath(QStringLiteral("Civil")); }
 } // namespace
-
-void MainWindow::createProjectButton(QWidget* bar, QHBoxLayout* row)
-{
-    // Pasta do projeto: bem à vista, ao lado das abas dos desenhos.
-    m_projectButton = new QToolButton(bar);
-    m_projectButton->setObjectName(QStringLiteral("ProjectFolderButton"));
-    m_projectButton->setPopupMode(QToolButton::InstantPopup);
-    m_projectButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    m_projectButton->setFocusPolicy(Qt::NoFocus);
-    auto* menu = new QMenu(m_projectButton);
-    menu->addAction(tr("Set Project Folder..."), this, [this] { chooseProjectFolder(QString(), false); });
-    menu->addAction(tr("Open Project Folder"), this, [this] {
-        if (!m_doc->projectFolder().isEmpty())
-            QDesktopServices::openUrl(QUrl::fromLocalFile(m_doc->projectFolder()));
-    });
-    menu->addSeparator();
-    menu->addAction(tr("Import LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
-    menu->addAction(tr("Project Explorer"), this, [this] { runFromMenu(QStringLiteral("PROJECTEXPLORER")); });
-    m_projectButton->setMenu(menu);
-    row->addWidget(m_projectButton);
-    row->addSpacing(6);
-}
-
-bool MainWindow::chooseProjectFolder(QString folder, bool forImport)
-{
-    folder = folder.trimmed();
-    if (folder.size() >= 2 && folder.startsWith(QLatin1Char('"')) && folder.endsWith(QLatin1Char('"')))
-        folder = folder.mid(1, folder.size() - 2);
-    if (folder.isEmpty()) {
-        if (forImport)
-            QMessageBox::information(this, QStringLiteral("InfoModel 3D"),
-                                     tr("Choose the project folder.\n\nEach alignment, profile and surface is kept there as a "
-                                        "LandXML file (in the Civil folder), saved on every change, and reloaded when the file "
-                                        "changes outside InfoModel 3D."));
-        const QString start = !m_doc->projectFolder().isEmpty() ? m_doc->projectFolder()
-                              : !m_filePath.isEmpty()           ? QFileInfo(m_filePath).absolutePath()
-                                                                : lastFolder();
-        folder = QFileDialog::getExistingDirectory(this, tr("Project Folder"), start);
-        if (folder.isEmpty())
-            return false;
-    }
-    if (!QDir().mkpath(folder)) {
-        m_commandLine->print(tr("Could not create the folder %1.").arg(QDir::toNativeSeparators(folder)));
-        return false;
-    }
-    folder = QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
-    m_doc->setProjectFolder(folder, tr("Project folder"));
-    m_commandLine->print(tr("Project folder: %1").arg(QDir::toNativeSeparators(folder)));
-    return true;
-}
 
 void MainWindow::importLandXml(QString path)
 {
@@ -125,8 +75,6 @@ void MainWindow::importLandXml(QString path)
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"), tr("LandXML not imported:\n%1").arg(error));
         return;
     }
-    if (m_doc->projectFolder().isEmpty())
-        chooseProjectFolder(QString(), true);
     showDrawing();
     QApplication::setOverrideCursor(Qt::WaitCursor);
     // Layers do Civil (como no modelo do Civil 3D), se ainda não existem.
@@ -399,10 +347,6 @@ void MainWindow::createCivil()
             menu.addSeparator();
         }
         if (!file.isEmpty()) {
-            if (!m_doc->projectFolder().isEmpty())
-                menu.addAction(tr("Show LandXML file in the project folder"), this, [this] {
-                    QDesktopServices::openUrl(QUrl::fromLocalFile(civilDir(m_doc->projectFolder())));
-                });
             menu.addAction(tr("Remove %1 from drawing").arg(file), this, [this, file] {
                 std::vector<std::pair<quint64, EntityPtr>> gone;
                 for (const auto& [id, e] : m_doc->entities())
@@ -419,15 +363,6 @@ void MainWindow::createCivil()
         menu.exec(m_prospector->viewport()->mapToGlobal(at));
     });
 
-    m_civilWatcher = new QFileSystemWatcher(this);
-    m_civilTimer = new QTimer(this);
-    m_civilTimer->setSingleShot(true);
-    m_civilTimer->setInterval(500);
-    connect(m_civilWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString& path) {
-        m_civilChanged.insert(path);
-        m_civilTimer->start();
-    });
-    connect(m_civilTimer, &QTimer::timeout, this, &MainWindow::reloadCivilFiles);
     auto later = [this] {
         if (!m_civilRefreshQueued) {
             m_civilRefreshQueued = true;
@@ -553,25 +488,9 @@ void MainWindow::civilReport(int kind, const QString& title)
 void MainWindow::refreshCivil()
 {
     m_civilRefreshQueued = false;
-    if (!m_projectButton)
+    if (!m_prospectorDock)
         return;
-    const QString folder = m_doc->projectFolder();
     const auto& civil = m_doc->civilData();
-    // Botão da pasta do projeto.
-    const bool set = !folder.isEmpty();
-    m_projectButton->setText(set ? tr("📁  Project: %1").arg(QFileInfo(folder).fileName().isEmpty() ? folder : QFileInfo(folder).fileName())
-                                 : tr("📁  No project folder"));
-    m_projectButton->setToolTip(set ? tr("Project folder: %1\nCivil data (LandXML) is kept in %2")
-                                          .arg(QDir::toNativeSeparators(folder), QDir::toNativeSeparators(civilDir(folder)))
-                                    : tr("Choose the project folder: alignments, profiles and surfaces are kept there as LandXML"));
-    m_projectButton->setStyleSheet(
-        set ? QStringLiteral("QToolButton { color: #d1fae5; background: #14532d; border: 1px solid #22c55e; border-radius: 4px; "
-                             "padding: 2px 10px; font-weight: 600; } QToolButton:hover { background: #166534; }"
-                             "QToolButton::menu-indicator { image: none; }")
-            : QStringLiteral("QToolButton { color: #1f1300; background: #f59e0b; border: 1px solid #fbbf24; border-radius: 4px; "
-                             "padding: 2px 10px; font-weight: 600; } QToolButton:hover { background: #fbbf24; }"
-                             "QToolButton::menu-indicator { image: none; }"));
-
     // LandXML mudou? (compara pelo compartilhamento dos dados: sem ler megabytes a cada mudança do desenho)
     auto same = [](const std::map<QString, QByteArray>& a, const std::map<QString, QByteArray>& b) {
         if (a.size() != b.size())
@@ -581,19 +500,16 @@ void MainWindow::refreshCivil()
                 return false;
         return true;
     };
-    const bool dataChanged = !same(civil, m_civilShown) || folder != m_civilShownFolder;
-    if (dataChanged) {
+    if (!same(civil, m_civilShown)) {
         m_civilShown = civil;
-        m_civilShownFolder = folder;
         ++m_civilVersion;
-        syncCivilFolder();
     }
     // A árvore só é feita com o painel aberto (abrir o painel a atualiza).
     if (!m_prospectorDock->isVisible())
         return;
     // Objetos de civil do desenho (a árvore só é refeita quando eles mudam).
     std::vector<std::pair<quint64, const CivilEntity*>> objs;
-    QString signature = folder + QLatin1Char('\n') + currentDocName();
+    QString signature = currentDocName();
     for (const auto& [id, e] : m_doc->entities())
         if (e->type() == EntityType::Civil) {
             objs.push_back({id, static_cast<const CivilEntity*>(e.get())});
@@ -604,7 +520,7 @@ void MainWindow::refreshCivil()
         return;
     m_civilSignature = signature;
 
-    // Árvore como no Civil 3D: o desenho e, abaixo, os atalhos de dados da pasta do projeto.
+    // Árvore como no Civil 3D: o desenho e os seus objetos de civil.
     QSet<QString> expanded;
     std::function<void(QTreeWidgetItem*, const QString&)> remember = [&](QTreeWidgetItem* it, const QString& path) {
         const QString p = path + QLatin1Char('/') + it->text(0);
@@ -764,142 +680,20 @@ void MainWindow::refreshCivil()
     alignments->setText(1, QString::number(centerline->childCount() + offsetAl->childCount() + curbAl->childCount() + miscAl->childCount()));
     pipeNets->setText(1, QString::number(networks->childCount()));
 
-    // Atalhos de dados: os LandXML da pasta do projeto (cada alinhamento, superfície, rede fica num arquivo).
-    const QString dsTitle = folder.isEmpty() ? tr("Data Shortcuts [no project folder]") : tr("Data Shortcuts [%1]").arg(QDir::toNativeSeparators(folder));
-    auto* shortcuts = new QTreeWidgetItem(m_prospector, {dsTitle});
-    shortcuts->setIcon(0, Icons::get(QStringLiteral("civ_shortcut")));
-    shortcuts->setFont(0, bold);
-    auto* dsSurfaces = node(shortcuts, tr("Surfaces"), "civ_surface");
-    auto* dsAlignments = node(shortcuts, tr("Alignments"), "civ_alignment");
-    auto* dsPipes = node(shortcuts, tr("Pipe Networks"), "civ_pipes");
-    auto* dsPressure = node(shortcuts, tr("Pressure Networks"), "civ_pipes");
-    auto* dsFrames = node(shortcuts, tr("View Frame Groups"), "civ_profileview");
-    if (!folder.isEmpty()) {
-        const QDir dir(civilDir(folder));
-        for (const QFileInfo& fi : dir.entryInfoList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
-            const QString f = fi.fileName();
-            QTreeWidgetItem* parent = f.startsWith(QLatin1String("Surface")) ? dsSurfaces
-                                      : f.startsWith(QLatin1String("Alignment")) ? dsAlignments
-                                      : f.startsWith(QLatin1String("Pipe Network")) ? dsPipes
-                                                                                    : nullptr;
-            if (!parent)
-                continue;
-            QTreeWidgetItem* it = node(parent, fi.completeBaseName().section(QStringLiteral(" - "), 1), nullptr,
-                                       civil.count(f) ? tr("In this drawing") : tr("Not in this drawing"));
-            it->setData(0, kFileRole, civil.count(f) ? f : QString());
-            if (civil.count(f))
-                it->setData(0, kKeyRole, landxml::tag(f));
-        }
-    }
-    for (QTreeWidgetItem* c : {dsSurfaces, dsAlignments, dsPipes, dsPressure, dsFrames})
-        finishCollection(c);
-
     // Volta o que estava aberto (na primeira vez: o desenho e os grupos com objetos).
     std::function<void(QTreeWidgetItem*, const QString&)> restore = [&](QTreeWidgetItem* it, const QString& path) {
         const QString p = path + QLatin1Char('/') + it->text(0);
         if (first ? (it == drawing || it == alignments || it == centerline || it == pipeNets || it == networks || it == sites
-                     || it == surfaces || it == shortcuts)
+                     || it == surfaces)
                   : expanded.contains(p))
             it->setExpanded(true);
         for (int i = 0; i < it->childCount(); ++i)
             restore(it->child(i), p);
     };
     restore(drawing, QString());
-    restore(shortcuts, QString());
-    if (first) {
+    if (first)
         drawing->setExpanded(true);
-        shortcuts->setExpanded(true);
-    }
     m_explorerInfo->clear();
-}
-
-void MainWindow::syncCivilFolder()
-{
-    // Cada item de civil fica na pasta do projeto como LandXML (gravado quando muda).
-    if (!m_civilWatcher->files().isEmpty())
-        m_civilWatcher->removePaths(m_civilWatcher->files());
-    const QString folder = m_doc->projectFolder();
-    const auto& civil = m_doc->civilData();
-    if (folder.isEmpty() || civil.empty())
-        return;
-    const QString dir = civilDir(folder);
-    if (!QDir().mkpath(dir)) {
-        m_commandLine->print(tr("Could not create the folder %1.").arg(QDir::toNativeSeparators(dir)));
-        return;
-    }
-    QStringList watch;
-    for (const auto& [file, xml] : civil) {
-        const QString path = QDir(dir).filePath(file);
-        QFile f(path);
-        QByteArray disk;
-        if (f.open(QIODevice::ReadOnly))
-            disk = f.readAll();
-        f.close();
-        if (disk != xml) {
-            QFile out(path);
-            if (out.open(QIODevice::WriteOnly)) {
-                out.write(xml);
-                out.close();
-            } else {
-                m_commandLine->print(tr("Could not write %1.").arg(QDir::toNativeSeparators(path)));
-                continue;
-            }
-        }
-        m_civilOnDisk[path] = xml;
-        watch << path;
-    }
-    if (!watch.isEmpty())
-        m_civilWatcher->addPaths(watch);
-}
-
-void MainWindow::reloadCivilFiles()
-{
-    // Um LandXML da pasta do projeto mudou fora do InfoModel: recarrega aquele item.
-    const QSet<QString> changed = std::exchange(m_civilChanged, {});
-    auto civil = m_doc->civilData();
-    bool any = false;
-    std::vector<std::pair<quint64, EntityPtr>> gone;
-    std::vector<EntityPtr> add;
-    QStringList names;
-    for (const QString& path : changed) {
-        const QString file = QFileInfo(path).fileName();
-        const auto it = civil.find(file);
-        if (it == civil.end())
-            continue;
-        QFile f(path);
-        if (!f.open(QIODevice::ReadOnly)) {
-            m_commandLine->print(tr("Project folder: %1 was removed or renamed (the drawing keeps its copy).").arg(file));
-            continue;
-        }
-        const QByteArray data = f.readAll();
-        if (data == it->second || data.isEmpty())
-            continue;
-        if (landxml::kindOf(data).isEmpty()) {
-            m_commandLine->print(tr("Project folder: %1 changed but is not valid LandXML; not reloaded.").arg(file));
-            continue;
-        }
-        it->second = data;
-        m_civilOnDisk[path] = data;
-        for (const auto& [id, e] : m_doc->entities())
-            if (landxml::fileOfTag(e->xinfo) == file)
-                gone.push_back({id, nullptr});
-        for (EntityPtr& e : landxml::entities(file, data))
-            add.push_back(std::move(e));
-        names << file;
-        any = true;
-    }
-    // Alguns programas trocam o arquivo inteiro: volta a observar.
-    for (const QString& path : changed)
-        if (QFileInfo::exists(path) && !m_civilWatcher->files().contains(path))
-            m_civilWatcher->addPath(path);
-    if (!any)
-        return;
-    const QString what = tr("Reload %1").arg(names.join(QStringLiteral(", ")));
-    m_doc->beginUndoGroup();
-    m_doc->modifyEntities(gone, add, what);
-    m_doc->setCivilData(std::move(civil), what);
-    m_doc->endUndoGroup();
-    m_commandLine->print(tr("Project folder: %1 changed and was reloaded.").arg(names.join(QStringLiteral(", "))));
 }
 
 // ---------------------------------------------------------------- File > Export
@@ -1015,7 +809,7 @@ bool MainWindow::isCivilPending(const QString& name) const
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATEFEATURELINES", "GRADINGTOOLS", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
         "CREATEPARCELBYLAYOUT", "CREATEPARCELFROMOBJECTS", "CREATESAMPLELINES", "CREATESECTIONVIEW", "CREATEMULTIPLESECTIONVIEW",
-        "SURVEYTOOLS", "CREATEDATASHORTCUTS", "ADDLABELS", "ADDTABLES",
+        "SURVEYTOOLS", "CREATELINKEDDATA", "ADDLABELS", "ADDTABLES",
         "EDITFEATURELINE", "EDITGRADING", "EDITPARCEL", "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "EDITSAMPLELINES", "EDITSECTIONVIEW", "ANALYZESURFACE",
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
@@ -1056,8 +850,6 @@ void MainWindow::createCivilRibbon()
                        run("PROJECTEXPLORER"));
     palettes->addSmall(ic("properties"), tr("Properties"), tr("Properties palette (PROPERTIES)"), run("PROPERTIES"));
     palettes->addSmall(ic("layers"), tr("Layers"), tr("Layer Properties Manager (LAYER)"), run("LAYER"));
-    palettes->addSmall(ic("civ_folder"), tr("Project Folder"), tr("Project folder: where alignments, profiles and surfaces are kept as LandXML (PROJECTFOLDER)"),
-                       run("PROJECTFOLDER"));
 
     RibbonPanel* ground = m_ribbon->addPanel(home, tr("Create Ground Data"));
     dropdown(ground, tr("Points"), "civ_points", tr("Create COGO points (CREATEPOINTS)"),
@@ -1110,10 +902,8 @@ void MainWindow::createCivilRibbon()
     import->addLarge(ic("civ_landxmlin"), tr("LandXML"), tr("Import LandXML: alignments, profiles, surfaces, points, parcels, pipe networks (LANDXMLIN)"),
                      run("LANDXMLIN"));
     import->addLarge(ic("civ_points"), tr("Points from File"), tr("Import points from a text file (IMPORTPOINTS)"), run("IMPORTPOINTS"));
-    RibbonPanel* data = m_ribbon->addPanel(insert, tr("Data Shortcuts"));
-    data->addLarge(ic("civ_folder"), tr("Set Working Folder"), tr("Project folder (PROJECTFOLDER): each alignment, profile and surface is kept there as LandXML"),
-                   run("PROJECTFOLDER"));
-    data->addSmall(ic("civ_shortcut"), tr("Create Data Shortcuts"), tr("Share objects with other drawings (CREATEDATASHORTCUTS)"), run("CREATEDATASHORTCUTS"));
+    RibbonPanel* data = m_ribbon->addPanel(insert, tr("Linked Data"));
+    data->addSmall(ic("civ_shortcut"), tr("Create Linked Data"), tr("Share objects with other drawings (CREATELINKEDDATA)"), run("CREATELINKEDDATA"));
     RibbonPanel* location = m_ribbon->addPanel(insert, tr("Location"));
     location->addLarge(ic("civ_geolocation"), tr("Set Location"), tr("Geographic location and map (GEOGRAPHICLOCATION)"), run("GEOGRAPHICLOCATION"));
     location->addSmall(ic("coordsys"), tr("Coordinate System"), tr("Drawing coordinate system (COORDSYS)"), run("COORDSYS"));

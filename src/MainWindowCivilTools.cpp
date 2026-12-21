@@ -1,6 +1,6 @@
 // Comandos de criação e edição do InfoModel 3D (como no Civil 3D): pontos COGO e grupos,
 // superfícies TIN, alinhamentos e perfis (perfil do terreno, vista de perfil e greide).
-// Cada objeto é guardado como LandXML (Document::civilData, pasta do projeto, .im3d); o cálculo
+// Cada objeto é guardado como LandXML (Document::civilData, gravado no .im3d); o cálculo
 // fica em CivilDesign.cpp e o desenho em LandXml.cpp / CivilViews.cpp.
 #include "MainWindow.h"
 
@@ -496,8 +496,6 @@ void MainWindow::civImportPoints(QString path)
             used.insert(p.number);
         }
     }
-    if (m_doc->projectFolder().isEmpty())
-        chooseProjectFolder(QString(), true);
     QApplication::setOverrideCursor(Qt::WaitCursor);
     civAddPoints(groupName, pts, tr("Import Points"));
     QApplication::restoreOverrideCursor();
@@ -837,8 +835,6 @@ void MainWindow::civCreateSurface(bool fromPoints)
         m_commandLine->print(tr("CREATESURFACE: no triangles (points in a line, or the maximum side is too small)."));
         return;
     }
-    if (m_doc->projectFolder().isEmpty())
-        chooseProjectFolder(QString(), true);
     QApplication::setOverrideCursor(Qt::WaitCursor);
     applyCivil({{fileName(QStringLiteral("Surface"), surfName), surfaceXml(m)}}, tr("Create Surface"), true);
     QApplication::restoreOverrideCursor();
@@ -1066,8 +1062,6 @@ void MainWindow::civAlignmentLayout()
         st->a.elems = fromPIs(st->pis, st->radii, &warnings);
         for (const QString& w : warnings)
             m_commandLine->print(tr("Curve reduced to fit between the tangents: %1").arg(w));
-        if (m_doc->projectFolder().isEmpty())
-            chooseProjectFolder(QString(), true);
         applyCivil({{fileName(QStringLiteral("Alignment"), st->a.name), alignmentXml(st->a)}}, tr("Create Alignment"), false);
         m_commandLine->print(tr("Alignment \"%1\" created: length %2 m, %3 to %4.")
                                  .arg(st->a.name, QString::number(st->a.length(), 'f', 3), stationText(st->a.staStart),
@@ -1140,8 +1134,6 @@ void MainWindow::civAlignmentFromObject()
         a.desc = f.desc->text().trimmed();
         a.staStart = f.sta->value();
         a.elems = elems;
-        if (m_doc->projectFolder().isEmpty())
-            chooseProjectFolder(QString(), true);
         m_doc->beginUndoGroup();
         if (erase->isChecked())
             m_doc->modifyEntities({{id, nullptr}}, {}, tr("Create Alignment"));

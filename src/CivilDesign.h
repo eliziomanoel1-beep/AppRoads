@@ -11,8 +11,8 @@
 #include <vector>
 
 // Ferramentas de criação do InfoModel 3D (como no Civil 3D): pontos COGO, superfícies TIN,
-// alinhamentos e perfis. Tudo é guardado como LandXML (um arquivo por item, na pasta do projeto
-// e dentro do .im3d); aqui só a parte de cálculo e de montar/ler o LandXML, sem janelas.
+// alinhamentos e perfis. Tudo é guardado como LandXML (um item por arquivo,
+// dentro do .im3d); aqui só a parte de cálculo e de montar/ler o LandXML, sem janelas.
 namespace civildesign {
 
 struct P3
