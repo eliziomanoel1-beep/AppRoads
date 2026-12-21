@@ -1,2 +1,4 @@
 // Icone do InfoModel 3D no executavel (e no atalho da area de trabalho).
 IDI_ICON1 ICON "../resources/brand/infomodel3d.ico"
+// Icone dos arquivos .im3d no Windows (indice 1 do executavel).
+IDI_ICON2 ICON "../resources/brand/arquivo-im3d.ico"

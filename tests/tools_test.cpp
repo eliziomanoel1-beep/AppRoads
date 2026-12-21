@@ -1,4 +1,4 @@
-﻿// Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
+// Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
 #include "../src/Calc.h"
@@ -21,6 +21,7 @@
 #include <QFile>
 #include "../src/ClipboardData.h"
 #include "../src/Solid3D.h"
+#include "../src/Im3d.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -3803,6 +3804,25 @@ int main(int argc, char* argv[])
             }
         CHECK(found == 1);
         CHECK(writeDxfData(d).contains("AcDbSubDMesh"));
+        // .im3d: ZIP com o desenho, os sólidos e os dados de civil; o DXF não guarda civil.
+        {
+            CHECK(im3d::dxfLosses(d).isEmpty());
+            d.setCivilData({{QStringLiteral("eixo.xml"), QByteArray("<LandXML/>")}}, "civil");
+            CHECK(im3d::dxfLosses(d).size() == 1);
+            const QString file = QDir::temp().filePath(QStringLiteral("approads_test.im3d"));
+            CHECK(im3d::writeFile(file, d, QStringLiteral("C:/Projeto"), &error));
+            DxfDrawing nat;
+            QString folder;
+            CHECK(im3d::readFile(file, nat, &folder, &error) && folder == QStringLiteral("C:/Projeto"));
+            CHECK(nat.tables.civil.size() == 1 && nat.tables.civil.begin()->second == QByteArray("<LandXML/>"));
+            int ns = 0;
+            for (const EntityPtr& e : nat.entities)
+                ns += e->type() == EntityType::Modeler && static_cast<const ModelerEntity&>(*e).isOwnSolid();
+            CHECK(ns == 1);
+            QFile::remove(file);
+            d.undoStack()->undo();
+            CHECK(d.civilData().empty());
+        }
         if (const QString out = qEnvironmentVariable("APPROADS_BOX_DXF"); !out.isEmpty()) {
             QUndoStack st2;
             Document d2(&st2);

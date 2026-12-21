@@ -85,6 +85,9 @@ struct DocTables
     DrawingUnits units; // UNITS (LUNITS, AUNITS, ANGBASE, INSUNITS...)
     int geoMap = 0;     // GEOMAP: 0 desligado, 1 ruas (OpenStreetMap); precisa do COORDSYS
     int xclipFrame = 2; // XCLIPFRAME: 0 escondido, 1 mostra e plota, 2 mostra e não plota
+    // Dados de civil (alinhamentos, perfis, superfícies...) em LandXML, por nome de arquivo.
+    // O DXF não guarda: um desenho com eles é salvo em .im3d.
+    std::map<QString, QByteArray> civil;
 };
 
 // Uma alteração de objeto: before nulo = não existia; after nulo = foi apagado.
@@ -236,6 +239,8 @@ public:
     void setUnits(const DrawingUnits& u, const QString& description);
     int geoMap() const { return m_tables.geoMap; }
     void setGeoMap(int mode, const QString& description);
+    const std::map<QString, QByteArray>& civilData() const { return m_tables.civil; }
+    void setCivilData(std::map<QString, QByteArray> civil, const QString& description);
     int xclipFrame() const { return m_tables.xclipFrame; }
     void setXclipFrame(int mode) { m_tables.xclipFrame = std::clamp(mode, 0, 2); emit changed(); }
     void setCoordSystem(const QString& key, const QString& description);

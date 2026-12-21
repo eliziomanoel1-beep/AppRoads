@@ -783,6 +783,15 @@ void Document::setGeoMap(int mode, const QString& description)
     commit({}, tables, description);
 }
 
+void Document::setCivilData(std::map<QString, QByteArray> civil, const QString& description)
+{
+    if (civil == m_tables.civil)
+        return;
+    DocTables tables = m_tables;
+    tables.civil = std::move(civil);
+    commit({}, tables, description);
+}
+
 void Document::setCoordSystem(const QString& key, const QString& description)
 {
     if (key == m_tables.coordSystem)

@@ -1,3 +1,4 @@
+#include "Im3d.h"
 #include "MainWindow.h"
 #include "UnitsDialog.h"
 #include "Theme.h"
@@ -3470,7 +3471,9 @@ bool MainWindow::openDrawing(QString path)
     if (m_tools->isActive())
         m_tools->cancel();
     if (path.isEmpty()) {
-        path = QFileDialog::getOpenFileName(this, tr("Open Drawing"), lastFolder(), tr("DXF drawing (*.dxf)"));
+        path = QFileDialog::getOpenFileName(this, tr("Open Drawing"), lastFolder(),
+                                            tr("Drawings (*.dxf *.im3d)") + QStringLiteral(";;") + tr("DXF drawing (*.dxf)")
+                                                + QStringLiteral(";;") + tr("InfoModel 3D drawing (*.im3d)"));
         if (path.isEmpty())
             return false;
     }
@@ -3488,8 +3491,10 @@ bool MainWindow::openDrawing(QString path)
     DxfDrawing drawing;
     QString error;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = readDxfFile(path, drawing, &error);
-    if (ok) {
+    const bool native = im3d::isIm3dPath(path);
+    QString projectFolder;
+    const bool ok = native ? im3d::readFile(path, drawing, &projectFolder, &error) : readDxfFile(path, drawing, &error);
+    if (ok && !native) {
         // Sólidos 3D: a malha para mostrar vem do conversor do AutoCAD (quando o arquivo não traz).
         const int solids = fillModelerFromAcad(path, drawing);
         if (solids < 0)
@@ -3549,19 +3554,53 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
         const QString suggestion = m_filePath.isEmpty() ? lastFolder() + QStringLiteral("/") + currentDocName()
                                                         : m_filePath;
         // Tipos de arquivo: uma versão de DXF em cada (como o AutoCAD); a padrão já escolhida.
+        // O programa confere o desenho: se o DXF guarda tudo, já sugere DXF; senão, .im3d.
+        const QStringList losses = im3d::dxfLosses(*m_doc);
+        const QString nativeFilter = tr("InfoModel 3D drawing (*.im3d)");
         QStringList filters;
+        filters << nativeFilter;
         for (DxfVersion v : dxfVersions())
             filters << dxfVersionLabel(v) + QStringLiteral(" (*.dxf)");
         QString selected = dxfVersionLabel(version.value_or(dxfDefaultVersion())) + QStringLiteral(" (*.dxf)");
-        path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), suggestion, filters.join(QStringLiteral(";;")), &selected);
+        QString start = suggestion;
+        if (!losses.isEmpty()) {
+            selected = nativeFilter;
+            start = QFileInfo(suggestion).absolutePath() + QLatin1Char('/') + QFileInfo(suggestion).completeBaseName() + QStringLiteral(".im3d");
+            m_commandLine->print(tr("This drawing has data that DXF does not keep (%1): it will be saved as .im3d.").arg(losses.join(QStringLiteral(", "))));
+        } else {
+            m_commandLine->print(tr("This drawing can be saved as DXF: nothing is lost."));
+        }
+        path = QFileDialog::getSaveFileName(this, tr("Save Drawing As"), start, filters.join(QStringLiteral(";;")), &selected);
         if (path.isEmpty())
             return false;
+        if (selected == nativeFilter && !im3d::isIm3dPath(path))
+            path = QFileInfo(path).absolutePath() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".im3d");
         for (DxfVersion v : dxfVersions())
             if (selected.startsWith(dxfVersionLabel(v)))
                 version = v;
     }
-    if (!path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive))
+    const bool native = im3d::isIm3dPath(path);
+    if (!native && !path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive))
         path += QStringLiteral(".dxf");
+    if (!native) {
+        // DXF num desenho com dados que ele não guarda: pergunta antes.
+        const QStringList losses = im3d::dxfLosses(*m_doc);
+        if (!losses.isEmpty()) {
+            QMessageBox box(QMessageBox::Warning, QStringLiteral("InfoModel 3D"),
+                            tr("DXF does not keep everything in this drawing:\n%1\n\nSave as .im3d (InfoModel 3D) to keep it all?")
+                                .arg(losses.join(QLatin1Char('\n'))),
+                            QMessageBox::NoButton, this);
+            QPushButton* asNative = box.addButton(tr("Save as .im3d"), QMessageBox::AcceptRole);
+            QPushButton* asDxf = box.addButton(tr("Save DXF anyway"), QMessageBox::DestructiveRole);
+            box.addButton(QMessageBox::Cancel);
+            box.setDefaultButton(asNative);
+            box.exec();
+            if (box.clickedButton() == asNative)
+                return saveDrawingAsVersion(QFileInfo(path).absolutePath() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".im3d"), std::nullopt);
+            if (box.clickedButton() != asDxf)
+                return false;
+        }
+    }
     path = QFileInfo(path).absoluteFilePath();
     QString error;
     const DxfVersion saveVersion = version.value_or(dxfDefaultVersion());
@@ -3571,7 +3610,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
         QFile::remove(bak);
         QFile::copy(path, bak);
     }
-    if (!writeDxfFile(path, *m_doc, &error, saveVersion)) {
+    if (native ? !im3d::writeFile(path, *m_doc, QString(), &error) : !writeDxfFile(path, *m_doc, &error, saveVersion)) {
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
@@ -3582,7 +3621,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
     updateTitle();
     StartPage::addRecent(path);
     saveThumbnail();
-    m_commandLine->print(tr("Saved %1 (%2).").arg(QDir::toNativeSeparators(path), dxfVersionLabel(saveVersion)));
+    m_commandLine->print(tr("Saved %1 (%2).").arg(QDir::toNativeSeparators(path), native ? tr("InfoModel 3D drawing") : dxfVersionLabel(saveVersion)));
     if (saveVersion == DxfVersion::R12)
         m_commandLine->print(tr("R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts."));
     return true;

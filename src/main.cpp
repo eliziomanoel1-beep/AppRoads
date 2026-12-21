@@ -29,6 +29,37 @@
 
 #include <memory>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shlobj.h>
+#endif
+
+namespace {
+// Arquivos .im3d no Windows: ícone próprio (índice 1 do .exe) e abrir com dois cliques.
+// Só para o usuário atual (HKCU), sem pedir administrador; refeito se o programa mudar de lugar.
+void registerIm3dFiles()
+{
+#ifdef Q_OS_WIN
+    const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+    QSettings classes(QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes"), QSettings::NativeFormat);
+    const QString progId = QStringLiteral("InfoModel3D.Drawing");
+    const QString command = QStringLiteral("\"%1\" \"%2\"").arg(exe, QStringLiteral("%1"));
+    if (classes.value(QStringLiteral(".im3d/Default")).toString() == progId
+        && classes.value(progId + QStringLiteral("/shell/open/command/Default")).toString() == command)
+        return;
+    classes.setValue(QStringLiteral(".im3d/Default"), progId);
+    classes.setValue(progId + QStringLiteral("/Default"), QStringLiteral("InfoModel 3D Drawing"));
+    classes.setValue(progId + QStringLiteral("/DefaultIcon/Default"), QStringLiteral("\"%1\",1").arg(exe));
+    classes.setValue(progId + QStringLiteral("/shell/open/command/Default"), command);
+    classes.sync();
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+#endif
+}
+} // namespace
+
 namespace {
 
 // Tema escuro moderno: superfícies em camadas, cantos arredondados, um só azul de destaque.
@@ -306,6 +337,8 @@ int main(int argc, char* argv[])
     window.show();
     if (splash)
         QTimer::singleShot(700, splash.get(), [&] { splash->finish(&window); });
+    if (!parser.isSet(QStringLiteral("script")) && !parser.isSet(QStringLiteral("screenshot")))
+        registerIm3dFiles();
     if (!parser.positionalArguments().isEmpty())
         window.openDrawing(parser.positionalArguments().constFirst());
     else if (!parser.isSet(QStringLiteral("script")))

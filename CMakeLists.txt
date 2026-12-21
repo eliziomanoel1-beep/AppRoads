@@ -24,6 +24,8 @@ qt_add_executable(AppRoads WIN32
     src/Modeler.cpp
     src/Solid3D.h
     src/Solid3D.cpp
+    src/Im3d.h
+    src/Im3d.cpp
     src/ToolManagerSolid.cpp
     src/Boundary.h
     src/Boundary.cpp
@@ -159,6 +161,7 @@ qt_add_resources(AppRoads "brand"
 )
 if(WIN32)
     target_sources(AppRoads PRIVATE src/app.rc)
+    target_link_libraries(AppRoads PRIVATE shell32)
 endif()
 
 # TraduÃ§Ã£o para portuguÃªs (o inglÃªs Ã© o idioma do cÃ³digo-fonte)
@@ -190,6 +193,8 @@ qt_add_executable(tools_test
     src/Modeler.cpp
     src/Solid3D.h
     src/Solid3D.cpp
+    src/Im3d.h
+    src/Im3d.cpp
     src/ToolManagerSolid.cpp
     src/Document.cpp
     src/ToolManager.cpp
