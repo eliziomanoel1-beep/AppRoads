@@ -2,6 +2,7 @@
 
 #include "CivilEntity.h"
 #include "Drainage.h"
+#include "CivilDesign.h"
 #include "Modeler.h"
 
 #include <QCoreApplication>
@@ -36,6 +37,10 @@ const QString kParcels = QStringLiteral("C-PROP");
 const QString kParcelsText = QStringLiteral("C-PROP-TEXT");
 const QString kPipes = QStringLiteral("C-UTIL-PIPE");
 const QString kStructs = QStringLiteral("C-UTIL-STRC");
+const QString kProfView = QStringLiteral("C-ROAD-PROF-GRID");
+const QString kProfViewText = QStringLiteral("C-ROAD-PROF-TEXT");
+const QString kProfEG = QStringLiteral("C-ROAD-PROF-EG");
+const QString kProfFG = QStringLiteral("C-ROAD-PROF-FG");
 
 const QStringList kHeader = {QStringLiteral("Units"), QStringLiteral("CoordinateSystem"), QStringLiteral("Project"),
                              QStringLiteral("Application"), QStringLiteral("FeatureDictionary")};
@@ -380,7 +385,8 @@ std::shared_ptr<CivilEntity> alignmentEntity(const QString& file, const QDomElem
 
 // Curvas de nível de um TIN: segmentos por triângulo, ligados em polilinhas.
 void contours(const std::vector<ModelerEntity::V3>& v, const std::vector<std::array<int, 3>>& tris, double zmin, double zmax,
-              const QString& file, std::vector<EntityPtr>& out, double* minorOut = nullptr, double* majorOut = nullptr)
+              const QString& file, std::vector<EntityPtr>& out, double* minorOut = nullptr, double* majorOut = nullptr,
+              double minorWanted = 0, double majorWanted = 0)
 {
     const double range = zmax - zmin;
     if (range <= 1e-9)
@@ -392,7 +398,10 @@ void contours(const std::vector<ModelerEntity::V3>& v, const std::vector<std::ar
             minor = s;
             break;
         }
-    const double major = minor * 5;
+    // Intervalo escolhido na superfície (EDITSURFACE), com limite de 2000 curvas.
+    if (minorWanted > 0 && range / minorWanted <= 2000)
+        minor = minorWanted;
+    const double major = majorWanted > minor ? majorWanted : minor * 5;
     if (minorOut)
         *minorOut = minor;
     if (majorOut)
@@ -536,8 +545,16 @@ std::shared_ptr<CivilEntity> surfaceEntity(const QString& file, const QDomElemen
             perimeter += dist({a.x, a.y}, {b.x, b.y});
             out.push_back(tagged(l, kTopoBorder, file));
         }
-    double minor = 0, major = 0;
-    contours(mesh->verts, mesh->tris, lo, hi, file, out, &minor, &major);
+    double minor = 0, major = 0, minorWanted = 0, majorWanted = 0;
+    for (const QDomElement& f : children(sf, QStringLiteral("Feature")))
+        if (f.attribute(QStringLiteral("code")) == QLatin1String("InfoModelBuild"))
+            for (const QDomElement& p : children(f, QStringLiteral("Property"))) {
+                if (p.attribute(QStringLiteral("label")) == QLatin1String("minorInterval"))
+                    minorWanted = p.attribute(QStringLiteral("value")).toDouble();
+                else if (p.attribute(QStringLiteral("label")) == QLatin1String("majorInterval"))
+                    majorWanted = p.attribute(QStringLiteral("value")).toDouble();
+            }
+    contours(mesh->verts, mesh->tris, lo, hi, file, out, &minor, &major, minorWanted, majorWanted);
     // Áreas 2D e 3D e cota média (pela área).
     double a2 = 0, a3 = 0, zsum = 0;
     for (const auto& t : mesh->tris) {
@@ -1033,7 +1050,7 @@ void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArra
     for (const QString& key : order)
         keep.push_back(loose[key]);
     for (const auto& [file, xml] : civil)
-        for (EntityPtr& e : landxml::entities(file, xml))
+        for (EntityPtr& e : landxml::entities(file, xml, &civil))
             keep.push_back(std::move(e));
     entities = std::move(keep);
 }
@@ -1051,7 +1068,8 @@ const std::vector<LayerSpec>& layers()
     static const std::vector<LayerSpec> list = {
         {kAlignLayer, 1, true},  {kAlignText, 7, true},  {kTopoBorder, 8, true}, {kTopoTri, 8, false},
         {kTopoMajor, 30, true}, {kTopoMinor, 9, true},  {kPoints, 7, true},     {kPointsText, 7, true},
-        {kParcels, 4, true},    {kParcelsText, 4, true}, {kPipes, 5, true},      {kStructs, 5, true}};
+        {kParcels, 4, true},    {kParcelsText, 4, true}, {kPipes, 5, true},      {kStructs, 5, true},
+        {kProfView, 8, true},   {kProfViewText, 7, true}, {kProfEG, 3, true},    {kProfFG, 1, true}};
     return list;
 }
 
@@ -1194,9 +1212,16 @@ QString kindOf(const QByteArray& xml, QString* name)
     return kind;
 }
 
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml) { return entities(file, xml, nullptr); }
+
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
 {
     std::vector<EntityPtr> out;
+    if (civildesign::isProfileView(xml)) {
+        if (auto c = profileViewEntity(file, xml, civil))
+            out.push_back(c);
+        return out;
+    }
     QDomDocument doc;
     if (!doc.setContent(xml))
         return out;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CivilDesign.h"
+
 #include "BlockDialogs.h"
 #include "Document.h"
 #include "Dxf.h"
@@ -392,6 +394,30 @@ private:
     void culvertCheck();
     void culvertReport();
     void drainageLibrary();
+    // Comandos de criação do InfoModel 3D (MainWindowCivilTools.cpp): pontos, superfícies, alinhamentos, perfis.
+    bool civilCommand(const QString& name, const QString& args);
+    // Troca itens do civil (LandXML vazio = apaga) e refaz os objetos deles (e as vistas de perfil ligadas).
+    void applyCivil(const std::map<QString, QByteArray>& changes, const QString& what, bool zoom);
+    std::vector<std::pair<QString, QString>> civItemList(const QString& kind) const; // arquivo, nome
+    QStringList civNameList(const QString& kind) const;
+    QString selectedCivilFile(const QString& kind) const;
+    void civAddPoints(const QString& group, std::vector<civildesign::CogoPoint> pts, const QString& what);
+    void civCreatePoints();
+    void civImportPoints(QString path);
+    void civCreatePointGroup();
+    void civEditPoints();
+    void civEditPointGroups();
+    void civCreateSurface(bool fromPoints);
+    void civEditSurface();
+    void civAlignmentLayout();
+    void civAlignmentFromObject();
+    void civOffsetAlignment();
+    void civEditAlignment();
+    void civSurfaceProfile();
+    void civProfileView(const QString& alignmentFile);
+    void civProfileLayout();
+    void civEditProfile();
+    void civEditProfileView();
     QToolButton* m_workspaceButton = nullptr;
     QList<QAction*> m_workspaceActions;
     QComboBox* m_visualStyleCombo = nullptr;

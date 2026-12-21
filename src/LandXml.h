@@ -41,6 +41,10 @@ const std::vector<LayerSpec>& layers();
 
 // Objetos para mostrar o item no desenho (marcados com xinfo "CV;<arquivo>").
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml);
+// Com o LandXML do desenho (civil): a vista de perfil acha o alinhamento dela.
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil);
+// Vista de perfil (InfoModel): grade, terreno e greide do alinhamento (CivilViews.cpp).
+EntityPtr profileViewEntity(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil);
 QString tag(const QString& file);
 // Depois de ler um desenho: as partes soltas de cada objeto de civil (gravadas no DXF com a marca
 // "CV;arquivo|nome") voltam a ser um objeto só; com o LandXML do desenho (civil), refeito dele.

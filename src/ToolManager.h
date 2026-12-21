@@ -91,6 +91,19 @@ public:
     void startPickPoints(const QStringList& prompts, std::function<void(const std::vector<WorldPoint>&)> done);
     // Pede para selecionar objetos (clique ou janela) e, no Enter, chama done com a seleção feita.
     void startSelectObjects(std::function<void()> done);
+    // Comandos do InfoModel 3D (MainWindowCivilTools.cpp): pontos e textos em sequência, com prévia.
+    struct CivilPick
+    {
+        std::function<QString()> prompt;
+        std::function<bool()> valueStep;                     // o passo atual pede só texto (sem clique)
+        std::function<void(const WorldPoint&, double)> point; // ponto clicado (cota do OSNAP) ou digitado (E,N[,Z])
+        std::function<bool(const QString&)> text;            // texto digitado; falso = não entendeu
+        std::function<void()> enter;                         // Enter vazio (sem função: termina)
+        std::function<void(const WorldPoint&, std::vector<EntityPtr>&)> preview;
+    };
+    void startCivilPick(CivilPick pick);
+    void endCivilPick(); // termina sem mensagem (o comando acabou)
+    bool civilPickActive() const;
     // Pede um objeto (clique) ou um texto/opção; onText devolve false se não aceitou; Enter chama onEnter (ou termina).
     void startPickObject(const QString& promptText, std::function<void(quint64)> onPick,
                          std::function<bool(const QString&)> onText = {}, std::function<void()> onEnter = {});
@@ -141,7 +154,8 @@ private:
         Align, // ALIGN (ToolManagerAlign.cpp)
         ArrayPath, // ARRAYPATH (ToolManagerArrayPath.cpp)
         Poly3D, // 3DPOLY (ToolManager3DPoly.cpp)
-        Solid // sólidos 3D: BOX, EXTRUDE, UNION... (ToolManagerSolid.cpp)
+        Solid, // sólidos 3D: BOX, EXTRUDE, UNION... (ToolManagerSolid.cpp)
+        CivilPick // comandos do InfoModel 3D (ToolManagerCivil.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -617,6 +631,14 @@ private:
     bool p3Enter();
     void p3Preview(std::vector<EntityPtr>& out) const;
     void p3Commit(bool close);
+    // InfoModel 3D (ToolManagerCivil.cpp)
+    CivilPick m_civ;
+    bool cvPrompt(QString& text) const;
+    bool cvPoint(const WorldPoint& p);
+    bool cvInput(const QString& text);
+    bool cvEnter();
+    void cvPreview(std::vector<EntityPtr>& out) const;
+    bool cvValueStep() const;
     std::vector<double> m_p3z;
     std::optional<double> m_p3NextZ;
     // Sólidos 3D (ToolManagerSolid.cpp)

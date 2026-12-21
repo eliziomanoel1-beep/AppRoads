@@ -516,7 +516,7 @@ void ToolManager::prompt()
         emit message(m_pickOnePrompt);
         return;
     }
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || xcPrompt(text) || alPrompt(text) || apPrompt(text) || p3Prompt(text) || soPrompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || xcPrompt(text) || alPrompt(text) || apPrompt(text) || p3Prompt(text) || soPrompt(text) || cvPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -706,7 +706,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             done(id);
         return;
     }
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || xcPoint(p) || alPoint(p) || apPoint(p) || p3Point(p) || soPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || xcPoint(p) || alPoint(p) || apPoint(p) || p3Point(p) || soPoint(p) || cvPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -1008,6 +1008,8 @@ bool ToolManager::input(const QString& raw)
     // Passos em que qualquer texto vale (conteúdo do texto, nomes, valores).
     if (expectsText())
         return textInput(text);
+    if (m_tool == Tool::CivilPick && !m_selecting)
+        return cvInput(text);
     if (m_tool == Tool::PickOne && !m_selecting) {
         if (m_pickOneText) {
             auto fn = m_pickOneText; // pode iniciar outro pedido
@@ -1361,7 +1363,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || xcEnter() || alEnter() || apEnter() || p3Enter() || soEnter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || xcEnter() || alEnter() || apEnter() || p3Enter() || soEnter() || cvEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1767,6 +1769,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     apPreview(out);
     p3Preview(out);
     soPreview(out);
+    cvPreview(out);
+    if (m_tool == Tool::CivilPick)
+        return out;
     if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign || m_tool == Tool::MLeaderCollect
         || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool() || xcTool() || alTool() || apTool() || p3Tool() || soTool())
         return out;

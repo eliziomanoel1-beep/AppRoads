@@ -11227,6 +11227,88 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Lines:</source>
         <translation>Linhas:</translation>
+        <source>Survey Points</source>
+        <translation>Pontos do levantamento</translation>
+    </message>
+    <message>
+        <source>Create Point</source>
+        <translation>Criar ponto</translation>
+    </message>
+    <message>
+        <source>Point %1: E %2  N %3  Z %4  %5</source>
+        <translation>Ponto %1: E %2  N %3  Z %4  %5</translation>
+    </message>
+    <message>
+        <source>Specify point elevation &lt;%1&gt;:</source>
+        <translation>Cota do ponto &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter point description &lt;%1&gt;:</source>
+        <translation>Descrição do ponto &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Point group name &lt;%1&gt;:</source>
+        <translation>Nome do grupo de pontos &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify location (E,N or E,N,Z) or [Group] (group "%1", Enter = finish):</source>
+        <translation>Local do ponto (E,N ou E,N,Z) ou [Grupo] (grupo "%1", Enter = terminar):</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point(s) created.</source>
+        <translation><numerusform>%n ponto criado.</numerusform><numerusform>%n pontos criados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Import Points</source>
+        <translation>Importar pontos</translation>
+    </message>
+    <message>
+        <source>Point files (*.txt *.csv *.prn *.xyz *.pnt);;All files (*)</source>
+        <translation>Arquivos de pontos (*.txt *.csv *.prn *.xyz *.pnt);;Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>Arquivo:</translation>
+    </message>
+    <message>
+        <source>auto-detected delimiter</source>
+        <translation>separador detectado sozinho</translation>
+    </message>
+    <message>
+        <source>Point file format:</source>
+        <translation>Formato do arquivo de pontos:</translation>
+    </message>
+    <message>
+        <source>Add points to point group:</source>
+        <translation>Colocar os pontos no grupo:</translation>
+    </message>
+    <message>
+        <source>Renumber points whose number already exists</source>
+        <translation>Renumerar os pontos cujo número já existe</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Número</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Cota</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point(s) read</source>
+        <translation><numerusform>%n ponto lido</numerusform><numerusform>%n pontos lidos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>, %n line(s) skipped</source>
+        <translation><numerusform>, %n linha ignorada</numerusform><numerusform>, %n linhas ignoradas</numerusform></translation>
+    </message>
+    <message>
+        <source>%1 point(s) imported to the group "%2" from %3.</source>
+        <translation>%1 ponto(s) importado(s) para o grupo "%2" de %3.</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n point(s) renumbered.</source>
+        <translation><numerusform> %n ponto renumerado.</numerusform><numerusform> %n pontos renumerados.</numerusform></translation>
     </message>
     <message>
         <source>Name:</source>
@@ -11315,6 +11397,532 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>outer diameter %1 m (PA4), single/double/triple lines</source>
         <translation>diâmetro externo %1 m (PA4), linhas simples/dupla/tripla</translation>
+        <source>e.g. BORDO* or EIXO,CERCA</source>
+        <translation>ex.: BORDO* ou EIXO,CERCA</translation>
+    </message>
+    <message>
+        <source>Raw description matching:</source>
+        <translation>Descrição que combina com:</translation>
+    </message>
+    <message>
+        <source>No points selected: the points whose description matches go to the new group.</source>
+        <translation>Nenhum ponto selecionado: os pontos cuja descrição combina vão para o grupo novo.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected point(s) go to the new group (plus the ones whose description matches).</source>
+        <translation><numerusform>%n ponto selecionado vai para o grupo novo (mais os que combinam com a descrição).</numerusform><numerusform>%n pontos selecionados vão para o grupo novo (mais os que combinam com a descrição).</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Point group "%1" created with %n point(s).</source>
+        <translation><numerusform>Grupo de pontos "%1" criado com %n ponto.</numerusform><numerusform>Grupo de pontos "%1" criado com %n pontos.</numerusform></translation>
+    </message>
+    <message>
+        <source>EDITPOINTS: the drawing has no COGO points. Use CREATEPOINTS or IMPORTPOINTS.</source>
+        <translation>EDITPOINTS: o desenho não tem pontos COGO. Use CREATEPOINTS ou IMPORTPOINTS.</translation>
+    </message>
+    <message>
+        <source>Edit Points</source>
+        <translation>Editar pontos</translation>
+    </message>
+    <message>
+        <source>All points</source>
+        <translation>Todos os pontos</translation>
+    </message>
+    <message>
+        <source>Selected points</source>
+        <translation>Pontos selecionados</translation>
+    </message>
+    <message>
+        <source>Show:</source>
+        <translation>Mostrar:</translation>
+    </message>
+    <message>
+        <source>Delete Selected Rows</source>
+        <translation>Apagar linhas selecionadas</translation>
+    </message>
+    <message>
+        <source>Raw Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Type a new group name in Point Group to move a point. Numbers use a dot as the decimal separator.</source>
+        <translation>Para mudar um ponto de grupo, digite o nome do grupo na coluna Grupo de pontos. Os números usam ponto como separador decimal.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n row(s) have invalid numbers and will be left out. Continue?</source>
+        <translation><numerusform>%n linha tem número inválido e ficará de fora. Continuar?</numerusform><numerusform>%n linhas têm números inválidos e ficarão de fora. Continuar?</numerusform></translation>
+    </message>
+    <message>
+        <source>Points updated.</source>
+        <translation>Pontos atualizados.</translation>
+    </message>
+    <message>
+        <source>EDITPOINTGROUP: the drawing has no point groups.</source>
+        <translation>EDITPOINTGROUP: o desenho não tem grupos de pontos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1  (%n point(s))</source>
+        <translation><numerusform>%1  (%n ponto)</numerusform><numerusform>%1  (%n pontos)</numerusform></translation>
+    </message>
+    <message>
+        <source>Delete Group and Points</source>
+        <translation>Apagar grupo e pontos</translation>
+    </message>
+    <message>
+        <source>Edit Points...</source>
+        <translation>Editar pontos...</translation>
+    </message>
+    <message>
+        <source>Rename Point Group</source>
+        <translation>Renomear grupo de pontos</translation>
+    </message>
+    <message>
+        <source>There is already a group with this name.</source>
+        <translation>Já existe um grupo com este nome.</translation>
+    </message>
+    <message>
+        <source>Delete Point Group</source>
+        <translation>Apagar grupo de pontos</translation>
+    </message>
+    <message>
+        <source>Delete the group "%1" and its points?</source>
+        <translation>Apagar o grupo "%1" e os pontos dele?</translation>
+    </message>
+    <message>
+        <source>CREATESURFACE: there are no COGO points. Import or create points, or select 3D polylines, lines or points with elevation, and run the command again.</source>
+        <translation>CREATESURFACE: não há pontos COGO. Importe ou crie pontos, ou selecione polilinhas 3D, linhas ou pontos com cota e rode o comando de novo.</translation>
+    </message>
+    <message>
+        <source>Description:</source>
+        <translation>Descrição:</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation>Sem limite</translation>
+    </message>
+    <message>
+        <source>Maximum triangle side:</source>
+        <translation>Lado máximo do triângulo:</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <source>5 x minor</source>
+        <translation>5 x a secundária</translation>
+    </message>
+    <message>
+        <source>Minor contour interval:</source>
+        <translation>Intervalo das curvas secundárias:</translation>
+    </message>
+    <message>
+        <source>Major contour interval:</source>
+        <translation>Intervalo das curvas mestras:</translation>
+    </message>
+    <message>
+        <source>Definition: point groups</source>
+        <translation>Definição: grupos de pontos</translation>
+    </message>
+    <message numerus="yes">
+        <source>Selected drawing objects: %n vertex(es) with elevation</source>
+        <translation><numerusform>Objetos selecionados no desenho: %n vértice com cota</numerusform><numerusform>Objetos selecionados no desenho: %n vértices com cota</numerusform></translation>
+    </message>
+    <message>
+        <source>CREATESURFACE: at least 3 points are needed.</source>
+        <translation>CREATESURFACE: são necessários pelo menos 3 pontos.</translation>
+    </message>
+    <message>
+        <source>CREATESURFACE: no triangles (points in a line, or the maximum side is too small).</source>
+        <translation>CREATESURFACE: nenhum triângulo (pontos alinhados, ou o lado máximo é pequeno demais).</translation>
+    </message>
+    <message>
+        <source>Surface "%1" created: %2 points, %3 triangles.</source>
+        <translation>Superfície "%1" criada: %2 pontos, %3 triângulos.</translation>
+    </message>
+    <message>
+        <source>EDITSURFACE: the drawing has no surfaces. Use CREATESURFACE.</source>
+        <translation>EDITSURFACE: o desenho não tem superfícies. Use CREATESURFACE.</translation>
+    </message>
+    <message>
+        <source>Surface Properties</source>
+        <translation>Propriedades da superfície</translation>
+    </message>
+    <message>
+        <source>Surface:</source>
+        <translation>Superfície:</translation>
+    </message>
+    <message>
+        <source>Statistics:</source>
+        <translation>Estatísticas:</translation>
+    </message>
+    <message>
+        <source>Add points from groups</source>
+        <translation>Acrescentar pontos dos grupos</translation>
+    </message>
+    <message>
+        <source>No point groups in the drawing.</source>
+        <translation>Nenhum grupo de pontos no desenho.</translation>
+    </message>
+    <message>
+        <source>Then remove the points inside a window that I pick</source>
+        <translation>Depois tirar os pontos dentro de uma janela que eu escolher</translation>
+    </message>
+    <message>
+        <source>%1 points, %2 triangles</source>
+        <translation>%1 pontos, %2 triângulos</translation>
+    </message>
+    <message>
+        <source>EDITSURFACE: the surface would have no triangles; not changed.</source>
+        <translation>EDITSURFACE: a superfície ficaria sem triângulos; não foi alterada.</translation>
+    </message>
+    <message>
+        <source>Edit Surface</source>
+        <translation>Editar superfície</translation>
+    </message>
+    <message>
+        <source>Surface "%1": %2 points, %3 triangles.</source>
+        <translation>Superfície "%1": %2 pontos, %3 triângulos.</translation>
+    </message>
+    <message>
+        <source>Pick two corners of the window: the surface points inside it are removed.</source>
+        <translation>Escolha os dois cantos da janela: os pontos da superfície dentro dela saem.</translation>
+    </message>
+    <message>
+        <source>Start station:</source>
+        <translation>Estaca inicial:</translation>
+    </message>
+    <message>
+        <source>Create Alignment - Layout</source>
+        <translation>Criar alinhamento - traçado</translation>
+    </message>
+    <message>
+        <source>No curve</source>
+        <translation>Sem curva</translation>
+    </message>
+    <message>
+        <source>Default curve radius:</source>
+        <translation>Raio padrão das curvas:</translation>
+    </message>
+    <message>
+        <source>Click the PIs (tangent intersections). Each PI gets a circular curve with the current radius; type R to change the radius, U to undo the last PI, Enter to finish.</source>
+        <translation>Clique os PIs (cruzamentos das tangentes). Cada PI recebe uma curva circular com o raio atual; digite R para mudar o raio, U para desfazer o último PI e Enter para terminar.</translation>
+    </message>
+    <message>
+        <source>Curve radius &lt;%1&gt; (0 = no curve):</source>
+        <translation>Raio da curva &lt;%1&gt; (0 = sem curva):</translation>
+    </message>
+    <message>
+        <source>Specify start point:</source>
+        <translation>Ponto inicial:</translation>
+    </message>
+    <message>
+        <source>Specify next PI or [Radius/Undo] (radius %1, Enter = finish):</source>
+        <translation>Próximo PI ou [Raio/Desfazer] (raio %1, Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Alignment not created: at least 2 points are needed.</source>
+        <translation>Alinhamento não criado: são necessários pelo menos 2 pontos.</translation>
+    </message>
+    <message>
+        <source>Curve reduced to fit between the tangents: %1</source>
+        <translation>Curva reduzida para caber entre as tangentes: %1</translation>
+    </message>
+    <message>
+        <source>Create Alignment</source>
+        <translation>Criar alinhamento</translation>
+    </message>
+    <message>
+        <source>Alignment "%1" created: length %2 m, %3 to %4.</source>
+        <translation>Alinhamento "%1" criado: comprimento %2 m, de %3 a %4.</translation>
+    </message>
+    <message>
+        <source>Select a line, arc or polyline.</source>
+        <translation>Selecione uma linha, arco ou polilinha.</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>Inverter o sentido</translation>
+    </message>
+    <message>
+        <source>Erase the source object</source>
+        <translation>Apagar o objeto de origem</translation>
+    </message>
+    <message>
+        <source>Alignment "%1" created: length %2 m.</source>
+        <translation>Alinhamento "%1" criado: comprimento %2 m.</translation>
+    </message>
+    <message>
+        <source>Select a line, arc or polyline for the alignment:</source>
+        <translation>Selecione a linha, arco ou polilinha do alinhamento:</translation>
+    </message>
+    <message>
+        <source>CREATEOFFSETALIGNMENT: the drawing has no alignments.</source>
+        <translation>CREATEOFFSETALIGNMENT: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Create Offset Alignments</source>
+        <translation>Criar alinhamentos paralelos</translation>
+    </message>
+    <message>
+        <source>Offset to the left:</source>
+        <translation>Afastamento à esquerda:</translation>
+    </message>
+    <message>
+        <source>Offset to the right:</source>
+        <translation>Afastamento à direita:</translation>
+    </message>
+    <message>
+        <source>Offset %1 m to the %2: a curve radius is smaller than the offset; not created.</source>
+        <translation>Paralelo a %1 m (%2): um raio de curva é menor que o afastamento; não foi criado.</translation>
+    </message>
+    <message>
+        <source>Offset of %1</source>
+        <translation>Paralelo a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n offset alignment(s) created.</source>
+        <translation><numerusform>%n alinhamento paralelo criado.</numerusform><numerusform>%n alinhamentos paralelos criados.</numerusform></translation>
+    </message>
+    <message>
+        <source>EDITALIGNMENT: the drawing has no alignments.</source>
+        <translation>EDITALIGNMENT: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Alignment Geometry Editor</source>
+        <translation>Editor da geometria do alinhamento</translation>
+    </message>
+    <message>
+        <source>PI Easting</source>
+        <translation>PI Este</translation>
+    </message>
+    <message>
+        <source>PI Northing</source>
+        <translation>PI Norte</translation>
+    </message>
+    <message>
+        <source>Curve Radius</source>
+        <translation>Raio da curva</translation>
+    </message>
+    <message>
+        <source>Insert PI</source>
+        <translation>Inserir PI</translation>
+    </message>
+    <message>
+        <source>Delete PI</source>
+        <translation>Apagar PI</translation>
+    </message>
+    <message>
+        <source>This alignment has spirals: they become circular curves when saved here.</source>
+        <translation>Este alinhamento tem espirais: elas viram curvas circulares ao salvar aqui.</translation>
+    </message>
+    <message>
+        <source>EDITALIGNMENT: at least 2 PIs are needed; not changed.</source>
+        <translation>EDITALIGNMENT: são necessários pelo menos 2 PIs; não foi alterado.</translation>
+    </message>
+    <message>
+        <source>Edit Alignment</source>
+        <translation>Editar alinhamento</translation>
+    </message>
+    <message>
+        <source>Alignment "%1" updated: length %2 m.</source>
+        <translation>Alinhamento "%1" atualizado: comprimento %2 m.</translation>
+    </message>
+    <message>
+        <source>CREATEPROFILEFROMSURFACE: the drawing needs an alignment and a surface.</source>
+        <translation>CREATEPROFILEFROMSURFACE: o desenho precisa de um alinhamento e de uma superfície.</translation>
+    </message>
+    <message>
+        <source>Create Profile from Surface</source>
+        <translation>Criar perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Sampling interval:</source>
+        <translation>Intervalo de amostragem:</translation>
+    </message>
+    <message>
+        <source>Draw in a profile view</source>
+        <translation>Desenhar numa vista de perfil</translation>
+    </message>
+    <message>
+        <source>Surface "%1" does not cross the alignment "%2".</source>
+        <translation>A superfície "%1" não cruza o alinhamento "%2".</translation>
+    </message>
+    <message>
+        <source>Profile(s) created: %1.</source>
+        <translation>Perfil(is) criado(s): %1.</translation>
+    </message>
+    <message>
+        <source>CREATEPROFILEVIEW: the drawing has no alignments.</source>
+        <translation>CREATEPROFILEVIEW: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Create Profile View</source>
+        <translation>Criar vista de perfil</translation>
+    </message>
+    <message>
+        <source>Profile view name:</source>
+        <translation>Nome da vista de perfil:</translation>
+    </message>
+    <message>
+        <source>Vertical exaggeration:</source>
+        <translation>Exagero vertical:</translation>
+    </message>
+    <message>
+        <source>Minimum elevation:</source>
+        <translation>Cota mínima:</translation>
+    </message>
+    <message>
+        <source>Maximum elevation:</source>
+        <translation>Cota máxima:</translation>
+    </message>
+    <message>
+        <source>Select profile view origin (lower left corner):</source>
+        <translation>Origem da vista de perfil (canto inferior esquerdo):</translation>
+    </message>
+    <message>
+        <source>Profile view "%1" created.</source>
+        <translation>Vista de perfil "%1" criada.</translation>
+    </message>
+    <message>
+        <source>CREATEPROFILELAYOUT: create a profile view first (CREATEPROFILEVIEW).</source>
+        <translation>CREATEPROFILELAYOUT: crie antes uma vista de perfil (CREATEPROFILEVIEW).</translation>
+    </message>
+    <message>
+        <source>Create Profile - Layout</source>
+        <translation>Criar greide - traçado</translation>
+    </message>
+    <message>
+        <source>Profile view:</source>
+        <translation>Vista de perfil:</translation>
+    </message>
+    <message>
+        <source>Design Profile</source>
+        <translation>Greide</translation>
+    </message>
+    <message>
+        <source>Profile name:</source>
+        <translation>Nome do perfil:</translation>
+    </message>
+    <message>
+        <source>Vertical curve length:</source>
+        <translation>Comprimento da curva vertical:</translation>
+    </message>
+    <message>
+        <source>Click the PVIs inside the profile view, or type station,elevation (e.g. 0+120,512.5). L changes the curve length, U undoes the last PVI, Enter finishes. A profile with the same name is replaced.</source>
+        <translation>Clique os PIVs dentro da vista de perfil, ou digite estaca,cota (ex.: 0+120,512.5). L muda o comprimento da curva, U desfaz o último PIV, Enter termina. Um perfil com o mesmo nome é substituído.</translation>
+    </message>
+    <message>
+        <source>The alignment of this profile view is not in the drawing.</source>
+        <translation>O alinhamento desta vista de perfil não está no desenho.</translation>
+    </message>
+    <message>
+        <source>Vertical curve length &lt;%1&gt; (0 = no curve):</source>
+        <translation>Comprimento da curva vertical &lt;%1&gt; (0 = sem curva):</translation>
+    </message>
+    <message>
+        <source>Specify start point (station,elevation or click in the view):</source>
+        <translation>Ponto inicial (estaca,cota ou clique na vista):</translation>
+    </message>
+    <message>
+        <source>Specify next PVI or [Length/Undo] (last %1, %2; curve %3 m; Enter = finish):</source>
+        <translation>Próximo PIV ou [Comprimento/Desfazer] (último %1, %2; curva %3 m; Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>The PVI must be after the previous one.</source>
+        <translation>O PIV tem de ficar depois do anterior.</translation>
+    </message>
+    <message>
+        <source>PVI %1: station %2, elevation %3</source>
+        <translation>PIV %1: estaca %2, cota %3</translation>
+    </message>
+    <message>
+        <source>Profile not created: at least 2 PVIs are needed.</source>
+        <translation>Perfil não criado: são necessários pelo menos 2 PIVs.</translation>
+    </message>
+    <message>
+        <source>PVI %1: curve length reduced from %2 to %3 m.</source>
+        <translation>PIV %1: comprimento da curva reduzido de %2 para %3 m.</translation>
+    </message>
+    <message>
+        <source>Create Design Profile</source>
+        <translation>Criar greide</translation>
+    </message>
+    <message numerus="yes">
+        <source>Design profile "%1" created with %n PVI(s).</source>
+        <translation><numerusform>Greide "%1" criado com %n PIV.</numerusform><numerusform>Greide "%1" criado com %n PIVs.</numerusform></translation>
+    </message>
+    <message>
+        <source>Profile Grid View</source>
+        <translation>Tabela do greide</translation>
+    </message>
+    <message>
+        <source>EDITPROFILE: there are no design profiles. Use CREATEPROFILELAYOUT.</source>
+        <translation>EDITPROFILE: não há greides. Use CREATEPROFILELAYOUT.</translation>
+    </message>
+    <message>
+        <source>Profile:</source>
+        <translation>Perfil:</translation>
+    </message>
+    <message>
+        <source>PVI Station</source>
+        <translation>Estaca do PIV</translation>
+    </message>
+    <message>
+        <source>PVI Elevation</source>
+        <translation>Cota do PIV</translation>
+    </message>
+    <message>
+        <source>Curve Length</source>
+        <translation>Comprimento da curva</translation>
+    </message>
+    <message>
+        <source>Grade Out (%)</source>
+        <translation>Rampa seguinte (%)</translation>
+    </message>
+    <message>
+        <source>Insert PVI</source>
+        <translation>Inserir PIV</translation>
+    </message>
+    <message>
+        <source>Delete PVI</source>
+        <translation>Apagar PIV</translation>
+    </message>
+    <message>
+        <source>EDITPROFILE: at least 2 PVIs are needed; not changed.</source>
+        <translation>EDITPROFILE: são necessários pelo menos 2 PIVs; não foi alterado.</translation>
+    </message>
+    <message>
+        <source>Edit Profile</source>
+        <translation>Editar perfil</translation>
+    </message>
+    <message>
+        <source>Profile "%1" updated.</source>
+        <translation>Perfil "%1" atualizado.</translation>
+    </message>
+    <message>
+        <source>EDITPROFILEVIEW: the drawing has no profile views.</source>
+        <translation>EDITPROFILEVIEW: o desenho não tem vistas de perfil.</translation>
+    </message>
+    <message>
+        <source>Profile View Properties</source>
+        <translation>Propriedades da vista de perfil</translation>
+    </message>
+    <message>
+        <source>End station:</source>
+        <translation>Estaca final:</translation>
+    </message>
+    <message>
+        <source>Fit Elevations to the Profiles</source>
+        <translation>Ajustar as cotas aos perfis</translation>
+    </message>
+    <message>
+        <source>EDITPROFILEVIEW: the end station must be after the start station; not changed.</source>
+        <translation>EDITPROFILEVIEW: a estaca final tem de ser depois da inicial; não foi alterada.</translation>
+    </message>
+    <message>
+        <source>Edit Profile View</source>
+        <translation>Editar vista de perfil</translation>
     </message>
 </context>
 <context>
@@ -18838,6 +19446,18 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Inverts</source>
         <translation>Geratrizes inferiores</translation>
+    </message>
+    <message>
+        <source>Profile View</source>
+        <translation>Vista de perfil</translation>
+    </message>
+    <message>
+        <source>Vertical exaggeration</source>
+        <translation>Exagero vertical</translation>
+    </message>
+    <message>
+        <source> (not found)</source>
+        <translation> (não encontrado)</translation>
     </message>
 </context>
 <context>

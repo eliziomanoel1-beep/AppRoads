@@ -32,6 +32,9 @@ qt_add_executable(AppRoads WIN32
     src/Drainage.cpp
     src/CivilEntity.h
     src/CivilEntity.cpp
+    src/CivilDesign.h
+    src/CivilDesign.cpp
+    src/CivilViews.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -67,6 +70,7 @@ qt_add_executable(AppRoads WIN32
     src/ToolManagerAlign.cpp
     src/ToolManagerArrayPath.cpp
     src/ToolManager3DPoly.cpp
+    src/ToolManagerCivil.cpp
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
@@ -100,6 +104,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindow3D.cpp
     src/MainWindowCivil.cpp
     src/MainWindowDrainage.cpp
+    src/MainWindowCivilTools.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -216,6 +221,8 @@ qt_add_executable(tools_test
     src/Drainage.cpp
     src/CivilEntity.h
     src/CivilEntity.cpp
+    src/CivilDesign.cpp
+    src/CivilViews.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -238,6 +245,7 @@ qt_add_executable(tools_test
     src/ToolManagerAlign.cpp
     src/ToolManagerArrayPath.cpp
     src/ToolManager3DPoly.cpp
+    src/ToolManagerCivil.cpp
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp

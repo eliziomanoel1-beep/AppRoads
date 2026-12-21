@@ -132,7 +132,7 @@ bool ToolManager::isValueStep() const
 {
     if (!isActive() || m_selecting)
         return false;
-    if (drawIsValueStep())
+    if (drawIsValueStep() || cvValueStep())
         return true;
     if (editValueStep() || dimValueStep() || mlValueStep() || tbValueStep() || gcValueStep() || msValueStep() || xcValueStep() || alValueStep() || apValueStep())
         return true;

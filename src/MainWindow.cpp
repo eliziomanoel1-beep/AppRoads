@@ -1802,6 +1802,8 @@ void MainWindow::runCommand(const QString& text)
         // Drenagem: MainWindowDrainage.cpp
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
+    } else if (civilCommand(name, args)) {
+        // InfoModel 3D: pontos, superfícies, alinhamentos, perfis (MainWindowCivilTools.cpp)
     } else if (isCivilPending(name)) {
         m_commandLine->print(tr("%1: InfoModel 3D (civil) command not available yet. It is being built.").arg(name));
     } else {

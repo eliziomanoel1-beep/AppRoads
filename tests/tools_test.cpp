@@ -24,6 +24,7 @@
 #include "../src/Im3d.h"
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
+#include "../src/CivilDesign.h"
 #include "../src/Export3D.h"
 #include "../src/Drainage.h"
 #include <QFileInfo>
@@ -4232,6 +4233,135 @@ int main(int argc, char* argv[])
         const auto t3 = drainage::entities(file, drainage::toXml(triple));
         CHECK(t3.size() == 1 && static_cast<const CivilEntity&>(*t3[0]).model.size() == 14);
         CHECK(drainage::headFor(triple, QStringLiteral("BNAR")).code == QStringLiteral("BNAR 10"));
+    }
+
+    // InfoModel 3D: pontos COGO, TIN (Delaunay), alinhamentos, perfis e vista de perfil.
+    {
+        using namespace civildesign;
+        // Pontos: arquivo PNEZD com vírgula, espaço e ponto e vírgula (vírgula decimal).
+        const auto p = parsePoints(QStringLiteral("1,7500000.123,500000.5,100.2,BORDO\n2 7500010 500010 101 EIXO PISTA\nN E Z\n3;7500020,5;500020,25;102,1;CERCA\n"),
+                                   QStringLiteral("PNEZD"));
+        CHECK(p.size() == 3 && p[1].desc == QStringLiteral("EIXO PISTA") && near(p[2].n, 7500020.5));
+        CHECK(guessPointFormat(QStringLiteral("1,7500000,500000,100,A\n2,7500010,500010,101,B\n")) == QStringLiteral("PNEZD"));
+        CHECK(guessPointFormat(QStringLiteral("500000 7500000 100\n500010 7500010 101\n")) == QStringLiteral("ENZ"));
+        QString g;
+        const QByteArray px = pointsXml(QStringLiteral("Lev"), p);
+        CHECK(pointsOf(px, &g).size() == 3 && g == QStringLiteral("Lev") && landxml::kindOf(px) == QStringLiteral("Points"));
+        CHECK(landxml::entities(QStringLiteral("Points - Lev.xml"), px).size() == 3);
+        CHECK(nextPointNumber({{QStringLiteral("Points - Lev.xml"), px}}) == 4);
+        // Delaunay: grade 30x30 em UTM (pontos alinhados e concíclicos) e pontos ao acaso.
+        std::vector<P3> grid;
+        for (int i = 0; i < 30; ++i)
+            for (int j = 0; j < 30; ++j)
+                grid.push_back({500000.0 + i * 5, 7500000.0 + j * 5, double(i + j)});
+        const auto gt = delaunay(grid);
+        double area = 0;
+        for (const auto& t : gt)
+            area += ((grid[t[1]].x - grid[t[0]].x) * (grid[t[2]].y - grid[t[0]].y) - (grid[t[1]].y - grid[t[0]].y) * (grid[t[2]].x - grid[t[0]].x)) / 2;
+        CHECK(gt.size() == 29 * 29 * 2 && near(area, 145.0 * 145.0, 1e-3));
+        std::vector<P3> rnd;
+        unsigned seed = 7;
+        auto rand01 = [&] { seed = seed * 1103515245u + 12345u; return double((seed >> 8) & 0xffff) / 65535.0; };
+        for (int i = 0; i < 500; ++i)
+            rnd.push_back({600000 + rand01() * 100, 8000000 + rand01() * 100, rand01()});
+        const auto rt = delaunay(rnd);
+        int bad = 0;
+        for (const auto& t : rt)
+            for (size_t d = 0; d < rnd.size(); d += 7) {
+                if (int(d) == t[0] || int(d) == t[1] || int(d) == t[2])
+                    continue;
+                const double ax = rnd[t[0]].x - rnd[d].x, ay = rnd[t[0]].y - rnd[d].y, bx = rnd[t[1]].x - rnd[d].x, by = rnd[t[1]].y - rnd[d].y,
+                             cx = rnd[t[2]].x - rnd[d].x, cy = rnd[t[2]].y - rnd[d].y;
+                if ((ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay) + (cx * cx + cy * cy) * (ax * by - bx * ay) > 1e-6)
+                    ++bad;
+            }
+        CHECK(bad == 0 && rt.size() > 900);
+        // Superfície: LandXML de ida e volta, cota no meio e objeto no desenho.
+        std::vector<P3> sp;
+        for (int i = 0; i < 10; ++i)
+            for (int j = 0; j < 10; ++j)
+                sp.push_back({i * 10.0, j * 10.0, i * 1.0});
+        Mesh m = buildSurface(QStringLiteral("EG"), sp, 0);
+        m.minorInterval = 0.5;
+        Mesh m2;
+        const QByteArray sx = surfaceXml(m);
+        CHECK(surfaceOf(sx, m2) && m2.tris.size() == m.tris.size() && near(m2.minorInterval, 0.5));
+        double z = 0;
+        CHECK(m2.elevation(45, 45, z) && near(z, 4.5));
+        const auto sobj = landxml::entities(QStringLiteral("Surface - EG.xml"), sx);
+        CHECK(sobj.size() == 1 && static_cast<const CivilEntity&>(*sobj[0]).kind == CivilEntity::Kind::Surface);
+        // Limite de lado: tira os triângulos compridos.
+        std::vector<P3> far = sp;
+        far.push_back({500, 500, 0});
+        CHECK(buildSurface(QStringLiteral("x"), far, 20).tris.size() == m.tris.size());
+        // Alinhamento por PIs com curva de 30 m; estaca, afastamento e paralelo.
+        QStringList w;
+        const auto el = fromPIs({{0, 0}, {100, 0}, {100, 100}}, {0, 30, 0}, &w);
+        CHECK(el.size() == 3 && el[1].curve && !el[1].cw && near(el[1].r, 30) && near(el[1].sweep(), kPi / 2) && w.isEmpty());
+        Alignment a;
+        a.name = QStringLiteral("Eixo 1");
+        a.elems = el;
+        const double L = a.length();
+        CHECK(near(L, 70 + 70 + 30 * kPi / 2, 1e-6));
+        Alignment a2;
+        const QByteArray ax = alignmentXml(a);
+        CHECK(alignmentOf(ax, a2) && near(a2.length(), L, 1e-3) && landxml::kindOf(ax) == QStringLiteral("Alignment"));
+        std::vector<WorldPoint> pis;
+        std::vector<double> radii;
+        alignmentPIs(a2, pis, radii);
+        CHECK(pis.size() == 3 && near(pis[1].x, 100, 1e-3) && near(pis[1].y, 0, 1e-3) && near(radii[1], 30, 1e-6));
+        WorldPoint q;
+        double sta = 0, off = 0;
+        CHECK(a.pointAt(L, q) && near(q.x, 100) && near(q.y, 100));
+        CHECK(a.stationOffset({50, -5}, sta, off) && near(sta, 50) && near(off, 5));
+        std::vector<Element> o;
+        CHECK(offsetElements(el, 5, o) && near(o[1].r, 35) && near(o[0].s.y, -5));
+        CHECK(!offsetElements(el, -40, o)); // raio ficaria negativo
+        fromPIs({{0, 0}, {50, 0}, {50, 50}, {100, 50}}, {0, 100, 100, 0}, &w);
+        CHECK(!w.isEmpty()); // raios reduzidos para caber
+        const auto arc = fromPolyline({{0, 0}, {10, 10}}, {std::tan(kPi / 8)});
+        CHECK(arc.size() == 1 && arc[0].curve && !arc[0].cw && near(arc[0].c.x, 0) && near(arc[0].c.y, 10));
+        // Perfil do terreno e greide no LandXML do alinhamento; a vista de perfil acha os dois.
+        Alignment ax2;
+        ax2.name = QStringLiteral("A");
+        ax2.elems = fromPIs({{5, 5}, {85, 5}}, {});
+        const auto prof = sampleSurface(ax2, m, 1.0);
+        CHECK(prof.size() == 81 && near(prof.front().second, 0.5) && near(prof.back().second, 8.5));
+        QByteArray axx = withSurfaceProfile(alignmentXml(ax2), QStringLiteral("A - EG"), QStringLiteral("EG"), prof);
+        axx = withDesignProfile(axx, QStringLiteral("Greide"), {{0, 1, 0}, {40, 5, 20}, {80, 2, 0}});
+        axx = withDesignProfile(axx, QStringLiteral("Greide"), {{0, 1, 0}, {40, 5, 20}, {80, 2, 0}}); // troca, não duplica
+        const Profiles pr = profilesOf(axx);
+        CHECK(pr.surface.size() == 1 && pr.design.size() == 1 && pr.design.at(QStringLiteral("Greide")).size() == 3);
+        CHECK(near(gradeElevation(pr.design.at(QStringLiteral("Greide")), 0), 1) && near(gradeElevation(pr.design.at(QStringLiteral("Greide")), 80), 2));
+        CHECK(alignmentOf(alignmentXml(ax2, axx), a2) && profilesOf(alignmentXml(ax2, axx)).design.size() == 1); // geometria nova mantém os perfis
+        ProfileView v;
+        v.name = QStringLiteral("PV1");
+        v.alignmentFile = QStringLiteral("Alignment - A.xml");
+        v.origin = {1000, 1000};
+        v.staEnd = 80;
+        v.zTop = 10;
+        const QByteArray vx = profileViewXml(v);
+        ProfileView v2;
+        CHECK(isProfileView(vx) && profileViewOf(vx, v2) && near(v2.staEnd, 80) && v2.alignmentFile == v.alignmentFile);
+        const std::map<QString, QByteArray> civ = {{v.alignmentFile, axx}, {QStringLiteral("Profile View - PV1.xml"), vx}};
+        const auto pv = landxml::entities(QStringLiteral("Profile View - PV1.xml"), vx, &civ);
+        CHECK(pv.size() == 1 && static_cast<const CivilEntity&>(*pv[0]).items.size() > 20);
+        CHECK(near(viewElevation(v, viewPoint(v, 40, 5)), 5) && near(viewStation(v, viewPoint(v, 40, 5)), 40));
+        // Ferramenta de pontos dos comandos civis: clique, texto e Enter.
+        Document cdoc;
+        ToolManager ct(&cdoc);
+        std::vector<WorldPoint> got;
+        int enters = 0;
+        ToolManager::CivilPick pk;
+        pk.prompt = [] { return QStringLiteral("?"); };
+        pk.point = [&](const WorldPoint& pp, double) { got.push_back(pp); };
+        pk.text = [](const QString& t) { return t == QStringLiteral("R"); };
+        pk.enter = [&] { ++enters; ct.endCivilPick(); };
+        ct.startCivilPick(pk);
+        ct.pointPicked({1, 2});
+        CHECK(ct.input(QStringLiteral("3,4")) && ct.input(QStringLiteral("R")));
+        ct.enter();
+        CHECK(got.size() == 2 && near(got[1].x, 3) && enters == 1 && !ct.civilPickActive());
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);
