@@ -28,6 +28,8 @@ qt_add_executable(AppRoads WIN32
     src/Im3d.cpp
     src/LandXml.h
     src/LandXml.cpp
+    src/CivilEntity.h
+    src/CivilEntity.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -95,6 +97,8 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowEdit.cpp
     src/MainWindow3D.cpp
     src/MainWindowCivil.cpp
+    src/ObjectViewer.h
+    src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
     src/MainWindowLayoutTools.cpp
     src/MainWindowRename.cpp
@@ -205,6 +209,8 @@ qt_add_executable(tools_test
     src/Im3d.cpp
     src/LandXml.h
     src/LandXml.cpp
+    src/CivilEntity.h
+    src/CivilEntity.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

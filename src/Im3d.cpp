@@ -1,4 +1,5 @@
 #include "Im3d.h"
+#include "LandXml.h"
 
 #include "Document.h"
 #include "Dxf.h"
@@ -96,6 +97,7 @@ bool readFile(const QString& path, DxfDrawing& out, QString* projectFolder, QStr
     for (const QZipReader::FileInfo& fi : zip.fileInfoList())
         if (fi.isFile && fi.filePath.startsWith(QLatin1String("civil/")))
             out.tables.civil[fi.filePath.mid(6)] = zip.fileData(fi.filePath);
+    landxml::regroup(out.entities, out.tables.civil); // objetos de civil refeitos do LandXML
     if (projectFolder)
         *projectFolder = project.value(QStringLiteral("projectFolder")).toString();
     return true;

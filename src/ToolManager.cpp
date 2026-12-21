@@ -1,6 +1,7 @@
 #include "ToolManager.h"
 
 #include "Boundary.h"
+#include "CivilEntity.h"
 #include "Dimension.h"
 #include "MLeader.h"
 
@@ -2142,6 +2143,11 @@ void ToolManager::explodeSelection()
             exploded.push_back(id);
         } else if (e->type() == EntityType::Dimension) {
             const auto pieces = static_cast<const DimensionEntity&>(*e).exploded();
+            parts.insert(parts.end(), pieces.begin(), pieces.end());
+            exploded.push_back(id);
+        } else if (e->type() == EntityType::Civil) {
+            // Objeto de civil: vira linhas, textos e malha soltos (perde a inteligência, como no Civil 3D).
+            const auto pieces = static_cast<const CivilEntity&>(*e).exploded();
             parts.insert(parts.end(), pieces.begin(), pieces.end());
             exploded.push_back(id);
         } else if (e->type() == EntityType::MLeader || e->type() == EntityType::Table) {

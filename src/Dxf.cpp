@@ -1,4 +1,6 @@
+#include "CivilEntity.h"
 #include "Dimension.h"
+#include "LandXml.h"
 #include "Dxf.h"
 #include "Modeler.h"
 #include "Solid3D.h"
@@ -3899,6 +3901,19 @@ private:
 
     void writeEntity(const Entity& e, const QString& owner)
     {
+        if (e.type() == EntityType::Civil) {
+            // Objeto de civil: as partes, cada uma no seu layer, com a marca do objeto (volta a ser um só ao abrir).
+            const auto& c = static_cast<const CivilEntity&>(e);
+            for (const EntityPtr& part : c.items) {
+                std::shared_ptr<Entity> copy = part->clone();
+                copy->xinfo = c.xinfo;
+                copy->space = c.space;
+                if (copy->props.layer == QLatin1String("0"))
+                    copy->props.layer = c.props.layer;
+                writeEntity(*copy, owner);
+            }
+            return;
+        }
         m_xdataWritten = false;
         writeEntityBody(e, owner);
         // Informação extra (matriz associativa, chave do caminho): XDATA no fim do objeto.
@@ -5199,7 +5214,10 @@ bool readDxfData(const QByteArray& data, DxfDrawing& out, QString* error)
         groups.emplace_back(code, value);
     }
     DxfReader reader(std::move(groups));
-    return reader.run(out, error);
+    if (!reader.run(out, error))
+        return false;
+    landxml::regroup(out.entities, out.tables.civil);
+    return true;
 }
 
 bool readDxfFile(const QString& path, DxfDrawing& out, QString* error)

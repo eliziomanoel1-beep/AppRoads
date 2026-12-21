@@ -1,5 +1,6 @@
 #include "Export3D.h"
 
+#include "CivilEntity.h"
 #include "Document.h"
 #include "Modeler.h"
 #include "Solid3D.h"
@@ -24,12 +25,26 @@ struct Mesh
 {
     const ModelerEntity* entity;
     bool terrain;
+    int civil = 0; // 0 sólido, 1 tubo, 2 estrutura (poço)
+    QString name;
 };
 
 std::vector<Mesh> meshes(const Document& doc)
 {
     std::vector<Mesh> out;
     for (const auto& [id, e] : doc.entities()) {
+        if (e->type() == EntityType::Civil && e->space == 0) {
+            // Objetos de civil: a malha da superfície, os cilindros dos tubos e das estruturas.
+            const auto& c = static_cast<const CivilEntity&>(*e);
+            for (const EntityPtr& part : c.model3d())
+                if (part->type() == EntityType::Modeler) {
+                    const auto& m = static_cast<const ModelerEntity&>(*part);
+                    if (!m.tris.empty() && !m.fverts.empty())
+                        out.push_back({&m, c.kind == CivilEntity::Kind::Surface,
+                                       c.kind == CivilEntity::Kind::Pipe ? 1 : c.kind == CivilEntity::Kind::Structure ? 2 : 0, c.name});
+                }
+            continue;
+        }
         if (e->type() != EntityType::Modeler || e->space != 0)
             continue;
         const auto& m = static_cast<const ModelerEntity&>(*e);
@@ -198,9 +213,16 @@ int writeIfc(const QString& path, const Document& doc, const QString& fileName, 
         const int shape = add(QStringLiteral("IFCPRODUCTDEFINITIONSHAPE($,$,(%1))").arg(ref(rep)));
         const int place = add(QStringLiteral("IFCLOCALPLACEMENT(%1,%2)").arg(ref(sitePlace), ref(axis)));
         const QString layer = ifcText(m.entity->props.layer);
+        const QString nm = ifcText(m.name);
         const int product = m.terrain
                                 ? add(QStringLiteral("IFCGEOGRAPHICELEMENT('%1',%2,'%3',$,$,%4,%5,$,.TERRAIN.)")
-                                          .arg(ifcGuid(), ref(owner), tr("Terrain") + QStringLiteral(" %1").arg(++terrains), ref(place), ref(shape)))
+                                          .arg(ifcGuid(), ref(owner), m.name.isEmpty() ? tr("Terrain") + QStringLiteral(" %1").arg(++terrains) : nm,
+                                               ref(place), ref(shape)))
+                            : m.civil == 1
+                                ? add(QStringLiteral("IFCPIPESEGMENT('%1',%2,'%3',$,$,%4,%5,$,.RIGIDSEGMENT.)").arg(ifcGuid(), ref(owner), nm, ref(place), ref(shape)))
+                            : m.civil == 2
+                                ? add(QStringLiteral("IFCDISTRIBUTIONCHAMBERELEMENT('%1',%2,'%3',$,$,%4,%5,$,.MANHOLE.)")
+                                          .arg(ifcGuid(), ref(owner), nm, ref(place), ref(shape)))
                                 : add(QStringLiteral("IFCBUILDINGELEMENTPROXY('%1',%2,'%3','%4',$,%5,%6,$,.NOTDEFINED.)")
                                           .arg(ifcGuid(), ref(owner), tr("Solid") + QStringLiteral(" %1").arg(++solids), layer, ref(place), ref(shape)));
         products << ref(product);

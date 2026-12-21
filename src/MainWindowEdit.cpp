@@ -1063,6 +1063,9 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
             menu.addSeparator();
         }
     if (selected) {
+        // Objetos de civil (e sólidos): ver em 3D, como no Civil 3D.
+        menu.addAction(Icons::get(QStringLiteral("civ_surface")), tr("Object Viewer..."), this, run("OBJECTVIEWER"));
+        menu.addSeparator();
         menu.addAction(Icons::get(QStringLiteral("erase")), tr("Erase"), this, run("ERASE"));
         menu.addAction(Icons::get(QStringLiteral("move")), tr("Move"), this, run("MOVE"));
         menu.addAction(Icons::get(QStringLiteral("copy")), tr("Copy Selection"), this, run("COPY"));

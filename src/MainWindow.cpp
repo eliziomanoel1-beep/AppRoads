@@ -703,7 +703,7 @@ void MainWindow::createMenus()
     QMenu* importMenu = fileMenu->addMenu(tr("&Import"));
     importMenu->addAction(tr("LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
     fileMenu->addAction(tr("Project &Folder..."), this, [this] { runFromMenu(QStringLiteral("PROJECTFOLDER")); });
-    fileMenu->addAction(tr("P&rospector"), this, [this] { runFromMenu(QStringLiteral("PROSPECTOR")); });
+    fileMenu->addAction(tr("Pro&ject Explorer"), this, [this] { runFromMenu(QStringLiteral("PROJECTEXPLORER")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
@@ -1729,7 +1729,9 @@ void MainWindow::runCommand(const QString& text)
         exportDrawing(QStringLiteral("LANDXML"), args);
     } else if (isOneOf(name, {"EXPORTCIVIL3D", "EXPORTARCIVIL3D", "CIVIL3DOUT"})) {
         exportDrawing(QStringLiteral("CIVIL3D"), args);
-    } else if (isOneOf(name, {"PROSPECTOR", "TOOLSPACE", "SHOWTS"})) {
+    } else if (isOneOf(name, {"OBJECTVIEWER", "VIEWOBJECT", "OBJVIEWER", "VISUALIZADOR"})) {
+        objectViewer(args);
+    } else if (isOneOf(name, {"PROSPECTOR", "TOOLSPACE", "SHOWTS", "PROJECTEXPLORER", "EXPLORER", "EXPLORADOR"})) {
         m_prospectorDock->show();
         m_prospectorDock->raise();
     } else if (isOneOf(name, {"PROJECTFOLDER", "PASTAPROJETO", "PASTADOPROJETO"})) {

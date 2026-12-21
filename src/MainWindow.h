@@ -37,6 +37,7 @@ class ToolManager;
 class QHBoxLayout;
 class QFileSystemWatcher;
 class QTreeWidget;
+class QTreeWidgetItem;
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -162,8 +163,14 @@ private:
     void createCivil();
     bool chooseProjectFolder(QString folder, bool forImport);
     void importLandXml(QString path);
-    void civilZoom(const QString& file, bool select);
+    void civilZoom(const QString& key, bool select); // key: arquivo LandXML ou a marca de um objeto
     void refreshCivil();
+    void showCivilInfo(QTreeWidgetItem* item);
+    void civilReport(int kind, const QString& title);
+    void objectViewer(const QString& names = QString());
+    QTreeWidget* m_explorerInfo = nullptr;
+    QString m_civilSignature;
+    int m_civilVersion = 0;
     void syncCivilFolder();
     void reloadCivilFiles();
     void exportDrawing(const QString& format, QString path);

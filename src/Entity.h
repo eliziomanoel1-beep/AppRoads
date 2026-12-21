@@ -19,7 +19,8 @@ enum class EntityType {
     Point, Line, Polyline, Circle, Arc, Text, AttributeDefinition, BlockReference, Hatch, Viewport,
     BlockParameter, BlockAction, // só no Editor de blocos (BEDIT)
     Ellipse, XLine, Spline, Image, Dimension, MLeader, Table,
-    Modeler // sólido 3D, região, corpo, superfície (Modeler.h)
+    Modeler, // sólido 3D, região, corpo, superfície (Modeler.h)
+    Civil    // objeto de civil: superfície, alinhamento, ponto, lote, tubo, estrutura (CivilEntity.h)
 };
 
 // Espaço dos objetos que estão abertos no Editor de blocos.

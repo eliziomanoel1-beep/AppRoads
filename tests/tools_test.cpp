@@ -22,6 +22,7 @@
 #include "../src/ClipboardData.h"
 #include "../src/Solid3D.h"
 #include "../src/Im3d.h"
+#include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
 #include "../src/Export3D.h"
 #include <QFileInfo>
@@ -3876,14 +3877,22 @@ int main(int argc, char* argv[])
         const auto& al = *byKind["Alignment"];
         CHECK(al.file == QStringLiteral("Alignment - Eixo 1.xml") && landxml::kindOf(al.xml) == QStringLiteral("Alignment"));
         CHECK(al.xml.contains("100 200 10")); // pntRef resolvido (N E Z)
+        // Cada item vira um objeto de civil só (como no Civil 3D), com as partes dentro.
         const auto ents = landxml::entities(al.file, al.xml);
-        CHECK(!ents.empty() && ents[0]->type() == EntityType::Polyline && landxml::fileOfTag(ents[0]->xinfo) == al.file);
-        const auto& pl = static_cast<const PolylineEntity&>(*ents[0]);
+        CHECK(ents.size() == 1 && ents[0]->type() == EntityType::Civil && landxml::fileOfTag(ents[0]->xinfo) == al.file);
+        const auto& alObj = static_cast<const CivilEntity&>(*ents[0]);
+        CHECK(alObj.kind == CivilEntity::Kind::Alignment && alObj.name == QStringLiteral("Eixo 1") && !alObj.info.empty());
+        CHECK(alObj.items[0]->type() == EntityType::Polyline && alObj.model.size() == 1); // eixo 3D pelo greide
+        const auto& axis3d = static_cast<const PolylineEntity&>(*alObj.model[0]);
+        CHECK(axis3d.is3D() && near(axis3d.vertexZ(0), 10, 1e-6) && near(axis3d.vertexZ(axis3d.points.size() - 1), 11, 1e-6));
+        const auto& pl = static_cast<const PolylineEntity&>(*alObj.items[0]);
         CHECK(pl.points.size() == 3 && near(pl.points[0].x, 200) && near(pl.points[0].y, 100) && near(pl.length(), 100 + kPi * 50, 1e-6));
         const landxml::Node n = landxml::summary(al.file, al.xml);
         CHECK(n.text == QStringLiteral("Eixo 1") && n.children.size() >= 2 && n.children[1].children.size() == 1
               && n.children[1].children[0].children.size() == 3);
-        const auto surf = landxml::entities(byKind["Surface"]->file, byKind["Surface"]->xml);
+        const auto surfObjs = landxml::entities(byKind["Surface"]->file, byKind["Surface"]->xml);
+        CHECK(surfObjs.size() == 1 && static_cast<const CivilEntity&>(*surfObjs[0]).kind == CivilEntity::Kind::Surface);
+        const auto& surf = static_cast<const CivilEntity&>(*surfObjs[0]).items;
         int meshes = 0, contours = 0, border = 0;
         for (const EntityPtr& e : surf) {
             meshes += e->type() == EntityType::Modeler;
@@ -3892,8 +3901,55 @@ int main(int argc, char* argv[])
         }
         CHECK(meshes == 1 && contours > 0 && border == 4);
         const auto parcels = landxml::entities(byKind["Parcels"]->file, byKind["Parcels"]->xml);
-        CHECK(!parcels.empty() && near(static_cast<const PolylineEntity&>(*parcels[0]).area(), 200.0, 1e-9));
-        CHECK(landxml::entities(byKind["PipeNetwork"]->file, byKind["PipeNetwork"]->xml).size() == 5);
+        CHECK(parcels.size() == 1 && parcels[0]->type() == EntityType::Civil
+              && near(static_cast<const PolylineEntity&>(*static_cast<const CivilEntity&>(*parcels[0]).items[0]).area(), 200.0, 1e-9));
+        // Rede: 1 tubo e 2 estruturas, cada um um objeto, com o modelo 3D (cilindro).
+        const auto net = landxml::entities(byKind["PipeNetwork"]->file, byKind["PipeNetwork"]->xml);
+        CHECK(net.size() == 3);
+        int pipes = 0, structs = 0;
+        for (const EntityPtr& e : net) {
+            const auto& c = static_cast<const CivilEntity&>(*e);
+            pipes += c.kind == CivilEntity::Kind::Pipe;
+            structs += c.kind == CivilEntity::Kind::Structure;
+            CHECK(c.model.size() == 1 && c.model[0]->type() == EntityType::Modeler);
+        }
+        CHECK(pipes == 1 && structs == 2);
+        // Pontos: cada ponto COGO é um objeto.
+        CHECK(landxml::entities(byKind["Points"]->file, byKind["Points"]->xml).size() == 2);
+        {
+            // DXF: o objeto vai em partes com a marca e volta a ser um só ao abrir; com o LandXML, refeito dele.
+            QUndoStack us;
+            Document cd(&us);
+            std::vector<EntityPtr> all;
+            for (const auto& it : items)
+                for (EntityPtr& e : landxml::entities(it.file, it.xml))
+                    all.push_back(e);
+            const size_t nObjs = all.size();
+            cd.addEntities(all, "civil");
+            const QString path = QDir::temp().filePath(QStringLiteral("approads_civil.dxf"));
+            CHECK(writeDxfFile(path, cd, &error));
+            DxfDrawing back;
+            CHECK(readDxfFile(path, back, &error));
+            size_t civilBack = 0;
+            for (const EntityPtr& e : back.entities)
+                civilBack += e->type() == EntityType::Civil;
+            CHECK(civilBack == nObjs && back.entities.size() == nObjs);
+            std::map<QString, QByteArray> data;
+            for (const auto& it : items)
+                data[it.file] = it.xml;
+            landxml::regroup(back.entities, data);
+            CHECK(back.entities.size() == nObjs && static_cast<const CivilEntity&>(*back.entities[0]).info.size() > 0);
+            // EXPLODE: vira partes soltas.
+            cd.select({cd.entities().begin()->first});
+            ToolManager tm(&cd);
+            const size_t before = cd.entities().size();
+            tm.start(QStringLiteral("EXPLODE"));
+            CHECK(cd.entities().size() > before);
+            // Mover leva as partes junto (a cópia do desfazer fica como estava).
+            const auto obj = std::static_pointer_cast<CivilEntity>(net[0]->clone());
+            obj->move(5, 0);
+            CHECK(!static_cast<const CivilEntity&>(*net[0]).items.empty() && obj->items[0] != static_cast<const CivilEntity&>(*net[0]).items[0]);
+        }
         // Juntar de novo (Exportar para o Civil 3D).
         std::vector<QByteArray> all;
         for (const auto& it : items)

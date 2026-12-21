@@ -378,6 +378,13 @@ int main(int argc, char* argv[])
                                     t->setCurrentIndex(i);
                     const QString file = parser.value(QStringLiteral("screenshot"));
                     window.grab().save(file);
+                    // Object Viewer aberto pelo script: imagem "-objview".
+                    for (QWidget* w : QApplication::topLevelWidgets())
+                        if (w->isVisible() && w->objectName() == QLatin1String("ObjectViewerDialog")) {
+                            QString f = file;
+                            f.insert(f.lastIndexOf(QLatin1Char('.')), QStringLiteral("-objview"));
+                            w->grab().save(f);
+                        }
                     // A área de desenho (com textos, bússola etc.) em arquivo separado.
                     QString viewFile = file;
                     viewFile.insert(viewFile.lastIndexOf(QLatin1Char('.')), QStringLiteral("-view"));

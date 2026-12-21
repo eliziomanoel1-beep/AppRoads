@@ -2594,6 +2594,34 @@
         <source>3D Polyline</source>
         <translation>Polilinha 3D</translation>
     </message>
+    <message>
+        <source>TIN Surface</source>
+        <translation>Superfície TIN</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>COGO Point</source>
+        <translation>Ponto COGO</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Pipe</source>
+        <translation>Tubo</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation>Estrutura</translation>
+    </message>
+    <message>
+        <source>Civil Object</source>
+        <translation>Objeto de civil</translation>
+    </message>
 </context>
 <context>
     <name>FindReplaceDialog</name>
@@ -9667,10 +9695,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>&amp;Pasta do projeto...</translation>
     </message>
     <message>
-        <source>P&amp;rospector</source>
-        <translation>P&amp;rospector</translation>
-    </message>
-    <message>
         <source>Drawings (*.dxf *.im3d)</source>
         <translation>Desenhos (*.dxf *.im3d)</translation>
     </message>
@@ -9721,16 +9745,8 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <translation>Importar LandXML...</translation>
     </message>
     <message>
-        <source>Prospector (imported civil data)</source>
-        <translation>Prospector (dados de civil importados)</translation>
-    </message>
-    <message>
         <source>Information</source>
         <translation>Informação</translation>
-    </message>
-    <message>
-        <source>Prospector</source>
-        <translation>Prospector</translation>
     </message>
     <message>
         <source>Zoom to</source>
@@ -9743,10 +9759,6 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>Show LandXML file in the project folder</source>
         <translation>Mostrar o arquivo LandXML na pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Remove from drawing</source>
-        <translation>Tirar do desenho</translation>
     </message>
     <message>
         <source>Remove %1</source>
@@ -9865,14 +9877,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
         <translation>Redes de tubulação</translation>
     </message>
     <message>
-        <source>Other LandXML data</source>
-        <translation>Outros dados do LandXML</translation>
-    </message>
-    <message>
-        <source>Nothing imported yet (File &gt; Import &gt; LandXML)</source>
-        <translation>Nada importado ainda (File &gt; Import &gt; LandXML)</translation>
-    </message>
-    <message>
         <source>Project folder: %1 was removed or renamed (the drawing keeps its copy).</source>
         <translation>Pasta do projeto: %1 foi apagado ou renomeado (o desenho guarda a sua cópia).</translation>
     </message>
@@ -9963,14 +9967,6 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>%1: InfoModel 3D (civil) command not available yet. It is being built.</source>
         <translation>%1: comando do InfoModel 3D (civil) ainda não disponível. Está sendo construído.</translation>
-    </message>
-    <message>
-        <source>Toolspace</source>
-        <translation>Toolspace</translation>
-    </message>
-    <message>
-        <source>Prospector: what is in the drawing (SHOWTS)</source>
-        <translation>Prospector: o que há no desenho (SHOWTS)</translation>
     </message>
     <message>
         <source>Properties palette (PROPERTIES)</source>
@@ -10519,6 +10515,469 @@ Os dados de civil (LandXML) ficam em %2</translation>
     <message>
         <source>Analyze</source>
         <translation>Analisar</translation>
+    </message>
+    <message>
+        <source>Pro&amp;ject Explorer</source>
+        <translation>&amp;Explorador do projeto (Project Explorer)</translation>
+    </message>
+    <message>
+        <source>Project Explorer</source>
+        <translation>Project Explorer</translation>
+    </message>
+    <message>
+        <source>Object Viewer: select the objects first (a surface, an alignment, pipes, solids...).</source>
+        <translation>Object Viewer: selecione os objetos antes (uma superfície, um alinhamento, tubos, sólidos...).</translation>
+    </message>
+    <message>
+        <source>Active Drawing View</source>
+        <translation>Vista do desenho ativo</translation>
+    </message>
+    <message>
+        <source>Property</source>
+        <translation>Propriedade</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objetos</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Desenho</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>Styles</source>
+        <translation>Estilos</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Layer %1</source>
+        <translation>Layer %1</translation>
+    </message>
+    <message>
+        <source>Label Styles</source>
+        <translation>Estilos de rótulo</translation>
+    </message>
+    <message>
+        <source>Survey Databases</source>
+        <translation>Bancos de levantamento</translation>
+    </message>
+    <message>
+        <source>Equipment Databases</source>
+        <translation>Bancos de equipamentos</translation>
+    </message>
+    <message>
+        <source>Figure Prefix Databases</source>
+        <translation>Bancos de prefixos de figuras</translation>
+    </message>
+    <message>
+        <source>Reports Manager</source>
+        <translation>Gerenciador de relatórios</translation>
+    </message>
+    <message>
+        <source>Alignment Report</source>
+        <translation>Relatório de alinhamento</translation>
+    </message>
+    <message>
+        <source>Point List</source>
+        <translation>Lista de pontos</translation>
+    </message>
+    <message>
+        <source>Surface Statistics</source>
+        <translation>Estatísticas da superfície</translation>
+    </message>
+    <message>
+        <source>Parcel Area Report</source>
+        <translation>Relatório de áreas dos lotes</translation>
+    </message>
+    <message>
+        <source>Pipes Report</source>
+        <translation>Relatório de tubos</translation>
+    </message>
+    <message>
+        <source>Structures Report</source>
+        <translation>Relatório de estruturas</translation>
+    </message>
+    <message>
+        <source>Double-click to create</source>
+        <translation>Clique duas vezes para gerar</translation>
+    </message>
+    <message>
+        <source>Toolbox</source>
+        <translation>Ferramentas</translation>
+    </message>
+    <message>
+        <source>Object Viewer...</source>
+        <translation>Object Viewer...</translation>
+    </message>
+    <message>
+        <source>Properties...</source>
+        <translation>Propriedades...</translation>
+    </message>
+    <message>
+        <source>Remove %1 from drawing</source>
+        <translation>Tirar %1 do desenho</translation>
+    </message>
+    <message>
+        <source>%1: there are no objects of this type in the drawing.</source>
+        <translation>%1: não há objetos desse tipo no desenho.</translation>
+    </message>
+    <message>
+        <source>Save as CSV...</source>
+        <translation>Salvar como CSV...</translation>
+    </message>
+    <message>
+        <source>Save Report</source>
+        <translation>Salvar relatório</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation>CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Report saved: %1</source>
+        <translation>Relatório salvo: %1</translation>
+    </message>
+    <message>
+        <source>Point Groups</source>
+        <translation>Grupos de pontos</translation>
+    </message>
+    <message>
+        <source>Point Clouds</source>
+        <translation>Nuvens de pontos</translation>
+    </message>
+    <message>
+        <source>Centerline Alignments</source>
+        <translation>Alinhamentos de eixo</translation>
+    </message>
+    <message>
+        <source>Offset Alignments</source>
+        <translation>Alinhamentos de deslocamento</translation>
+    </message>
+    <message>
+        <source>Curb Return Alignments</source>
+        <translation>Alinhamentos de retorno de meio-fio</translation>
+    </message>
+    <message>
+        <source>Rail Alignments</source>
+        <translation>Alinhamentos ferroviários</translation>
+    </message>
+    <message>
+        <source>Miscellaneous Alignments</source>
+        <translation>Alinhamentos diversos</translation>
+    </message>
+    <message>
+        <source>Sites</source>
+        <translation>Sítios</translation>
+    </message>
+    <message>
+        <source>Catchments</source>
+        <translation>Bacias</translation>
+    </message>
+    <message>
+        <source>Networks</source>
+        <translation>Redes</translation>
+    </message>
+    <message>
+        <source>Pressure Networks</source>
+        <translation>Redes de pressão</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Assemblies</source>
+        <translation>Montagens</translation>
+    </message>
+    <message>
+        <source>Subassemblies</source>
+        <translation>Submontagens</translation>
+    </message>
+    <message>
+        <source>View Frame Groups</source>
+        <translation>Grupos de quadros de vista</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Point elevation</source>
+        <translation>Cota do ponto</translation>
+    </message>
+    <message>
+        <source>Raw description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Point group</source>
+        <translation>Grupo de pontos</translation>
+    </message>
+    <message>
+        <source>TIN surface: %1 points, %2 triangles</source>
+        <translation>Superfície TIN: %1 pontos, %2 triângulos</translation>
+    </message>
+    <message>
+        <source>Number of points</source>
+        <translation>Número de pontos</translation>
+    </message>
+    <message>
+        <source>Number of triangles</source>
+        <translation>Número de triângulos</translation>
+    </message>
+    <message>
+        <source>Definition</source>
+        <translation>Definição</translation>
+    </message>
+    <message>
+        <source>Breaklines</source>
+        <translation>Linhas de quebra</translation>
+    </message>
+    <message>
+        <source>Contours</source>
+        <translation>Curvas de nível</translation>
+    </message>
+    <message>
+        <source>DEM Files</source>
+        <translation>Arquivos DEM</translation>
+    </message>
+    <message>
+        <source>Drawing Objects</source>
+        <translation>Objetos de desenho</translation>
+    </message>
+    <message>
+        <source>Edits</source>
+        <translation>Edições</translation>
+    </message>
+    <message>
+        <source>Point Files</source>
+        <translation>Arquivos de pontos</translation>
+    </message>
+    <message>
+        <source>Point Survey Queries</source>
+        <translation>Consultas de levantamento</translation>
+    </message>
+    <message>
+        <source>Masks</source>
+        <translation>Máscaras</translation>
+    </message>
+    <message>
+        <source>Watersheds</source>
+        <translation>Bacias hidrográficas</translation>
+    </message>
+    <message>
+        <source>Length %1, stations %2 to %3</source>
+        <translation>Comprimento %1, estacas %2 a %3</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Profiles</source>
+        <translation>Perfis</translation>
+    </message>
+    <message>
+        <source>Maximum grade</source>
+        <translation>Rampa máxima</translation>
+    </message>
+    <message>
+        <source>Profile Views</source>
+        <translation>Vistas de perfil</translation>
+    </message>
+    <message>
+        <source>Sample Line Groups</source>
+        <translation>Grupos de linhas de amostra</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Terreno</translation>
+    </message>
+    <message>
+        <source>Site 1</source>
+        <translation>Sítio 1</translation>
+    </message>
+    <message>
+        <source>Feature Lines</source>
+        <translation>Linhas características</translation>
+    </message>
+    <message>
+        <source>Grading Groups</source>
+        <translation>Grupos de terraplenagem</translation>
+    </message>
+    <message>
+        <source>Area %1, perimeter %2</source>
+        <translation>Área %1, perímetro %2</translation>
+    </message>
+    <message>
+        <source>Perimeter</source>
+        <translation>Perímetro</translation>
+    </message>
+    <message>
+        <source>Pipes</source>
+        <translation>Tubos</translation>
+    </message>
+    <message>
+        <source>Structures</source>
+        <translation>Estruturas</translation>
+    </message>
+    <message>
+        <source>%1 to %2, %3, slope %4</source>
+        <translation>%1 a %2, %3, declividade %4</translation>
+    </message>
+    <message>
+        <source>Start structure</source>
+        <translation>Estrutura inicial</translation>
+    </message>
+    <message>
+        <source>End structure</source>
+        <translation>Estrutura final</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Diâmetro interno</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>rim %1, sump %2</source>
+        <translation>tampa %1, fundo %2</translation>
+    </message>
+    <message>
+        <source>Rim elevation</source>
+        <translation>Cota da tampa</translation>
+    </message>
+    <message>
+        <source>Sump elevation</source>
+        <translation>Cota do fundo</translation>
+    </message>
+    <message>
+        <source>Data Shortcuts [no project folder]</source>
+        <translation>Atalhos de dados [sem pasta do projeto]</translation>
+    </message>
+    <message>
+        <source>Data Shortcuts [%1]</source>
+        <translation>Atalhos de dados [%1]</translation>
+    </message>
+    <message>
+        <source>In this drawing</source>
+        <translation>Neste desenho</translation>
+    </message>
+    <message>
+        <source>Not in this drawing</source>
+        <translation>Não está neste desenho</translation>
+    </message>
+    <message>
+        <source>Project Explorer: the civil objects of the drawing, settings and reports (PROJECTEXPLORER)</source>
+        <translation>Project Explorer: os objetos de civil do desenho, configurações e relatórios (PROJECTEXPLORER)</translation>
+    </message>
+</context>
+<context>
+    <name>ObjectViewer</name>
+    <message>
+        <source>Drag: orbit   Shift+drag or middle button: pan   Wheel: zoom</source>
+        <translation>Arrastar: girar   Shift+arrastar ou botão do meio: mover   Roda: zoom</translation>
+    </message>
+    <message>
+        <source>Object Viewer</source>
+        <translation>Object Viewer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s)</source>
+        <translation><numerusform>%n objeto</numerusform><numerusform>%n objetos</numerusform></translation>
+    </message>
+    <message>
+        <source>SW Isometric</source>
+        <translation>Isométrica SO</translation>
+    </message>
+    <message>
+        <source>SE Isometric</source>
+        <translation>Isométrica SE</translation>
+    </message>
+    <message>
+        <source>NE Isometric</source>
+        <translation>Isométrica NE</translation>
+    </message>
+    <message>
+        <source>NW Isometric</source>
+        <translation>Isométrica NO</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Superior</translation>
+    </message>
+    <message>
+        <source>Front</source>
+        <translation>Frente</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Trás</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Inferior</translation>
+    </message>
+    <message>
+        <source>Conceptual</source>
+        <translation>Conceitual</translation>
+    </message>
+    <message>
+        <source>Shaded with edges</source>
+        <translation>Sombreado com arestas</translation>
+    </message>
+    <message>
+        <source>Wireframe</source>
+        <translation>Estrutura de arame</translation>
+    </message>
+    <message>
+        <source>Vertical exaggeration (only in this window)</source>
+        <translation>Exagero vertical (só nesta janela)</translation>
+    </message>
+    <message>
+        <source>Zoom Extents</source>
+        <translation>Zoom extensão</translation>
+    </message>
+    <message>
+        <source>View:</source>
+        <translation>Vista:</translation>
+    </message>
+    <message>
+        <source>Visual style:</source>
+        <translation>Estilo visual:</translation>
+    </message>
+    <message>
+        <source>Z exaggeration:</source>
+        <translation>Exagero em Z:</translation>
     </message>
 </context>
 <context>
@@ -17719,6 +18178,242 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>%1 pipe(s), %2 structure(s)</source>
         <translation>%1 tubo(s), %2 estrutura(s)</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Tangents</source>
+        <translation>Tangentes</translation>
+    </message>
+    <message>
+        <source>Curves</source>
+        <translation>Curvas</translation>
+    </message>
+    <message>
+        <source>Spirals</source>
+        <translation>Espirais</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Nenhum</translation>
+    </message>
+    <message>
+        <source>Maximum grade</source>
+        <translation>Rampa máxima</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superfície</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>TIN surface</source>
+        <translation>Superfície TIN</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>Estatísticas</translation>
+    </message>
+    <message>
+        <source>Number of points</source>
+        <translation>Número de pontos</translation>
+    </message>
+    <message>
+        <source>Number of triangles</source>
+        <translation>Número de triângulos</translation>
+    </message>
+    <message>
+        <source>Minimum elevation</source>
+        <translation>Cota mínima</translation>
+    </message>
+    <message>
+        <source>Maximum elevation</source>
+        <translation>Cota máxima</translation>
+    </message>
+    <message>
+        <source>Mean elevation</source>
+        <translation>Cota média</translation>
+    </message>
+    <message>
+        <source>2D area</source>
+        <translation>Área 2D</translation>
+    </message>
+    <message>
+        <source>3D area</source>
+        <translation>Área 3D</translation>
+    </message>
+    <message>
+        <source>Border length</source>
+        <translation>Comprimento do contorno</translation>
+    </message>
+    <message>
+        <source>Contours</source>
+        <translation>Curvas de nível</translation>
+    </message>
+    <message>
+        <source>Minor interval</source>
+        <translation>Intervalo secundário</translation>
+    </message>
+    <message>
+        <source>Major interval</source>
+        <translation>Intervalo principal</translation>
+    </message>
+    <message>
+        <source>COGO Point</source>
+        <translation>Ponto COGO</translation>
+    </message>
+    <message>
+        <source>Point number</source>
+        <translation>Número do ponto</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Point elevation</source>
+        <translation>Cota do ponto</translation>
+    </message>
+    <message>
+        <source>Raw description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Point group</source>
+        <translation>Grupo de pontos</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Terreno</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Área</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter</source>
+        <translation>Perímetro</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segmentos</translation>
+    </message>
+    <message>
+        <source>Pipe</source>
+        <translation>Tubo</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Rede</translation>
+    </message>
+    <message>
+        <source>Start structure</source>
+        <translation>Estrutura inicial</translation>
+    </message>
+    <message>
+        <source>End structure</source>
+        <translation>Estrutura final</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Inner diameter</source>
+        <translation>Diâmetro interno</translation>
+    </message>
+    <message>
+        <source>2D length (center to center)</source>
+        <translation>Comprimento 2D (centro a centro)</translation>
+    </message>
+    <message>
+        <source>3D length (center to center)</source>
+        <translation>Comprimento 3D (centro a centro)</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>Start invert elevation</source>
+        <translation>Cota da geratriz inferior no início</translation>
+    </message>
+    <message>
+        <source>End invert elevation</source>
+        <translation>Cota da geratriz inferior no fim</translation>
+    </message>
+    <message>
+        <source>Start cover</source>
+        <translation>Recobrimento no início</translation>
+    </message>
+    <message>
+        <source>End cover</source>
+        <translation>Recobrimento no fim</translation>
+    </message>
+    <message>
+        <source>Structure</source>
+        <translation>Estrutura</translation>
+    </message>
+    <message>
+        <source>Connected pipes</source>
+        <translation>Tubos ligados</translation>
+    </message>
+    <message>
+        <source>Diameter</source>
+        <translation>Diâmetro</translation>
+    </message>
+    <message>
+        <source>Rim elevation</source>
+        <translation>Cota da tampa</translation>
+    </message>
+    <message>
+        <source>Sump elevation</source>
+        <translation>Cota do fundo</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Profundidade</translation>
+    </message>
+    <message>
+        <source>Inverts</source>
+        <translation>Geratrizes inferiores</translation>
     </message>
 </context>
 <context>

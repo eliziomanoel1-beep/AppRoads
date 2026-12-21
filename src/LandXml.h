@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <map>
 #include <vector>
 
 // LandXML (como o Civil 3D importa): alinhamentos com perfis, superfícies (TIN), pontos,
@@ -39,6 +40,9 @@ const std::vector<LayerSpec>& layers();
 // Objetos para mostrar o item no desenho (marcados com xinfo "CV;<arquivo>").
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml);
 QString tag(const QString& file);
+// Depois de ler um desenho: as partes soltas de cada objeto de civil (gravadas no DXF com a marca
+// "CV;arquivo|nome") voltam a ser um objeto só; com o LandXML do desenho (civil), refeito dele.
+void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArray>& civil);
 QString fileOfTag(const QString& xinfo); // vazio se não for de civil
 
 // Árvore para o Prospector (lista do que foi importado).

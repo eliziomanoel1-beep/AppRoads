@@ -1,5 +1,6 @@
 #include "LandXml.h"
 
+#include "CivilEntity.h"
 #include "Modeler.h"
 
 #include <QCoreApplication>
@@ -180,8 +181,8 @@ Geom coordGeom(const QDomElement& cg)
 
 std::shared_ptr<Entity> tagged(std::shared_ptr<Entity> e, const QString& layer, const QString& file)
 {
-    e->props.layer = layer;
-    e->xinfo = tag(file);
+    Q_UNUSED(file);
+    e->props.layer = layer; // parte de um objeto de civil (o objeto leva a marca do arquivo)
     return e;
 }
 
@@ -201,11 +202,75 @@ QDomElement itemOf(const QDomDocument& doc, QString* collectionTag = nullptr)
     return {};
 }
 
-void alignmentEntities(const QString& file, const QDomElement& al, std::vector<EntityPtr>& out)
+// Greide (ProfAlign): PVIs com curvas verticais (parábola); cota numa estaca.
+struct Pvi
+{
+    double sta, z, len;
+};
+
+std::vector<Pvi> designPvis(const QDomElement& al, QString* name = nullptr)
+{
+    std::vector<Pvi> out;
+    for (const QDomElement& pr : children(al, QStringLiteral("Profile")))
+        for (const QDomElement& pa : children(pr, QStringLiteral("ProfAlign"))) {
+            for (const QDomElement& v : children(pa)) {
+                const std::vector<double> sv = numbers(v.text());
+                if (sv.size() >= 2)
+                    out.push_back({sv[0], sv[1], v.attribute(QStringLiteral("length")).toDouble()});
+            }
+            if (!out.empty()) {
+                if (name)
+                    *name = pa.attribute(QStringLiteral("name"));
+                std::sort(out.begin(), out.end(), [](const Pvi& a, const Pvi& b) { return a.sta < b.sta; });
+                return out;
+            }
+        }
+    return out;
+}
+
+double gradeElevation(const std::vector<Pvi>& v, double s)
+{
+    if (v.empty())
+        return 0.0;
+    if (v.size() == 1 || s <= v.front().sta)
+        return v.front().z;
+    if (s >= v.back().sta)
+        return v.back().z;
+    auto grade = [&](size_t i) { return (v[i + 1].z - v[i].z) / std::max(v[i + 1].sta - v[i].sta, 1e-9); };
+    for (size_t i = 1; i + 1 < v.size(); ++i) {
+        const double L = v[i].len;
+        if (L > 0 && std::abs(s - v[i].sta) <= L / 2) {
+            const double g1 = grade(i - 1), g2 = grade(i), x = s - (v[i].sta - L / 2);
+            return v[i].z - g1 * L / 2 + g1 * x + (g2 - g1) / (2 * L) * x * x;
+        }
+    }
+    size_t i = 0;
+    while (i + 2 < v.size() && s > v[i + 1].sta)
+        ++i;
+    return v[i].z + grade(i) * (s - v[i].sta);
+}
+
+std::shared_ptr<CivilEntity> civil(CivilEntity::Kind kind, const QString& name, const QString& layer, const QString& file)
+{
+    auto c = std::make_shared<CivilEntity>();
+    c->kind = kind;
+    c->name = name;
+    c->file = file;
+    c->props.layer = layer;
+    c->xinfo = tag(file) + QLatin1Char('|') + name;
+    return c;
+}
+
+void info(CivilEntity& c, const QString& cat, const QString& label, const QString& value) { c.info.push_back({cat, label, value}); }
+
+std::shared_ptr<CivilEntity> alignmentEntity(const QString& file, const QDomElement& al)
 {
     const Geom g = coordGeom(al.firstChildElement(QStringLiteral("CoordGeom")));
     if (g.pts.size() < 2)
-        return;
+        return nullptr;
+    const QString name = al.attribute(QStringLiteral("name"));
+    auto c = civil(CivilEntity::Kind::Alignment, name, kAlignLayer, file);
+    auto& out = c->items;
     auto pl = std::make_shared<PolylineEntity>(g.pts, false);
     pl->bulges = g.bulges;
     out.push_back(tagged(pl, kAlignLayer, file));
@@ -217,7 +282,8 @@ void alignmentEntities(const QString& file, const QDomElement& al, std::vector<E
         cum.push_back(cum.back() + dist(flat.points[i - 1], flat.points[i]));
     const double total = cum.back();
     if (total <= 0)
-        return;
+        return nullptr;
+    const double len = al.hasAttribute(QStringLiteral("length")) ? al.attribute(QStringLiteral("length")).toDouble() : g.length;
     const double scale = total / std::max(g.length, 1e-9); // comprimento da polilinha x comprimento do LandXML
     auto at = [&](double along, WorldPoint& p, double& ang) {
         along = std::clamp(along, 0.0, total);
@@ -254,12 +320,66 @@ void alignmentEntities(const QString& file, const QDomElement& al, std::vector<E
     WorldPoint p0;
     double a0 = 0;
     at(0, p0, a0);
-    out.push_back(tagged(label({p0.x - std::sin(a0) * 6, p0.y + std::cos(a0) * 6}, 2.5, a0, al.attribute(QStringLiteral("name"))), kAlignText, file));
+    out.push_back(tagged(label({p0.x - std::sin(a0) * 6, p0.y + std::cos(a0) * 6}, 2.5, a0, name), kAlignText, file));
+
+    // Eixo em 3D pelo greide (Object Viewer): um ponto a cada 2 m.
+    QString gradeName;
+    const std::vector<Pvi> pvis = designPvis(al, &gradeName);
+    if (!pvis.empty()) {
+        std::vector<WorldPoint> pts;
+        std::vector<double> zs;
+        const int n = std::max(2, int(std::ceil(total / 2.0)) + 1);
+        for (int k = 0; k < n; ++k) {
+            const double along = total * k / (n - 1);
+            WorldPoint p;
+            double ang = 0;
+            at(along, p, ang);
+            pts.push_back(p);
+            zs.push_back(gradeElevation(pvis, sta0 + along / scale));
+        }
+        auto axis = std::make_shared<PolylineEntity>(pts, false);
+        axis->zs = zs;
+        axis->props.layer = kAlignLayer;
+        c->model.push_back(axis);
+    }
+
+    const QString cat = tr("Alignment");
+    info(*c, cat, tr("Name"), name);
+    if (const QString d = al.attribute(QStringLiteral("desc")); !d.isEmpty())
+        info(*c, cat, tr("Description"), d);
+    info(*c, cat, tr("Length"), num(len, 3) + QStringLiteral(" m"));
+    info(*c, cat, tr("Start station"), station(sta0));
+    info(*c, cat, tr("End station"), station(sta0 + len));
+    info(*c, cat, tr("Tangents"), QString::number(g.lines));
+    info(*c, cat, tr("Curves"), QString::number(g.curves));
+    info(*c, cat, tr("Spirals"), QString::number(g.spirals));
+    const QString prof = tr("Profiles");
+    int nProfiles = 0;
+    for (const QDomElement& pr : children(al, QStringLiteral("Profile"))) {
+        for (const QDomElement& pa : children(pr, QStringLiteral("ProfAlign"))) {
+            info(*c, prof, pa.attribute(QStringLiteral("name")), tr("Design profile, %n PVI(s)", nullptr, int(children(pa).size())));
+            ++nProfiles;
+        }
+        for (const QDomElement& ps : children(pr, QStringLiteral("ProfSurf"))) {
+            info(*c, prof, ps.attribute(QStringLiteral("name")),
+                 tr("Surface profile, %n point(s)", nullptr, int(numbers(ps.firstChildElement(QStringLiteral("PntList2D")).text()).size() / 2)));
+            ++nProfiles;
+        }
+    }
+    if (!nProfiles)
+        info(*c, prof, tr("Profiles"), tr("None"));
+    if (pvis.size() >= 2) {
+        double gmax = 0;
+        for (size_t i = 0; i + 1 < pvis.size(); ++i)
+            gmax = std::max(gmax, std::abs((pvis[i + 1].z - pvis[i].z) / std::max(pvis[i + 1].sta - pvis[i].sta, 1e-9)));
+        info(*c, prof, tr("Maximum grade"), num(gmax * 100, 2) + QStringLiteral(" %"));
+    }
+    return c;
 }
 
 // Curvas de nível de um TIN: segmentos por triângulo, ligados em polilinhas.
 void contours(const std::vector<ModelerEntity::V3>& v, const std::vector<std::array<int, 3>>& tris, double zmin, double zmax,
-              const QString& file, std::vector<EntityPtr>& out)
+              const QString& file, std::vector<EntityPtr>& out, double* minorOut = nullptr, double* majorOut = nullptr)
 {
     const double range = zmax - zmin;
     if (range <= 1e-9)
@@ -272,6 +392,10 @@ void contours(const std::vector<ModelerEntity::V3>& v, const std::vector<std::ar
             break;
         }
     const double major = minor * 5;
+    if (minorOut)
+        *minorOut = minor;
+    if (majorOut)
+        *majorOut = major;
     std::map<long long, std::vector<std::pair<WorldPoint, WorldPoint>>> byLevel;
     for (const auto& t : tris) {
         const ModelerEntity::V3* p[3] = {&v[size_t(t[0])], &v[size_t(t[1])], &v[size_t(t[2])]};
@@ -341,9 +465,12 @@ void contours(const std::vector<ModelerEntity::V3>& v, const std::vector<std::ar
     }
 }
 
-void surfaceEntities(const QString& file, const QDomElement& sf, std::vector<EntityPtr>& out, int* nPts = nullptr,
-                     int* nTris = nullptr, double* zmin = nullptr, double* zmax = nullptr)
+std::shared_ptr<CivilEntity> surfaceEntity(const QString& file, const QDomElement& sf, int* nPts = nullptr, int* nTris = nullptr,
+                                           double* zmin = nullptr, double* zmax = nullptr)
 {
+    const QString name = sf.attribute(QStringLiteral("name"));
+    auto c = civil(CivilEntity::Kind::Surface, name, kTopoBorder, file);
+    auto& out = c->items;
     const QDomElement def = sf.firstChildElement(QStringLiteral("Definition"));
     std::unordered_map<QString, int> index;
     auto mesh = std::make_shared<ModelerEntity>();
@@ -392,20 +519,56 @@ void surfaceEntities(const QString& file, const QDomElement& sf, std::vector<Ent
     if (zmax)
         *zmax = mesh->verts.empty() ? 0 : hi;
     if (mesh->tris.empty())
-        return;
+        return nullptr;
     mesh->edges.assign(edges.begin(), edges.end());
     mesh->fverts = mesh->verts;
     out.push_back(tagged(mesh, kTopoTri, file));
     // Contorno: arestas usadas por um só triângulo.
+    double perimeter = 0;
     for (const auto& [e, n] : edgeUse)
         if (n == 1) {
             const auto& a = mesh->verts[size_t(e.first)];
             const auto& b = mesh->verts[size_t(e.second)];
             auto l = std::make_shared<LineEntity>(WorldPoint{a.x, a.y}, WorldPoint{b.x, b.y});
             l->elevation = a.z;
+            l->endZ = b.z;
+            perimeter += dist({a.x, a.y}, {b.x, b.y});
             out.push_back(tagged(l, kTopoBorder, file));
         }
-    contours(mesh->verts, mesh->tris, lo, hi, file, out);
+    double minor = 0, major = 0;
+    contours(mesh->verts, mesh->tris, lo, hi, file, out, &minor, &major);
+    // Áreas 2D e 3D e cota média (pela área).
+    double a2 = 0, a3 = 0, zsum = 0;
+    for (const auto& t : mesh->tris) {
+        const auto& p = mesh->verts[size_t(t[0])];
+        const auto& q = mesh->verts[size_t(t[1])];
+        const auto& r = mesh->verts[size_t(t[2])];
+        const double ux = q.x - p.x, uy = q.y - p.y, uz = q.z - p.z, vx = r.x - p.x, vy = r.y - p.y, vz = r.z - p.z;
+        const double flat = std::abs(ux * vy - uy * vx) / 2;
+        a2 += flat;
+        a3 += std::sqrt(std::pow(uy * vz - uz * vy, 2) + std::pow(uz * vx - ux * vz, 2) + std::pow(ux * vy - uy * vx, 2)) / 2;
+        zsum += flat * (p.z + q.z + r.z) / 3;
+    }
+    const QString cat = tr("Surface");
+    info(*c, cat, tr("Name"), name);
+    if (const QString d = sf.attribute(QStringLiteral("desc")); !d.isEmpty())
+        info(*c, cat, tr("Description"), d);
+    info(*c, cat, tr("Type"), tr("TIN surface"));
+    const QString stats = tr("Statistics");
+    info(*c, stats, tr("Number of points"), QString::number(mesh->verts.size()));
+    info(*c, stats, tr("Number of triangles"), QString::number(mesh->tris.size()));
+    info(*c, stats, tr("Minimum elevation"), num(lo, 3));
+    info(*c, stats, tr("Maximum elevation"), num(hi, 3));
+    info(*c, stats, tr("Mean elevation"), num(a2 > 0 ? zsum / a2 : (lo + hi) / 2, 3));
+    info(*c, stats, tr("2D area"), num(a2, 2) + QStringLiteral(" m²"));
+    info(*c, stats, tr("3D area"), num(a3, 2) + QStringLiteral(" m²"));
+    info(*c, stats, tr("Border length"), num(perimeter, 2) + QStringLiteral(" m"));
+    if (minor > 0) {
+        const QString cont = tr("Contours");
+        info(*c, cont, tr("Minor interval"), num(minor, 2) + QStringLiteral(" m"));
+        info(*c, cont, tr("Major interval"), num(major, 2) + QStringLiteral(" m"));
+    }
+    return c;
 }
 
 void pointEntities(const QString& file, const QDomElement& cg, std::vector<EntityPtr>& out)
@@ -417,15 +580,33 @@ void pointEntities(const QString& file, const QDomElement& cg, std::vector<Entit
         double z = 0;
         if (!point(e, p, &z))
             return;
+        const QString name = e.attribute(QStringLiteral("name"));
+        auto c = civil(CivilEntity::Kind::Point, name, kPoints, file);
         auto pt = std::make_shared<PointEntity>(p);
         pt->elevation = z;
-        out.push_back(tagged(pt, kPoints, file));
-        QString text = e.attribute(QStringLiteral("name"));
+        c->items.push_back(tagged(pt, kPoints, file));
+        // Marca (X), como o estilo de ponto mais usado.
+        for (int k = 0; k < 2; ++k) {
+            const double s = k ? -0.35 : 0.35;
+            auto l = std::make_shared<LineEntity>(WorldPoint{p.x - 0.35, p.y - s}, WorldPoint{p.x + 0.35, p.y + s});
+            l->elevation = z;
+            l->endZ = z;
+            c->items.push_back(tagged(l, kPoints, file));
+        }
         QString second = num(z, 3);
         const QString desc = e.attribute(QStringLiteral("desc"), e.attribute(QStringLiteral("code")));
         if (!desc.isEmpty())
             second += QLatin1Char(' ') + desc;
-        out.push_back(tagged(label({p.x + 0.4, p.y + 0.4}, 0.8, 0, text + QLatin1Char('\n') + second), kPointsText, file));
+        c->items.push_back(tagged(label({p.x + 0.5, p.y + 0.5}, 0.8, 0, name + QLatin1Char('\n') + second), kPointsText, file));
+        const QString cat = tr("COGO Point");
+        info(*c, cat, tr("Point number"), name);
+        info(*c, cat, tr("Easting"), num(p.x, 3));
+        info(*c, cat, tr("Northing"), num(p.y, 3));
+        info(*c, cat, tr("Point elevation"), num(z, 3));
+        info(*c, cat, tr("Raw description"), desc);
+        if (const QString group = cg.attribute(QStringLiteral("name")); !group.isEmpty())
+            info(*c, cat, tr("Point group"), group);
+        out.push_back(c);
     });
 }
 
@@ -437,46 +618,228 @@ void parcelEntities(const QString& file, const QDomElement& col, std::vector<Ent
             continue;
         std::vector<WorldPoint> pts = g.pts;
         std::vector<double> bulges = g.bulges;
-        if (dist(pts.front(), pts.back()) < 1e-6) {
+        if (dist(pts.front(), pts.back()) < 1e-6)
             pts.pop_back();
-        }
         bulges.resize(pts.size(), 0.0);
+        const QString name = pc.attribute(QStringLiteral("name"));
+        auto c = civil(CivilEntity::Kind::Parcel, name, kParcels, file);
         auto pl = std::make_shared<PolylineEntity>(pts, true);
         pl->bulges = bulges;
-        out.push_back(tagged(pl, kParcels, file));
-        WorldPoint c;
-        if (!point(pc.firstChildElement(QStringLiteral("Center")), c)) {
+        c->items.push_back(tagged(pl, kParcels, file));
+        WorldPoint ctr;
+        if (!point(pc.firstChildElement(QStringLiteral("Center")), ctr)) {
             for (const WorldPoint& q : pts) {
-                c.x += q.x / double(pts.size());
-                c.y += q.y / double(pts.size());
+                ctr.x += q.x / double(pts.size());
+                ctr.y += q.y / double(pts.size());
             }
         }
-        const QString text = pc.attribute(QStringLiteral("name")) + QLatin1Char('\n')
-                             + tr("Area: %1 m²").arg(num(pl->area(), 2));
-        out.push_back(tagged(label(c, 1.5, 0, text), kParcelsText, file));
+        const QString text = name + QLatin1Char('\n') + tr("Area: %1 m²").arg(num(pl->area(), 2));
+        c->items.push_back(tagged(label(ctr, 1.5, 0, text), kParcelsText, file));
+        const QString cat = tr("Parcel");
+        info(*c, cat, tr("Name"), name);
+        if (const QString d = pc.attribute(QStringLiteral("desc")); !d.isEmpty())
+            info(*c, cat, tr("Description"), d);
+        if (const QString site = col.attribute(QStringLiteral("name")); !site.isEmpty())
+            info(*c, cat, tr("Site"), site);
+        info(*c, cat, tr("Area"), num(pl->area(), 2) + QStringLiteral(" m²"));
+        info(*c, cat, tr("Area (ha)"), num(pl->area() / 10000.0, 4) + QStringLiteral(" ha"));
+        info(*c, cat, tr("Perimeter"), num(pl->length(), 2) + QStringLiteral(" m"));
+        info(*c, cat, tr("Segments"), QString::number(pts.size()));
+        out.push_back(c);
     }
+}
+
+// Cilindro (tubo, poço) entre dois pontos 3D, como malha.
+std::shared_ptr<ModelerEntity> cylinder(const ModelerEntity::V3& a, const ModelerEntity::V3& b, double r, const QString& layer)
+{
+    const double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (L < 1e-9 || r <= 0)
+        return nullptr;
+    auto m = std::make_shared<ModelerEntity>();
+    m->dxfType = QStringLiteral("MESH");
+    m->props.layer = layer;
+    const double ax = dx / L, ay = dy / L, az = dz / L;
+    // Dois vetores perpendiculares ao eixo.
+    double ux = 0, uy = 0, uz = 0;
+    if (std::abs(az) < 0.9) {
+        ux = -ay;
+        uy = ax;
+    } else {
+        uy = -az;
+        uz = ay;
+    }
+    const double ul = std::sqrt(ux * ux + uy * uy + uz * uz);
+    ux /= ul;
+    uy /= ul;
+    uz /= ul;
+    const double vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux;
+    const int n = 16;
+    for (int end = 0; end < 2; ++end) {
+        const ModelerEntity::V3& o = end ? b : a;
+        for (int k = 0; k < n; ++k) {
+            const double t = 2 * kPi * k / n, cs = std::cos(t) * r, sn = std::sin(t) * r;
+            m->verts.push_back({o.x + ux * cs + vx * sn, o.y + uy * cs + vy * sn, o.z + uz * cs + vz * sn});
+        }
+    }
+    m->verts.push_back(a);
+    m->verts.push_back(b);
+    const int ca = 2 * n, cb = 2 * n + 1;
+    for (int k = 0; k < n; ++k) {
+        const int k1 = (k + 1) % n;
+        m->tris.push_back({k, k1, n + k1});
+        m->tris.push_back({k, n + k1, n + k});
+        m->tris.push_back({ca, k1, k});
+        m->tris.push_back({cb, n + k, n + k1});
+        m->edges.push_back({k, k1});
+        m->edges.push_back({n + k, n + k1});
+    }
+    for (int k = 0; k < n; k += n / 4)
+        m->edges.push_back({k, n + k});
+    m->fverts = m->verts;
+    return m;
+}
+
+double diameterFactor(const QDomElement& anyChild)
+{
+    // Unidade dos diâmetros (Units/Metric@diameterUnit): milímetros no padrão métrico.
+    const QDomElement units = anyChild.ownerDocument().documentElement().firstChildElement(QStringLiteral("Units"));
+    for (const QDomElement& u : children(units)) {
+        const QString d = u.attribute(QStringLiteral("diameterUnit")).toLower();
+        if (d == QLatin1String("millimeter"))
+            return 0.001;
+        if (d == QLatin1String("centimeter"))
+            return 0.01;
+        if (d == QLatin1String("inch"))
+            return 0.0254;
+        if (d == QLatin1String("foot"))
+            return 0.3048;
+    }
+    return 1.0;
 }
 
 void pipeEntities(const QString& file, const QDomElement& net, std::vector<EntityPtr>& out)
 {
-    std::map<QString, WorldPoint> centers;
-    for (const QDomElement& s : children(net.firstChildElement(QStringLiteral("Structs")), QStringLiteral("Struct"))) {
+    const QString network = net.attribute(QStringLiteral("name"));
+    const double unit = diameterFactor(net);
+    struct St
+    {
         WorldPoint c;
-        if (!point(s.firstChildElement(QStringLiteral("Center")), c))
+        double rim = 0, sump = 0, dia = 0;
+        std::map<QString, double> inverts; // tubo -> cota da geratriz inferior
+        QStringList pipes;
+    };
+    std::map<QString, St> structs;
+    const std::vector<QDomElement> structEls = children(net.firstChildElement(QStringLiteral("Structs")), QStringLiteral("Struct"));
+    for (const QDomElement& s : structEls) {
+        St st;
+        double cz = 0;
+        if (!point(s.firstChildElement(QStringLiteral("Center")), st.c, &cz))
             continue;
-        centers[s.attribute(QStringLiteral("name"))] = c;
-        double dia = s.firstChildElement(QStringLiteral("CircStruct")).attribute(QStringLiteral("diameter")).toDouble();
-        if (dia <= 0)
-            dia = std::max(s.firstChildElement(QStringLiteral("RectStruct")).attribute(QStringLiteral("length")).toDouble(), 1.0);
-        out.push_back(tagged(std::make_shared<CircleEntity>(c, std::max(dia / 2, 0.3)), kStructs, file));
-        out.push_back(tagged(label({c.x + dia / 2 + 0.3, c.y + 0.3}, 1.0, 0, s.attribute(QStringLiteral("name"))), kStructs, file));
+        st.rim = s.hasAttribute(QStringLiteral("elevRim")) ? s.attribute(QStringLiteral("elevRim")).toDouble() : cz;
+        st.sump = s.hasAttribute(QStringLiteral("elevSump")) ? s.attribute(QStringLiteral("elevSump")).toDouble() : st.rim - 1.5;
+        st.dia = s.firstChildElement(QStringLiteral("CircStruct")).attribute(QStringLiteral("diameter")).toDouble() * unit;
+        if (st.dia <= 0)
+            st.dia = s.firstChildElement(QStringLiteral("RectStruct")).attribute(QStringLiteral("length")).toDouble() * unit;
+        if (st.dia <= 0)
+            st.dia = 1.0;
+        for (const QDomElement& inv : children(s, QStringLiteral("Invert")))
+            st.inverts[inv.attribute(QStringLiteral("refPipe"))] = inv.attribute(QStringLiteral("elev")).toDouble();
+        structs[s.attribute(QStringLiteral("name"))] = st;
     }
     for (const QDomElement& p : children(net.firstChildElement(QStringLiteral("Pipes")), QStringLiteral("Pipe"))) {
-        const auto a = centers.find(p.attribute(QStringLiteral("refStart")));
-        const auto b = centers.find(p.attribute(QStringLiteral("refEnd")));
-        if (a == centers.end() || b == centers.end())
+        const QString name = p.attribute(QStringLiteral("name"));
+        const auto a = structs.find(p.attribute(QStringLiteral("refStart")));
+        const auto b = structs.find(p.attribute(QStringLiteral("refEnd")));
+        if (a == structs.end() || b == structs.end())
             continue;
-        out.push_back(tagged(std::make_shared<LineEntity>(a->second, b->second), kPipes, file));
+        a->second.pipes << name;
+        b->second.pipes << name;
+        double dia = p.firstChildElement(QStringLiteral("CircPipe")).attribute(QStringLiteral("diameter")).toDouble() * unit;
+        if (dia <= 0)
+            dia = p.firstChildElement(QStringLiteral("RectPipe")).attribute(QStringLiteral("height")).toDouble() * unit;
+        if (dia <= 0)
+            dia = 0.3;
+        const double L2 = dist(a->second.c, b->second.c);
+        // Cotas da geratriz inferior: Invert das estruturas; senão o fundo da de início e a declividade.
+        const bool slopeGiven = p.hasAttribute(QStringLiteral("slope"));
+        const double slopeAttr = p.attribute(QStringLiteral("slope")).toDouble();
+        double inv0 = a->second.inverts.count(name) ? a->second.inverts[name] : a->second.sump;
+        double inv1 = b->second.inverts.count(name) ? b->second.inverts[name] : slopeGiven ? inv0 - slopeAttr * L2 : b->second.sump;
+        if (p.hasAttribute(QStringLiteral("elevStart")))
+            inv0 = p.attribute(QStringLiteral("elevStart")).toDouble();
+        if (p.hasAttribute(QStringLiteral("elevEnd")))
+            inv1 = p.attribute(QStringLiteral("elevEnd")).toDouble();
+        a->second.inverts.emplace(name, inv0);
+        b->second.inverts.emplace(name, inv1);
+        auto c = civil(CivilEntity::Kind::Pipe, name, kPipes, file);
+        // Planta: duas linhas na largura do tubo e o eixo, de parede a parede das estruturas.
+        const WorldPoint d{(b->second.c.x - a->second.c.x) / std::max(L2, 1e-9), (b->second.c.y - a->second.c.y) / std::max(L2, 1e-9)};
+        const WorldPoint nrm{-d.y, d.x};
+        const WorldPoint s0{a->second.c.x + d.x * a->second.dia / 2, a->second.c.y + d.y * a->second.dia / 2};
+        const WorldPoint s1{b->second.c.x - d.x * b->second.dia / 2, b->second.c.y - d.y * b->second.dia / 2};
+        for (double side : {-1.0, 1.0}) {
+            const double o = side * dia / 2;
+            auto l = std::make_shared<LineEntity>(WorldPoint{s0.x + nrm.x * o, s0.y + nrm.y * o}, WorldPoint{s1.x + nrm.x * o, s1.y + nrm.y * o});
+            l->elevation = inv0 + dia / 2;
+            l->endZ = inv1 + dia / 2;
+            c->items.push_back(tagged(l, kPipes, file));
+        }
+        auto axis = std::make_shared<LineEntity>(s0, s1);
+        axis->elevation = inv0 + dia / 2;
+        axis->endZ = inv1 + dia / 2;
+        c->items.push_back(tagged(axis, kPipes, file));
+        if (auto m = cylinder({a->second.c.x, a->second.c.y, inv0 + dia / 2}, {b->second.c.x, b->second.c.y, inv1 + dia / 2}, dia / 2, kPipes))
+            c->model.push_back(m);
+        const double L3 = std::sqrt(L2 * L2 + (inv1 - inv0) * (inv1 - inv0));
+        const double slope = L2 > 0 ? (inv0 - inv1) / L2 : 0;
+        const QString cat = tr("Pipe");
+        info(*c, cat, tr("Name"), name);
+        info(*c, cat, tr("Network"), network);
+        info(*c, cat, tr("Start structure"), p.attribute(QStringLiteral("refStart")));
+        info(*c, cat, tr("End structure"), p.attribute(QStringLiteral("refEnd")));
+        if (const QString m = p.attribute(QStringLiteral("material")); !m.isEmpty())
+            info(*c, cat, tr("Material"), m);
+        const QString geo = tr("Geometry");
+        info(*c, geo, tr("Inner diameter"), num(dia * 1000, 0) + QStringLiteral(" mm"));
+        info(*c, geo, tr("2D length (center to center)"), num(L2, 3) + QStringLiteral(" m"));
+        info(*c, geo, tr("3D length (center to center)"), num(L3, 3) + QStringLiteral(" m"));
+        info(*c, geo, tr("Slope"), num(slope * 100, 3) + QStringLiteral(" %"));
+        info(*c, geo, tr("Start invert elevation"), num(inv0, 3));
+        info(*c, geo, tr("End invert elevation"), num(inv1, 3));
+        info(*c, geo, tr("Start cover"), num(a->second.rim - (inv0 + dia), 3) + QStringLiteral(" m"));
+        info(*c, geo, tr("End cover"), num(b->second.rim - (inv1 + dia), 3) + QStringLiteral(" m"));
+        out.push_back(c);
+    }
+    for (const QDomElement& s : structEls) {
+        const QString name = s.attribute(QStringLiteral("name"));
+        const auto it = structs.find(name);
+        if (it == structs.end())
+            continue;
+        const St& st = it->second;
+        auto c = civil(CivilEntity::Kind::Structure, name, kStructs, file);
+        auto circle = std::make_shared<CircleEntity>(st.c, std::max(st.dia / 2, 0.3));
+        circle->elevation = st.rim;
+        c->items.push_back(tagged(circle, kStructs, file));
+        auto inner = std::make_shared<CircleEntity>(st.c, std::max(st.dia / 2, 0.3) * 0.55);
+        inner->elevation = st.rim;
+        c->items.push_back(tagged(inner, kStructs, file));
+        c->items.push_back(tagged(label({st.c.x + st.dia / 2 + 0.3, st.c.y + 0.3}, 1.0, 0, name), kStructs, file));
+        if (auto m = cylinder({st.c.x, st.c.y, st.sump}, {st.c.x, st.c.y, st.rim}, st.dia / 2, kStructs))
+            c->model.push_back(m);
+        const QString cat = tr("Structure");
+        info(*c, cat, tr("Name"), name);
+        info(*c, cat, tr("Network"), network);
+        info(*c, cat, tr("Connected pipes"), st.pipes.join(QStringLiteral(", ")));
+        const QString geo = tr("Geometry");
+        info(*c, geo, tr("Easting"), num(st.c.x, 3));
+        info(*c, geo, tr("Northing"), num(st.c.y, 3));
+        info(*c, geo, tr("Diameter"), num(st.dia, 3) + QStringLiteral(" m"));
+        info(*c, geo, tr("Rim elevation"), num(st.rim, 3));
+        info(*c, geo, tr("Sump elevation"), num(st.sump, 3));
+        info(*c, geo, tr("Depth"), num(st.rim - st.sump, 3) + QStringLiteral(" m"));
+        for (const auto& [pipe, z] : st.inverts)
+            info(*c, tr("Inverts"), pipe, num(z, 3));
+        out.push_back(c);
     }
 }
 
@@ -484,9 +847,56 @@ void pipeEntities(const QString& file, const QDomElement& net, std::vector<Entit
 
 QString tag(const QString& file) { return QStringLiteral("CV;") + file; }
 
+void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArray>& civil)
+{
+    std::vector<EntityPtr> keep;
+    std::map<QString, std::shared_ptr<CivilEntity>> loose; // marca -> objeto refeito das partes
+    std::vector<QString> order;
+    for (EntityPtr& e : entities) {
+        const QString file = fileOfTag(e->xinfo);
+        if (!file.isEmpty() && civil.count(file))
+            continue; // refeito do LandXML abaixo
+        if (file.isEmpty() || e->type() == EntityType::Civil) {
+            keep.push_back(std::move(e));
+            continue;
+        }
+        auto& c = loose[e->xinfo];
+        if (!c) {
+            c = std::make_shared<CivilEntity>();
+            c->xinfo = e->xinfo;
+            c->file = file;
+            const int bar = e->xinfo.indexOf(QLatin1Char('|'));
+            c->name = bar < 0 ? file : e->xinfo.mid(bar + 1);
+            c->props.layer = e->props.layer;
+            c->space = e->space;
+            using K = CivilEntity::Kind;
+            c->kind = file.startsWith(QLatin1String("Alignment")) ? K::Alignment
+                      : file.startsWith(QLatin1String("Surface")) ? K::Surface
+                      : file.startsWith(QLatin1String("Parcels")) ? K::Parcel
+                      : file.startsWith(QLatin1String("Points"))  ? K::Point
+                      : e->props.layer == kStructs                ? K::Structure
+                      : e->props.layer == kPipes                  ? K::Pipe
+                                                                  : K::Other;
+            order.push_back(e->xinfo);
+        }
+        std::shared_ptr<Entity> part = e->clone();
+        part->xinfo.clear();
+        c->items.push_back(part);
+    }
+    for (const QString& key : order)
+        keep.push_back(loose[key]);
+    for (const auto& [file, xml] : civil)
+        for (EntityPtr& e : landxml::entities(file, xml))
+            keep.push_back(std::move(e));
+    entities = std::move(keep);
+}
+
 QString fileOfTag(const QString& xinfo)
 {
-    return xinfo.startsWith(QLatin1String("CV;")) ? xinfo.mid(3) : QString();
+    if (!xinfo.startsWith(QLatin1String("CV;")))
+        return QString();
+    const int bar = xinfo.indexOf(QLatin1Char('|'), 3);
+    return bar < 0 ? xinfo.mid(3) : xinfo.mid(3, bar - 3);
 }
 
 const std::vector<LayerSpec>& layers()
@@ -644,12 +1054,15 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml)
         return out;
     QString t;
     const QDomElement col = itemOf(doc, &t);
-    if (t == QLatin1String("Alignments"))
+    if (t == QLatin1String("Alignments")) {
         for (const QDomElement& a : children(col, QStringLiteral("Alignment")))
-            alignmentEntities(file, a, out);
-    else if (t == QLatin1String("Surfaces"))
+            if (auto c = alignmentEntity(file, a))
+                out.push_back(c);
+    } else if (t == QLatin1String("Surfaces")) {
         for (const QDomElement& s : children(col, QStringLiteral("Surface")))
-            surfaceEntities(file, s, out);
+            if (auto c = surfaceEntity(file, s))
+                out.push_back(c);
+    }
     else if (t == QLatin1String("CgPoints"))
         pointEntities(file, col, out);
     else if (t == QLatin1String("Parcels"))
@@ -708,10 +1121,9 @@ Node summary(const QString& file, const QByteArray& xml)
             node.children.push_back({tr("Cross sections"), QString::number(sections), {}});
     } else if (t == QLatin1String("Surfaces")) {
         const QDomElement sf = col.firstChildElement(QStringLiteral("Surface"));
-        std::vector<EntityPtr> tmp;
         int np = 0, nt = 0;
         double lo = 0, hi = 0;
-        surfaceEntities(file, sf, tmp, &np, &nt, &lo, &hi);
+        surfaceEntity(file, sf, &np, &nt, &lo, &hi);
         node.text = sf.attribute(QStringLiteral("name"));
         node.detail = tr("TIN surface: %1 points, %2 triangles").arg(np).arg(nt);
         node.children.push_back({tr("Elevation"), tr("min %1, max %2").arg(num(lo, 3), num(hi, 3)), {}});
@@ -740,8 +1152,9 @@ Node summary(const QString& file, const QByteArray& xml)
         std::vector<EntityPtr> tmp;
         parcelEntities(file, col, tmp);
         for (const EntityPtr& e : tmp)
-            if (e->type() == EntityType::Polyline) {
-                const auto& pl = static_cast<const PolylineEntity&>(*e);
+            if (const Entity* pl0 = static_cast<const CivilEntity&>(*e).items.empty() ? nullptr : static_cast<const CivilEntity&>(*e).items.front().get();
+                pl0 && pl0->type() == EntityType::Polyline) {
+                const auto& pl = static_cast<const PolylineEntity&>(*pl0);
                 node.children.push_back({QString(), tr("Area %1 m², perimeter %2 m").arg(num(pl.area(), 2), num(pl.length(), 2)), {}});
             }
         int i = 0;

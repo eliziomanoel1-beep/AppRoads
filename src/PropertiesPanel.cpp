@@ -1,3 +1,4 @@
+#include "CivilEntity.h"
 #include "MLeader.h"
 #include "Table.h"
 #include "Dimension.h"
@@ -788,6 +789,20 @@ void PropertiesPanel::addGeometry(const Entity& e)
         addNumber(pattern, tr("Angle"), toDegrees(h.patternAngle), 4, edit([](Entity& x, double v) { static_cast<HatchEntity&>(x).patternAngle = normalizeAngle(toRadians(v)); }));
         addReadOnly(geo, tr("Area"), fmt(h.area(), d));
         addReadOnly(geo, tr("Boundaries"), QString::number(h.loops.size()));
+        break;
+    }
+    case EntityType::Civil: {
+        // Objeto de civil: as informações do objeto, por grupo (como na paleta do Civil 3D).
+        const auto& c = static_cast<const CivilEntity&>(e);
+        std::map<QString, QTreeWidgetItem*> cats;
+        for (const CivilEntity::Info& i : c.info) {
+            QTreeWidgetItem*& cat = cats[i.category];
+            if (!cat)
+                cat = addCategory(i.category);
+            addReadOnly(cat, i.label, i.value);
+        }
+        if (geo->childCount() == 0)
+            geo->setHidden(true);
         break;
     }
     case EntityType::Dimension:

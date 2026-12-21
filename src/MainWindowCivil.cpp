@@ -6,12 +6,21 @@
 #include "Document.h"
 #include "DrawingView.h"
 #include "Dxf.h"
+#include "CivilEntity.h"
 #include "Export3D.h"
+#include "ObjectViewer.h"
 #include "Icons.h"
 #include "Ribbon.h"
 #include "LandXml.h"
 
 #include <QApplication>
+#include <QComboBox>
+#include <QDialog>
+#include <QPushButton>
+#include <QSplitter>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QVBoxLayout>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
@@ -55,77 +64,10 @@ void MainWindow::createProjectButton(QWidget* bar, QHBoxLayout* row)
     });
     menu->addSeparator();
     menu->addAction(tr("Import LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
-    menu->addAction(tr("Prospector (imported civil data)"), this, [this] { runFromMenu(QStringLiteral("PROSPECTOR")); });
+    menu->addAction(tr("Project Explorer"), this, [this] { runFromMenu(QStringLiteral("PROJECTEXPLORER")); });
     m_projectButton->setMenu(menu);
     row->addWidget(m_projectButton);
     row->addSpacing(6);
-}
-
-void MainWindow::createCivil()
-{
-    m_prospector = new QTreeWidget(this);
-    m_prospector->setColumnCount(2);
-    m_prospector->setHeaderLabels({tr("Name"), tr("Information")});
-    m_prospector->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    m_prospector->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_prospectorDock = new QDockWidget(tr("Prospector"), this);
-    m_prospectorDock->setObjectName(QStringLiteral("ProspectorDock"));
-    m_prospectorDock->setWidget(m_prospector);
-    m_prospectorDock->setMinimumWidth(260);
-    m_prospectorDock->setAllowedAreas(Qt::AllDockWidgetAreas);
-    addDockWidget(Qt::LeftDockWidgetArea, m_prospectorDock);
-    m_prospectorDock->hide();
-    connect(m_prospector, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
-        const QString file = item ? item->data(0, Qt::UserRole).toString() : QString();
-        if (!file.isEmpty())
-            civilZoom(file, true);
-    });
-    connect(m_prospector, &QWidget::customContextMenuRequested, this, [this](const QPoint& at) {
-        QTreeWidgetItem* item = m_prospector->itemAt(at);
-        const QString file = item ? item->data(0, Qt::UserRole).toString() : QString();
-        if (file.isEmpty())
-            return;
-        QMenu menu(this);
-        menu.addAction(tr("Zoom to"), this, [this, file] { civilZoom(file, false); });
-        menu.addAction(tr("Select"), this, [this, file] { civilZoom(file, true); });
-        if (!m_doc->projectFolder().isEmpty())
-            menu.addAction(tr("Show LandXML file in the project folder"), this, [this, file] {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(civilDir(m_doc->projectFolder())));
-            });
-        menu.addSeparator();
-        menu.addAction(tr("Remove from drawing"), this, [this, file] {
-            std::vector<std::pair<quint64, EntityPtr>> gone;
-            for (const auto& [id, e] : m_doc->entities())
-                if (landxml::fileOfTag(e->xinfo) == file)
-                    gone.push_back({id, nullptr});
-            auto civil = m_doc->civilData();
-            civil.erase(file);
-            m_doc->beginUndoGroup();
-            m_doc->modifyEntities(gone, {}, tr("Remove %1").arg(file));
-            m_doc->setCivilData(std::move(civil), tr("Remove %1").arg(file));
-            m_doc->endUndoGroup();
-        });
-        menu.exec(m_prospector->viewport()->mapToGlobal(at));
-    });
-
-    m_civilWatcher = new QFileSystemWatcher(this);
-    m_civilTimer = new QTimer(this);
-    m_civilTimer->setSingleShot(true);
-    m_civilTimer->setInterval(500);
-    connect(m_civilWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString& path) {
-        m_civilChanged.insert(path);
-        m_civilTimer->start();
-    });
-    connect(m_civilTimer, &QTimer::timeout, this, &MainWindow::reloadCivilFiles);
-    auto later = [this] {
-        if (!m_civilRefreshQueued) {
-            m_civilRefreshQueued = true;
-            QTimer::singleShot(0, this, &MainWindow::refreshCivil);
-        }
-    };
-    connect(m_doc, &Document::changed, this, later);
-    connect(m_doc, &Document::tablesChanged, this, later);
-    refreshCivil();
 }
 
 bool MainWindow::chooseProjectFolder(QString folder, bool forImport)
@@ -244,13 +186,287 @@ void MainWindow::importLandXml(QString path)
     m_prospectorDock->raise();
 }
 
-void MainWindow::civilZoom(const QString& file, bool select)
+void MainWindow::objectViewer(const QString& names)
+{
+    // Object Viewer: os objetos selecionados em 3D (como no Civil 3D, botão direito > Object Viewer).
+    // OBJECTVIEWER nome1,nome2: escolhe antes os objetos de civil com esses nomes.
+    if (!names.trimmed().isEmpty()) {
+        const QStringList wanted = names.split(QLatin1Char(','), Qt::SkipEmptyParts);
+        std::vector<quint64> ids;
+        for (const auto& [id, e] : m_doc->entities())
+            if (e->type() == EntityType::Civil)
+                for (const QString& w : wanted)
+                    if (static_cast<const CivilEntity&>(*e).name.compare(w.trimmed(), Qt::CaseInsensitive) == 0)
+                        ids.push_back(id);
+        m_doc->clearSelection();
+        m_doc->select(ids);
+    }
+    std::vector<EntityPtr> list;
+    for (quint64 id : m_doc->selection())
+        if (const EntityPtr e = m_doc->entity(id))
+            list.push_back(e);
+    if (list.empty()) {
+        m_commandLine->print(tr("Object Viewer: select the objects first (a surface, an alignment, pipes, solids...)."));
+        return;
+    }
+    objectviewer::show(this, *m_doc, list);
+}
+
+namespace {
+// Papel dos itens da árvore: chave do objeto (xinfo "CV;arquivo|nome") ou do arquivo.
+constexpr int kKeyRole = Qt::UserRole;
+constexpr int kFileRole = Qt::UserRole + 1;
+
+QTreeWidgetItem* node(QTreeWidgetItem* parent, const QString& text, const char* icon = nullptr, const QString& detail = QString())
+{
+    auto* item = new QTreeWidgetItem(parent, {text, detail});
+    if (icon)
+        item->setIcon(0, Icons::get(QString::fromLatin1(icon)));
+    if (!detail.isEmpty())
+        item->setToolTip(1, detail);
+    return item;
+}
+
+// Pasta (coleção) com a contagem ao lado; vazia aparece apagada, como no Civil 3D.
+void finishCollection(QTreeWidgetItem* item)
+{
+    if (item->childCount() > 0)
+        item->setText(1, QString::number(item->childCount()));
+    else
+        item->setForeground(0, QColor(0x8a, 0x94, 0xa6));
+}
+} // namespace
+
+void MainWindow::createCivil()
+{
+    // Project Explorer (no lugar do Toolspace do Civil 3D): abas na lateral direita.
+    auto* tabs = new QTabWidget(this);
+    tabs->setTabPosition(QTabWidget::East);
+    tabs->setDocumentMode(true);
+
+    // ---- Aba Objects: a árvore do desenho (Points, Surfaces, Alignments...) e o quadro de informações.
+    auto* objects = new QWidget(tabs);
+    auto* lay = new QVBoxLayout(objects);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(2);
+    auto* viewCombo = new QComboBox(objects);
+    viewCombo->addItem(tr("Active Drawing View"));
+    lay->addWidget(viewCombo);
+    m_prospector = new QTreeWidget(objects);
+    m_prospector->setColumnCount(2);
+    m_prospector->setHeaderLabels({tr("Name"), tr("Information")});
+    m_prospector->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_prospector->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_prospector->setIconSize(QSize(18, 18));
+    auto* split = new QSplitter(Qt::Vertical, objects);
+    split->addWidget(m_prospector);
+    m_explorerInfo = new QTreeWidget(objects);
+    m_explorerInfo->setColumnCount(2);
+    m_explorerInfo->setHeaderLabels({tr("Property"), tr("Value")});
+    m_explorerInfo->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_explorerInfo->setRootIsDecorated(true);
+    split->addWidget(m_explorerInfo);
+    split->setStretchFactor(0, 3);
+    split->setStretchFactor(1, 1);
+    lay->addWidget(split, 1);
+    tabs->addTab(objects, tr("Objects"));
+
+    // ---- Aba Settings: estilos e padrões de cada tipo de objeto.
+    auto* settings = new QTreeWidget(tabs);
+    settings->setHeaderLabels({tr("Name"), tr("Information")});
+    settings->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    settings->setIconSize(QSize(18, 18));
+    {
+        auto* root = new QTreeWidgetItem(settings, {tr("Drawing")});
+        root->setIcon(0, Icons::get(QStringLiteral("civ_folder")));
+        const struct
+        {
+            const char* text;
+            const char* icon;
+            const char* layer;
+        } kinds[] = {{QT_TR_NOOP("General"), nullptr, "0"},
+                     {QT_TR_NOOP("Point"), "civ_points", "V-NODE"},
+                     {QT_TR_NOOP("Surface"), "civ_surface", "C-TOPO"},
+                     {QT_TR_NOOP("Alignment"), "civ_alignment", "C-ROAD"},
+                     {QT_TR_NOOP("Profile"), "civ_profile", "C-ROAD-PROF"},
+                     {QT_TR_NOOP("Profile View"), "civ_profileview", "C-ROAD-PROF-VIEW"},
+                     {QT_TR_NOOP("Sample Line"), "civ_samplelines", "C-ROAD-SAMP"},
+                     {QT_TR_NOOP("Section View"), "civ_sectionview", "C-ROAD-SCTN"},
+                     {QT_TR_NOOP("Parcel"), "civ_parcel", "C-PROP"},
+                     {QT_TR_NOOP("Grading"), "civ_grading", "C-TOPO-GRAD"},
+                     {QT_TR_NOOP("Pipe Network"), "civ_pipes", "C-UTIL-PIPE"},
+                     {QT_TR_NOOP("Corridor"), "civ_corridor", "C-ROAD-CORR"},
+                     {QT_TR_NOOP("Assembly"), "civ_assembly", "C-ROAD-ASSM"},
+                     {QT_TR_NOOP("Intersection"), "civ_intersection", "C-ROAD-INTS"},
+                     {QT_TR_NOOP("Quantity Takeoff"), "civ_tables", "0"}};
+        for (const auto& k : kinds) {
+            auto* item = new QTreeWidgetItem(root, {tr(k.text)});
+            if (k.icon)
+                item->setIcon(0, Icons::get(QString::fromLatin1(k.icon)));
+            auto* styles = new QTreeWidgetItem(item, {tr("Styles")});
+            new QTreeWidgetItem(styles, {tr("Standard"), tr("Layer %1").arg(QString::fromLatin1(k.layer))});
+            auto* labels = new QTreeWidgetItem(item, {tr("Label Styles")});
+            new QTreeWidgetItem(labels, {tr("Standard")});
+            new QTreeWidgetItem(item, {tr("Commands")});
+        }
+        root->setExpanded(true);
+    }
+    tabs->addTab(settings, tr("Settings"));
+
+    // ---- Aba Survey: bancos de levantamento (em construção).
+    auto* survey = new QTreeWidget(tabs);
+    survey->setHeaderLabels({tr("Name"), tr("Information")});
+    for (const QString& t : {tr("Survey Databases"), tr("Equipment Databases"), tr("Figure Prefix Databases")}) {
+        auto* item = new QTreeWidgetItem(survey, {t});
+        item->setIcon(0, Icons::get(QStringLiteral("civ_survey")));
+        item->setForeground(0, QColor(0x8a, 0x94, 0xa6));
+    }
+    tabs->addTab(survey, tr("Survey"));
+
+    // ---- Aba Toolbox: relatórios.
+    auto* toolbox = new QTreeWidget(tabs);
+    toolbox->setHeaderLabels({tr("Name"), tr("Information")});
+    toolbox->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    {
+        auto* reports = new QTreeWidgetItem(toolbox, {tr("Reports Manager")});
+        reports->setIcon(0, Icons::get(QStringLiteral("civ_tables")));
+        const struct
+        {
+            const char* group;
+            const char* report;
+            CivilEntity::Kind kind;
+        } list[] = {{QT_TR_NOOP("Alignment"), QT_TR_NOOP("Alignment Report"), CivilEntity::Kind::Alignment},
+                    {QT_TR_NOOP("Points"), QT_TR_NOOP("Point List"), CivilEntity::Kind::Point},
+                    {QT_TR_NOOP("Surface"), QT_TR_NOOP("Surface Statistics"), CivilEntity::Kind::Surface},
+                    {QT_TR_NOOP("Parcel"), QT_TR_NOOP("Parcel Area Report"), CivilEntity::Kind::Parcel},
+                    {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Pipes Report"), CivilEntity::Kind::Pipe},
+                    {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Structures Report"), CivilEntity::Kind::Structure}};
+        std::map<QString, QTreeWidgetItem*> groups;
+        for (const auto& r : list) {
+            QTreeWidgetItem*& g = groups[QString::fromLatin1(r.group)];
+            if (!g)
+                g = new QTreeWidgetItem(reports, {tr(r.group)});
+            auto* item = new QTreeWidgetItem(g, {tr(r.report), tr("Double-click to create")});
+            item->setData(0, kKeyRole, int(r.kind));
+        }
+        reports->setExpanded(true);
+        for (auto& [k, g] : groups)
+            g->setExpanded(true);
+        connect(toolbox, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
+            if (item && item->data(0, kKeyRole).isValid())
+                civilReport(item->data(0, kKeyRole).toInt(), item->text(0));
+        });
+    }
+    tabs->addTab(toolbox, tr("Toolbox"));
+
+    m_prospectorDock = new QDockWidget(tr("Project Explorer"), this);
+    m_prospectorDock->setObjectName(QStringLiteral("ProspectorDock"));
+    m_prospectorDock->setWidget(tabs);
+    m_prospectorDock->setMinimumWidth(300);
+    m_prospectorDock->setAllowedAreas(Qt::AllDockWidgetAreas);
+    addDockWidget(Qt::LeftDockWidgetArea, m_prospectorDock);
+    m_prospectorDock->hide();
+
+    connect(m_prospector, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* item) { showCivilInfo(item); });
+    connect(m_prospector, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* item) {
+        const QString key = item ? item->data(0, kKeyRole).toString() : QString();
+        if (!key.isEmpty())
+            civilZoom(key, true);
+    });
+    connect(m_prospector, &QWidget::customContextMenuRequested, this, [this](const QPoint& at) {
+        QTreeWidgetItem* item = m_prospector->itemAt(at);
+        const QString key = item ? item->data(0, kKeyRole).toString() : QString();
+        const QString file = item ? item->data(0, kFileRole).toString() : QString();
+        if (key.isEmpty() && file.isEmpty())
+            return;
+        QMenu menu(this);
+        if (!key.isEmpty()) {
+            menu.addAction(Icons::get(QStringLiteral("zoomext")), tr("Zoom to"), this, [this, key] { civilZoom(key, false); });
+            menu.addAction(tr("Select"), this, [this, key] { civilZoom(key, true); });
+            menu.addAction(Icons::get(QStringLiteral("civ_surface")), tr("Object Viewer..."), this, [this, key] {
+                civilZoom(key, true);
+                runFromMenu(QStringLiteral("OBJECTVIEWER"));
+            });
+            menu.addAction(Icons::get(QStringLiteral("properties")), tr("Properties..."), this, [this, key] {
+                civilZoom(key, true);
+                showProperties();
+            });
+            menu.addSeparator();
+        }
+        if (!file.isEmpty()) {
+            if (!m_doc->projectFolder().isEmpty())
+                menu.addAction(tr("Show LandXML file in the project folder"), this, [this] {
+                    QDesktopServices::openUrl(QUrl::fromLocalFile(civilDir(m_doc->projectFolder())));
+                });
+            menu.addAction(tr("Remove %1 from drawing").arg(file), this, [this, file] {
+                std::vector<std::pair<quint64, EntityPtr>> gone;
+                for (const auto& [id, e] : m_doc->entities())
+                    if (landxml::fileOfTag(e->xinfo) == file)
+                        gone.push_back({id, nullptr});
+                auto civil = m_doc->civilData();
+                civil.erase(file);
+                m_doc->beginUndoGroup();
+                m_doc->modifyEntities(gone, {}, tr("Remove %1").arg(file));
+                m_doc->setCivilData(std::move(civil), tr("Remove %1").arg(file));
+                m_doc->endUndoGroup();
+            });
+        }
+        menu.exec(m_prospector->viewport()->mapToGlobal(at));
+    });
+
+    m_civilWatcher = new QFileSystemWatcher(this);
+    m_civilTimer = new QTimer(this);
+    m_civilTimer->setSingleShot(true);
+    m_civilTimer->setInterval(500);
+    connect(m_civilWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString& path) {
+        m_civilChanged.insert(path);
+        m_civilTimer->start();
+    });
+    connect(m_civilTimer, &QTimer::timeout, this, &MainWindow::reloadCivilFiles);
+    auto later = [this] {
+        if (!m_civilRefreshQueued) {
+            m_civilRefreshQueued = true;
+            QTimer::singleShot(0, this, &MainWindow::refreshCivil);
+        }
+    };
+    connect(m_doc, &Document::changed, this, later);
+    connect(m_doc, &Document::tablesChanged, this, later);
+    refreshCivil();
+}
+
+void MainWindow::showCivilInfo(QTreeWidgetItem* item)
+{
+    // Quadro de baixo: as informações do objeto escolhido na árvore.
+    m_explorerInfo->clear();
+    const QString key = item ? item->data(0, kKeyRole).toString() : QString();
+    if (key.isEmpty())
+        return;
+    for (const auto& [id, e] : m_doc->entities())
+        if (e->type() == EntityType::Civil && e->xinfo == key) {
+            std::map<QString, QTreeWidgetItem*> cats;
+            for (const CivilEntity::Info& i : static_cast<const CivilEntity&>(*e).info) {
+                QTreeWidgetItem*& cat = cats[i.category];
+                if (!cat) {
+                    cat = new QTreeWidgetItem(m_explorerInfo, {i.category});
+                    QFont f = cat->font(0);
+                    f.setBold(true);
+                    cat->setFont(0, f);
+                    cat->setExpanded(true);
+                }
+                auto* row = new QTreeWidgetItem(cat, {i.label, i.value});
+                row->setToolTip(1, i.value);
+            }
+            return;
+        }
+}
+
+void MainWindow::civilZoom(const QString& key, bool select)
 {
     Box box;
     std::vector<quint64> ids;
     const double ppm = m_view->pixelsPerMeter();
     for (const auto& [id, e] : m_doc->entities())
-        if (landxml::fileOfTag(e->xinfo) == file) {
+        if (!e->xinfo.isEmpty() && (e->xinfo == key || landxml::fileOfTag(e->xinfo) == key)) {
             box.add(e->bounds(ppm));
             ids.push_back(id);
         }
@@ -260,6 +476,73 @@ void MainWindow::civilZoom(const QString& file, bool select)
         m_doc->clearSelection();
         m_doc->select(ids);
     }
+}
+
+void MainWindow::civilReport(int kind, const QString& title)
+{
+    // Relatório (Toolbox): uma tabela com as informações de cada objeto do tipo.
+    QStringList cols;
+    std::vector<QStringList> rows;
+    for (const auto& [id, e] : m_doc->entities()) {
+        if (e->type() != EntityType::Civil || int(static_cast<const CivilEntity&>(*e).kind) != kind)
+            continue;
+        const auto& c = static_cast<const CivilEntity&>(*e);
+        QStringList row(cols.size());
+        for (const CivilEntity::Info& i : c.info) {
+            int k = int(cols.indexOf(i.label));
+            if (k < 0) {
+                cols << i.label;
+                row << QString();
+                k = int(cols.size()) - 1;
+            }
+            row[k] = i.value;
+        }
+        rows.push_back(row);
+    }
+    if (rows.empty()) {
+        m_commandLine->print(tr("%1: there are no objects of this type in the drawing.").arg(title));
+        return;
+    }
+    auto* dlg = new QDialog(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(title);
+    dlg->resize(900, 520);
+    auto* table = new QTableWidget(int(rows.size()), int(cols.size()), dlg);
+    table->setHorizontalHeaderLabels(cols);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    for (int r = 0; r < int(rows.size()); ++r)
+        for (int c = 0; c < int(cols.size()); ++c)
+            table->setItem(r, c, new QTableWidgetItem(rows[size_t(r)].value(c)));
+    table->resizeColumnsToContents();
+    auto* save = new QPushButton(tr("Save as CSV..."), dlg);
+    connect(save, &QPushButton::clicked, dlg, [this, dlg, cols, rows, title] {
+        const QString path = QFileDialog::getSaveFileName(dlg, tr("Save Report"), QDir(lastFolder()).filePath(title + QStringLiteral(".csv")),
+                                                          tr("CSV (*.csv)"));
+        if (path.isEmpty())
+            return;
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            m_commandLine->print(tr("Could not write %1.").arg(QDir::toNativeSeparators(path)));
+            return;
+        }
+        auto csv = [](QStringList l) {
+            for (QString& s : l)
+                s = QLatin1Char('"') + QString(s).replace(QLatin1Char('"'), QStringLiteral("\"\"")) + QLatin1Char('"');
+            return l.join(QLatin1Char(';'));
+        };
+        QByteArray out = "\xEF\xBB\xBF" + csv(cols).toUtf8() + '\n';
+        for (const QStringList& r : rows)
+            out += csv(r).toUtf8() + '\n';
+        f.write(out);
+        m_commandLine->print(tr("Report saved: %1").arg(QDir::toNativeSeparators(path)));
+    });
+    auto* lay = new QVBoxLayout(dlg);
+    lay->addWidget(table, 1);
+    auto* bar = new QHBoxLayout;
+    bar->addStretch();
+    bar->addWidget(save);
+    lay->addLayout(bar);
+    dlg->show();
 }
 
 void MainWindow::refreshCivil()
@@ -283,51 +566,226 @@ void MainWindow::refreshCivil()
             : QStringLiteral("QToolButton { color: #1f1300; background: #f59e0b; border: 1px solid #fbbf24; border-radius: 4px; "
                              "padding: 2px 10px; font-weight: 600; } QToolButton:hover { background: #fbbf24; }"
                              "QToolButton::menu-indicator { image: none; }"));
-    if (civil == m_civilShown && folder == m_civilShownFolder)
+
+    // Objetos de civil do desenho (a árvore só é refeita quando eles mudam).
+    std::vector<std::pair<quint64, const CivilEntity*>> objs;
+    QString signature = folder + QLatin1Char('\n') + currentDocName();
+    for (const auto& [id, e] : m_doc->entities())
+        if (e->type() == EntityType::Civil) {
+            objs.push_back({id, static_cast<const CivilEntity*>(e.get())});
+            signature += e->xinfo + QLatin1Char('\n');
+        }
+    if (civil != m_civilShown || folder != m_civilShownFolder)
+        signature += QStringLiteral("#changed%1").arg(++m_civilVersion);
+    else
+        signature += QStringLiteral("#%1").arg(m_civilVersion);
+    if (signature == m_civilSignature)
         return;
+    m_civilSignature = signature;
+    const bool dataChanged = civil != m_civilShown || folder != m_civilShownFolder;
     m_civilShown = civil;
     m_civilShownFolder = folder;
 
-    // Prospector: como no Civil 3D, por tipo.
-    m_prospector->clear();
-    struct Group
-    {
-        const char* kind;
-        QString title;
-        QTreeWidgetItem* item = nullptr;
+    // Árvore como no Civil 3D: o desenho e, abaixo, os atalhos de dados da pasta do projeto.
+    QSet<QString> expanded;
+    std::function<void(QTreeWidgetItem*, const QString&)> remember = [&](QTreeWidgetItem* it, const QString& path) {
+        const QString p = path + QLatin1Char('/') + it->text(0);
+        if (it->isExpanded())
+            expanded.insert(p);
+        for (int i = 0; i < it->childCount(); ++i)
+            remember(it->child(i), p);
     };
-    Group groups[] = {{"Points", tr("Points")},       {"Surface", tr("Surfaces")},
-                      {"Alignment", tr("Alignments")}, {"Parcels", tr("Parcels")},
-                      {"PipeNetwork", tr("Pipe Networks")}, {"Other", tr("Other LandXML data")}};
-    for (Group& g : groups) {
-        g.item = new QTreeWidgetItem(m_prospector, {g.title});
-        g.item->setExpanded(true);
-    }
-    std::function<void(QTreeWidgetItem*, const landxml::Node&, const QString&, int)> addNode =
-        [&](QTreeWidgetItem* parent, const landxml::Node& n, const QString& file, int depth) {
-            auto* item = new QTreeWidgetItem(parent, {n.text, n.detail});
-            item->setToolTip(1, n.detail);
-            if (depth == 0)
-                item->setData(0, Qt::UserRole, file);
-            for (const landxml::Node& c : n.children)
-                addNode(item, c, file, depth + 1);
-        };
-    for (const auto& [file, xml] : civil) {
-        const QString kind = landxml::kindOf(xml);
-        QTreeWidgetItem* parent = groups[5].item;
-        for (Group& g : groups)
-            if (kind == QLatin1String(g.kind))
-                parent = g.item;
-        addNode(parent, landxml::summary(file, xml), file, 0);
-    }
-    for (Group& g : groups) {
-        g.item->setText(1, QString::number(g.item->childCount()));
-        g.item->setHidden(g.item->childCount() == 0);
-    }
-    if (civil.empty())
-        new QTreeWidgetItem(m_prospector, {tr("Nothing imported yet (File > Import > LandXML)")});
+    for (int i = 0; i < m_prospector->topLevelItemCount(); ++i)
+        remember(m_prospector->topLevelItem(i), QString());
+    const bool first = m_prospector->topLevelItemCount() == 0;
+    m_prospector->clear();
 
-    syncCivilFolder();
+    auto* drawing = new QTreeWidgetItem(m_prospector, {currentDocName()});
+    drawing->setIcon(0, Icons::get(QStringLiteral("dxffile")));
+    QFont bold = drawing->font(0);
+    bold.setBold(true);
+    drawing->setFont(0, bold);
+    auto* points = node(drawing, tr("Points"), "civ_points");
+    auto* groups = node(drawing, tr("Point Groups"), "civ_pointgroup");
+    auto* clouds = node(drawing, tr("Point Clouds"), "civ_points");
+    auto* surfaces = node(drawing, tr("Surfaces"), "civ_surface");
+    auto* alignments = node(drawing, tr("Alignments"), "civ_alignment");
+    auto* centerline = node(alignments, tr("Centerline Alignments"), "civ_alignment");
+    auto* offsetAl = node(alignments, tr("Offset Alignments"), "civ_alignment");
+    auto* curbAl = node(alignments, tr("Curb Return Alignments"), "civ_alignment");
+    auto* railAl = node(alignments, tr("Rail Alignments"), "civ_alignment");
+    auto* miscAl = node(alignments, tr("Miscellaneous Alignments"), "civ_alignment");
+    auto* sites = node(drawing, tr("Sites"), "civ_parcel");
+    auto* catchments = node(drawing, tr("Catchments"), "civ_hydrology");
+    auto* pipeNets = node(drawing, tr("Pipe Networks"), "civ_pipes");
+    auto* networks = node(pipeNets, tr("Networks"), "civ_pipes");
+    auto* pressure = node(drawing, tr("Pressure Networks"), "civ_pipes");
+    auto* corridors = node(drawing, tr("Corridors"), "civ_corridor");
+    auto* assemblies = node(drawing, tr("Assemblies"), "civ_assembly");
+    auto* subassemblies = node(drawing, tr("Subassemblies"), "civ_assembly");
+    auto* intersections = node(drawing, tr("Intersections"), "civ_intersection");
+    auto* surveyNode = node(drawing, tr("Survey"), "civ_survey");
+    auto* viewFrames = node(drawing, tr("View Frame Groups"), "civ_profileview");
+
+    auto objectItem = [&](QTreeWidgetItem* parent, const CivilEntity& c, const char* icon, const QString& detail) {
+        QTreeWidgetItem* item = node(parent, c.name, icon, detail);
+        item->setData(0, kKeyRole, c.xinfo);
+        item->setData(0, kFileRole, c.file);
+        return item;
+    };
+    auto infoOf = [](const CivilEntity& c, const QString& label) {
+        for (const CivilEntity::Info& i : c.info)
+            if (i.label == label)
+                return i.value;
+        return QString();
+    };
+    std::map<QString, QTreeWidgetItem*> groupItems, siteItems, netItems;
+    for (const auto& [id, cp] : objs) {
+        const CivilEntity& c = *cp;
+        switch (c.kind) {
+        case CivilEntity::Kind::Point: {
+            objectItem(points, c, "civ_points",
+                       QStringLiteral("N %1  E %2  Z %3  %4")
+                           .arg(infoOf(c, tr("Northing")), infoOf(c, tr("Easting")), infoOf(c, tr("Point elevation")), infoOf(c, tr("Raw description"))));
+            const QString g = infoOf(c, tr("Point group")).isEmpty() ? c.file : infoOf(c, tr("Point group"));
+            QTreeWidgetItem*& gi = groupItems[g];
+            if (!gi) {
+                gi = node(groups, g, "civ_pointgroup");
+                gi->setData(0, kKeyRole, landxml::tag(c.file));
+                gi->setData(0, kFileRole, c.file);
+            }
+            break;
+        }
+        case CivilEntity::Kind::Surface: {
+            QTreeWidgetItem* s = objectItem(surfaces, c, "civ_surface",
+                                            tr("TIN surface: %1 points, %2 triangles")
+                                                .arg(infoOf(c, tr("Number of points")), infoOf(c, tr("Number of triangles"))));
+            QTreeWidgetItem* defn = node(s, tr("Definition"), "civ_contours");
+            for (const QString& t : {tr("Breaklines"), tr("Contours"), tr("DEM Files"), tr("Drawing Objects"), tr("Edits"), tr("Point Files"),
+                                     tr("Point Groups"), tr("Point Survey Queries")})
+                finishCollection(node(defn, t));
+            finishCollection(node(s, tr("Masks")));
+            finishCollection(node(s, tr("Watersheds")));
+            break;
+        }
+        case CivilEntity::Kind::Alignment: {
+            QTreeWidgetItem* a = objectItem(centerline, c, "civ_alignment",
+                                            tr("Length %1, stations %2 to %3")
+                                                .arg(infoOf(c, tr("Length")), infoOf(c, tr("Start station")), infoOf(c, tr("End station"))));
+            QTreeWidgetItem* profiles = node(a, tr("Profiles"), "civ_profile");
+            for (const CivilEntity::Info& i : c.info)
+                if (i.category == tr("Profiles") && i.label != tr("Profiles") && i.label != tr("Maximum grade")) {
+                    QTreeWidgetItem* p = node(profiles, i.label, "civ_profile", i.value);
+                    p->setData(0, kKeyRole, c.xinfo);
+                    p->setData(0, kFileRole, c.file);
+                }
+            finishCollection(profiles);
+            finishCollection(node(a, tr("Profile Views"), "civ_profileview"));
+            finishCollection(node(a, tr("Sample Line Groups"), "civ_samplelines"));
+            break;
+        }
+        case CivilEntity::Kind::Parcel: {
+            const QString site = infoOf(c, tr("Site")).isEmpty() ? tr("Site 1") : infoOf(c, tr("Site"));
+            QTreeWidgetItem*& si = siteItems[site];
+            if (!si) {
+                si = node(sites, site, "civ_parcel");
+                finishCollection(node(si, tr("Alignments"), "civ_alignment"));
+                finishCollection(node(si, tr("Feature Lines"), "civ_featureline"));
+                finishCollection(node(si, tr("Grading Groups"), "civ_grading"));
+                node(si, tr("Parcels"), "civ_parcel");
+            }
+            QTreeWidgetItem* parcels = si->child(3);
+            objectItem(parcels, c, "civ_parcel", tr("Area %1, perimeter %2").arg(infoOf(c, tr("Area")), infoOf(c, tr("Perimeter"))));
+            break;
+        }
+        case CivilEntity::Kind::Pipe:
+        case CivilEntity::Kind::Structure: {
+            const QString net = infoOf(c, tr("Network")).isEmpty() ? c.file : infoOf(c, tr("Network"));
+            QTreeWidgetItem*& ni = netItems[net];
+            if (!ni) {
+                ni = node(networks, net, "civ_pipes");
+                ni->setData(0, kKeyRole, landxml::tag(c.file));
+                ni->setData(0, kFileRole, c.file);
+                node(ni, tr("Pipes"), "civ_pipes");
+                node(ni, tr("Structures"), "civ_pipes");
+            }
+            if (c.kind == CivilEntity::Kind::Pipe)
+                objectItem(ni->child(0), c, "civ_pipes",
+                           tr("%1 to %2, %3, slope %4")
+                               .arg(infoOf(c, tr("Start structure")), infoOf(c, tr("End structure")), infoOf(c, tr("Inner diameter")),
+                                    infoOf(c, tr("Slope"))));
+            else
+                objectItem(ni->child(1), c, "civ_pipes",
+                           tr("rim %1, sump %2").arg(infoOf(c, tr("Rim elevation")), infoOf(c, tr("Sump elevation"))));
+            break;
+        }
+        case CivilEntity::Kind::Other: break;
+        }
+    }
+    for (auto& [n, ni] : netItems) {
+        finishCollection(ni->child(0));
+        finishCollection(ni->child(1));
+    }
+    for (auto& [n, si] : siteItems)
+        finishCollection(si->child(3));
+    for (QTreeWidgetItem* c : {points, groups, clouds, surfaces, centerline, offsetAl, curbAl, railAl, miscAl, sites, catchments, networks,
+                               pressure, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
+        finishCollection(c);
+    finishCollection(alignments);
+    finishCollection(pipeNets);
+    alignments->setText(1, QString::number(centerline->childCount() + offsetAl->childCount() + curbAl->childCount() + miscAl->childCount()));
+    pipeNets->setText(1, QString::number(networks->childCount()));
+
+    // Atalhos de dados: os LandXML da pasta do projeto (cada alinhamento, superfície, rede fica num arquivo).
+    const QString dsTitle = folder.isEmpty() ? tr("Data Shortcuts [no project folder]") : tr("Data Shortcuts [%1]").arg(QDir::toNativeSeparators(folder));
+    auto* shortcuts = new QTreeWidgetItem(m_prospector, {dsTitle});
+    shortcuts->setIcon(0, Icons::get(QStringLiteral("civ_shortcut")));
+    shortcuts->setFont(0, bold);
+    auto* dsSurfaces = node(shortcuts, tr("Surfaces"), "civ_surface");
+    auto* dsAlignments = node(shortcuts, tr("Alignments"), "civ_alignment");
+    auto* dsPipes = node(shortcuts, tr("Pipe Networks"), "civ_pipes");
+    auto* dsPressure = node(shortcuts, tr("Pressure Networks"), "civ_pipes");
+    auto* dsFrames = node(shortcuts, tr("View Frame Groups"), "civ_profileview");
+    if (!folder.isEmpty()) {
+        const QDir dir(civilDir(folder));
+        for (const QFileInfo& fi : dir.entryInfoList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name)) {
+            const QString f = fi.fileName();
+            QTreeWidgetItem* parent = f.startsWith(QLatin1String("Surface")) ? dsSurfaces
+                                      : f.startsWith(QLatin1String("Alignment")) ? dsAlignments
+                                      : f.startsWith(QLatin1String("Pipe Network")) ? dsPipes
+                                                                                    : nullptr;
+            if (!parent)
+                continue;
+            QTreeWidgetItem* it = node(parent, fi.completeBaseName().section(QStringLiteral(" - "), 1), nullptr,
+                                       civil.count(f) ? tr("In this drawing") : tr("Not in this drawing"));
+            it->setData(0, kFileRole, civil.count(f) ? f : QString());
+            if (civil.count(f))
+                it->setData(0, kKeyRole, landxml::tag(f));
+        }
+    }
+    for (QTreeWidgetItem* c : {dsSurfaces, dsAlignments, dsPipes, dsPressure, dsFrames})
+        finishCollection(c);
+
+    // Volta o que estava aberto (na primeira vez: o desenho e os grupos com objetos).
+    std::function<void(QTreeWidgetItem*, const QString&)> restore = [&](QTreeWidgetItem* it, const QString& path) {
+        const QString p = path + QLatin1Char('/') + it->text(0);
+        if (first ? (it == drawing || it == alignments || it == centerline || it == pipeNets || it == networks || it == sites
+                     || it == surfaces || it == shortcuts)
+                  : expanded.contains(p))
+            it->setExpanded(true);
+        for (int i = 0; i < it->childCount(); ++i)
+            restore(it->child(i), p);
+    };
+    restore(drawing, QString());
+    restore(shortcuts, QString());
+    if (first) {
+        drawing->setExpanded(true);
+        shortcuts->setExpanded(true);
+    }
+    m_explorerInfo->clear();
+
+    if (dataChanged)
+        syncCivilFolder();
 }
 
 void MainWindow::syncCivilFolder()
@@ -568,7 +1026,8 @@ void MainWindow::createCivilRibbon()
     // ---------------------------------------------------------------- Home
     const QString home = QStringLiteral("CivHome");
     RibbonPanel* palettes = m_ribbon->addPanel(home, tr("Palettes"));
-    palettes->addLarge(ic("civ_toolspace"), tr("Toolspace"), tr("Prospector: what is in the drawing (SHOWTS)"), run("PROSPECTOR"));
+    palettes->addLarge(ic("civ_toolspace"), tr("Project Explorer"), tr("Project Explorer: the civil objects of the drawing, settings and reports (PROJECTEXPLORER)"),
+                       run("PROJECTEXPLORER"));
     palettes->addSmall(ic("properties"), tr("Properties"), tr("Properties palette (PROPERTIES)"), run("PROPERTIES"));
     palettes->addSmall(ic("layers"), tr("Layers"), tr("Layer Properties Manager (LAYER)"), run("LAYER"));
     palettes->addSmall(ic("civ_folder"), tr("Project Folder"), tr("Project folder: where alignments, profiles and surfaces are kept as LandXML (PROJECTFOLDER)"),
