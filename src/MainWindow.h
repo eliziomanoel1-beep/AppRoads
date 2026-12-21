@@ -381,6 +381,7 @@ private:
     void saveCulvert(const drainage::Culvert& c, const QString& oldFile, const QString& what);
     bool culvertGripCommit(quint64 id, const EntityPtr& result);
     void culvertStudy();
+    void culvertSections();
     std::vector<quint64> selectedCulverts() const;
     std::vector<std::pair<quint64, drainage::Culvert>> culverts(bool selectedOnly) const;
     void culvertCheck();

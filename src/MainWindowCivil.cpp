@@ -1100,6 +1100,11 @@ void MainWindow::createCivilRibbon()
                       run("CULVERTSIZE"));
     RibbonPanel* drModify = m_ribbon->addPanel(drainage, DrainageText::tr("Modify"));
     drModify->addLarge(ic("civ_editculvert"), DrainageText::tr("Edit Culvert"), DrainageText::tr("Edit a culvert: station, skew, inverts, section, headwalls (EDITCULVERT)"), run("EDITCULVERT"));
+    RibbonPanel* drSect = m_ribbon->addPanel(drainage, DrainageText::tr("Sections"));
+    drSect->addLarge(ic("civ_sectionview"), DrainageText::tr("Culvert Sections"),
+                     DrainageText::tr("Sample line group \"<alignment> - Culverts\": one sample line per culvert along its axis and skew, and the "
+                                      "section views at a picked point (1:200). They follow the culverts (CULVERTSECTIONS)"),
+                     run("CULVERTSECTIONS"));
     RibbonPanel* drLang = m_ribbon->addPanel(drainage, DrainageText::tr("Language"));
     drLang->addLarge(ic("civ_drainlib"), QStringLiteral("Português"),
                      QStringLiteral("Drainage in Portuguese with the program in English, and back (DRAINAGELANGUAGE). "

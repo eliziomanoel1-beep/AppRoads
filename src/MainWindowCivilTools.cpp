@@ -9,6 +9,7 @@
 #include "CivilStyles.h"
 #include "CommandLine.h"
 #include "Document.h"
+#include "Drainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
 #include "ToolManager.h"
@@ -173,6 +174,18 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
     for (const auto& [file, xml] : civil) {
         ProfileView v;
         if (isProfileView(xml) && profileViewOf(xml, v) && files.count(v.alignmentFile))
+            files.insert(file);
+    }
+    // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
+    bool culvertChanged = false;
+    for (const QString& f : files) {
+        const auto it = civil.find(f);
+        culvertChanged = culvertChanged || it == civil.end() || drainage::isDrainage(it->second);
+    }
+    for (const auto& [file, xml] : civil) {
+        drainage::SectionSet ss;
+        if (drainage::isSections(xml) && drainage::sectionsFromXml(xml, ss)
+            && (culvertChanged || files.count(ss.alignmentFile) || files.count(ss.surfaceFile)))
             files.insert(file);
     }
     std::vector<std::pair<quint64, EntityPtr>> gone;

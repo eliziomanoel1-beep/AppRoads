@@ -4390,6 +4390,65 @@ int main(int argc, char* argv[])
             }
         }
         drainage::setCivilProvider({});
+
+        // Sample lines e seções: uma por bueiro, na direção do bueiro, e as vistas no ponto escolhido.
+        {
+            QByteArray surf = "<?xml version=\"1.0\"?><LandXML xmlns=\"http://www.landxml.org/schema/LandXML-1.2\" version=\"1.2\"><Surfaces>"
+                              "<Surface name=\"TN\"><Definition surfType=\"TIN\"><Pnts>";
+            const int nx = 13, ny = 9; // x -60..60, y 60..140 (de 10 em 10)
+            auto zOf = [](double x) { return std::min(104.8, 102.2 + 0.0025 * (x - 12) * (x - 12)); };
+            for (int j = 0; j < ny; ++j)
+                for (int i = 0; i < nx; ++i) {
+                    const double x = -60 + 10 * i, y = 60 + 10 * j;
+                    surf += QStringLiteral("<P id=\"%1\">%2 %3 %4</P>").arg(j * nx + i + 1).arg(y).arg(x).arg(zOf(x), 0, 'f', 3).toUtf8();
+                }
+            surf += "</Pnts><Faces>";
+            for (int j = 0; j + 1 < ny; ++j)
+                for (int i = 0; i + 1 < nx; ++i) {
+                    const int a = j * nx + i + 1, b = a + 1, cc = a + nx, d = cc + 1;
+                    surf += QStringLiteral("<F>%1 %2 %3</F><F>%2 %4 %3</F>").arg(a).arg(b).arg(cc).arg(d).toUtf8();
+                }
+            surf += "</Faces></Definition></Surface></Surfaces></LandXML>";
+            landxml::Tin tn;
+            CHECK(landxml::tin(surf, tn) && tn.t.size() == size_t(2 * (nx - 1) * (ny - 1)));
+            drainage::Culvert s1 = c, s2 = c;
+            s1.name = QStringLiteral("S1");
+            s2.name = QStringLiteral("S2");
+            s2.station = 130;
+            s2.skew = 30;
+            s2.inletHead = s2.outletHead = QStringLiteral("BEAA");
+            CHECK(drainage::locate(s2, path));
+            std::map<QString, QByteArray> sc{{c.alignmentFile, axisXml}, {QStringLiteral("Surface - TN.xml"), surf},
+                                            {drainage::fileName(s1), drainage::toXml(s1)}, {drainage::fileName(s2), drainage::toXml(s2)}};
+            drainage::SectionSet set;
+            set.name = QStringLiteral("Eixo D - Bueiros");
+            set.alignmentFile = c.alignmentFile;
+            set.surfaceFile = QStringLiteral("Surface - TN.xml");
+            const QString sfile = drainage::sectionsFile(set);
+            drainage::SectionSet back2;
+            CHECK(drainage::sectionsFromXml(drainage::sectionsToXml(set), back2) && back2.name == set.name && !back2.placed && near(back2.scale, 200));
+            auto se = drainage::sectionEntities(sfile, drainage::sectionsToXml(set), &sc);
+            CHECK(se.size() == 1); // só o grupo (vistas ainda sem ponto)
+            WorldPoint a, b;
+            CHECK(drainage::sampleLine(s2, set.extra, a, b));
+            const double dd = std::atan2(b.y - a.y, b.x - a.x);
+            CHECK(near(std::abs(std::remainder(dd - s2.direction(), 2 * 3.14159265358979)), 0, 1e-9)); // segue a esconsidade
+            set.placed = true;
+            set.origin = {500, 500};
+            sc[sfile] = drainage::sectionsToXml(set);
+            se = drainage::sectionEntities(sfile, sc[sfile], &sc);
+            CHECK(se.size() == 3); // grupo + 2 vistas
+            if (se.size() == 3) {
+                const Box vb = se[1]->bounds(1.0);
+                CHECK(vb.minX >= 500 - 1e-6 && vb.maxY <= 500 + 1e-6 && vb.maxX - vb.minX > 24 + 2 * set.extra - 1);
+                // Rótulo com tipo, L, i, CM e CJ.
+                bool hasCm = false;
+                for (const EntityPtr& it : static_cast<const CivilEntity&>(*se[1]).items)
+                    if (it->type() == EntityType::Text && static_cast<const TextEntity&>(*it).text.startsWith(QStringLiteral("CM= 102.500")))
+                        hasCm = true;
+                CHECK(hasCm);
+            }
+        }
     }
 
     // InfoModel 3D: pontos COGO, TIN (Delaunay), alinhamentos, perfis e vista de perfil.

@@ -1166,7 +1166,14 @@ const std::vector<LayerSpec>& layers()
         {kTopoMajor, 30, true}, {kTopoMinor, 9, true},  {kPoints, 7, true},     {kPointsText, 7, true},
         {kParcels, 4, true},    {kParcelsText, 4, true}, {kPipes, 5, true},      {kStructs, 5, true},
         {kProfView, 8, true},   {kProfViewText, 7, true}, {kProfEG, 3, true},    {kProfFG, 1, true}};
-    return list;
+    // E os da drenagem (bueiros, sample lines e seções).
+    static const std::vector<LayerSpec> all = [] {
+        std::vector<LayerSpec> v = list;
+        for (const LayerSpec& d : drainage::layers())
+            v.push_back(d);
+        return v;
+    }();
+    return all;
 }
 
 bool split(const QByteArray& data, std::vector<Item>& out, QString* error)
@@ -1322,6 +1329,8 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
             out.push_back(c);
         return out;
     }
+    if (drainage::isSections(xml))
+        return drainage::sectionEntities(file, xml, civil);
     QDomDocument doc;
     if (!doc.setContent(xml))
         return out;

@@ -8,8 +8,10 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
+#include "DrawingView.h"
 #include "LandXml.h"
 #include "Spreadsheet.h"
+#include "ToolManager.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -33,6 +35,7 @@
 #include <QTranslator>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QTextBrowser>
 #include <QTextDocument>
@@ -41,6 +44,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 // Textos da drenagem no contexto "drainage": podem aparecer em português com o programa em inglês
 // (DRAINAGELANGUAGE, veja applyDrainageLanguage).
@@ -130,6 +134,10 @@ void applyDrainageLanguage()
 
 bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
 {
+    if (name == QLatin1String("CULVERTSECTIONS") || name == QLatin1String("SECOESBUEIROS")) {
+        culvertSections();
+        return true;
+    }
     if (name == QLatin1String("DRAINAGELANGUAGE") || name == QLatin1String("DRENAGEMIDIOMA")) {
         const bool on = !drainagePortuguese();
         QSettings().setValue(QStringLiteral("drainage/portuguese"), on);
@@ -738,13 +746,26 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
     const QString file = drainage::fileName(c);
     const QByteArray xml = drainage::toXml(c);
     auto civil = m_doc->civilData();
+    // Alinhamento de antes (o bueiro pode ter mudado de eixo): as seções dos dois são refeitas.
+    QString oldAlign;
+    if (const auto it = civil.find(oldFile); it != civil.end()) {
+        drainage::Culvert before;
+        if (drainage::fromXml(it->second, before))
+            oldAlign = before.alignmentFile;
+    }
     if (!oldFile.isEmpty())
         civil.erase(oldFile);
     civil[file] = xml;
+    std::set<QString> sectionFiles;
+    for (const auto& [f, x] : civil) {
+        drainage::SectionSet ss;
+        if (drainage::isSections(x) && drainage::sectionsFromXml(x, ss) && (ss.alignmentFile == c.alignmentFile || ss.alignmentFile == oldAlign))
+            sectionFiles.insert(f);
+    }
     std::vector<std::pair<quint64, EntityPtr>> gone;
     for (const auto& [id, e] : m_doc->entities()) {
         const QString f = landxml::fileOfTag(e->xinfo);
-        if (!f.isEmpty() && (f == file || f == oldFile))
+        if (!f.isEmpty() && (f == file || f == oldFile || sectionFiles.count(f)))
             gone.push_back({id, nullptr});
     }
     std::vector<Layer> layers = m_doc->layers();
@@ -762,7 +783,13 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
     m_doc->beginUndoGroup();
     if (newLayers)
         m_doc->setLayers(layers, m_doc->currentLayer(), {}, what);
-    const std::vector<quint64> ids = m_doc->modifyEntities(gone, drainage::entities(file, xml), what);
+    std::vector<EntityPtr> fresh = drainage::entities(file, xml);
+    const size_t own = fresh.size();
+    for (const QString& f : sectionFiles)
+        for (EntityPtr& e : drainage::sectionEntities(f, civil[f], &civil))
+            fresh.push_back(std::move(e));
+    std::vector<quint64> ids = m_doc->modifyEntities(gone, fresh, what);
+    ids.resize(std::min(ids.size(), own)); // seleciona só o bueiro
     m_doc->setCivilData(std::move(civil), what);
     m_doc->endUndoGroup();
     m_doc->select(ids);
@@ -1422,4 +1449,137 @@ void MainWindow::culvertStudy()
     if (table->rowCount())
         calculate();
     dlg->show();
+}
+
+// ---------------------------------------------------------------- Sample lines e seções dos bueiros
+
+void MainWindow::culvertSections()
+{
+    const auto& civilNow = m_doc->civilData();
+    // Alinhamentos que têm bueiros.
+    std::vector<std::pair<QString, QString>> aligns;
+    for (const auto& [file, name] : civilItems(civilNow, QStringLiteral("Alignment")))
+        if (!drainage::culvertsOn(file, civilNow).empty())
+            aligns.push_back({file, name});
+    if (aligns.empty()) {
+        m_commandLine->print(Dr::tr("CULVERTSECTIONS: there are no culverts on an alignment. Place culverts first (CULVERTSTUDY or CREATEPIPECULVERT)."));
+        return;
+    }
+    const auto surfaces = civilItems(civilNow, QStringLiteral("Surface"));
+    auto existing = [&](const QString& alignFile, drainage::SectionSet& out, QString& file) {
+        for (const auto& [f, x] : m_doc->civilData())
+            if (drainage::isSections(x) && drainage::sectionsFromXml(x, out) && out.alignmentFile == alignFile) {
+                file = f;
+                return true;
+            }
+        return false;
+    };
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(Dr::tr("Culvert Sample Lines and Sections"));
+    auto* form = new QFormLayout(&dlg);
+    auto* alignBox = new QComboBox;
+    for (const auto& [f, n] : aligns)
+        alignBox->addItem(n, f);
+    auto* nameEdit = new QLineEdit;
+    auto* surfBox = new QComboBox;
+    surfBox->addItem(Dr::tr("(none)"), QString());
+    for (const auto& [f, n] : surfaces)
+        surfBox->addItem(n, f);
+    auto* scaleBox = new QComboBox;
+    for (int sc : {100, 200, 250, 500})
+        scaleBox->addItem(QStringLiteral("1:%1").arg(sc), sc);
+    scaleBox->setCurrentIndex(1);
+    auto* extra = spin(0, 100, 1, 10, QStringLiteral(" m"));
+    auto* rows = new QSpinBox;
+    rows->setRange(1, 100);
+    rows->setValue(6);
+    auto load = [=, this] {
+        drainage::SectionSet ss;
+        QString f;
+        const QString alignFile = alignBox->currentData().toString();
+        if (existing(alignFile, ss, f)) {
+            nameEdit->setText(ss.name);
+            surfBox->setCurrentIndex(std::max(0, surfBox->findData(ss.surfaceFile)));
+            scaleBox->setCurrentIndex(std::max(0, scaleBox->findData(int(ss.scale))));
+            extra->setValue(ss.extra);
+            rows->setValue(ss.rows);
+        } else {
+            nameEdit->setText(Dr::tr("%1 - Culverts").arg(alignBox->currentText()));
+            // A superfície do estudo, se houver; senão a primeira.
+            drainage::Study st;
+            const auto it = m_doc->civilData().find(drainage::kStudyFile);
+            const QString sf = it != m_doc->civilData().end() && drainage::studyFromXml(it->second, st) ? st.surfaceFile : QString();
+            surfBox->setCurrentIndex(std::max(0, surfBox->findData(sf.isEmpty() && !surfaces.empty() ? surfaces.front().first : sf)));
+        }
+    };
+    load();
+    connect(alignBox, &QComboBox::currentIndexChanged, &dlg, load);
+    form->addRow(Dr::tr("Alignment:"), alignBox);
+    form->addRow(Dr::tr("Sample line group:"), nameEdit);
+    form->addRow(Dr::tr("Ground surface:"), surfBox);
+    form->addRow(Dr::tr("Section view scale:"), scaleBox);
+    form->addRow(Dr::tr("Sample line beyond the culvert ends:"), extra);
+    form->addRow(Dr::tr("Section views per column:"), rows);
+    auto* note = new QLabel(Dr::tr("One sample line per culvert, along the culvert axis (with its skew). They follow the culverts: moving, "
+                                   "rotating or editing a culvert updates its sample line and section. Then pick the point of the section views."));
+    note->setWordWrap(true);
+    form->addRow(note);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+
+    auto set = std::make_shared<drainage::SectionSet>();
+    QString oldFile;
+    existing(alignBox->currentData().toString(), *set, oldFile);
+    set->alignmentFile = alignBox->currentData().toString();
+    set->name = nameEdit->text().trimmed().isEmpty() ? Dr::tr("%1 - Culverts").arg(alignBox->currentText()) : nameEdit->text().trimmed();
+    set->surfaceFile = surfBox->currentData().toString();
+    set->scale = scaleBox->currentData().toDouble();
+    set->extra = extra->value();
+    set->rows = rows->value();
+    set->placed = false;
+    const QString what = Dr::tr("Culvert Sections");
+    // Primeiro as sample lines (já aparecem); depois o ponto das vistas.
+    std::map<QString, QByteArray> changes;
+    if (!oldFile.isEmpty() && oldFile != drainage::sectionsFile(*set))
+        changes[oldFile] = QByteArray();
+    changes[drainage::sectionsFile(*set)] = drainage::sectionsToXml(*set);
+    applyCivil(changes, what, false);
+    const size_t count = drainage::culvertsOn(set->alignmentFile, m_doc->civilData()).size();
+    m_commandLine->print(Dr::tr("Sample line group \"%1\": %2 culvert(s).").arg(set->name).arg(count));
+
+    // Contorno das vistas (para a prévia), feito uma vez com a origem em 0,0.
+    std::vector<Box> frames;
+    {
+        drainage::SectionSet t = *set;
+        t.placed = true;
+        t.origin = {0, 0};
+        const auto civil = m_doc->civilData();
+        for (const EntityPtr& e : drainage::sectionEntities(drainage::sectionsFile(t), drainage::sectionsToXml(t), &civil))
+            if (static_cast<const CivilEntity&>(*e).name != t.name)
+                frames.push_back(e->bounds(m_view->pixelsPerMeter()));
+    }
+    ToolManager::CivilPick pick;
+    pick.prompt = [] { return Dr::tr("Pick the upper left corner of the section views (Enter = only the sample lines):"); };
+    pick.point = [this, set, what](const WorldPoint& p, double) {
+        m_tools->endCivilPick();
+        set->origin = p;
+        set->placed = true;
+        applyCivil({{drainage::sectionsFile(*set), drainage::sectionsToXml(*set)}}, what, false);
+        m_commandLine->print(Dr::tr("Culvert sections of \"%1\" placed at 1:%2.").arg(set->name).arg(set->scale, 0, 'f', 0));
+    };
+    pick.enter = [this] { m_tools->endCivilPick(); };
+    pick.preview = [frames](const WorldPoint& cursor, std::vector<EntityPtr>& out) {
+        for (const Box& b : frames)
+            out.push_back(std::make_shared<PolylineEntity>(
+                std::vector<WorldPoint>{{cursor.x + b.minX, cursor.y + b.minY}, {cursor.x + b.maxX, cursor.y + b.minY},
+                                        {cursor.x + b.maxX, cursor.y + b.maxY}, {cursor.x + b.minX, cursor.y + b.maxY}},
+                true));
+    };
+    showDrawing();
+    m_tools->startCivilPick(std::move(pick));
 }

@@ -20535,6 +20535,62 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <source>Culvert study: %1 culvert(s) placed or updated.</source>
         <translation>Estudo de bueiros: %1 bueiro(s) implantado(s) ou atualizado(s).</translation>
     </message>
+    <message>
+        <source>Sections</source>
+        <translation>Seções</translation>
+    </message>
+    <message>
+        <source>Culvert Sections</source>
+        <translation>Seções dos Bueiros</translation>
+    </message>
+    <message>
+        <source>Sample line group "&lt;alignment&gt; - Culverts": one sample line per culvert along its axis and skew, and the section views at a picked point (1:200). They follow the culverts (CULVERTSECTIONS)</source>
+        <translation>Grupo de sample lines "&lt;alinhamento&gt; - Bueiros": uma sample line por bueiro, no eixo e na esconsidade dele, e as seções no ponto escolhido (1:200). Elas acompanham os bueiros (CULVERTSECTIONS)</translation>
+    </message>
+    <message>
+        <source>CULVERTSECTIONS: there are no culverts on an alignment. Place culverts first (CULVERTSTUDY or CREATEPIPECULVERT).</source>
+        <translation>CULVERTSECTIONS: não há bueiros em um alinhamento. Implante os bueiros primeiro (CULVERTSTUDY ou CREATEPIPECULVERT).</translation>
+    </message>
+    <message>
+        <source>Culvert Sample Lines and Sections</source>
+        <translation>Sample Lines e Seções dos Bueiros</translation>
+    </message>
+    <message>
+        <source>%1 - Culverts</source>
+        <translation>%1 - Bueiros</translation>
+    </message>
+    <message>
+        <source>Sample line group:</source>
+        <translation>Grupo de sample lines:</translation>
+    </message>
+    <message>
+        <source>Section view scale:</source>
+        <translation>Escala das seções:</translation>
+    </message>
+    <message>
+        <source>Sample line beyond the culvert ends:</source>
+        <translation>Sample line além das pontas do bueiro:</translation>
+    </message>
+    <message>
+        <source>Section views per column:</source>
+        <translation>Seções por coluna:</translation>
+    </message>
+    <message>
+        <source>One sample line per culvert, along the culvert axis (with its skew). They follow the culverts: moving, rotating or editing a culvert updates its sample line and section. Then pick the point of the section views.</source>
+        <translation>Uma sample line por bueiro, ao longo do eixo do bueiro (com a esconsidade). Elas acompanham os bueiros: mover, girar ou editar um bueiro atualiza a sample line e a seção dele. Depois escolha o ponto das seções.</translation>
+    </message>
+    <message>
+        <source>Sample line group "%1": %2 culvert(s).</source>
+        <translation>Grupo de sample lines "%1": %2 bueiro(s).</translation>
+    </message>
+    <message>
+        <source>Pick the upper left corner of the section views (Enter = only the sample lines):</source>
+        <translation>Escolha o canto superior esquerdo das seções (Enter = só as sample lines):</translation>
+    </message>
+    <message>
+        <source>Culvert sections of "%1" placed at 1:%2.</source>
+        <translation>Seções dos bueiros de "%1" colocadas em 1:%2.</translation>
+    </message>
 </context>
 <context>
     <name>export3d</name>

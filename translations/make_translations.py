@@ -4250,6 +4250,20 @@ PT.update({
     "Optional. Invert at the inlet (upstream), m (blank: ground surface minus the depth).": "Opcional. Cota de fundo na entrada (montante), m (em branco: superfície do terreno menos a profundidade).",
     "Optional. Invert at the outlet (downstream), m (blank: ground surface minus the depth).": "Opcional. Cota de fundo na saída (jusante), m (em branco: superfície do terreno menos a profundidade).",
     "Optional. Device to adopt (blank: the indicated one). E.g. BSTC 100, BDTC 120, BSCC 200x200.": "Opcional. Dispositivo a adotar (em branco: o indicado). Ex.: BSTC 100, BDTC 120, BSCC 200x200.",
+    "Sections": "Seções",
+    "Culvert Sections": "Seções dos Bueiros",
+    "Sample line group \"<alignment> - Culverts\": one sample line per culvert along its axis and skew, and the section views at a picked point (1:200). They follow the culverts (CULVERTSECTIONS)": "Grupo de sample lines \"<alinhamento> - Bueiros\": uma sample line por bueiro, no eixo e na esconsidade dele, e as seções no ponto escolhido (1:200). Elas acompanham os bueiros (CULVERTSECTIONS)",
+    "CULVERTSECTIONS: there are no culverts on an alignment. Place culverts first (CULVERTSTUDY or CREATEPIPECULVERT).": "CULVERTSECTIONS: não há bueiros em um alinhamento. Implante os bueiros primeiro (CULVERTSTUDY ou CREATEPIPECULVERT).",
+    "Culvert Sample Lines and Sections": "Sample Lines e Seções dos Bueiros",
+    "%1 - Culverts": "%1 - Bueiros",
+    "Sample line group:": "Grupo de sample lines:",
+    "Section view scale:": "Escala das seções:",
+    "Sample line beyond the culvert ends:": "Sample line além das pontas do bueiro:",
+    "Section views per column:": "Seções por coluna:",
+    "One sample line per culvert, along the culvert axis (with its skew). They follow the culverts: moving, rotating or editing a culvert updates its sample line and section. Then pick the point of the section views.": "Uma sample line por bueiro, ao longo do eixo do bueiro (com a esconsidade). Elas acompanham os bueiros: mover, girar ou editar um bueiro atualiza a sample line e a seção dele. Depois escolha o ponto das seções.",
+    "Sample line group \"%1\": %2 culvert(s).": "Grupo de sample lines \"%1\": %2 bueiro(s).",
+    "Pick the upper left corner of the section views (Enter = only the sample lines):": "Escolha o canto superior esquerdo das seções (Enter = só as sample lines):",
+    "Culvert sections of \"%1\" placed at 1:%2.": "Seções dos bueiros de \"%1\" colocadas em 1:%2.",
 })
 
 

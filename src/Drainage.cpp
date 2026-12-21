@@ -645,7 +645,9 @@ bool locate(Culvert& c, const landxml::Path& path, QString* error)
 
 const std::vector<landxml::LayerSpec>& layers()
 {
-    static const std::vector<landxml::LayerSpec> list = {{kLayer, 4, true}, {kLayerHead, 8, true}, {kLayerText, 7, true}};
+    static const std::vector<landxml::LayerSpec> list = {{kLayer, 4, true}, {kLayerHead, 8, true}, {kLayerText, 7, true}, {kLayerSample, 6, true},
+                                                                {kLayerSection, 7, true}, {kLayerSectionGrid, 8, true}, {kLayerSectionGround, 1, true},
+                                                                {kLayerSectionRoad, 7, true}};
     return list;
 }
 

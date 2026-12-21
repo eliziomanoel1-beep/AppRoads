@@ -28,6 +28,11 @@ inline const QString kCollection = QStringLiteral("InfoModelDrainage");
 inline const QString kLayer = QStringLiteral("C-DRAI-CULV");
 inline const QString kLayerText = QStringLiteral("C-DRAI-CULV-TEXT");
 inline const QString kLayerHead = QStringLiteral("C-DRAI-CULV-HEAD");
+inline const QString kLayerSample = QStringLiteral("C-DRAI-SAMPLE");         // sample lines dos bueiros
+inline const QString kLayerSection = QStringLiteral("C-DRAI-SECT");          // vistas das seções
+inline const QString kLayerSectionGrid = QStringLiteral("C-DRAI-SECT-GRID");
+inline const QString kLayerSectionGround = QStringLiteral("C-DRAI-SECT-EG"); // terreno (tracejado)
+inline const QString kLayerSectionRoad = QStringLiteral("C-DRAI-SECT-ROAD"); // plataforma e saia do aterro
 
 // Catálogo DNIT (lido uma vez do recurso :/drainage/dnit_ipr736_oac.json).
 const QJsonObject& catalog();
@@ -240,6 +245,29 @@ bool studyFromXml(const QByteArray& xml, Study& s);
 bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArray>& civil, Culvert& out, QString* error);
 // "BDTC 100", "BSCC 200x200" (também "200X200") para o bueiro.
 bool applyDevice(const QString& code, Culvert& c);
+
+// ---------------------------------------------------------------- Sample lines e seções dos bueiros
+// Um grupo por alinhamento ("<alinhamento> - Bueiros"): uma sample line por bueiro, ao longo do
+// eixo do bueiro (com a esconsidade), e uma vista da seção de cada um no ponto escolhido (grade de
+// 1 m, terreno tracejado, plataforma, bueiro com as bocas, rótulo tipo/L/i/CM/CJ). Só a definição
+// é guardada ("Culvert Sections - nome.xml"); tudo é refeito dos bueiros quando eles mudam.
+struct SectionSet
+{
+    QString name;              // "Eixo - Bueiros"
+    QString alignmentFile, surfaceFile;
+    bool placed = false;       // vistas já têm um ponto no desenho
+    WorldPoint origin;         // canto superior esquerdo da primeira vista
+    double scale = 200;        // 1:200 (altura dos textos no papel)
+    double extra = 10;         // a sample line passa das pontas do bueiro (m)
+    int rows = 6;              // vistas por coluna
+};
+bool isSections(const QByteArray& xml);
+QString sectionsFile(const SectionSet& s);
+QByteArray sectionsToXml(const SectionSet& s);
+bool sectionsFromXml(const QByteArray& xml, SectionSet& s);
+std::vector<Culvert> culvertsOn(const QString& alignmentFile, const std::map<QString, QByteArray>& civil);
+bool sampleLine(const Culvert& c, double extra, WorldPoint& a, WorldPoint& b);
+std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil);
 
 // ---------------------------------------------------------------- Alças (grips) do bueiro
 // 0 ponta esquerda e 1 ponta direita (comprimento, na mesma direção), 2 meio (arrasta ao longo da
