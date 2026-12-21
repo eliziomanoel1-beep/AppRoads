@@ -52,6 +52,10 @@ public:
     std::vector<EntityPtr> items;
     std::vector<EntityPtr> model;
     std::vector<Info> info;
+    // Partes que dão os pontos de OSNAP (índices em items), quando useSnapItems: o estilo pode
+    // esconder partes, então a posição delas na lista muda.
+    std::vector<size_t> snapItems;
+    bool useSnapItems = false;
 
 private:
     template <class F> void transform(F f);

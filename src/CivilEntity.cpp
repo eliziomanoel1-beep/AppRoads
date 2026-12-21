@@ -56,6 +56,12 @@ void CivilEntity::snapPoints(std::vector<SnapPoint>& out) const
     // Só os pontos que importam (como no Civil 3D): sem os vértices das curvas de nível.
     if (items.empty())
         return;
+    if (useSnapItems) {
+        for (size_t i : snapItems)
+            if (i < items.size())
+                items[i]->snapPoints(out);
+        return;
+    }
     const Entity& first = *items.front();
     switch (kind) {
     case Kind::Surface: break;

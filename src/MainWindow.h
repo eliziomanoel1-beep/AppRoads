@@ -408,6 +408,16 @@ private:
     void civProfileLayout();
     void civEditProfile();
     void civEditProfileView();
+    // Estilos dos objetos de civil (MainWindowCivilStyles.cpp).
+    void civStyles(const QString& kind);
+    void refreshCivilSettings();
+    QTreeWidget* m_civilSettings = nullptr;
+    void civAlignmentProperties();
+    void civObjectStyle(const QString& file, bool editStyle);
+    QString civSelectedObjectFile() const;
+    QStringList civLayerNames() const;
+    // Abre o editor do estilo (kind, name); devolve o nome final (ou vazio se cancelou).
+    QString civEditStyle(const QString& kind, const QString& name, std::map<QString, QByteArray>& changes);
     QToolButton* m_workspaceButton = nullptr;
     QList<QAction*> m_workspaceActions;
     QComboBox* m_visualStyleCombo = nullptr;

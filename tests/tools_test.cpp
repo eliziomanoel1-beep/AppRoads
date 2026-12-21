@@ -25,6 +25,7 @@
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
 #include "../src/CivilDesign.h"
+#include "../src/CivilStyles.h"
 #include "../src/Export3D.h"
 #include "../src/Drainage.h"
 #include <QFileInfo>
@@ -3884,17 +3885,21 @@ int main(int argc, char* argv[])
         CHECK(ents.size() == 1 && ents[0]->type() == EntityType::Civil && landxml::fileOfTag(ents[0]->xinfo) == al.file);
         const auto& alObj = static_cast<const CivilEntity&>(*ents[0]);
         CHECK(alObj.kind == CivilEntity::Kind::Alignment && alObj.name == QStringLiteral("Eixo 1") && !alObj.info.empty());
-        CHECK(alObj.items[0]->type() == EntityType::Polyline && alObj.model.size() == 1); // eixo 3D pelo greide
+        // Cada elemento é uma parte (reta, curva), e só elas dão OSNAP.
+        CHECK(alObj.items[0]->type() == EntityType::Line && alObj.items[1]->type() == EntityType::Polyline && alObj.snapItems.size() == 2
+              && alObj.model.size() == 1); // eixo 3D pelo greide
         const auto& axis3d = static_cast<const PolylineEntity&>(*alObj.model[0]);
         CHECK(axis3d.is3D() && near(axis3d.vertexZ(0), 10, 1e-6) && near(axis3d.vertexZ(axis3d.points.size() - 1), 11, 1e-6));
-        const auto& pl = static_cast<const PolylineEntity&>(*alObj.items[0]);
-        CHECK(pl.points.size() == 3 && near(pl.points[0].x, 200) && near(pl.points[0].y, 100) && near(pl.length(), 100 + kPi * 50, 1e-6));
+        const auto& l0 = static_cast<const LineEntity&>(*alObj.items[0]);
+        const auto& pl = static_cast<const PolylineEntity&>(*alObj.items[1]);
+        CHECK(near(l0.start.x, 200) && near(l0.start.y, 100) && near(std::hypot(l0.end.x - l0.start.x, l0.end.y - l0.start.y) + pl.length(), 100 + kPi * 50, 1e-6));
         const landxml::Node n = landxml::summary(al.file, al.xml);
         CHECK(n.text == QStringLiteral("Eixo 1") && n.children.size() >= 2 && n.children[1].children.size() == 1
               && n.children[1].children[0].children.size() == 3);
         const auto surfObjs = landxml::entities(byKind["Surface"]->file, byKind["Surface"]->xml);
         CHECK(surfObjs.size() == 1 && static_cast<const CivilEntity&>(*surfObjs[0]).kind == CivilEntity::Kind::Surface);
-        const auto& surf = static_cast<const CivilEntity&>(*surfObjs[0]).items;
+        // Estilo Standard: triângulos escondidos na planta, a malha fica no modelo 3D.
+        const auto& surf = static_cast<const CivilEntity&>(*surfObjs[0]).model3d();
         int meshes = 0, contours = 0, border = 0;
         for (const EntityPtr& e : surf) {
             meshes += e->type() == EntityType::Modeler;
@@ -4351,6 +4356,113 @@ int main(int argc, char* argv[])
         const auto pv = landxml::entities(QStringLiteral("Profile View - PV1.xml"), vx, &civ);
         CHECK(pv.size() == 1 && static_cast<const CivilEntity&>(*pv[0]).items.size() > 20);
         CHECK(near(viewElevation(v, viewPoint(v, 40, 5)), 5) && near(viewStation(v, viewPoint(v, 40, 5)), 40));
+        // Estilos: Standard de cada tipo sempre existe; gravar e ler; estilo no objeto; partes escondidas.
+        {
+            namespace cs = civilstyle;
+            const auto defs = cs::load(nullptr);
+            CHECK(defs.size() == cs::kinds().size() && cs::find(nullptr, QStringLiteral("Alignment"), QStringLiteral("x")).name == cs::kStandard);
+            cs::Style red = cs::standard(QStringLiteral("Alignment"));
+            red.name = QStringLiteral("Eixo vermelho");
+            red.component(QStringLiteral("curve"))->props.color = Color::fromIndex(1);
+            red.component(QStringLiteral("curve"))->props.lineweight = 50;
+            red.component(QStringLiteral("minorLabel"))->visible = false;
+            red.component(QStringLiteral("minorTick"))->visible = false;
+            red.params[QStringLiteral("majorEvery")] = 10;
+            std::vector<cs::Style> all = defs;
+            all.push_back(red);
+            const QByteArray sx = cs::save(all);
+            const auto back = cs::load(sx);
+            const cs::Style* r2 = nullptr;
+            for (const cs::Style& st : back)
+                if (st.name == red.name)
+                    r2 = &st;
+            CHECK(r2 && r2->component(QStringLiteral("curve"))->props.color == Color::fromIndex(1) && !r2->visible(QStringLiteral("minorLabel"))
+                  && r2->component(QStringLiteral("curve"))->props.lineweight == 50 && near(r2->param(QStringLiteral("majorEvery")), 10));
+            CHECK(landxml::kindOf(sx) == QStringLiteral("Styles") && cs::kindOfItem(sx).isEmpty());
+            // Alinhamento com curva (arquivo ax): estilo e tipo no LandXML, mantidos ao refazer a geometria.
+            const QByteArray styled = cs::withObjectStyle(ax, {red.name, QStringLiteral("Offset")});
+            CHECK(cs::objectStyle(styled).style == red.name && cs::objectStyle(styled).type == QStringLiteral("Offset"));
+            CHECK(cs::kindOfItem(styled) == QStringLiteral("Alignment") && cs::kindOfItem(px) == QStringLiteral("Point")
+                  && cs::kindOfItem(vx) == QStringLiteral("ProfileView"));
+            CHECK(cs::objectStyle(cs::carry(styled, alignmentXml(a))).style == red.name);
+            Alignment a3;
+            CHECK(alignmentOf(styled, a3) && near(a3.length(), L, 1e-3));
+            const std::map<QString, QByteArray> sc = {{cs::kFile, sx}, {QStringLiteral("Alignment - Eixo 1.xml"), styled}};
+            CHECK(cs::usage(sc, QStringLiteral("Alignment"), red.name) == 1 && cs::usage(sc, QStringLiteral("Alignment"), cs::kStandard) == 0);
+            const auto plain = landxml::entities(QStringLiteral("Alignment - Eixo 1.xml"), ax, &sc);
+            const auto withStyle = landxml::entities(QStringLiteral("Alignment - Eixo 1.xml"), styled, &sc);
+            CHECK(plain.size() == 1 && withStyle.size() == 1);
+            const auto& ca = static_cast<const CivilEntity&>(*withStyle[0]);
+            const auto& cp = static_cast<const CivilEntity&>(*plain[0]);
+            // Sem os traços e números das estacas menores: bem menos partes.
+            CHECK(ca.items.size() < cp.items.size() && ca.snapItems.size() == 3 && cp.snapItems.size() == 3);
+            bool redCurve = false;
+            for (size_t i : ca.snapItems)
+                redCurve = redCurve || (ca.items[i]->props.color == Color::fromIndex(1) && ca.items[i]->props.lineweight == 50);
+            CHECK(redCurve);
+            std::vector<SnapPoint> sp;
+            ca.snapPoints(sp);
+            CHECK(sp.size() >= 6); // pontas e meios das 3 partes (e o centro da curva)
+            // Reta escondida: OSNAP só na curva.
+            cs::Style noLine = red;
+            noLine.component(QStringLiteral("line"))->visible = false;
+            all.back() = noLine;
+            const std::map<QString, QByteArray> sc2 = {{cs::kFile, cs::save(all)}, {QStringLiteral("Alignment - Eixo 1.xml"), styled}};
+            const auto nl = landxml::entities(QStringLiteral("Alignment - Eixo 1.xml"), styled, &sc2);
+            CHECK(static_cast<const CivilEntity&>(*nl[0]).snapItems.size() == 1);
+            // Superfície: triângulos escondidos no Standard (ficam no modelo 3D); mostrados por um estilo.
+            const QByteArray sfx = surfaceXml(m);
+            const auto se = landxml::entities(QStringLiteral("Surface - S.xml"), sfx);
+            const auto& cse = static_cast<const CivilEntity&>(*se[0]);
+            bool meshShown = false, meshInModel = false;
+            for (const EntityPtr& e : cse.items)
+                meshShown = meshShown || e->type() == EntityType::Modeler;
+            for (const EntityPtr& e : cse.model3d())
+                meshInModel = meshInModel || e->type() == EntityType::Modeler;
+            CHECK(!meshShown && meshInModel);
+            cs::Style tri = cs::standard(QStringLiteral("Surface"));
+            tri.name = QStringLiteral("Triângulos");
+            tri.component(QStringLiteral("triangles"))->visible = true;
+            tri.component(QStringLiteral("minorContour"))->visible = false;
+            tri.component(QStringLiteral("majorContour"))->visible = false;
+            const std::map<QString, QByteArray> sc3 = {{cs::kFile, cs::save({tri})}};
+            const auto se2 = landxml::entities(QStringLiteral("Surface - S.xml"), cs::withObjectStyle(sfx, {tri.name, {}}), &sc3);
+            const auto& cse2 = static_cast<const CivilEntity&>(*se2[0]);
+            meshShown = false;
+            for (const EntityPtr& e : cse2.items)
+                meshShown = meshShown || e->type() == EntityType::Modeler;
+            CHECK(meshShown && cse2.items.size() < cse.items.size() + 1);
+            // Pontos: marca em círculo, só o número no rótulo.
+            cs::Style pst = cs::standard(QStringLiteral("Point"));
+            pst.name = QStringLiteral("Círculo");
+            pst.params[QStringLiteral("markerType")] = 2;
+            pst.params[QStringLiteral("showNumber")] = 2;
+            const std::map<QString, QByteArray> sc4 = {{cs::kFile, cs::save({pst})}};
+            const auto pe = landxml::entities(QStringLiteral("Points - Lev.xml"), cs::withObjectStyle(px, {pst.name, {}}), &sc4);
+            CHECK(pe.size() == 3);
+            const auto& cpt = static_cast<const CivilEntity&>(*pe[0]);
+            bool circle = false, numberOnly = false;
+            for (const EntityPtr& e : cpt.items) {
+                circle = circle || e->type() == EntityType::Circle;
+                if (e->type() == EntityType::Text)
+                    numberOnly = static_cast<const TextEntity&>(*e).text == cpt.name;
+            }
+            CHECK(circle && numberOnly);
+            // Vista de perfil sem grade: menos partes.
+            cs::Style pvs = cs::standard(QStringLiteral("ProfileView"));
+            pvs.name = QStringLiteral("Sem grade");
+            pvs.component(QStringLiteral("grid"))->visible = false;
+            std::map<QString, QByteArray> sc5 = civ;
+            sc5[cs::kFile] = cs::save({pvs});
+            const auto pv2 = landxml::entities(QStringLiteral("Profile View - PV1.xml"), cs::withObjectStyle(vx, {pvs.name, {}}), &sc5);
+            ProfileView v3;
+            CHECK(profileViewOf(cs::withObjectStyle(vx, {pvs.name, {}}), v3) && v3.name == v.name);
+            CHECK(pv2.size() == 1 && static_cast<const CivilEntity&>(*pv2[0]).items.size() < static_cast<const CivilEntity&>(*pv[0]).items.size());
+            // Exportar LandXML: estilos e vistas de perfil ficam de fora.
+            const QByteArray merged = landxml::merge({sx, vx, styled});
+            CHECK(merged.contains("<LandXML") && !merged.contains("<InfoModelStyles") && !merged.contains("<InfoModelProfileViews")
+                  && merged.contains("Eixo 1"));
+        }
         // Ferramenta de pontos dos comandos civis: clique, texto e Enter.
         Document cdoc;
         ToolManager ct(&cdoc);
