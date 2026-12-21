@@ -19,6 +19,8 @@
 #include <algorithm>
 #include <cmath>
 
+bool paintIcon3D(QPainter& p, const QString& name); // Icons3D.cpp
+
 namespace {
 
 const QColor kStroke(0xcb, 0xd5, 0xe1); // traço (identidade visual)
@@ -52,6 +54,8 @@ void arrow(QPainter& p, QPointF from, QPointF to, const QColor& color)
 
 void paint(QPainter& p, const QString& name)
 {
+    if (paintIcon3D(p, name))
+        return;
     p.setPen(QPen(kStroke, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
 

@@ -351,6 +351,38 @@ void Ribbon::setTabShown(const QString& tab, bool shown, bool makeCurrent)
         setCurrentIndex(index);
 }
 
+void Ribbon::setWorkspaceTabs(const QStringList& ordered, const QStringList& managed)
+{
+    for (const QString& tab : managed)
+        if (!ordered.contains(tab))
+            setTabShown(tab, false);
+    int position = 0;
+    for (const QString& tab : ordered) {
+        const auto it = m_pages.find(tab);
+        if (it == m_pages.end())
+            continue;
+        // Tira e põe de novo na posição (moveTab com abas escondidas deixa os textos sobrepostos).
+        const int index = indexOf(it->second);
+        const QString text = tabText(index), tip = tabToolTip(index);
+        const QIcon icon = tabIcon(index);
+        if (index != position) {
+            removeTab(index);
+            insertTab(position, it->second, icon, text);
+            setTabToolTip(position, tip);
+        }
+        setTabVisible(position++, true);
+    }
+    if (!ordered.isEmpty())
+        if (const auto it = m_pages.find(ordered.front()); it != m_pages.end())
+            setCurrentWidget(it->second);
+}
+
+void Ribbon::setTabLabel(const QString& tab, const QString& label)
+{
+    if (const auto it = m_pages.find(tab); it != m_pages.end())
+        setTabText(indexOf(it->second), label);
+}
+
 RibbonPanel* Ribbon::addPanel(const QString& tab, const QString& title)
 {
     QWidget* w = page(tab);

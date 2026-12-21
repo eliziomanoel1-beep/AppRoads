@@ -476,6 +476,7 @@ MainWindow::MainWindow(QWidget* parent)
     createMenus();
     createRibbon();
     createStatusBar();
+    setWorkspace(QSettings().value(QStringLiteral("ui/workspace"), 0).toInt());
 
     connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
     connect(m_commandLine, &CommandLine::clicked, this, [this] {
@@ -1747,6 +1748,17 @@ void MainWindow::runCommand(const QString& text)
         runScript(args);
     } else if (isOneOf(name, {"EXIT", "QUIT", "SAIR"})) {
         close();
+    } else if (isOneOf(name, {"WSCURRENT", "WORKSPACE", "WS"})) {
+        const QString a = args.trimmed().toUpper();
+        if (a.startsWith(QLatin1String("3D")) || a.startsWith(QLatin1String("M")))
+            setWorkspace(1);
+        else if (a.startsWith(QLatin1String("D")) || a.startsWith(QLatin1String("2D")))
+            setWorkspace(0);
+        else
+            m_commandLine->print(tr("Current workspace: %1. Use WSCURRENT 3D or WSCURRENT DRAFTING.")
+                                     .arg(m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
+    } else if (is3DPending(name)) {
+        m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
     } else {
         m_commandLine->print(tr("Unknown command: %1. Type HELP.").arg(name));
         if (appOptions().beepOnError)
@@ -2761,6 +2773,11 @@ void MainWindow::createRibbon()
 
     // Abas de contexto da folha (no fim da faixa, como no AutoCAD): Layout e Layout Tools
     createLayoutRibbon();
+
+    // Workspaces: Drafting & Annotation (as abas acima) e 3D Modeling (MainWindow3D.cpp).
+    m_tabs2D = {home, insertTab, annotate, parametric, viewTab, manage, output};
+    create3DRibbon();
+    m_tabs3D << parametric << insertTab << annotate << viewTab << manage << output;
 }
 
 void MainWindow::pickGradientColor(int which)
@@ -4704,6 +4721,7 @@ void MainWindow::createQuickAccess()
     auto* row = new QHBoxLayout(bar);
     row->setContentsMargins(0, 0, 6, 0);
     row->setSpacing(2);
+    createWorkspaceButton(bar, row);
     auto makeButton = [&](const QString& iconName, const QString& tip, bool undoSide) {
         auto* b = new QToolButton(bar);
         b->setIcon(Icons::get(iconName));

@@ -66,6 +66,11 @@ public:
     RibbonPanel* addPanel(const QString& tab, const QString& title);
     // Aba de contexto (ex.: Editor de blocos): aparece só quando precisa.
     void setTabShown(const QString& tab, bool shown, bool makeCurrent = false);
+    // Workspace (Drafting & Annotation, 3D Modeling): dos grupos de abas "managed", mostra só
+    // as de "ordered", nessa ordem, à esquerda; a primeira fica aberta.
+    void setWorkspaceTabs(const QStringList& ordered, const QStringList& managed);
+    // Texto da aba diferente da chave (ex.: duas abas "Home", uma em cada workspace).
+    void setTabLabel(const QString& tab, const QString& label);
     // Pequeno de propósito: a faixa estica até a largura da janela e recolhe grupos se faltar espaço.
     QSize sizeHint() const override { return {240, height()}; }
     QSize minimumSizeHint() const override { return {200, height()}; }

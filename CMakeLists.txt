@@ -74,6 +74,7 @@ qt_add_executable(AppRoads WIN32
     src/PlotDialog.cpp
     src/Icons.h
     src/Icons.cpp
+    src/Icons3D.cpp
     src/Document.h
     src/Document.cpp
     src/ToolManager.h
@@ -81,6 +82,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindow.h
     src/MainWindow.cpp
     src/MainWindowEdit.cpp
+    src/MainWindow3D.cpp
     src/MainWindowRefEdit.cpp
     src/MainWindowLayoutTools.cpp
     src/MainWindowRename.cpp

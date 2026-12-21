@@ -8554,6 +8554,1078 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Map: Off.</source>
         <translation>Mapa: desligado.</translation>
     </message>
+    <message>
+        <source>Current workspace: %1. Use WSCURRENT 3D or WSCURRENT DRAFTING.</source>
+        <translation>Workspace atual: %1. Use WSCURRENT 3D ou WSCURRENT DRAFTING.</translation>
+    </message>
+    <message>
+        <source>3D Modeling</source>
+        <translation>Modelagem 3D</translation>
+    </message>
+    <message>
+        <source>Drafting &amp; Annotation</source>
+        <translation>Desenho e Anotação</translation>
+    </message>
+    <message>
+        <source>%1: 3D modeling command not available yet. It is being built.</source>
+        <translation>%1: comando de modelagem 3D ainda não disponível. Está sendo construído.</translation>
+    </message>
+    <message>
+        <source>Workspace: the set of ribbon tabs (WSCURRENT)</source>
+        <translation>Workspace: o conjunto de abas da faixa (WSCURRENT)</translation>
+    </message>
+    <message>
+        <source>Box</source>
+        <translation>Caixa</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cilindro</translation>
+    </message>
+    <message>
+        <source>Cone</source>
+        <translation>Cone</translation>
+    </message>
+    <message>
+        <source>Sphere</source>
+        <translation>Esfera</translation>
+    </message>
+    <message>
+        <source>Pyramid</source>
+        <translation>Pirâmide</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Cunha</translation>
+    </message>
+    <message>
+        <source>Torus</source>
+        <translation>Toroide</translation>
+    </message>
+    <message>
+        <source>Extrude</source>
+        <translation>Extrusão</translation>
+    </message>
+    <message>
+        <source>Loft</source>
+        <translation>Loft</translation>
+    </message>
+    <message>
+        <source>Sweep</source>
+        <translation>Varredura</translation>
+    </message>
+    <message>
+        <source>Revolve</source>
+        <translation>Revolução</translation>
+    </message>
+    <message>
+        <source>Presspull</source>
+        <translation>Pressionar/Puxar</translation>
+    </message>
+    <message>
+        <source>Modeling</source>
+        <translation>Modelagem</translation>
+    </message>
+    <message>
+        <source>Solid primitives: box, cylinder, cone, sphere, pyramid, wedge, torus</source>
+        <translation>Sólidos primitivos: caixa, cilindro, cone, esfera, pirâmide, cunha, toroide</translation>
+    </message>
+    <message>
+        <source>Solids from 2D profiles: extrude, loft, sweep, revolve, presspull</source>
+        <translation>Sólidos a partir de perfis 2D: extrusão, loft, varredura, revolução, pressionar/puxar</translation>
+    </message>
+    <message>
+        <source>Polysolid</source>
+        <translation>Polissólido</translation>
+    </message>
+    <message>
+        <source>Wall-like solid along a path (POLYSOLID)</source>
+        <translation>Sólido em forma de parede ao longo de um caminho (POLYSOLID)</translation>
+    </message>
+    <message>
+        <source>Pull or push a closed area (PRESSPULL)</source>
+        <translation>Puxa ou empurra uma área fechada (PRESSPULL)</translation>
+    </message>
+    <message>
+        <source>Mesh</source>
+        <translation>Malha</translation>
+    </message>
+    <message>
+        <source>Smooth Object</source>
+        <translation>Suavizar objeto</translation>
+    </message>
+    <message>
+        <source>Convert to a smooth mesh (MESHSMOOTH)</source>
+        <translation>Converte em malha suave (MESHSMOOTH)</translation>
+    </message>
+    <message>
+        <source>Smooth More (MESHSMOOTHMORE)</source>
+        <translation>Suavizar mais (MESHSMOOTHMORE)</translation>
+    </message>
+    <message>
+        <source>Smooth Less (MESHSMOOTHLESS)</source>
+        <translation>Suavizar menos (MESHSMOOTHLESS)</translation>
+    </message>
+    <message>
+        <source>Solid Editing</source>
+        <translation>Edição de sólidos</translation>
+    </message>
+    <message>
+        <source>Union (UNION)</source>
+        <translation>União (UNION)</translation>
+    </message>
+    <message>
+        <source>Subtract (SUBTRACT)</source>
+        <translation>Subtrair (SUBTRACT)</translation>
+    </message>
+    <message>
+        <source>Intersect (INTERSECT)</source>
+        <translation>Interseção (INTERSECT)</translation>
+    </message>
+    <message>
+        <source>Extrude Faces (SOLIDEDIT)</source>
+        <translation>Extrudar faces (SOLIDEDIT)</translation>
+    </message>
+    <message>
+        <source>Slice (SLICE)</source>
+        <translation>Fatiar (SLICE)</translation>
+    </message>
+    <message>
+        <source>Thicken (THICKEN)</source>
+        <translation>Espessar (THICKEN)</translation>
+    </message>
+    <message>
+        <source>Fillet Edge (FILLETEDGE)</source>
+        <translation>Arredondar aresta (FILLETEDGE)</translation>
+    </message>
+    <message>
+        <source>Shell (SHELL)</source>
+        <translation>Casca (SHELL)</translation>
+    </message>
+    <message>
+        <source>Separate (SOLIDEDIT Body Separate)</source>
+        <translation>Separar (SOLIDEDIT Corpo Separar)</translation>
+    </message>
+    <message>
+        <source>Arc (A)</source>
+        <translation>Arco (A)</translation>
+    </message>
+    <message>
+        <source>Helix (HELIX)</source>
+        <translation>Hélice (HELIX)</translation>
+    </message>
+    <message>
+        <source>3D Polyline (3DPOLY)</source>
+        <translation>Polilinha 3D (3DPOLY)</translation>
+    </message>
+    <message>
+        <source>3D Move (3DMOVE)</source>
+        <translation>Mover 3D (3DMOVE)</translation>
+    </message>
+    <message>
+        <source>3D Rotate (3DROTATE)</source>
+        <translation>Rotacionar 3D (3DROTATE)</translation>
+    </message>
+    <message>
+        <source>3D Scale (3DSCALE)</source>
+        <translation>Escala 3D (3DSCALE)</translation>
+    </message>
+    <message>
+        <source>3D Align (3DALIGN)</source>
+        <translation>Alinhar 3D (3DALIGN)</translation>
+    </message>
+    <message>
+        <source>3D Mirror (MIRROR3D)</source>
+        <translation>Espelhar 3D (MIRROR3D)</translation>
+    </message>
+    <message>
+        <source>3D Array (3DARRAY)</source>
+        <translation>Matriz 3D (3DARRAY)</translation>
+    </message>
+    <message>
+        <source>Erase (E)</source>
+        <translation>Apagar (E)</translation>
+    </message>
+    <message>
+        <source>Section</source>
+        <translation>Seção</translation>
+    </message>
+    <message>
+        <source>Section Plane</source>
+        <translation>Plano de seção</translation>
+    </message>
+    <message>
+        <source>Cutting plane through 3D objects (SECTIONPLANE)</source>
+        <translation>Plano de corte através de objetos 3D (SECTIONPLANE)</translation>
+    </message>
+    <message>
+        <source>UCS (UCS)</source>
+        <translation>SCU (UCS)</translation>
+    </message>
+    <message>
+        <source>World UCS (UCS W)</source>
+        <translation>SCU Universal (UCS W)</translation>
+    </message>
+    <message>
+        <source>3-Point UCS (UCS 3)</source>
+        <translation>SCU por 3 pontos (UCS 3)</translation>
+    </message>
+    <message>
+        <source>Face UCS (UCS FA)</source>
+        <translation>SCU na face (UCS FA)</translation>
+    </message>
+    <message>
+        <source>Object UCS (UCS OB)</source>
+        <translation>SCU no objeto (UCS OB)</translation>
+    </message>
+    <message>
+        <source>View UCS (UCS V)</source>
+        <translation>SCU na vista (UCS V)</translation>
+    </message>
+    <message>
+        <source>Rotate UCS about X (UCS X)</source>
+        <translation>Girar SCU em X (UCS X)</translation>
+    </message>
+    <message>
+        <source>Rotate UCS about Y (UCS Y)</source>
+        <translation>Girar SCU em Y (UCS Y)</translation>
+    </message>
+    <message>
+        <source>Rotate UCS about Z (UCS Z)</source>
+        <translation>Girar SCU em Z (UCS Z)</translation>
+    </message>
+    <message>
+        <source>Visual style (VSCURRENT)</source>
+        <translation>Estilo visual (VSCURRENT)</translation>
+    </message>
+    <message>
+        <source>Ready views (VIEW)</source>
+        <translation>Vistas prontas (VIEW)</translation>
+    </message>
+    <message>
+        <source>Selection</source>
+        <translation>Seleção</translation>
+    </message>
+    <message>
+        <source>Culling</source>
+        <translation>Ocultar traseiras</translation>
+    </message>
+    <message>
+        <source>Select only what is facing you (CULLINGOBJ)</source>
+        <translation>Seleciona só o que está de frente para você (CULLINGOBJ)</translation>
+    </message>
+    <message>
+        <source>No Filter</source>
+        <translation>Sem filtro</translation>
+    </message>
+    <message>
+        <source>Subobject filter: vertex, edge, face (SUBOBJSELECTIONMODE)</source>
+        <translation>Filtro de subobjeto: vértice, aresta, face (SUBOBJSELECTIONMODE)</translation>
+    </message>
+    <message>
+        <source>Move Gizmo</source>
+        <translation>Gizmo mover</translation>
+    </message>
+    <message>
+        <source>Gizmo shown on selected 3D objects (DEFAULTGIZMO)</source>
+        <translation>Gizmo mostrado nos objetos 3D selecionados (DEFAULTGIZMO)</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <translation>Grupos</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Grupo</translation>
+    </message>
+    <message>
+        <source>Groups (GROUP)</source>
+        <translation>Grupos (GROUP)</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Primitive</source>
+        <translation>Primitivas</translation>
+    </message>
+    <message>
+        <source>Box (BOX)</source>
+        <translation>Caixa (BOX)</translation>
+    </message>
+    <message>
+        <source>Cylinder (CYLINDER)</source>
+        <translation>Cilindro (CYLINDER)</translation>
+    </message>
+    <message>
+        <source>Sphere (SPHERE)</source>
+        <translation>Esfera (SPHERE)</translation>
+    </message>
+    <message>
+        <source>More primitives</source>
+        <translation>Mais primitivas</translation>
+    </message>
+    <message>
+        <source>Solid History</source>
+        <translation>Histórico do sólido</translation>
+    </message>
+    <message>
+        <source>Keep the history of composite solids (SOLIDHIST)</source>
+        <translation>Guarda o histórico dos sólidos compostos (SOLIDHIST)</translation>
+    </message>
+    <message>
+        <source>Extrude (EXT)</source>
+        <translation>Extrusão (EXT)</translation>
+    </message>
+    <message>
+        <source>Presspull (PRESSPULL)</source>
+        <translation>Pressionar/Puxar (PRESSPULL)</translation>
+    </message>
+    <message>
+        <source>Revolve (REV)</source>
+        <translation>Revolução (REV)</translation>
+    </message>
+    <message>
+        <source>Sweep or loft</source>
+        <translation>Varredura ou loft</translation>
+    </message>
+    <message>
+        <source>Boolean</source>
+        <translation>Booleanas</translation>
+    </message>
+    <message>
+        <source>Union</source>
+        <translation>União</translation>
+    </message>
+    <message>
+        <source>Join solids or regions (UNI)</source>
+        <translation>Une sólidos ou regiões (UNI)</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtrair</translation>
+    </message>
+    <message>
+        <source>Remove one solid from another (SU)</source>
+        <translation>Tira um sólido de outro (SU)</translation>
+    </message>
+    <message>
+        <source>Intersect</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Keep only the common part (IN)</source>
+        <translation>Mantém só a parte comum (IN)</translation>
+    </message>
+    <message>
+        <source>Slice</source>
+        <translation>Fatiar</translation>
+    </message>
+    <message>
+        <source>Cut a solid with a plane (SL)</source>
+        <translation>Corta um sólido com um plano (SL)</translation>
+    </message>
+    <message>
+        <source>Thicken</source>
+        <translation>Espessar</translation>
+    </message>
+    <message>
+        <source>Surface to solid with a thickness (THICKEN)</source>
+        <translation>Superfície vira sólido com espessura (THICKEN)</translation>
+    </message>
+    <message>
+        <source>Imprint</source>
+        <translation>Imprimir</translation>
+    </message>
+    <message>
+        <source>Imprint edges on a face (IMPRINT)</source>
+        <translation>Imprime arestas numa face (IMPRINT)</translation>
+    </message>
+    <message>
+        <source>Interfere</source>
+        <translation>Interferência</translation>
+    </message>
+    <message>
+        <source>Check where solids overlap (INTERFERE)</source>
+        <translation>Verifica onde os sólidos se sobrepõem (INTERFERE)</translation>
+    </message>
+    <message>
+        <source>Extract Edges</source>
+        <translation>Extrair arestas</translation>
+    </message>
+    <message>
+        <source>Lines from the edges of solids (XEDGES)</source>
+        <translation>Linhas a partir das arestas dos sólidos (XEDGES)</translation>
+    </message>
+    <message>
+        <source>Offset Edge</source>
+        <translation>Deslocar aresta</translation>
+    </message>
+    <message>
+        <source>Offset the edges of a face (OFFSETEDGE)</source>
+        <translation>Desloca as arestas de uma face (OFFSETEDGE)</translation>
+    </message>
+    <message>
+        <source>Fillet Edge</source>
+        <translation>Arredondar aresta</translation>
+    </message>
+    <message>
+        <source>Chamfer Edge</source>
+        <translation>Chanfrar aresta</translation>
+    </message>
+    <message>
+        <source>Round or bevel the edges of a solid</source>
+        <translation>Arredonda ou chanfra as arestas de um sólido</translation>
+    </message>
+    <message>
+        <source>Taper Faces</source>
+        <translation>Inclinar faces</translation>
+    </message>
+    <message>
+        <source>Extrude Faces</source>
+        <translation>Extrudar faces</translation>
+    </message>
+    <message>
+        <source>Edit faces of a solid</source>
+        <translation>Edita faces de um sólido</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Casca</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Separar</translation>
+    </message>
+    <message>
+        <source>Hollow a solid with a wall thickness (SHELL)</source>
+        <translation>Deixa o sólido oco com uma espessura de parede (SHELL)</translation>
+    </message>
+    <message>
+        <source>Live Section</source>
+        <translation>Seção ao vivo</translation>
+    </message>
+    <message>
+        <source>Show the cut live (LIVESECTION)</source>
+        <translation>Mostra o corte ao vivo (LIVESECTION)</translation>
+    </message>
+    <message>
+        <source>Add Jog</source>
+        <translation>Adicionar quebra</translation>
+    </message>
+    <message>
+        <source>Add a jog to the section plane (SECTIONPLANEJOG)</source>
+        <translation>Adiciona uma quebra ao plano de seção (SECTIONPLANEJOG)</translation>
+    </message>
+    <message>
+        <source>Generate Section</source>
+        <translation>Gerar seção</translation>
+    </message>
+    <message>
+        <source>2D/3D section block (SECTIONPLANETOBLOCK)</source>
+        <translation>Bloco de seção 2D/3D (SECTIONPLANETOBLOCK)</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superfície</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Rede</translation>
+    </message>
+    <message>
+        <source>Surface from a network of curves (SURFNETWORK)</source>
+        <translation>Superfície a partir de uma rede de curvas (SURFNETWORK)</translation>
+    </message>
+    <message>
+        <source>Loft (LOFT)</source>
+        <translation>Loft (LOFT)</translation>
+    </message>
+    <message>
+        <source>Sweep (SWEEP)</source>
+        <translation>Varredura (SWEEP)</translation>
+    </message>
+    <message>
+        <source>Planar</source>
+        <translation>Plana</translation>
+    </message>
+    <message>
+        <source>Planar surface (PLANESURF)</source>
+        <translation>Superfície plana (PLANESURF)</translation>
+    </message>
+    <message>
+        <source>Blend</source>
+        <translation>Concordância</translation>
+    </message>
+    <message>
+        <source>Blend surface between two edges (SURFBLEND)</source>
+        <translation>Superfície de concordância entre duas arestas (SURFBLEND)</translation>
+    </message>
+    <message>
+        <source>Patch</source>
+        <translation>Remendo</translation>
+    </message>
+    <message>
+        <source>Close an opening with a surface (SURFPATCH)</source>
+        <translation>Fecha uma abertura com uma superfície (SURFPATCH)</translation>
+    </message>
+    <message>
+        <source>Parallel surface (SURFOFFSET)</source>
+        <translation>Superfície paralela (SURFOFFSET)</translation>
+    </message>
+    <message>
+        <source>Surface Associativity</source>
+        <translation>Associatividade de superfície</translation>
+    </message>
+    <message>
+        <source>Surfaces follow the curves (SURFACEASSOCIATIVITY)</source>
+        <translation>As superfícies acompanham as curvas (SURFACEASSOCIATIVITY)</translation>
+    </message>
+    <message>
+        <source>NURBS Creation</source>
+        <translation>Criação NURBS</translation>
+    </message>
+    <message>
+        <source>Create NURBS surfaces (SURFACEMODELINGMODE)</source>
+        <translation>Cria superfícies NURBS (SURFACEMODELINGMODE)</translation>
+    </message>
+    <message>
+        <source>Fillet between surfaces (SURFFILLET)</source>
+        <translation>Arredondamento entre superfícies (SURFFILLET)</translation>
+    </message>
+    <message>
+        <source>Trim surfaces (SURFTRIM)</source>
+        <translation>Apara superfícies (SURFTRIM)</translation>
+    </message>
+    <message>
+        <source>Untrim</source>
+        <translation>Desfazer aparo</translation>
+    </message>
+    <message>
+        <source>Untrim (SURFUNTRIM)</source>
+        <translation>Desfazer aparo (SURFUNTRIM)</translation>
+    </message>
+    <message>
+        <source>Extend a surface (SURFEXTEND)</source>
+        <translation>Estende uma superfície (SURFEXTEND)</translation>
+    </message>
+    <message>
+        <source>Sculpt</source>
+        <translation>Esculpir</translation>
+    </message>
+    <message>
+        <source>Solid from closed surfaces (SURFSCULPT)</source>
+        <translation>Sólido a partir de superfícies fechadas (SURFSCULPT)</translation>
+    </message>
+    <message>
+        <source>Control Vertices</source>
+        <translation>Vértices de controle</translation>
+    </message>
+    <message>
+        <source>CV Edit Bar</source>
+        <translation>Barra de edição CV</translation>
+    </message>
+    <message>
+        <source>Edit a point of a NURBS surface (3DEDITBAR)</source>
+        <translation>Edita um ponto de uma superfície NURBS (3DEDITBAR)</translation>
+    </message>
+    <message>
+        <source>Convert to NURBS</source>
+        <translation>Converter em NURBS</translation>
+    </message>
+    <message>
+        <source>Convert to NURBS (CONVTONURBS)</source>
+        <translation>Converter em NURBS (CONVTONURBS)</translation>
+    </message>
+    <message>
+        <source>Show CV</source>
+        <translation>Mostrar CV</translation>
+    </message>
+    <message>
+        <source>Show control vertices (CVSHOW)</source>
+        <translation>Mostra os vértices de controle (CVSHOW)</translation>
+    </message>
+    <message>
+        <source>Hide CV</source>
+        <translation>Ocultar CV</translation>
+    </message>
+    <message>
+        <source>Hide control vertices (CVHIDE)</source>
+        <translation>Oculta os vértices de controle (CVHIDE)</translation>
+    </message>
+    <message>
+        <source>Rebuild</source>
+        <translation>Reconstruir</translation>
+    </message>
+    <message>
+        <source>Rebuild (CVREBUILD)</source>
+        <translation>Reconstruir (CVREBUILD)</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Adicionar</translation>
+    </message>
+    <message>
+        <source>Add control vertices (CVADD)</source>
+        <translation>Adiciona vértices de controle (CVADD)</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remover</translation>
+    </message>
+    <message>
+        <source>Remove control vertices (CVREMOVE)</source>
+        <translation>Remove vértices de controle (CVREMOVE)</translation>
+    </message>
+    <message>
+        <source>Curves</source>
+        <translation>Curvas</translation>
+    </message>
+    <message>
+        <source>Spline by control vertices (SPLINE)</source>
+        <translation>Spline por vértices de controle (SPLINE)</translation>
+    </message>
+    <message>
+        <source>Extract Isolines</source>
+        <translation>Extrair isolinhas</translation>
+    </message>
+    <message>
+        <source>Curves from a surface (SURFEXTRACTCURVE)</source>
+        <translation>Curvas a partir de uma superfície (SURFEXTRACTCURVE)</translation>
+    </message>
+    <message>
+        <source>Project Geometry</source>
+        <translation>Projetar geometria</translation>
+    </message>
+    <message>
+        <source>Auto Trim</source>
+        <translation>Aparar automático</translation>
+    </message>
+    <message>
+        <source>Trim when projecting (SURFACEAUTOTRIM)</source>
+        <translation>Apara ao projetar (SURFACEAUTOTRIM)</translation>
+    </message>
+    <message>
+        <source>Project to UCS</source>
+        <translation>Projetar no SCU</translation>
+    </message>
+    <message>
+        <source>Project curves to the UCS (PROJECTGEOMETRY)</source>
+        <translation>Projeta curvas no SCU (PROJECTGEOMETRY)</translation>
+    </message>
+    <message>
+        <source>Project to View</source>
+        <translation>Projetar na vista</translation>
+    </message>
+    <message>
+        <source>Project curves along the view (PROJECTGEOMETRY)</source>
+        <translation>Projeta curvas na direção da vista (PROJECTGEOMETRY)</translation>
+    </message>
+    <message>
+        <source>Project to 2 Points</source>
+        <translation>Projetar por 2 pontos</translation>
+    </message>
+    <message>
+        <source>Project curves along two points (PROJECTGEOMETRY)</source>
+        <translation>Projeta curvas na direção de dois pontos (PROJECTGEOMETRY)</translation>
+    </message>
+    <message>
+        <source>Analysis</source>
+        <translation>Análise</translation>
+    </message>
+    <message>
+        <source>Analysis Options</source>
+        <translation>Opções de análise</translation>
+    </message>
+    <message>
+        <source>Analysis options (ANALYSISOPTIONS)</source>
+        <translation>Opções de análise (ANALYSISOPTIONS)</translation>
+    </message>
+    <message>
+        <source>Zebra</source>
+        <translation>Zebra</translation>
+    </message>
+    <message>
+        <source>Zebra stripes (ANALYSISZEBRA)</source>
+        <translation>Listras zebra (ANALYSISZEBRA)</translation>
+    </message>
+    <message>
+        <source>Curvature</source>
+        <translation>Curvatura</translation>
+    </message>
+    <message>
+        <source>Curvature colors (ANALYSISCURVATURE)</source>
+        <translation>Cores de curvatura (ANALYSISCURVATURE)</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Inclinação</translation>
+    </message>
+    <message>
+        <source>Draft angle colors (ANALYSISDRAFT)</source>
+        <translation>Cores do ângulo de inclinação (ANALYSISDRAFT)</translation>
+    </message>
+    <message>
+        <source>Primitives</source>
+        <translation>Primitivas</translation>
+    </message>
+    <message>
+        <source>Mesh Box</source>
+        <translation>Caixa de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Cylinder</source>
+        <translation>Cilindro de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Cone</source>
+        <translation>Cone de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Sphere</source>
+        <translation>Esfera de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Pyramid</source>
+        <translation>Pirâmide de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Wedge</source>
+        <translation>Cunha de malha</translation>
+    </message>
+    <message>
+        <source>Mesh Torus</source>
+        <translation>Toroide de malha</translation>
+    </message>
+    <message>
+        <source>Mesh primitives (MESH)</source>
+        <translation>Primitivas de malha (MESH)</translation>
+    </message>
+    <message>
+        <source>Revolved Surface</source>
+        <translation>Superfície de revolução</translation>
+    </message>
+    <message>
+        <source>Mesh by revolving a profile (REVSURF)</source>
+        <translation>Malha girando um perfil (REVSURF)</translation>
+    </message>
+    <message>
+        <source>Edge Surface</source>
+        <translation>Superfície de arestas</translation>
+    </message>
+    <message>
+        <source>Mesh between four edges (EDGESURF)</source>
+        <translation>Malha entre quatro arestas (EDGESURF)</translation>
+    </message>
+    <message>
+        <source>Ruled Surface</source>
+        <translation>Superfície regrada</translation>
+    </message>
+    <message>
+        <source>Mesh between two curves (RULESURF)</source>
+        <translation>Malha entre duas curvas (RULESURF)</translation>
+    </message>
+    <message>
+        <source>Tabulated Surface</source>
+        <translation>Superfície tabulada</translation>
+    </message>
+    <message>
+        <source>Mesh along a direction (TABSURF)</source>
+        <translation>Malha ao longo de uma direção (TABSURF)</translation>
+    </message>
+    <message>
+        <source>Smooth More</source>
+        <translation>Suavizar mais</translation>
+    </message>
+    <message>
+        <source>Smooth Less</source>
+        <translation>Suavizar menos</translation>
+    </message>
+    <message>
+        <source>Refine Mesh</source>
+        <translation>Refinar malha</translation>
+    </message>
+    <message>
+        <source>More faces (MESHREFINE)</source>
+        <translation>Mais faces (MESHREFINE)</translation>
+    </message>
+    <message>
+        <source>Add Crease</source>
+        <translation>Adicionar vinco</translation>
+    </message>
+    <message>
+        <source>Sharp edge on a smooth mesh (MESHCREASE)</source>
+        <translation>Aresta viva numa malha suave (MESHCREASE)</translation>
+    </message>
+    <message>
+        <source>Remove Crease</source>
+        <translation>Remover vinco</translation>
+    </message>
+    <message>
+        <source>Remove crease (MESHUNCREASE)</source>
+        <translation>Remove o vinco (MESHUNCREASE)</translation>
+    </message>
+    <message>
+        <source>Mesh Edit</source>
+        <translation>Editar malha</translation>
+    </message>
+    <message>
+        <source>Extrude Face</source>
+        <translation>Extrudar face</translation>
+    </message>
+    <message>
+        <source>Extrude mesh faces (MESHEXTRUDE)</source>
+        <translation>Extruda faces da malha (MESHEXTRUDE)</translation>
+    </message>
+    <message>
+        <source>Split Face</source>
+        <translation>Dividir face</translation>
+    </message>
+    <message>
+        <source>Split a mesh face (MESHSPLIT)</source>
+        <translation>Divide uma face da malha (MESHSPLIT)</translation>
+    </message>
+    <message>
+        <source>Merge Face</source>
+        <translation>Unir faces</translation>
+    </message>
+    <message>
+        <source>Merge mesh faces (MESHMERGE)</source>
+        <translation>Une faces da malha (MESHMERGE)</translation>
+    </message>
+    <message>
+        <source>Close Hole</source>
+        <translation>Fechar furo</translation>
+    </message>
+    <message>
+        <source>Close a hole in a mesh (MESHCAP)</source>
+        <translation>Fecha um furo na malha (MESHCAP)</translation>
+    </message>
+    <message>
+        <source>Collapse Face or Edge</source>
+        <translation>Colapsar face ou aresta</translation>
+    </message>
+    <message>
+        <source>Collapse (MESHCOLLAPSE)</source>
+        <translation>Colapsar (MESHCOLLAPSE)</translation>
+    </message>
+    <message>
+        <source>Spin Triangle Face</source>
+        <translation>Girar face triangular</translation>
+    </message>
+    <message>
+        <source>Spin (MESHSPIN)</source>
+        <translation>Girar (MESHSPIN)</translation>
+    </message>
+    <message>
+        <source>Convert Mesh</source>
+        <translation>Converter malha</translation>
+    </message>
+    <message>
+        <source>Convert to Solid</source>
+        <translation>Converter em sólido</translation>
+    </message>
+    <message>
+        <source>Mesh or surface to solid (CONVTOSOLID)</source>
+        <translation>Malha ou superfície em sólido (CONVTOSOLID)</translation>
+    </message>
+    <message>
+        <source>Convert to Surface</source>
+        <translation>Converter em superfície</translation>
+    </message>
+    <message>
+        <source>Mesh or solid to surface (CONVTOSURFACE)</source>
+        <translation>Malha ou sólido em superfície (CONVTOSURFACE)</translation>
+    </message>
+    <message>
+        <source>Convert to Mesh</source>
+        <translation>Converter em malha</translation>
+    </message>
+    <message>
+        <source>Solid or surface to mesh (CONVTOMESH)</source>
+        <translation>Sólido ou superfície em malha (CONVTOMESH)</translation>
+    </message>
+    <message>
+        <source>Visualize</source>
+        <translation>Visualizar</translation>
+    </message>
+    <message>
+        <source>Lights</source>
+        <translation>Luzes</translation>
+    </message>
+    <message>
+        <source>Create Light</source>
+        <translation>Criar luz</translation>
+    </message>
+    <message>
+        <source>Spot Light</source>
+        <translation>Luz spot</translation>
+    </message>
+    <message>
+        <source>Distant Light</source>
+        <translation>Luz distante</translation>
+    </message>
+    <message>
+        <source>Create a light: point, spot or distant</source>
+        <translation>Cria uma luz: pontual, spot ou distante</translation>
+    </message>
+    <message>
+        <source>No Shadows</source>
+        <translation>Sem sombras</translation>
+    </message>
+    <message>
+        <source>Shadows on/off (VSSHADOWS)</source>
+        <translation>Sombras ligadas/desligadas (VSSHADOWS)</translation>
+    </message>
+    <message>
+        <source>Lights in Model (LIGHTLIST)</source>
+        <translation>Luzes no modelo (LIGHTLIST)</translation>
+    </message>
+    <message>
+        <source>Sun &amp; Location</source>
+        <translation>Sol e localização</translation>
+    </message>
+    <message>
+        <source>Sun Status</source>
+        <translation>Estado do sol</translation>
+    </message>
+    <message>
+        <source>Sun on/off (SUNSTATUS)</source>
+        <translation>Sol ligado/desligado (SUNSTATUS)</translation>
+    </message>
+    <message>
+        <source>Set Location</source>
+        <translation>Definir localização</translation>
+    </message>
+    <message>
+        <source>Geographic location (GEOGRAPHICLOCATION)</source>
+        <translation>Localização geográfica (GEOGRAPHICLOCATION)</translation>
+    </message>
+    <message>
+        <source>Sun Properties: date, time and sky (SUNPROPERTIES)</source>
+        <translation>Propriedades do sol: data, hora e céu (SUNPROPERTIES)</translation>
+    </message>
+    <message>
+        <source>Materials</source>
+        <translation>Materiais</translation>
+    </message>
+    <message>
+        <source>Materials Browser (MATBROWSEROPEN)</source>
+        <translation>Navegador de materiais (MATBROWSEROPEN)</translation>
+    </message>
+    <message>
+        <source>Materials / Textures on or off (VSMATERIALMODE)</source>
+        <translation>Materiais / texturas ligados ou desligados (VSMATERIALMODE)</translation>
+    </message>
+    <message>
+        <source>Material Mapping (MATERIALMAP)</source>
+        <translation>Mapeamento de material (MATERIALMAP)</translation>
+    </message>
+    <message>
+        <source>Materials Editor (MATEDITOROPEN)</source>
+        <translation>Editor de materiais (MATEDITOROPEN)</translation>
+    </message>
+    <message>
+        <source>Attach by Layer (MATERIALATTACH)</source>
+        <translation>Aplicar por layer (MATERIALATTACH)</translation>
+    </message>
+    <message>
+        <source>Animations</source>
+        <translation>Animações</translation>
+    </message>
+    <message>
+        <source>Animation Motion Path</source>
+        <translation>Caminho de animação</translation>
+    </message>
+    <message>
+        <source>Camera along a path (ANIPATH)</source>
+        <translation>Câmera ao longo de um caminho (ANIPATH)</translation>
+    </message>
+    <message>
+        <source>Walk (WALK)</source>
+        <translation>Caminhar (WALK)</translation>
+    </message>
+    <message>
+        <source>Fly (FLY)</source>
+        <translation>Voar (FLY)</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Câmera</translation>
+    </message>
+    <message>
+        <source>Create Camera (CAMERA)</source>
+        <translation>Criar câmera (CAMERA)</translation>
+    </message>
+    <message>
+        <source>Render</source>
+        <translation>Renderizar</translation>
+    </message>
+    <message>
+        <source>Render to Size</source>
+        <translation>Renderizar no tamanho</translation>
+    </message>
+    <message>
+        <source>Render the current view (RENDER)</source>
+        <translation>Renderiza a vista atual (RENDER)</translation>
+    </message>
+    <message>
+        <source>Render quality (RENDERPRESETS)</source>
+        <translation>Qualidade da renderização (RENDERPRESETS)</translation>
+    </message>
+    <message>
+        <source>Low</source>
+        <translation>Baixa</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Média</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Alta</translation>
+    </message>
+    <message>
+        <source>Coffee-Break Quality</source>
+        <translation>Qualidade pausa para café</translation>
+    </message>
+    <message>
+        <source>Lunch Quality</source>
+        <translation>Qualidade almoço</translation>
+    </message>
+    <message>
+        <source>Render Window</source>
+        <translation>Janela de renderização</translation>
+    </message>
+    <message>
+        <source>Render settings (RPREF)</source>
+        <translation>Configurações de renderização (RPREF)</translation>
+    </message>
+    <message>
+        <source>Named Views</source>
+        <translation>Vistas nomeadas</translation>
+    </message>
+    <message>
+        <source>View Manager (VIEW)</source>
+        <translation>Gerenciador de vistas (VIEW)</translation>
+    </message>
+    <message>
+        <source>Visual Styles</source>
+        <translation>Estilos visuais</translation>
+    </message>
+    <message>
+        <source>Visual styles manager (VISUALSTYLES)</source>
+        <translation>Gerenciador de estilos visuais (VISUALSTYLES)</translation>
+    </message>
+    <message>
+        <source>See through objects (VSFACEOPACITY)</source>
+        <translation>Ver através dos objetos (VSFACEOPACITY)</translation>
+    </message>
+    <message>
+        <source>Shadows</source>
+        <translation>Sombras</translation>
+    </message>
 </context>
 <context>
     <name>Options</name>

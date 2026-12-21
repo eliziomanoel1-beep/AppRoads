@@ -104,6 +104,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("TABLESTYLE"), L({"TS", "ESTILOTABELA"}), QCoreApplication::translate("CommandCatalog", "Table Style manager: create and modify table styles"), QStringLiteral("tablestyle")},
         {QStringLiteral("TABLEEXPORT"), L({}), QCoreApplication::translate("CommandCatalog", "Exports a table to a CSV file"), QStringLiteral("tableexport")},
         {QStringLiteral("UNITS"), L({"UN", "DDUNITS", "UNIDADES"}), QCoreApplication::translate("CommandCatalog", "Drawing units: length and angle type and precision, angle direction, insertion units"), QStringLiteral("units")},
+        {QStringLiteral("WSCURRENT"), L({"WORKSPACE", "WS"}), QCoreApplication::translate("CommandCatalog", "Workspace: Drafting & Annotation or 3D Modeling ribbon tabs"), QStringLiteral("gear")},
         {QStringLiteral("GEOGRAPHICLOCATION"), L({"GEO", "GEOLOCALIZACAO"}), QCoreApplication::translate("CommandCatalog", "Geographic location of the drawing (datum and UTM zone) and online map"), QStringLiteral("coordsys")},
         {QStringLiteral("GEOMAP"), L({"MAPA"}), QCoreApplication::translate("CommandCatalog", "Online map under the drawing: Road (OpenStreetMap) or Off"), QStringLiteral("coordsys")},
         {QStringLiteral("COORDSYS"), L({"SISCOORD", "SISTEMACOORD"}), QCoreApplication::translate("CommandCatalog", "Coordinate system of the drawing: datum and UTM/LTM zone; converts the drawing"), QStringLiteral("coordsys")},

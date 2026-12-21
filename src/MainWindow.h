@@ -339,6 +339,16 @@ private:
     QAction* m_cycleAction = nullptr;
     QComboBox* m_annoScaleCombo = nullptr;
     QToolButton* m_unitsButton = nullptr;
+    // Workspaces (Drafting & Annotation / 3D Modeling) e abas 3D (MainWindow3D.cpp).
+    void create3DRibbon();
+    void createWorkspaceButton(QWidget* bar, QLayout* row);
+    void setWorkspace(int workspace);
+    bool is3DPending(const QString& name) const;
+    int m_workspace = 0;
+    QStringList m_tabs2D, m_tabs3D;
+    QToolButton* m_workspaceButton = nullptr;
+    QList<QAction*> m_workspaceActions;
+    QComboBox* m_visualStyleCombo = nullptr;
     int m_coordMode = 0; // barra de status: 0 = E/N, 1 = E/N e lat/long, 2 = lat/long
     // Sistema de coordenadas (COORDSYS / CONVCOORD).
     void coordSystemDialog();
