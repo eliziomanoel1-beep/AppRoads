@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg Network LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg Network Xml LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -26,6 +26,11 @@ qt_add_executable(AppRoads WIN32
     src/Solid3D.cpp
     src/Im3d.h
     src/Im3d.cpp
+    src/LandXml.h
+    src/LandXml.cpp
+    src/Export3D.h
+    src/Export3D.cpp
+    src/StepExport.cpp
     src/ToolManagerSolid.cpp
     src/Boundary.h
     src/Boundary.cpp
@@ -88,6 +93,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindow.cpp
     src/MainWindowEdit.cpp
     src/MainWindow3D.cpp
+    src/MainWindowCivil.cpp
     src/MainWindowRefEdit.cpp
     src/MainWindowLayoutTools.cpp
     src/MainWindowRename.cpp
@@ -136,6 +142,7 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::PrintSupport
     Qt6::GuiPrivate
     Qt6::Svg
+    Qt6::Xml
 )
 
 # Identidade visual: Ã­cone do programa (.exe e atalho), logo, tela de abertura,
@@ -195,6 +202,11 @@ qt_add_executable(tools_test
     src/Solid3D.cpp
     src/Im3d.h
     src/Im3d.cpp
+    src/LandXml.h
+    src/LandXml.cpp
+    src/Export3D.h
+    src/Export3D.cpp
+    src/StepExport.cpp
     src/ToolManagerSolid.cpp
     src/Document.cpp
     src/ToolManager.cpp
@@ -237,7 +249,7 @@ qt_add_executable(tools_test
     src/Document.h
     src/ToolManager.h
 )
-target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network)
+target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network Qt6::Xml)
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()
@@ -251,10 +263,26 @@ foreach(lib ${OCCT_LIBS})
     list(APPEND OCCT_DLLS "${OCCT_ROOT}/win64/vc14/bin/${lib}.dll")
 endforeach()
 list(APPEND OCCT_DLLS "${OCCT_3RDPARTY}/tbb-2021.13.0-x64/bin/tbb12.dll" "${OCCT_3RDPARTY}/tbb-2021.13.0-x64/bin/tbbmalloc.dll" "${OCCT_3RDPARTY}/jemalloc-vc14-64/bin/jemalloc.dll")
+# STEP: carregado só quando se exporta (delay load). As bibliotecas de visualização que ele puxa
+# (TKService: FreeImage, freetype, ffmpeg) só são necessárias nessa hora.
+set(OCCT_STEP_LIBS TKDESTEP TKXSBase TKDE)
+foreach(lib ${OCCT_STEP_LIBS} TKXCAF TKVCAF TKV3d TKService TKCAF TKLCAF TKCDF TKHLR)
+    if(EXISTS "${OCCT_ROOT}/win64/vc14/bin/${lib}.dll")
+        list(APPEND OCCT_DLLS "${OCCT_ROOT}/win64/vc14/bin/${lib}.dll")
+    endif()
+endforeach()
+foreach(dll FreeImage.dll freetype.dll openvr_api.dll avcodec-57.dll avformat-57.dll swscale-4.dll avutil-55.dll)
+    file(GLOB_RECURSE found "${OCCT_3RDPARTY}/*/${dll}")
+    if(found)
+        list(GET found 0 one)
+        list(APPEND OCCT_DLLS "${one}")
+    endif()
+endforeach()
 foreach(target AppRoads tools_test)
     target_include_directories(${target} SYSTEM PRIVATE "${OCCT_ROOT}/inc")
     target_link_directories(${target} PRIVATE "${OCCT_ROOT}/win64/vc14/lib")
-    target_link_libraries(${target} PRIVATE ${OCCT_LIBS})
+    target_link_libraries(${target} PRIVATE ${OCCT_LIBS} ${OCCT_STEP_LIBS} delayimp)
+    target_link_options(${target} PRIVATE /DELAYLOAD:TKDESTEP.dll /DELAYLOAD:TKXSBase.dll /DELAYLOAD:TKDE.dll)
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OCCT_DLLS} "$<TARGET_FILE_DIR:${target}>")
 endforeach()

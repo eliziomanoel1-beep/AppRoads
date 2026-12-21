@@ -229,6 +229,7 @@ const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
 const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
 const QString kCoordSysKey = QStringLiteral("APPROADS_COORDSYS");
 const QString kConstraintsKey = QStringLiteral("APPROADS_CONSTRAINTS");
+const QString kProjectKey = QStringLiteral("APPROADS_PROJECT"); // pasta do projeto
 const QString kSolidsKey = QStringLiteral("APPROADS_SOLIDS"); // forma exata (BRep) dos sólidos gravados como MESH
 
 // Estados de layer em JSON (guardados num XRECORD do dicionário principal).
@@ -557,6 +558,7 @@ public:
         out.tables.layerStates = m_layerStates;
         out.tables.layerFilters = m_layerFilters;
         out.tables.coordSystem = m_coordSystem;
+        out.tables.projectFolder = m_projectFolder;
         out.tables.geoMap = m_geoMap;
         out.tables.currentLayer = m_currentLayer;
         if (!m_textStyles.empty())
@@ -1875,7 +1877,7 @@ private:
                         continue;
                     if (key.isEmpty()) {
                         key = x.second.trimmed();
-                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey && key != kConstraintsKey && key != kSolidsKey)
+                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey && key != kConstraintsKey && key != kSolidsKey && key != kProjectKey)
                             break;
                         continue;
                     }
@@ -1894,6 +1896,8 @@ private:
                     m_layerStates = layerStatesFromJson(decoded);
                 else if (key == kLayerFiltersKey)
                     m_layerFilters = layerFiltersFromJson(decoded);
+                else if (key == kProjectKey)
+                    m_projectFolder = decoded;
                 else if (key == kCoordSysKey) {
                     m_coordSystem = decoded;
                     m_geoMap = r.has(70) ? std::clamp(r.integer(70), 0, 1) : 0;
@@ -2056,6 +2060,7 @@ private:
     std::vector<LayerState> m_layerStates;
     std::vector<LayerFilter> m_layerFilters;
     QString m_coordSystem;
+    QString m_projectFolder;
     int m_geoMap = 0;
     QString m_constraintsJson;
     std::map<QString, QString> m_solidBreps; // handle do MESH -> BRep (base64)
@@ -2757,6 +2762,7 @@ public:
         m_hCoordSys = h();
         m_hConstraints = h();
         m_hSolids = h();
+        m_hProject = h();
         // Sólidos do InfoModel: handle fixo do MESH para o XRECORD com a forma exata apontar para ele.
         for (const auto& [id, e] : m_doc.entities())
             if (e->type() == EntityType::Modeler && static_cast<const ModelerEntity&>(*e).isOwnSolid() && !m_fixedHandle.count(e.get())) {
@@ -4818,6 +4824,10 @@ private:
             p(3, kCoordSysKey);
             p(350, m_hCoordSys);
         }
+        if (!m_doc.projectFolder().isEmpty()) {
+            p(3, kProjectKey);
+            p(350, m_hProject);
+        }
         if (!m_doc.constraints().empty() || !m_doc.userParams().empty()) {
             p(3, kConstraintsKey);
             p(350, m_hConstraints);
@@ -5062,6 +5072,15 @@ private:
             for (int i = 0; i < json.size(); i += 200)
                 p(1, json.mid(i, 200));
         }
+        if (!m_doc.projectFolder().isEmpty()) {
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hProject);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kProjectKey);
+            p(1, QString::fromLatin1(m_doc.projectFolder().toUtf8().toBase64()));
+        }
         if (!m_doc.coordSystem().isEmpty()) {
             p(0, QStringLiteral("XRECORD"));
             p(5, m_hCoordSys);
@@ -5114,7 +5133,7 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hAppidTransp, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints, m_hSolids;
+    QString m_hAppidDyn, m_hAppidTransp, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints, m_hSolids, m_hProject;
     std::vector<const ModelerEntity*> m_ownSolids;
     std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
     std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras

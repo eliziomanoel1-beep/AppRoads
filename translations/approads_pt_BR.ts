@@ -9630,6 +9630,332 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <source>Shadows</source>
         <translation>Sombras</translation>
     </message>
+    <message>
+        <source>E&amp;xport</source>
+        <translation>E&amp;xportar</translation>
+    </message>
+    <message>
+        <source>DXF...</source>
+        <translation>DXF...</translation>
+    </message>
+    <message>
+        <source>STEP (3D solids)...</source>
+        <translation>STEP (sólidos 3D)...</translation>
+    </message>
+    <message>
+        <source>STL (3D solids and surfaces)...</source>
+        <translation>STL (sólidos 3D e superfícies)...</translation>
+    </message>
+    <message>
+        <source>IFC (BIM)...</source>
+        <translation>IFC (BIM)...</translation>
+    </message>
+    <message>
+        <source>LandXML (civil data)...</source>
+        <translation>LandXML (dados de civil)...</translation>
+    </message>
+    <message>
+        <source>Export to Civil 3D (DXF + LandXML)...</source>
+        <translation>Exportar para o Civil 3D (DXF + LandXML)...</translation>
+    </message>
+    <message>
+        <source>&amp;Import</source>
+        <translation>&amp;Importar</translation>
+    </message>
+    <message>
+        <source>LandXML...</source>
+        <translation>LandXML...</translation>
+    </message>
+    <message>
+        <source>Project &amp;Folder...</source>
+        <translation>&amp;Pasta do projeto...</translation>
+    </message>
+    <message>
+        <source>P&amp;rospector</source>
+        <translation>P&amp;rospector</translation>
+    </message>
+    <message>
+        <source>Drawings (*.dxf *.im3d)</source>
+        <translation>Desenhos (*.dxf *.im3d)</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D drawing (*.im3d)</source>
+        <translation>Desenho do InfoModel 3D (*.im3d)</translation>
+    </message>
+    <message>
+        <source>This drawing has data that DXF does not keep (%1): it will be saved as .im3d.</source>
+        <translation>Este desenho tem dados que o DXF não guarda (%1): será salvo em .im3d.</translation>
+    </message>
+    <message>
+        <source>This drawing can be saved as DXF: nothing is lost.</source>
+        <translation>Este desenho pode ser salvo em DXF: nada se perde.</translation>
+    </message>
+    <message>
+        <source>DXF does not keep everything in this drawing:
+%1
+
+Save as .im3d (InfoModel 3D) to keep it all?</source>
+        <translation>O DXF não guarda tudo deste desenho:
+%1
+
+Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
+    </message>
+    <message>
+        <source>Save as .im3d</source>
+        <translation>Salvar em .im3d</translation>
+    </message>
+    <message>
+        <source>Save DXF anyway</source>
+        <translation>Salvar DXF mesmo assim</translation>
+    </message>
+    <message>
+        <source>InfoModel 3D drawing</source>
+        <translation>desenho do InfoModel 3D</translation>
+    </message>
+    <message>
+        <source>Set Project Folder...</source>
+        <translation>Definir a pasta do projeto...</translation>
+    </message>
+    <message>
+        <source>Open Project Folder</source>
+        <translation>Abrir a pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Import LandXML...</source>
+        <translation>Importar LandXML...</translation>
+    </message>
+    <message>
+        <source>Prospector (imported civil data)</source>
+        <translation>Prospector (dados de civil importados)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informação</translation>
+    </message>
+    <message>
+        <source>Prospector</source>
+        <translation>Prospector</translation>
+    </message>
+    <message>
+        <source>Zoom to</source>
+        <translation>Zoom nele</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Selecionar</translation>
+    </message>
+    <message>
+        <source>Show LandXML file in the project folder</source>
+        <translation>Mostrar o arquivo LandXML na pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Remove from drawing</source>
+        <translation>Tirar do desenho</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Tirar %1</translation>
+    </message>
+    <message>
+        <source>Choose the project folder.
+
+Each alignment, profile and surface is kept there as a LandXML file (in the Civil folder), saved on every change, and reloaded when the file changes outside InfoModel 3D.</source>
+        <translation>Escolha a pasta do projeto.
+
+Cada alinhamento, perfil e superfície fica lá como um arquivo LandXML (na pasta Civil), salvo a cada mudança e recarregado quando o arquivo muda fora do InfoModel 3D.</translation>
+    </message>
+    <message>
+        <source>Project Folder</source>
+        <translation>Pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Could not create the folder %1.</source>
+        <translation>Não foi possível criar a pasta %1.</translation>
+    </message>
+    <message>
+        <source>Project folder</source>
+        <translation>Pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Project folder: %1</source>
+        <translation>Pasta do projeto: %1</translation>
+    </message>
+    <message>
+        <source>Import LandXML</source>
+        <translation>Importar LandXML</translation>
+    </message>
+    <message>
+        <source>LandXML (*.xml)</source>
+        <translation>LandXML (*.xml)</translation>
+    </message>
+    <message>
+        <source>Could not open %1.</source>
+        <translation>Não foi possível abrir %1.</translation>
+    </message>
+    <message>
+        <source>LandXML not imported: %1</source>
+        <translation>LandXML não importado: %1</translation>
+    </message>
+    <message>
+        <source>LandXML not imported:
+%1</source>
+        <translation>LandXML não importado:
+%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n alignment(s)</source>
+        <translation><numerusform>%n alinhamento</numerusform><numerusform>%n alinhamentos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n surface(s)</source>
+        <translation><numerusform>%n superfície</numerusform><numerusform>%n superfícies</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point group(s)</source>
+        <translation><numerusform>%n grupo de pontos</numerusform><numerusform>%n grupos de pontos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n parcel group(s)</source>
+        <translation><numerusform>%n grupo de lotes</numerusform><numerusform>%n grupos de lotes</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pipe network(s)</source>
+        <translation><numerusform>%n rede de tubulação</numerusform><numerusform>%n redes de tubulação</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other item(s)</source>
+        <translation><numerusform>%n outro item</numerusform><numerusform>%n outros itens</numerusform></translation>
+    </message>
+    <message>
+        <source>LandXML imported from %1: %2.</source>
+        <translation>LandXML importado de %1: %2.</translation>
+    </message>
+    <message>
+        <source>📁  Project: %1</source>
+        <translation>📁  Projeto: %1</translation>
+    </message>
+    <message>
+        <source>📁  No project folder</source>
+        <translation>📁  Sem pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Project folder: %1
+Civil data (LandXML) is kept in %2</source>
+        <translation>Pasta do projeto: %1
+Os dados de civil (LandXML) ficam em %2</translation>
+    </message>
+    <message>
+        <source>Choose the project folder: alignments, profiles and surfaces are kept there as LandXML</source>
+        <translation>Escolha a pasta do projeto: alinhamentos, perfis e superfícies ficam lá em LandXML</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>Surfaces</source>
+        <translation>Superfícies</translation>
+    </message>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos</translation>
+    </message>
+    <message>
+        <source>Parcels</source>
+        <translation>Lotes</translation>
+    </message>
+    <message>
+        <source>Pipe Networks</source>
+        <translation>Redes de tubulação</translation>
+    </message>
+    <message>
+        <source>Other LandXML data</source>
+        <translation>Outros dados do LandXML</translation>
+    </message>
+    <message>
+        <source>Nothing imported yet (File &gt; Import &gt; LandXML)</source>
+        <translation>Nada importado ainda (File &gt; Import &gt; LandXML)</translation>
+    </message>
+    <message>
+        <source>Project folder: %1 was removed or renamed (the drawing keeps its copy).</source>
+        <translation>Pasta do projeto: %1 foi apagado ou renomeado (o desenho guarda a sua cópia).</translation>
+    </message>
+    <message>
+        <source>Project folder: %1 changed but is not valid LandXML; not reloaded.</source>
+        <translation>Pasta do projeto: %1 mudou mas não é um LandXML válido; não foi recarregado.</translation>
+    </message>
+    <message>
+        <source>Reload %1</source>
+        <translation>Recarregar %1</translation>
+    </message>
+    <message>
+        <source>Project folder: %1 changed and was reloaded.</source>
+        <translation>Pasta do projeto: %1 mudou e foi recarregado.</translation>
+    </message>
+    <message>
+        <source>STEP, 3D solids (*.step *.stp)</source>
+        <translation>STEP, sólidos 3D (*.step *.stp)</translation>
+    </message>
+    <message>
+        <source>STL, 3D solids and surfaces (*.stl)</source>
+        <translation>STL, sólidos 3D e superfícies (*.stl)</translation>
+    </message>
+    <message>
+        <source>IFC 4, BIM (*.ifc)</source>
+        <translation>IFC 4, BIM (*.ifc)</translation>
+    </message>
+    <message>
+        <source>LandXML, civil data (*.xml)</source>
+        <translation>LandXML, dados de civil (*.xml)</translation>
+    </message>
+    <message>
+        <source>Civil 3D: DXF + LandXML (*.dxf)</source>
+        <translation>Civil 3D: DXF + LandXML (*.dxf)</translation>
+    </message>
+    <message>
+        <source>Export to Civil 3D</source>
+        <translation>Exportar para o Civil 3D</translation>
+    </message>
+    <message>
+        <source>Exported %1 (%2).</source>
+        <translation>Exportado %1 (%2).</translation>
+    </message>
+    <message>
+        <source>Could not export %1: %2</source>
+        <translation>Não foi possível exportar %1: %2</translation>
+    </message>
+    <message>
+        <source>Exported %1: %2 triangles.</source>
+        <translation>Exportado %1: %2 triângulos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Exported %1: %n object(s) (IFC 4).</source>
+        <translation><numerusform>Exportado %1: %n objeto (IFC 4).</numerusform><numerusform>Exportado %1: %n objetos (IFC 4).</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Exported %1: %n solid(s) (STEP AP214, exact shape).</source>
+        <translation><numerusform>Exportado %1: %n sólido (STEP AP214, forma exata).</numerusform><numerusform>Exportado %1: %n sólidos (STEP AP214, forma exata).</numerusform></translation>
+    </message>
+    <message>
+        <source>There is no civil data (LandXML) in this drawing.</source>
+        <translation>Este desenho não tem dados de civil (LandXML).</translation>
+    </message>
+    <message>
+        <source>Exported %1 (LandXML).</source>
+        <translation>Exportado %1 (LandXML).</translation>
+    </message>
+    <message>
+        <source>Could not export %1.</source>
+        <translation>Não foi possível exportar %1.</translation>
+    </message>
+    <message>
+        <source>Exported %1 (AutoCAD 2018 DXF).</source>
+        <translation>Exportado %1 (DXF do AutoCAD 2018).</translation>
+    </message>
+    <message>
+        <source>Exported %1 (LandXML). In Civil 3D: open the DXF, then Insert &gt; LandXML and choose this file to bring the alignments, profiles and surfaces as Civil 3D objects.</source>
+        <translation>Exportado %1 (LandXML). No Civil 3D: abra o DXF, depois Insert &gt; LandXML e escolha este arquivo para trazer os alinhamentos, perfis e superfícies como objetos do Civil 3D.</translation>
+    </message>
 </context>
 <context>
     <name>Options</name>
@@ -16664,6 +16990,171 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Change Reference Path</source>
         <translation>Trocar caminho da referência</translation>
+    </message>
+</context>
+<context>
+    <name>export3d</name>
+    <message>
+        <source>there are no 3D solids or surfaces in the Model</source>
+        <translation>não há sólidos 3D nem superfícies no Model</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Terreno</translation>
+    </message>
+    <message>
+        <source>Terrain</source>
+        <translation>Terreno</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>there are no 3D solids in the Model</source>
+        <translation>não há sólidos 3D no Model</translation>
+    </message>
+    <message>
+        <source>could not write the file</source>
+        <translation>não foi possível gravar o arquivo</translation>
+    </message>
+    <message>
+        <source>the STEP module of Open CASCADE is not installed</source>
+        <translation>o módulo de STEP do Open CASCADE não está instalado</translation>
+    </message>
+</context>
+<context>
+    <name>im3d</name>
+    <message>
+        <source>civil data (alignments, profiles, surfaces from LandXML)</source>
+        <translation>dados de civil (alinhamentos, perfis, superfícies do LandXML)</translation>
+    </message>
+    <message>
+        <source>could not build the file</source>
+        <translation>não foi possível montar o arquivo</translation>
+    </message>
+    <message>
+        <source>this is not an InfoModel 3D file</source>
+        <translation>este não é um arquivo do InfoModel 3D</translation>
+    </message>
+    <message>
+        <source>This file was made by a newer InfoModel 3D: some data may not be shown.</source>
+        <translation>Este arquivo foi feito por um InfoModel 3D mais novo: alguns dados podem não aparecer.</translation>
+    </message>
+</context>
+<context>
+    <name>landxml</name>
+    <message>
+        <source>Area: %1 m²</source>
+        <translation>Área: %1 m²</translation>
+    </message>
+    <message>
+        <source>invalid XML (line %1): %2</source>
+        <translation>XML inválido (linha %1): %2</translation>
+    </message>
+    <message>
+        <source>this is not a LandXML file</source>
+        <translation>este não é um arquivo LandXML</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>Parcels</source>
+        <translation>Lotes</translation>
+    </message>
+    <message>
+        <source>the file has no alignments, surfaces, points, parcels or pipe networks</source>
+        <translation>o arquivo não tem alinhamentos, superfícies, pontos, lotes nem redes</translation>
+    </message>
+    <message>
+        <source>Length %1 m, stations %2 to %3</source>
+        <translation>Comprimento %1 m, estacas %2 a %3</translation>
+    </message>
+    <message>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <source>%1 line(s), %2 curve(s), %3 spiral(s)</source>
+        <translation>%1 reta(s), %2 curva(s), %3 espiral(is)</translation>
+    </message>
+    <message>
+        <source>Profiles</source>
+        <translation>Perfis</translation>
+    </message>
+    <message>
+        <source>elevation %1</source>
+        <translation>cota %1</translation>
+    </message>
+    <message>
+        <source>, vertical curve %1 m</source>
+        <translation>, curva vertical %1 m</translation>
+    </message>
+    <message>
+        <source>PVI %1</source>
+        <translation>PIV %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Design profile, %n PVI(s)</source>
+        <translation><numerusform>Greide de projeto, %n PIV</numerusform><numerusform>Greide de projeto, %n PIVs</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Surface profile, %n point(s)</source>
+        <translation><numerusform>Perfil do terreno, %n ponto</numerusform><numerusform>Perfil do terreno, %n pontos</numerusform></translation>
+    </message>
+    <message>
+        <source>Cross sections</source>
+        <translation>Seções transversais</translation>
+    </message>
+    <message>
+        <source>TIN surface: %1 points, %2 triangles</source>
+        <translation>Superfície TIN: %1 pontos, %2 triângulos</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>min %1, max %2</source>
+        <translation>mín %1, máx %2</translation>
+    </message>
+    <message>
+        <source>Breaklines</source>
+        <translation>Linhas de quebra</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point(s)</source>
+        <translation><numerusform>%n ponto</numerusform><numerusform>%n pontos</numerusform></translation>
+    </message>
+    <message>
+        <source>Area %1 m², perimeter %2 m</source>
+        <translation>Área %1 m², perímetro %2 m</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n parcel(s)</source>
+        <translation><numerusform>%n lote</numerusform><numerusform>%n lotes</numerusform></translation>
+    </message>
+    <message>
+        <source>Pipes</source>
+        <translation>Tubos</translation>
+    </message>
+    <message>
+        <source>Structures</source>
+        <translation>Estruturas</translation>
+    </message>
+    <message>
+        <source>%1 to %2, diameter %3, slope %4</source>
+        <translation>%1 a %2, diâmetro %3, declividade %4</translation>
+    </message>
+    <message>
+        <source>rim %1, sump %2</source>
+        <translation>tampa %1, fundo %2</translation>
+    </message>
+    <message>
+        <source>%1 pipe(s), %2 structure(s)</source>
+        <translation>%1 tubo(s), %2 estrutura(s)</translation>
     </message>
 </context>
 <context>

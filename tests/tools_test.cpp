@@ -22,6 +22,8 @@
 #include "../src/ClipboardData.h"
 #include "../src/Solid3D.h"
 #include "../src/Im3d.h"
+#include "../src/LandXml.h"
+#include "../src/Export3D.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -3846,6 +3848,68 @@ int main(int argc, char* argv[])
         solid3d::massProps(*s0, vol2, area, cg2);
         CHECK(near(cg.x - cg2.x, 100.0, 1e-6) && near(vol, vol2, 1e-6));
         d.clearSelection();
+    }
+
+    // LandXML: separa por item, mostra (alinhamento com estacas, superfície com curvas de nível) e lista.
+    {
+        const QByteArray xml = R"(<?xml version="1.0"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+<Units><Metric linearUnit="meter"/></Units>
+<CgPoints><CgPoint name="P1">100 200 10</CgPoint><CgPoint name="P2" desc="TN">150 200 12</CgPoint></CgPoints>
+<Alignments><Alignment name="Eixo 1" length="257.0796" staStart="0"><CoordGeom>
+<Line><Start pntRef="P1"/><End>100 300</End></Line>
+<Curve rot="ccw" radius="100"><Start>100 300</Start><Center>200 300</Center><End>200 400</End></Curve>
+</CoordGeom><Profile><ProfAlign name="Greide"><PVI>0 10</PVI><ParaCurve length="40">100 14</ParaCurve><PVI>257 11</PVI></ProfAlign></Profile></Alignment></Alignments>
+<Surfaces><Surface name="TN"><Definition surfType="TIN"><Pnts><P id="1">0 0 10</P><P id="2">0 10 12</P><P id="3">10 10 15</P><P id="4">10 0 11</P></Pnts>
+<Faces><F>1 2 3</F><F>1 3 4</F></Faces></Definition></Surface></Surfaces>
+<Parcels><Parcel name="Lote 1"><CoordGeom><Line><Start>0 0</Start><End>0 20</End></Line><Line><Start>0 20</Start><End>10 20</End></Line><Line><Start>10 20</Start><End>10 0</End></Line><Line><Start>10 0</Start><End>0 0</End></Line></CoordGeom></Parcel></Parcels>
+<PipeNetworks><PipeNetwork name="Rede"><Structs><Struct name="S1"><Center>0 0</Center><CircStruct diameter="1"/></Struct><Struct name="S2"><Center>0 30</Center><CircStruct diameter="1"/></Struct></Structs>
+<Pipes><Pipe name="T1" refStart="S1" refEnd="S2"><CircPipe diameter="0.4"/></Pipe></Pipes></PipeNetwork></PipeNetworks>
+</LandXML>)";
+        std::vector<landxml::Item> items;
+        QString error;
+        CHECK(landxml::split(xml, items, &error) && items.size() == 5);
+        std::map<QString, const landxml::Item*> byKind;
+        for (const auto& it : items)
+            byKind[it.kind] = &it;
+        CHECK(byKind.count("Alignment") && byKind.count("Surface") && byKind.count("Points") && byKind.count("Parcels") && byKind.count("PipeNetwork"));
+        const auto& al = *byKind["Alignment"];
+        CHECK(al.file == QStringLiteral("Alignment - Eixo 1.xml") && landxml::kindOf(al.xml) == QStringLiteral("Alignment"));
+        CHECK(al.xml.contains("100 200 10")); // pntRef resolvido (N E Z)
+        const auto ents = landxml::entities(al.file, al.xml);
+        CHECK(!ents.empty() && ents[0]->type() == EntityType::Polyline && landxml::fileOfTag(ents[0]->xinfo) == al.file);
+        const auto& pl = static_cast<const PolylineEntity&>(*ents[0]);
+        CHECK(pl.points.size() == 3 && near(pl.points[0].x, 200) && near(pl.points[0].y, 100) && near(pl.length(), 100 + kPi * 50, 1e-6));
+        const landxml::Node n = landxml::summary(al.file, al.xml);
+        CHECK(n.text == QStringLiteral("Eixo 1") && n.children.size() >= 2 && n.children[1].children.size() == 1
+              && n.children[1].children[0].children.size() == 3);
+        const auto surf = landxml::entities(byKind["Surface"]->file, byKind["Surface"]->xml);
+        int meshes = 0, contours = 0, border = 0;
+        for (const EntityPtr& e : surf) {
+            meshes += e->type() == EntityType::Modeler;
+            contours += e->type() == EntityType::Polyline;
+            border += e->type() == EntityType::Line;
+        }
+        CHECK(meshes == 1 && contours > 0 && border == 4);
+        const auto parcels = landxml::entities(byKind["Parcels"]->file, byKind["Parcels"]->xml);
+        CHECK(!parcels.empty() && near(static_cast<const PolylineEntity&>(*parcels[0]).area(), 200.0, 1e-9));
+        CHECK(landxml::entities(byKind["PipeNetwork"]->file, byKind["PipeNetwork"]->xml).size() == 5);
+        // Juntar de novo (Exportar para o Civil 3D).
+        std::vector<QByteArray> all;
+        for (const auto& it : items)
+            all.push_back(it.xml);
+        std::vector<landxml::Item> again;
+        CHECK(landxml::split(landxml::merge(all), again, &error) && again.size() == 5);
+        // STL e IFC de um sólido.
+        QUndoStack st;
+        Document d(&st);
+        d.addEntities({solid3d::box({0, 0, 0}, 1, 1, 1)}, "b");
+        const QString stl = QDir::temp().filePath(QStringLiteral("approads_test.stl"));
+        CHECK(export3d::writeStl(stl, d, &error) == 12 && QFileInfo(stl).size() == 84 + 12 * 50);
+        const QString ifc = QDir::temp().filePath(QStringLiteral("approads_test.ifc"));
+        CHECK(export3d::writeIfc(ifc, d, QStringLiteral("t"), &error) == 1);
+        QFile::remove(stl);
+        QFile::remove(ifc);
     }
 
     // DRAWORDER: só a ordem muda (os ids ficam), com desfazer, e vai para o DXF.

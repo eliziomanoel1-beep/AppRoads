@@ -477,6 +477,7 @@ MainWindow::MainWindow(QWidget* parent)
     createMenus();
     createRibbon();
     createStatusBar();
+    createCivil();
     setWorkspace(QSettings().value(QStringLiteral("ui/workspace"), 0).toInt());
 
     connect(m_commandLine, &CommandLine::shortcutCommand, this, [this](const QString& c) { runCommand(c); });
@@ -689,6 +690,20 @@ void MainWindow::createMenus()
     QMenu* exportMenu = fileMenu->addMenu(Icons::get(QStringLiteral("pdf")), tr("&Export to PDF"));
     exportMenu->addAction(tr("Current Layout"), this, [this] { runFromMenu(QStringLiteral("EXPORTPDF")); });
     exportMenu->addAction(tr("All Layouts"), this, [this] { runFromMenu(QStringLiteral("-PUBLISH")); });
+    fileMenu->addSeparator();
+    // Importar (como o Civil 3D): LandXML com alinhamentos, perfis, superfícies, pontos, lotes e redes.
+    QMenu* exportAll = fileMenu->addMenu(tr("E&xport"));
+    exportAll->addAction(tr("DXF..."), this, [this] { runFromMenu(QStringLiteral("DXFOUT")); });
+    exportAll->addAction(tr("STEP (3D solids)..."), this, [this] { runFromMenu(QStringLiteral("STEPOUT")); });
+    exportAll->addAction(tr("STL (3D solids and surfaces)..."), this, [this] { runFromMenu(QStringLiteral("STLOUT")); });
+    exportAll->addAction(tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
+    exportAll->addAction(tr("LandXML (civil data)..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLOUT")); });
+    exportAll->addSeparator();
+    exportAll->addAction(tr("Export to Civil 3D (DXF + LandXML)..."), this, [this] { runFromMenu(QStringLiteral("EXPORTCIVIL3D")); });
+    QMenu* importMenu = fileMenu->addMenu(tr("&Import"));
+    importMenu->addAction(tr("LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
+    fileMenu->addAction(tr("Project &Folder..."), this, [this] { runFromMenu(QStringLiteral("PROJECTFOLDER")); });
+    fileMenu->addAction(tr("P&rospector"), this, [this] { runFromMenu(QStringLiteral("PROSPECTOR")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
     quit->setShortcut(QKeySequence::Quit);
@@ -1698,6 +1713,27 @@ void MainWindow::runCommand(const QString& text)
         coordSystemDialog();
     } else if (isOneOf(name, {"GEOGRAPHICLOCATION", "GEO", "GEOLOCALIZACAO", "GEOLOCALIZAÇÃO"})) {
         geographicLocation();
+    } else if (isOneOf(name, {"LANDXMLIN", "IMPORTLANDXML", "LANDXML", "IMPORTARLANDXML"})) {
+        importLandXml(args);
+    } else if (isOneOf(name, {"EXPORT", "EXP", "EXPORTAR"})) {
+        exportDrawing(QString(), args);
+    } else if (isOneOf(name, {"DXFOUT", "DXFOUTPUT"})) {
+        exportDrawing(QStringLiteral("DXF"), args);
+    } else if (isOneOf(name, {"STEPOUT", "EXPORTSTEP"})) {
+        exportDrawing(QStringLiteral("STEP"), args);
+    } else if (isOneOf(name, {"STLOUT", "EXPORTSTL"})) {
+        exportDrawing(QStringLiteral("STL"), args);
+    } else if (isOneOf(name, {"IFCEXPORT", "IFCOUT", "EXPORTIFC"})) {
+        exportDrawing(QStringLiteral("IFC"), args);
+    } else if (isOneOf(name, {"LANDXMLOUT", "EXPORTLANDXML"})) {
+        exportDrawing(QStringLiteral("LANDXML"), args);
+    } else if (isOneOf(name, {"EXPORTCIVIL3D", "EXPORTARCIVIL3D", "CIVIL3DOUT"})) {
+        exportDrawing(QStringLiteral("CIVIL3D"), args);
+    } else if (isOneOf(name, {"PROSPECTOR", "TOOLSPACE", "SHOWTS"})) {
+        m_prospectorDock->show();
+        m_prospectorDock->raise();
+    } else if (isOneOf(name, {"PROJECTFOLDER", "PASTAPROJETO", "PASTADOPROJETO"})) {
+        chooseProjectFolder(args, false);
     } else if (isOneOf(name, {"GEOMAP", "MAPA"})) {
         geoMap(argsUpper);
     } else if (isOneOf(name, {"CONVCOORD", "CONVERTCOORD", "CONVERTERCOORD"})) {
@@ -3610,7 +3646,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
         QFile::remove(bak);
         QFile::copy(path, bak);
     }
-    if (native ? !im3d::writeFile(path, *m_doc, QString(), &error) : !writeDxfFile(path, *m_doc, &error, saveVersion)) {
+    if (native ? !im3d::writeFile(path, *m_doc, m_doc->projectFolder(), &error) : !writeDxfFile(path, *m_doc, &error, saveVersion)) {
         QMessageBox::warning(this, QStringLiteral("InfoModel 3D"),
                              tr("Could not save %1:\n%2").arg(QFileInfo(path).fileName(), error));
         return false;
@@ -5597,6 +5633,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
     connect(plus, &QToolButton::clicked, this, [this] { newDrawing(); });
     row->addWidget(plus);
     row->addStretch();
+    createProjectButton(bar, row);
     col->addWidget(bar);
 
     m_centerStack = new QStackedWidget(central);

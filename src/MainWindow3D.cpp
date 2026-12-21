@@ -56,7 +56,7 @@ void MainWindow::setWorkspace(int workspace)
             managed << t;
     m_ribbon->setWorkspaceTabs(m_workspace == 1 ? m_tabs3D : m_tabs2D, managed);
     if (m_workspaceButton)
-        m_workspaceButton->setText(m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation"));
+        m_workspaceButton->setText(m_workspace == 1 ? tr("3D Modeling") : QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")));
     for (int k = 0; k < m_workspaceActions.size(); ++k)
         m_workspaceActions[k]->setChecked(k == m_workspace);
 }
@@ -72,7 +72,7 @@ void MainWindow::createWorkspaceButton(QWidget* bar, QLayout* row)
     m_workspaceButton->setPopupMode(QToolButton::InstantPopup);
     m_workspaceButton->setToolTip(tr("Workspace: the set of ribbon tabs (WSCURRENT)"));
     auto* menu = new QMenu(m_workspaceButton);
-    const QString names[] = {tr("Drafting & Annotation"), tr("3D Modeling")};
+    const QString names[] = {QString(tr("Drafting & Annotation")).replace(QLatin1Char('&'), QStringLiteral("&&")), tr("3D Modeling")};
     for (int k = 0; k < 2; ++k) {
         QAction* a = menu->addAction(names[k], this, [this, k] { setWorkspace(k); });
         a->setCheckable(true);

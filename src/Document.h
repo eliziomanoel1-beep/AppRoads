@@ -88,6 +88,8 @@ struct DocTables
     // Dados de civil (alinhamentos, perfis, superfícies...) em LandXML, por nome de arquivo.
     // O DXF não guarda: um desenho com eles é salvo em .im3d.
     std::map<QString, QByteArray> civil;
+    // Pasta do projeto: cada item de civil fica lá como um arquivo LandXML (atalhos de dados).
+    QString projectFolder;
 };
 
 // Uma alteração de objeto: before nulo = não existia; after nulo = foi apagado.
@@ -241,6 +243,8 @@ public:
     void setGeoMap(int mode, const QString& description);
     const std::map<QString, QByteArray>& civilData() const { return m_tables.civil; }
     void setCivilData(std::map<QString, QByteArray> civil, const QString& description);
+    const QString& projectFolder() const { return m_tables.projectFolder; }
+    void setProjectFolder(const QString& folder, const QString& description);
     int xclipFrame() const { return m_tables.xclipFrame; }
     void setXclipFrame(int mode) { m_tables.xclipFrame = std::clamp(mode, 0, 2); emit changed(); }
     void setCoordSystem(const QString& key, const QString& description);
