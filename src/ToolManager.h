@@ -140,7 +140,8 @@ private:
         XClip, // XCLIP (ToolManagerXClip.cpp)
         Align, // ALIGN (ToolManagerAlign.cpp)
         ArrayPath, // ARRAYPATH (ToolManagerArrayPath.cpp)
-        Poly3D // 3DPOLY (ToolManager3DPoly.cpp)
+        Poly3D, // 3DPOLY (ToolManager3DPoly.cpp)
+        Solid // sólidos 3D: BOX, EXTRUDE, UNION... (ToolManagerSolid.cpp)
     };
     static Tool toolFromName(const QString& name);
     static bool needsSelection(Tool tool);
@@ -618,6 +619,30 @@ private:
     void p3Commit(bool close);
     std::vector<double> m_p3z;
     std::optional<double> m_p3NextZ;
+    // Sólidos 3D (ToolManagerSolid.cpp)
+    bool soTool() const;
+    bool soBegin();
+    bool soPrompt(QString& text) const;
+    bool soPoint(const WorldPoint& p);
+    bool soInput(const QString& text, const QString& upper);
+    bool soEnter();
+    bool soAfterSelection();
+    bool soPickStep() const;
+    void soPreview(std::vector<EntityPtr>& out) const;
+    void soCreate(const std::shared_ptr<Entity>& e, const QString& undoName);
+    void soSelect(const QString& promptText);
+    void soNext(int step);
+    void soFinishCommand();
+    bool soValue(double v);
+    std::vector<quint64> soSolids(const std::vector<quint64>& ids) const;
+    QString m_soCmd;
+    std::vector<double> m_soVals;
+    std::vector<quint64> m_soSetA, m_soSetB;
+    std::vector<std::pair<quint64, WorldPoint>> m_soPicks;
+    std::optional<double> m_soNextZ;
+    double m_soZ = 0.0;
+    int m_soMode = 0;
+    quint64 m_soObject = 0;
     double m_cursorZ = 0.0;
     int m_apCount = 0;
     double m_apSpacing = 0.0;

@@ -1342,6 +1342,10 @@
         <source>Online map under the drawing: Road (OpenStreetMap) or Off</source>
         <translation>Mapa online embaixo do desenho: Ruas (OpenStreetMap) ou Desligado</translation>
     </message>
+    <message>
+        <source>Workspace: Drafting &amp; Annotation or 3D Modeling ribbon tabs</source>
+        <translation>Workspace: abas da faixa de Desenho e Anotação ou Modelagem 3D</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -15664,6 +15668,458 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>counterclockwise</source>
         <translation>anti-horário</translation>
+    </message>
+    <message>
+        <source>Modeling Operation Error: the solid could not be created.</source>
+        <translation>Erro de modelagem: o sólido não pôde ser criado.</translation>
+    </message>
+    <message>
+        <source>%1 sides %2</source>
+        <translation>%1 lados %2</translation>
+    </message>
+    <message>
+        <source>Inscribed</source>
+        <translation>Inscrito</translation>
+    </message>
+    <message>
+        <source>Circumscribed</source>
+        <translation>Circunscrito</translation>
+    </message>
+    <message>
+        <source>Height = %1, Width = %2, Justification = %3</source>
+        <translation>Altura = %1, Largura = %2, Justificação = %3</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Select objects to %1:</source>
+        <translation>Selecione os objetos para %1:</translation>
+    </message>
+    <message>
+        <source>sweep</source>
+        <translation>varrer</translation>
+    </message>
+    <message>
+        <source>revolve</source>
+        <translation>girar</translation>
+    </message>
+    <message>
+        <source>extrude</source>
+        <translation>extrudar</translation>
+    </message>
+    <message>
+        <source>Select cross sections in lofting order:</source>
+        <translation>Selecione as seções transversais na ordem do loft:</translation>
+    </message>
+    <message>
+        <source>Select solids, surfaces, and regions to subtract from ..</source>
+        <translation>Selecione sólidos, superfícies e regiões de onde subtrair ..</translation>
+    </message>
+    <message>
+        <source>Select objects to slice:</source>
+        <translation>Selecione os objetos para fatiar:</translation>
+    </message>
+    <message>
+        <source>Select first set of objects:</source>
+        <translation>Selecione o primeiro conjunto de objetos:</translation>
+    </message>
+    <message>
+        <source>Select a 3D solid:</source>
+        <translation>Selecione um sólido 3D:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) are not closed profiles and were ignored.</source>
+        <translation><numerusform>%n objeto não é perfil fechado e foi ignorado.</numerusform><numerusform>%n objetos não são perfis fechados e foram ignorados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Select at least two closed cross sections.</source>
+        <translation>Selecione pelo menos duas seções fechadas.</translation>
+    </message>
+    <message>
+        <source>Extract Edges</source>
+        <translation>Extrair arestas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n edge(s) extracted.</source>
+        <translation><numerusform>%n aresta extraída.</numerusform><numerusform>%n arestas extraídas.</numerusform></translation>
+    </message>
+    <message>
+        <source>SOLIDS     Volume: %1   Surface area: %2   Centroid: E %3  N %4  Z %5</source>
+        <translation>SÓLIDOS     Volume: %1   Área da superfície: %2   Centroide: E %3  N %4  Z %5</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) are not 3D solids made here and were ignored.</source>
+        <translation><numerusform>%n objeto não é sólido 3D feito aqui e foi ignorado.</numerusform><numerusform>%n objetos não são sólidos 3D feitos aqui e foram ignorados.</numerusform></translation>
+    </message>
+    <message>
+        <source>Modeling Operation Error: the operation failed.</source>
+        <translation>Erro de modelagem: a operação falhou.</translation>
+    </message>
+    <message>
+        <source>At least 2 solids or coplanar regions must be selected.</source>
+        <translation>É preciso selecionar pelo menos 2 sólidos ou regiões coplanares.</translation>
+    </message>
+    <message>
+        <source>Union</source>
+        <translation>União</translation>
+    </message>
+    <message>
+        <source>The solids do not overlap: nothing left (the objects were kept).</source>
+        <translation>Os sólidos não se sobrepõem: não sobraria nada (os objetos foram mantidos).</translation>
+    </message>
+    <message>
+        <source>Intersect</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Select solids, surfaces, and regions to subtract ..</source>
+        <translation>Selecione sólidos, superfícies e regiões para subtrair ..</translation>
+    </message>
+    <message>
+        <source>Subtract</source>
+        <translation>Subtrair</translation>
+    </message>
+    <message>
+        <source>Select second set of objects or [check first set] &lt;checK&gt;:</source>
+        <translation>Selecione o segundo conjunto de objetos ou [verificar primeiro conjunto] &lt;verificar(K)&gt;:</translation>
+    </message>
+    <message>
+        <source>Separate</source>
+        <translation>Separar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n solid(s) created.</source>
+        <translation><numerusform>%n sólido criado.</numerusform><numerusform>%n sólidos criados.</numerusform></translation>
+    </message>
+    <message>
+        <source>The solid has only one lump.</source>
+        <translation>O sólido tem uma só parte.</translation>
+    </message>
+    <message>
+        <source>&lt;%1&gt;</source>
+        <translation>&lt;%1&gt;</translation>
+    </message>
+    <message>
+        <source>Specify first corner or [Center]:</source>
+        <translation>Indique o primeiro canto ou [Centro(C)]:</translation>
+    </message>
+    <message>
+        <source>Specify other corner or [Cube/Length]:</source>
+        <translation>Indique o outro canto ou [Cubo(C)/Comprimento(L)]:</translation>
+    </message>
+    <message>
+        <source>Specify height or [2Point] %1:</source>
+        <translation>Indique a altura ou [2Pontos(2P)] %1:</translation>
+    </message>
+    <message>
+        <source>Specify length:</source>
+        <translation>Indique o comprimento:</translation>
+    </message>
+    <message>
+        <source>Specify width:</source>
+        <translation>Indique a largura:</translation>
+    </message>
+    <message>
+        <source>Specify center:</source>
+        <translation>Indique o centro:</translation>
+    </message>
+    <message>
+        <source>Specify center point of base or [3P/2P/Ttr/Elliptical]:</source>
+        <translation>Indique o centro da base ou [3P/2P/Ttr/Elíptico]:</translation>
+    </message>
+    <message>
+        <source>Specify height or [2Point/Axis endpoint/Top radius] %1:</source>
+        <translation>Indique a altura ou [2Pontos/Fim do eixo/Raio do topo(T)] %1:</translation>
+    </message>
+    <message>
+        <source>Specify height or [2Point/Axis endpoint] %1:</source>
+        <translation>Indique a altura ou [2Pontos/Fim do eixo] %1:</translation>
+    </message>
+    <message>
+        <source>Specify top radius &lt;%1&gt;:</source>
+        <translation>Indique o raio do topo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify diameter &lt;%1&gt;:</source>
+        <translation>Indique o diâmetro &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify center point or [3P/2P/Ttr]:</source>
+        <translation>Indique o centro ou [3P/2P/Ttr]:</translation>
+    </message>
+    <message>
+        <source>Specify radius or [Diameter] &lt;%1&gt;:</source>
+        <translation>Indique o raio ou [Diâmetro(D)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify tube radius or [2Point/Diameter] &lt;%1&gt;:</source>
+        <translation>Indique o raio do tubo ou [2Pontos/Diâmetro(D)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify tube diameter &lt;%1&gt;:</source>
+        <translation>Indique o diâmetro do tubo &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify center point of base or [Edge/Sides]:</source>
+        <translation>Indique o centro da base ou [Aresta/Lados(S)]:</translation>
+    </message>
+    <message>
+        <source>Specify base radius or [Circumscribed] &lt;%1&gt;:</source>
+        <translation>Indique o raio da base ou [Circunscrito(C)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify base radius or [Inscribed] &lt;%1&gt;:</source>
+        <translation>Indique o raio da base ou [Inscrito(I)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify start point or [Object/Height/Width/Justify] &lt;Object&gt;:</source>
+        <translation>Indique o ponto inicial ou [Objeto/Altura(H)/Largura(W)/Justificar(J)] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Arc/Undo]:</source>
+        <translation>Indique o próximo ponto ou [Arco/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Specify next point or [Arc/Close/Undo]:</source>
+        <translation>Indique o próximo ponto ou [Arco/Fechar(C)/Desfazer(U)]:</translation>
+    </message>
+    <message>
+        <source>Specify height &lt;%1&gt;:</source>
+        <translation>Indique a altura &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter justification [Left/Center/Right] &lt;%1&gt;:</source>
+        <translation>Digite a justificação [Esquerda(L)/Centro(C)/Direita(R)] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify height of extrusion or [Direction/Path/Taper angle/Expression] %1:</source>
+        <translation>Indique a altura da extrusão ou [Direção/Caminho(P)/Ângulo de inclinação(T)/Expressão] %1:</translation>
+    </message>
+    <message>
+        <source>Select extrusion path or [Taper angle]:</source>
+        <translation>Selecione o caminho da extrusão ou [Ângulo de inclinação(T)]:</translation>
+    </message>
+    <message>
+        <source>Specify angle of taper for extrusion &lt;%1&gt;:</source>
+        <translation>Indique o ângulo de inclinação da extrusão &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select object or bounded area:</source>
+        <translation>Selecione o objeto ou a área fechada:</translation>
+    </message>
+    <message>
+        <source>Specify extrusion height %1:</source>
+        <translation>Indique a altura da extrusão %1:</translation>
+    </message>
+    <message>
+        <source>Specify axis start point or define axis by [Object/X/Y/Z] &lt;Object&gt;:</source>
+        <translation>Indique o início do eixo ou defina o eixo por [Objeto/X/Y/Z] &lt;Objeto&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify axis endpoint:</source>
+        <translation>Indique o fim do eixo:</translation>
+    </message>
+    <message>
+        <source>Specify angle of revolution or [STart angle/Reverse/EXpression] &lt;%1&gt;:</source>
+        <translation>Indique o ângulo de revolução ou [Ângulo inicial/Inverter/Expressão] &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Select an object to define the axis:</source>
+        <translation>Selecione um objeto para definir o eixo:</translation>
+    </message>
+    <message>
+        <source>Select sweep path or [Alignment/Base point/Scale/Twist]:</source>
+        <translation>Selecione o caminho da varredura ou [Alinhamento/Ponto base/Escala/Torção]:</translation>
+    </message>
+    <message>
+        <source>Enter an option [Guides/Path/Cross sections only/Settings] &lt;Cross sections only&gt;:</source>
+        <translation>Digite uma opção [Guias/Caminho/Só seções/Configurações] &lt;Só seções&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify start point of slicing plane or [planar Object/Surface/Zaxis/View/XY/YZ/ZX/3points] &lt;3points&gt;:</source>
+        <translation>Indique o início do plano de corte ou [Objeto plano/Superfície/eixo Z/Vista/XY/YZ/ZX/3pontos] &lt;3pontos&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify second point on plane:</source>
+        <translation>Indique o segundo ponto no plano:</translation>
+    </message>
+    <message>
+        <source>Specify a point on desired side or [keep Both sides] &lt;Both&gt;:</source>
+        <translation>Indique um ponto do lado desejado ou [manter os dois lados(B)] &lt;Ambos&gt;:</translation>
+    </message>
+    <message>
+        <source>Specify a point on the plane &lt;0,0,0&gt;:</source>
+        <translation>Indique um ponto no plano &lt;0,0,0&gt;:</translation>
+    </message>
+    <message>
+        <source>Select an edge or [Loop/Distance] (Distance = %1):</source>
+        <translation>Selecione uma aresta ou [Laço/Distância(D)] (Distância = %1):</translation>
+    </message>
+    <message>
+        <source>Select an edge or [Chain/Loop/Radius] (Radius = %1):</source>
+        <translation>Selecione uma aresta ou [Cadeia/Laço/Raio(R)] (Raio = %1):</translation>
+    </message>
+    <message>
+        <source>Specify distance &lt;%1&gt;:</source>
+        <translation>Indique a distância &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Enter fillet radius &lt;%1&gt;:</source>
+        <translation>Digite o raio de arredondamento &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Remove faces or [Undo/Add/ALL] (Enter = done):</source>
+        <translation>Remova faces ou [Desfazer(U)/Adicionar/TODAS] (Enter = pronto):</translation>
+    </message>
+    <message>
+        <source>Enter the shell offset distance &lt;%1&gt;:</source>
+        <translation>Digite a espessura da casca &lt;%1&gt;:</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Cunha</translation>
+    </message>
+    <message>
+        <source>Box</source>
+        <translation>Caixa</translation>
+    </message>
+    <message>
+        <source>Cone</source>
+        <translation>Cone</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cilindro</translation>
+    </message>
+    <message>
+        <source>Sphere</source>
+        <translation>Esfera</translation>
+    </message>
+    <message>
+        <source>Torus</source>
+        <translation>Toroide</translation>
+    </message>
+    <message>
+        <source>Enter an integer between 3 and 32.</source>
+        <translation>Digite um número inteiro entre 3 e 32.</translation>
+    </message>
+    <message>
+        <source>Pyramid</source>
+        <translation>Pirâmide</translation>
+    </message>
+    <message>
+        <source>Presspull</source>
+        <translation>Pressionar/Puxar</translation>
+    </message>
+    <message>
+        <source>Extrude</source>
+        <translation>Extrusão</translation>
+    </message>
+    <message>
+        <source>Revolve</source>
+        <translation>Revolução</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Casca</translation>
+    </message>
+    <message>
+        <source>Modeling Operation Error: the wall is too thick for this solid.</source>
+        <translation>Erro de modelagem: a parede é grossa demais para este sólido.</translation>
+    </message>
+    <message>
+        <source>The corners must not be on the same line.</source>
+        <translation>Os cantos não podem estar na mesma linha.</translation>
+    </message>
+    <message>
+        <source>Select a closed object (polyline, circle, region).</source>
+        <translation>Selecione um objeto fechado (polilinha, círculo, região).</translation>
+    </message>
+    <message>
+        <source>Select a line to define the axis.</source>
+        <translation>Selecione uma linha para definir o eixo.</translation>
+    </message>
+    <message>
+        <source>Sweep</source>
+        <translation>Varredura</translation>
+    </message>
+    <message>
+        <source>Select an edge of a 3D solid.</source>
+        <translation>Selecione uma aresta de um sólido 3D.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n edge(s) selected for fillet.</source>
+        <translation><numerusform>%n aresta selecionada para arredondar.</numerusform><numerusform>%n arestas selecionadas para arredondar.</numerusform></translation>
+    </message>
+    <message>
+        <source>Select a 3D solid.</source>
+        <translation>Selecione um sólido 3D.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n face(s) found, 1 removed.</source>
+        <translation><numerusform>%n face encontrada, 1 removida.</numerusform><numerusform>%n faces encontradas, 1 removida.</numerusform></translation>
+    </message>
+    <message>
+        <source>Invalid value.</source>
+        <translation>Valor inválido.</translation>
+    </message>
+    <message>
+        <source>The Z axis is perpendicular to the profile: choose another axis.</source>
+        <translation>O eixo Z é perpendicular ao perfil: escolha outro eixo.</translation>
+    </message>
+    <message>
+        <source>Polysolid</source>
+        <translation>Polissólido</translation>
+    </message>
+    <message>
+        <source>Modeling Operation Error: the cross sections must be at different heights (elevation).</source>
+        <translation>Erro de modelagem: as seções precisam estar em alturas (elevação) diferentes.</translation>
+    </message>
+    <message>
+        <source>Loft</source>
+        <translation>Loft</translation>
+    </message>
+    <message>
+        <source>Slice</source>
+        <translation>Fatiar</translation>
+    </message>
+    <message>
+        <source>The plane does not cut the selected solids.</source>
+        <translation>O plano não corta os sólidos selecionados.</translation>
+    </message>
+    <message>
+        <source>Chamfer Edge</source>
+        <translation>Chanfrar aresta</translation>
+    </message>
+    <message>
+        <source>Fillet Edge</source>
+        <translation>Arredondar aresta</translation>
+    </message>
+    <message>
+        <source>Modeling Operation Error: the radius is too large for these edges.</source>
+        <translation>Erro de modelagem: o raio é grande demais para estas arestas.</translation>
+    </message>
+    <message>
+        <source>Interfere</source>
+        <translation>Interferência</translation>
+    </message>
+    <message>
+        <source>Interfering pairs: %1. Interference solids created in red.</source>
+        <translation>Pares com interferência: %1. Sólidos de interferência criados em vermelho.</translation>
+    </message>
+    <message>
+        <source>Objects do not interfere.</source>
+        <translation>Os objetos não têm interferência.</translation>
     </message>
 </context>
 <context>

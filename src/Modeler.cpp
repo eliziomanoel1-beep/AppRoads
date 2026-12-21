@@ -112,12 +112,16 @@ double ModelerEntity::zAt(const WorldPoint& p) const
 void ModelerEntity::apply(const Affine& t)
 {
     const double k = std::sqrt(std::abs(t.determinant()));
-    for (V3& v : verts) {
-        const WorldPoint q = t.apply({v.x, v.y});
-        v.x = q.x;
-        v.y = q.y;
-        v.z *= k; // escala uniforme também em Z (como o SCALE do AutoCAD num sólido)
-    }
+    for (std::vector<V3>* list : {&verts, &fverts})
+        for (V3& v : *list) {
+            const WorldPoint q = t.apply({v.x, v.y});
+            v.x = q.x;
+            v.y = q.y;
+            v.z *= k; // escala uniforme também em Z (como o SCALE do AutoCAD num sólido)
+        }
+    if (t.determinant() < 0.0) // espelho: os triângulos viram do avesso
+        for (auto& tri : tris)
+            std::swap(tri[1], tri[2]);
     dz *= k;
     moved = t * moved;
 }

@@ -5,6 +5,7 @@
 #include <QByteArray>
 #include <QString>
 
+#include <array>
 #include <map>
 #include <utility>
 #include <vector>
@@ -46,6 +47,12 @@ public:
     Affine moved;                            // transformação feita depois de ler (vai para o SAT ao gravar)
     double dz = 0.0;
     QString sourceHandle;                    // handle no arquivo lido (para juntar com a malha)
+    // Sólido feito no InfoModel (Open CASCADE): forma exata em BRep (texto do OCCT), sem SAT.
+    // "moved" vale também para ele. Triângulos para gravar como MESH e para os estilos sombreados.
+    QByteArray brep;
+    std::vector<V3> fverts;
+    std::vector<std::array<int, 3>> tris;
+    bool isOwnSolid() const { return !brep.isEmpty(); }
 
     // SAT com a transformação aplicada, pronto para gravar (códigos 1/3).
     std::vector<std::pair<int, QString>> satForSave() const;

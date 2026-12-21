@@ -1,6 +1,7 @@
 #include "Dimension.h"
 #include "Dxf.h"
 #include "Modeler.h"
+#include "Solid3D.h"
 #include "Xref.h"
 
 #include <QDir>
@@ -228,6 +229,7 @@ const QString kLayerStatesKey = QStringLiteral("APPROADS_LAYERSTATES");
 const QString kLayerFiltersKey = QStringLiteral("APPROADS_LAYERFILTERS");
 const QString kCoordSysKey = QStringLiteral("APPROADS_COORDSYS");
 const QString kConstraintsKey = QStringLiteral("APPROADS_CONSTRAINTS");
+const QString kSolidsKey = QStringLiteral("APPROADS_SOLIDS"); // forma exata (BRep) dos sólidos gravados como MESH
 
 // Estados de layer em JSON (guardados num XRECORD do dicionário principal).
 QString colorText(const Color& c)
@@ -497,6 +499,19 @@ public:
                 ph.hatch->associative = !bound.empty();
                 if (bound.empty())
                     ph.hatch->seeds.clear();
+            }
+            // Sólidos do InfoModel gravados como MESH: volta a forma exata (BRep).
+            for (const auto& [handle, b64] : m_solidBreps) {
+                const auto e = m_byHandle.find(handle);
+                if (e == m_byHandle.end() || e->second->type() != EntityType::Modeler)
+                    continue;
+                auto* s = const_cast<ModelerEntity*>(static_cast<const ModelerEntity*>(e->second));
+                const QByteArray old = s->brep;
+                s->brep = QByteArray::fromBase64(b64.toLatin1());
+                if (solid3d::rebuild(*s))
+                    s->dxfType = QStringLiteral("3DSOLID");
+                else
+                    s->brep = old;
             }
             // Restrições (desenho paramétrico): handles viram ids.
             if (!m_constraintsJson.isEmpty())
@@ -1437,6 +1452,69 @@ private:
             if (distance(p2, p3) < 1e-12)
                 loop.pop_back();
             add(out, std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{loop}, QStringLiteral("SOLID"), 1.0, 0.0), r, true);
+        } else if (t == QLatin1String("MESH")) {
+            // Malha do AutoCAD (AcDbSubDMesh): vértices e faces (polígonos).
+            auto e = std::make_shared<ModelerEntity>();
+            e->dxfType = t;
+            e->sourceHandle = r.str(5).trimmed().toUpper();
+            bool inMesh = false;
+            int stage = 0, remaining = 0, faceLeft = 0;
+            std::vector<int> face;
+            std::set<std::pair<int, int>> edgeSet;
+            for (size_t gi = 0; gi < r.g.size(); ++gi) {
+                const Group& x = r.g[gi];
+                if (x.first == 100) {
+                    inMesh = x.second.trimmed() == QLatin1String("AcDbSubDMesh");
+                    continue;
+                }
+                if (!inMesh)
+                    continue;
+                if (x.first == 92) {
+                    stage = 1;
+                } else if (x.first == 10 && stage == 1) {
+                    ModelerEntity::V3 v;
+                    v.x = x.second.trimmed().toDouble();
+                    if (gi + 2 < r.g.size() && r.g[gi + 1].first == 20 && r.g[gi + 2].first == 30) {
+                        v.y = r.g[gi + 1].second.trimmed().toDouble();
+                        v.z = r.g[gi + 2].second.trimmed().toDouble();
+                        gi += 2;
+                    }
+                    e->fverts.push_back(v);
+                } else if (x.first == 93) {
+                    stage = 2;
+                    remaining = x.second.trimmed().toInt();
+                    faceLeft = 0;
+                } else if (x.first == 90 && stage == 2 && remaining > 0) {
+                    --remaining;
+                    const int v = x.second.trimmed().toInt();
+                    if (faceLeft == 0) {
+                        faceLeft = v;
+                        face.clear();
+                    } else {
+                        face.push_back(v);
+                        if (--faceLeft == 0 && face.size() >= 3) {
+                            const int n = int(e->fverts.size());
+                            bool ok = true;
+                            for (int k : face)
+                                ok = ok && k >= 0 && k < n;
+                            if (!ok)
+                                continue;
+                            for (size_t k = 1; k + 1 < face.size(); ++k)
+                                e->tris.push_back({face[0], face[k], face[k + 1]});
+                            for (size_t k = 0; k < face.size(); ++k) {
+                                const int a = face[k], b = face[(k + 1) % face.size()];
+                                edgeSet.insert({std::min(a, b), std::max(a, b)});
+                            }
+                        }
+                    }
+                } else if (x.first == 94 || x.first == 95) {
+                    stage = 3;
+                }
+            }
+            e->verts = e->fverts;
+            e->edges.assign(edgeSet.begin(), edgeSet.end());
+            if (!e->verts.empty())
+                add(out, e, r, false);
         } else if (modeler::isModelerType(t)) {
             // Sólido/região/superfície: guarda o SAT (DXF 2010 ou mais velho) e a malha que o InfoModel gravou.
             auto e = std::make_shared<ModelerEntity>();
@@ -1791,14 +1869,22 @@ private:
             if (atZero(QStringLiteral("XRECORD"))) {
                 const Raw r = readRecord();
                 m_xrecords[r.str(5).trimmed().toUpper()] = r;
-                QString json, key;
+                QString json, key, solid;
                 for (const Group& x : r.g) {
                     if (x.first != 1)
                         continue;
                     if (key.isEmpty()) {
                         key = x.second.trimmed();
-                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey && key != kConstraintsKey)
+                        if (key != kLayerStatesKey && key != kLayerFiltersKey && key != kCoordSysKey && key != kConstraintsKey && key != kSolidsKey)
                             break;
+                        continue;
+                    }
+                    if (key == kSolidsKey) {
+                        const QString v = x.second.trimmed();
+                        if (v.startsWith(QLatin1String("H:")))
+                            solid = v.mid(2).toUpper();
+                        else if (!solid.isEmpty())
+                            m_solidBreps[solid] += v;
                         continue;
                     }
                     json += x.second.trimmed();
@@ -1972,6 +2058,7 @@ private:
     QString m_coordSystem;
     int m_geoMap = 0;
     QString m_constraintsJson;
+    std::map<QString, QString> m_solidBreps; // handle do MESH -> BRep (base64)
     std::map<QString, quint64> m_sortKeys; // SORTENTSTABLE: handle do objeto -> chave de ordem
     mutable std::map<QString, const Entity*> m_byHandle; // handle do DXF -> objeto lido
     struct PendingHatch
@@ -2669,6 +2756,13 @@ public:
         m_hLayerFilters = h();
         m_hCoordSys = h();
         m_hConstraints = h();
+        m_hSolids = h();
+        // Sólidos do InfoModel: handle fixo do MESH para o XRECORD com a forma exata apontar para ele.
+        for (const auto& [id, e] : m_doc.entities())
+            if (e->type() == EntityType::Modeler && static_cast<const ModelerEntity&>(*e).isOwnSolid() && !m_fixedHandle.count(e.get())) {
+                m_fixedHandle[e.get()] = h();
+                m_ownSolids.push_back(static_cast<const ModelerEntity*>(e.get()));
+            }
         // Objetos com restrições: handles fixos para o JSON apontar para eles.
         for (const gc::Constraint& c : m_doc.constraints())
             for (quint64 id : gc::entityIds(c))
@@ -3709,13 +3803,15 @@ private:
 
     bool hasModeler() const
     {
+        // Só sólidos com SAT (do AutoCAD) obrigam o DXF 2010; os do InfoModel vão como MESH.
+        auto sat = [](const Entity& e) { return e.type() == EntityType::Modeler && !static_cast<const ModelerEntity&>(e).sat.empty(); };
         for (const auto& [id, e] : m_doc.entities())
-            if (e->type() == EntityType::Modeler)
+            if (sat(*e))
                 return true;
         for (const auto& [name, def] : m_doc.blocks())
             if (def)
                 for (const EntityPtr& e : def->entities)
-                    if (e->type() == EntityType::Modeler)
+                    if (sat(*e))
                         return true;
         return false;
     }
@@ -3805,11 +3901,67 @@ private:
     }
     bool m_xdataWritten = false;
 
+    // Sólido do InfoModel (ou malha lida) como MESH do AutoCAD: CONVTOSOLID o transforma em sólido lá.
+    void writeMesh(const ModelerEntity& x, const QString& owner)
+    {
+        // Junta os vértices repetidos (cada face do OCCT tem os seus): malha fechada.
+        std::map<std::tuple<long long, long long, long long>, int> index;
+        std::vector<ModelerEntity::V3> verts;
+        std::vector<int> remap(x.fverts.size());
+        for (size_t i = 0; i < x.fverts.size(); ++i) {
+            const auto& v = x.fverts[i];
+            const auto key = std::make_tuple(std::llround(v.x * 1e6), std::llround(v.y * 1e6), std::llround(v.z * 1e6));
+            const auto it = index.find(key);
+            if (it != index.end()) {
+                remap[i] = it->second;
+            } else {
+                remap[i] = int(verts.size());
+                index.emplace(key, remap[i]);
+                verts.push_back(v);
+            }
+        }
+        std::vector<std::array<int, 3>> faces;
+        for (const auto& t : x.tris) {
+            if (t[0] < 0 || t[1] < 0 || t[2] < 0 || size_t(t[0]) >= remap.size() || size_t(t[1]) >= remap.size() || size_t(t[2]) >= remap.size())
+                continue;
+            const std::array<int, 3> f{remap[size_t(t[0])], remap[size_t(t[1])], remap[size_t(t[2])]};
+            if (f[0] != f[1] && f[1] != f[2] && f[0] != f[2])
+                faces.push_back(f);
+        }
+        if (verts.empty() || faces.empty())
+            return;
+        common(QStringLiteral("MESH"), x, owner);
+        p(100, QStringLiteral("AcDbSubDMesh"));
+        pi(71, 2);
+        pi(72, 0);
+        pi(91, 0);
+        pi(92, int(verts.size()));
+        for (const auto& v : verts) {
+            p(10, v.x);
+            p(20, v.y);
+            p(30, v.z);
+        }
+        pi(93, int(faces.size()) * 4);
+        for (const auto& f : faces) {
+            pi(90, 3);
+            pi(90, f[0]);
+            pi(90, f[1]);
+            pi(90, f[2]);
+        }
+        pi(94, 0);
+        pi(95, 0);
+        pi(90, 0);
+    }
+
     void writeEntityBody(const Entity& e, const QString& owner)
     {
         switch (e.type()) {
         case EntityType::Modeler: {
             const auto& x = static_cast<const ModelerEntity&>(e);
+            if (x.isOwnSolid() || (x.sat.empty() && !x.tris.empty())) {
+                writeMesh(x, owner);
+                break;
+            }
             const std::vector<std::pair<int, QString>> sat = x.satForSave();
             if (sat.empty())
                 break; // sem os dados do sólido (arquivo novo do AutoCAD sem conversor): não dá para gravar
@@ -4670,6 +4822,10 @@ private:
             p(3, kConstraintsKey);
             p(350, m_hConstraints);
         }
+        if (!m_ownSolids.empty()) {
+            p(3, kSolidsKey);
+            p(350, m_hSolids);
+        }
         if (!m_hImageDef.empty()) {
             p(3, QStringLiteral("ACAD_IMAGE_DICT"));
             p(350, m_hImageDict);
@@ -4932,6 +5088,20 @@ private:
             for (int i = 0; i < b64.size(); i += 200)
                 p(1, b64.mid(i, 200));
         }
+        if (!m_ownSolids.empty()) {
+            p(0, QStringLiteral("XRECORD"));
+            p(5, m_hSolids);
+            p(330, m_hRootDict);
+            p(100, QStringLiteral("AcDbXrecord"));
+            pi(280, 1);
+            p(1, kSolidsKey);
+            for (const ModelerEntity* s : m_ownSolids) {
+                p(1, QStringLiteral("H:") + m_fixedHandle[s]);
+                const QString b64 = QString::fromLatin1(solid3d::currentBrep(*s).toBase64());
+                for (int i = 0; i < b64.size(); i += 250)
+                    p(1, b64.mid(i, 250));
+            }
+        }
         writeXclipObjects();
         p(0, QStringLiteral("ENDSEC"));
     }
@@ -4944,7 +5114,8 @@ private:
         m_hUcsTable, m_hAppidTable, m_hAppid, m_hDimTable, m_hDim, m_hBrTable, m_hBrModel, m_hBrPaper,
         m_hRootDict, m_hGroupDict, m_hPlotDict, m_hPlaceholder, m_hLayoutDict, m_hLayoutModel, m_hLayoutPaper;
     std::map<QString, QString> m_hBlockRecord;
-    QString m_hAppidDyn, m_hAppidTransp, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints;
+    QString m_hAppidDyn, m_hAppidTransp, m_hLayerStates, m_hLayerFilters, m_hCoordSys, m_hConstraints, m_hSolids;
+    std::vector<const ModelerEntity*> m_ownSolids;
     std::map<const Entity*, QString> m_fixedHandle;               // handle reservado
     std::map<const Entity*, std::vector<QString>> m_reactors;      // contorno -> hachuras
     std::map<const Entity*, std::vector<const Entity*>> m_hatchSources; // hachura -> contorno

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+﻿cmake_minimum_required(VERSION 3.21)
 
 project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 
@@ -22,6 +22,9 @@ qt_add_executable(AppRoads WIN32
     src/Entity.h
     src/Entity.cpp
     src/Modeler.cpp
+    src/Solid3D.h
+    src/Solid3D.cpp
+    src/ToolManagerSolid.cpp
     src/Boundary.h
     src/Boundary.cpp
     src/Dxf.h
@@ -133,8 +136,8 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::Svg
 )
 
-# Identidade visual: ícone do programa (.exe e atalho), logo, tela de abertura,
-# fontes (licença OFL) e ícones da faixa de ferramentas.
+# Identidade visual: Ã­cone do programa (.exe e atalho), logo, tela de abertura,
+# fontes (licenÃ§a OFL) e Ã­cones da faixa de ferramentas.
 file(GLOB BRAND_ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} resources/brand/icons/*.svg)
 qt_add_resources(AppRoads "brand"
     PREFIX "/brand"
@@ -158,11 +161,11 @@ if(WIN32)
     target_sources(AppRoads PRIVATE src/app.rc)
 endif()
 
-# Tradução para português (o inglês é o idioma do código-fonte)
-# Nome do programa para o usuário: InfoModel 3D.exe
+# TraduÃ§Ã£o para portuguÃªs (o inglÃªs Ã© o idioma do cÃ³digo-fonte)
+# Nome do programa para o usuÃ¡rio: InfoModel 3D.exe
 set_target_properties(AppRoads PROPERTIES OUTPUT_NAME "InfoModel 3D")
 qt_add_translations(AppRoads TS_FILES translations/approads_pt_BR.ts)
-# Textos das janelas do próprio Qt (escolher cor, arquivo...) em português, dentro do programa.
+# Textos das janelas do prÃ³prio Qt (escolher cor, arquivo...) em portuguÃªs, dentro do programa.
 set(QTBASE_PT_QM "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_pt_BR.qm")
 if(EXISTS "${QTBASE_PT_QM}")
     qt_add_resources(AppRoads "qtbase_translations" PREFIX "/i18n" BASE "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}"
@@ -170,11 +173,11 @@ if(EXISTS "${QTBASE_PT_QM}")
 endif()
 
 if(MSVC)
-    # /utf-8: textos em português com acentos no código-fonte
+    # /utf-8: textos em portuguÃªs com acentos no cÃ³digo-fonte
     target_compile_options(AppRoads PRIVATE /W4 /utf-8 /permissive-)
 endif()
 
-# Teste automático dos comandos (sem janela)
+# Teste automÃ¡tico dos comandos (sem janela)
 qt_add_executable(tools_test
     tests/tools_test.cpp
     src/Calc.cpp
@@ -185,6 +188,9 @@ qt_add_executable(tools_test
     src/DxfR12.cpp
     src/Entity.cpp
     src/Modeler.cpp
+    src/Solid3D.h
+    src/Solid3D.cpp
+    src/ToolManagerSolid.cpp
     src/Document.cpp
     src/ToolManager.cpp
     src/ToolManagerModify.cpp
@@ -230,3 +236,20 @@ target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupp
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()
+
+# SÃ³lidos 3D: Open CASCADE (gratuito, LGPL com exceÃ§Ã£o), instalado em C:\OCCT.
+set(OCCT_ROOT "C:/OCCT/opencascade-8.0.2-vc14-64" CACHE PATH "Pasta do Open CASCADE")
+set(OCCT_3RDPARTY "C:/OCCT/3rdparty-vc14-64" CACHE PATH "Bibliotecas que o Open CASCADE usa (TBB, jemalloc)")
+set(OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKGeomAlgo TKBRep TKTopAlgo TKPrim TKBO TKBool TKFillet TKOffset TKMesh TKShHealing)
+set(OCCT_DLLS)
+foreach(lib ${OCCT_LIBS})
+    list(APPEND OCCT_DLLS "${OCCT_ROOT}/win64/vc14/bin/${lib}.dll")
+endforeach()
+list(APPEND OCCT_DLLS "${OCCT_3RDPARTY}/tbb-2021.13.0-x64/bin/tbb12.dll" "${OCCT_3RDPARTY}/tbb-2021.13.0-x64/bin/tbbmalloc.dll" "${OCCT_3RDPARTY}/jemalloc-vc14-64/bin/jemalloc.dll")
+foreach(target AppRoads tools_test)
+    target_include_directories(${target} SYSTEM PRIVATE "${OCCT_ROOT}/inc")
+    target_link_directories(${target} PRIVATE "${OCCT_ROOT}/win64/vc14/lib")
+    target_link_libraries(${target} PRIVATE ${OCCT_LIBS})
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OCCT_DLLS} "$<TARGET_FILE_DIR:${target}>")
+endforeach()

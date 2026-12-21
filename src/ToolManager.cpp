@@ -96,6 +96,22 @@ ToolManager::Tool ToolManager::toolFromName(const QString& name)
         {QStringLiteral("ESCALA"), Tool::Scale}, {QStringLiteral("SC"), Tool::Scale}, {QStringLiteral("SCALE"), Tool::Scale},
         {QStringLiteral("DIST"), Tool::MeasureGeom}, {QStringLiteral("DI"), Tool::MeasureGeom}, {QStringLiteral("DISTANCIA"), Tool::MeasureGeom}, {QStringLiteral("DISTÂNCIA"), Tool::MeasureGeom},
         {QStringLiteral("ARRAYPATH"), Tool::ArrayPath}, {QStringLiteral("MATRIZCAMINHO"), Tool::ArrayPath},
+        {QStringLiteral("BOX"), Tool::Solid}, {QStringLiteral("CAIXA"), Tool::Solid}, {QStringLiteral("WEDGE"), Tool::Solid}, {QStringLiteral("WE"), Tool::Solid},
+        {QStringLiteral("CUNHA"), Tool::Solid}, {QStringLiteral("CYLINDER"), Tool::Solid}, {QStringLiteral("CYL"), Tool::Solid}, {QStringLiteral("CILINDRO"), Tool::Solid},
+        {QStringLiteral("CONE"), Tool::Solid}, {QStringLiteral("SPHERE"), Tool::Solid}, {QStringLiteral("ESFERA"), Tool::Solid},
+        {QStringLiteral("TORUS"), Tool::Solid}, {QStringLiteral("TOR"), Tool::Solid}, {QStringLiteral("TOROIDE"), Tool::Solid},
+        {QStringLiteral("PYRAMID"), Tool::Solid}, {QStringLiteral("PYR"), Tool::Solid}, {QStringLiteral("PIRAMIDE"), Tool::Solid}, {QStringLiteral("PIRÂMIDE"), Tool::Solid},
+        {QStringLiteral("POLYSOLID"), Tool::Solid}, {QStringLiteral("PSOLID"), Tool::Solid}, {QStringLiteral("POLISSOLIDO"), Tool::Solid},
+        {QStringLiteral("EXTRUDE"), Tool::Solid}, {QStringLiteral("EXT"), Tool::Solid}, {QStringLiteral("EXTRUDAR"), Tool::Solid},
+        {QStringLiteral("PRESSPULL"), Tool::Solid}, {QStringLiteral("REVOLVE"), Tool::Solid}, {QStringLiteral("REV"), Tool::Solid}, {QStringLiteral("REVOLUCAO"), Tool::Solid},
+        {QStringLiteral("SWEEP"), Tool::Solid}, {QStringLiteral("VARREDURA"), Tool::Solid}, {QStringLiteral("LOFT"), Tool::Solid},
+        {QStringLiteral("UNION"), Tool::Solid}, {QStringLiteral("UNI"), Tool::Solid}, {QStringLiteral("UNIAO"), Tool::Solid}, {QStringLiteral("UNIÃO"), Tool::Solid},
+        {QStringLiteral("SUBTRACT"), Tool::Solid}, {QStringLiteral("SU"), Tool::Solid}, {QStringLiteral("SUBTRAIR"), Tool::Solid},
+        {QStringLiteral("INTERSECT"), Tool::Solid}, {QStringLiteral("IN"), Tool::Solid}, {QStringLiteral("INTERSECAO"), Tool::Solid},
+        {QStringLiteral("SLICE"), Tool::Solid}, {QStringLiteral("SL"), Tool::Solid}, {QStringLiteral("FATIAR"), Tool::Solid},
+        {QStringLiteral("FILLETEDGE"), Tool::Solid}, {QStringLiteral("CHAMFEREDGE"), Tool::Solid}, {QStringLiteral("SHELL"), Tool::Solid},
+        {QStringLiteral("INTERFERE"), Tool::Solid}, {QStringLiteral("INF"), Tool::Solid}, {QStringLiteral("XEDGES"), Tool::Solid},
+        {QStringLiteral("SEPARATE"), Tool::Solid}, {QStringLiteral("MASSPROP"), Tool::Solid},
         {QStringLiteral("3DPOLY"), Tool::Poly3D}, {QStringLiteral("3P"), Tool::Poly3D}, {QStringLiteral("POLILINHA3D"), Tool::Poly3D},
         {QStringLiteral("ALIGN"), Tool::Align}, {QStringLiteral("AL"), Tool::Align}, {QStringLiteral("ALINHAR"), Tool::Align},
         {QStringLiteral("XCLIP"), Tool::XClip}, {QStringLiteral("XC"), Tool::XClip}, {QStringLiteral("CLIP"), Tool::XClip}, {QStringLiteral("RECORTARREF"), Tool::XClip},
@@ -336,6 +352,8 @@ bool ToolManager::start(const QString& name)
         m_gcCmdName = upperName;
     if (tool == Tool::MeasureGeom)
         m_msCmd = upperName;
+    if (tool == Tool::Solid)
+        m_soCmd = upperName;
     if (tool == Tool::MLeaderEdit)
         m_mlRemove = upperName == QLatin1String("AIMLEADEREDITREMOVE") ? 1 : 0;
     begin(tool);
@@ -456,6 +474,8 @@ void ToolManager::begin(Tool tool)
         emit previewChanged();
         return;
     }
+    if (tool == Tool::Solid && soBegin())
+        return;
     if (pickfirstBegin())
         return;
     if (tool == Tool::ImageAttach)
@@ -495,7 +515,7 @@ void ToolManager::prompt()
         emit message(m_pickOnePrompt);
         return;
     }
-    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || xcPrompt(text) || alPrompt(text) || apPrompt(text) || p3Prompt(text) || drawPrompt(text)) {
+    if (xformPrompt(text) || editPrompt(text) || dimPrompt(text) || mlPrompt(text) || tbPrompt(text) || gcPrompt(text) || msPrompt(text) || xcPrompt(text) || alPrompt(text) || apPrompt(text) || p3Prompt(text) || soPrompt(text) || drawPrompt(text)) {
         emit message(text);
         return;
     }
@@ -685,7 +705,7 @@ void ToolManager::pointPicked(const WorldPoint& p)
             done(id);
         return;
     }
-    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || xcPoint(p) || alPoint(p) || apPoint(p) || p3Point(p) || modifyPointPicked(p) || drawPointPicked(p)) {
+    if (xformPoint(p) || editPoint(p) || dimPoint(p) || mlPoint(p) || tbPoint(p) || gcPoint(p) || msPoint(p) || xcPoint(p) || alPoint(p) || apPoint(p) || p3Point(p) || soPoint(p) || modifyPointPicked(p) || drawPointPicked(p)) {
         emit previewChanged();
         return;
     }
@@ -1027,7 +1047,7 @@ bool ToolManager::input(const QString& raw)
         return true;
     }
 
-    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || xcInput(text, upper) || alInput(text, upper) || apInput(text, upper) || p3Input(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
+    if (!m_selecting && (xformInput(text, upper) || editInput(text, upper) || dimInput(text, upper) || mlInput(text, upper) || tbInput(text, upper) || gcInput(text, upper) || msInput(text, upper) || xcInput(text, upper) || alInput(text, upper) || apInput(text, upper) || p3Input(text, upper) || soInput(text, upper) || modifyInput(text, upper) || drawInput(text, upper))) {
         emit previewChanged();
         return true;
     }
@@ -1326,7 +1346,7 @@ void ToolManager::enter()
             createBlock();
             return;
         }
-        if (editAfterSelection() || xcAfterSelection() || alAfterSelection() || apAfterSelection())
+        if (editAfterSelection() || xcAfterSelection() || alAfterSelection() || apAfterSelection() || soAfterSelection())
             return;
         if (gcAfterSelection())
             return;
@@ -1340,7 +1360,7 @@ void ToolManager::enter()
         return;
     }
 
-    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || xcEnter() || alEnter() || apEnter() || p3Enter() || modifyEnter() || drawEnter())
+    if (xformEnter() || editEnter() || dimEnter() || mlEnter() || tbEnter() || gcEnter() || msEnter() || xcEnter() || alEnter() || apEnter() || p3Enter() || soEnter() || modifyEnter() || drawEnter())
         return;
 
     switch (m_tool) {
@@ -1745,8 +1765,9 @@ std::vector<EntityPtr> ToolManager::preview() const
     alPreview(out);
     apPreview(out);
     p3Preview(out);
+    soPreview(out);
     if (m_tool == Tool::Dim || m_tool == Tool::MLeader || m_tool == Tool::MLeaderEdit || m_tool == Tool::MLeaderAlign || m_tool == Tool::MLeaderCollect
-        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool() || xcTool() || alTool() || apTool() || p3Tool())
+        || m_tool == Tool::Table || m_tool == Tool::TableCell || gcTool() || msTool() || xcTool() || alTool() || apTool() || p3Tool() || soTool())
         return out;
     if ((m_tool >= Tool::Trim && m_tool < Tool::Ellipse) || (wantsPoint() && drawPreview(out)))
         return out;

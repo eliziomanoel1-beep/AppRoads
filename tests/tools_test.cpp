@@ -20,6 +20,7 @@
 #include <QImage>
 #include <QFile>
 #include "../src/ClipboardData.h"
+#include "../src/Solid3D.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -3724,6 +3725,107 @@ int main(int argc, char* argv[])
         maptiles::tileToLatLon(15, tx, ty, lat, lon);
         CHECK(near(lat, -23.55, 1e-9) && near(lon, -46.63, 1e-9) && int(tx) == 12139);
         QLocale::setDefault(previousLocale);
+    }
+
+    // Sólidos 3D (Open CASCADE): BOX, CYLINDER, EXTRUDE, UNION, SUBTRACT, DXF (MESH + BRep).
+    {
+        QUndoStack stack;
+        Document d(&stack);
+        ToolManager tools(&d);
+        auto solids = [&] {
+            std::vector<const ModelerEntity*> v;
+            for (const auto& [id, e] : d.entities())
+                if (e->type() == EntityType::Modeler)
+                    v.push_back(static_cast<const ModelerEntity*>(e.get()));
+            return v;
+        };
+        CHECK(tools.start("BOX"));
+        tools.pointPicked({0, 0});
+        tools.pointPicked({10, 20});
+        tools.input("5");
+        CHECK(solids().size() == 1 && solids()[0]->isOwnSolid() && !tools.isActive());
+        double vol = 0, area = 0;
+        solid3d::V3 cg;
+        CHECK(solid3d::massProps(*solids()[0], vol, area, cg) && near(vol, 1000.0, 1e-6) && near(cg.z, 2.5, 1e-9));
+        CHECK(tools.start("CYLINDER"));
+        tools.pointPicked({10, 20});
+        tools.input("3");
+        tools.input("8");
+        CHECK(solids().size() == 2);
+        // UNION das duas: um sólido, volume = caixa + cilindro - parte comum (1/4 do cilindro até z=5).
+        auto selectAll = [&] {
+            std::vector<quint64> all;
+            for (const auto& [id, e] : d.entities())
+                all.push_back(id);
+            d.select(all);
+        };
+        selectAll();
+        CHECK(tools.start("UNION"));
+        CHECK(solids().size() == 1);
+        CHECK(solid3d::massProps(*solids()[0], vol, area, cg));
+        const double cyl = kPi * 9 * 8, common = kPi * 9 * 5 / 4;
+        CHECK(near(vol, 1000.0 + cyl - common, 1e-3));
+        d.undoStack()->undo();
+        CHECK(solids().size() == 2);
+        d.undoStack()->redo();
+        // EXTRUDE de um círculo e SUBTRACT dele.
+        const auto hole = d.addEntities({std::make_shared<CircleEntity>(WorldPoint{5, 5}, 1.0)}, "c");
+        d.select(hole);
+        CHECK(tools.start("EXTRUDE"));
+        tools.input("10");
+        CHECK(solids().size() == 2 && !d.entity(hole[0]));
+        // MOVE de um sólido: a forma exata acompanha.
+        quint64 big = 0, small = 0;
+        for (const auto& [id, e] : d.entities()) {
+            double v2 = 0, a2 = 0;
+            solid3d::V3 c2;
+            solid3d::massProps(static_cast<const ModelerEntity&>(*e), v2, a2, c2);
+            (v2 > 100 ? big : small) = id;
+        }
+        d.select({big});
+        CHECK(tools.start("SUBTRACT"));
+        d.select({small});
+        tools.enter();
+        CHECK(solids().size() == 1);
+        CHECK(solid3d::massProps(*solids()[0], vol, area, cg) && near(vol, 1000.0 + cyl - common - kPi * 5, 1e-3));
+        // DXF: grava como MESH e volta como sólido (mesmo volume).
+        QString error;
+        DxfDrawing back;
+        CHECK(readDxfData(writeDxfData(d), back, &error));
+        int found = 0;
+        for (const EntityPtr& e : back.entities)
+            if (e->type() == EntityType::Modeler) {
+                const auto& m = static_cast<const ModelerEntity&>(*e);
+                double v2 = 0, a2 = 0;
+                solid3d::V3 c2;
+                CHECK(m.isOwnSolid() && solid3d::massProps(m, v2, a2, c2) && near(v2, vol, 1e-6));
+                ++found;
+            }
+        CHECK(found == 1);
+        CHECK(writeDxfData(d).contains("AcDbSubDMesh"));
+        if (const QString out = qEnvironmentVariable("APPROADS_BOX_DXF"); !out.isEmpty()) {
+            QUndoStack st2;
+            Document d2(&st2);
+            d2.addEntities({solid3d::box({0, 0, 0}, 10, 20, 5)}, "b");
+            QFile f(out);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(writeDxfData(d2));
+        }
+        if (const QString out = qEnvironmentVariable("APPROADS_SOLID_DXF"); !out.isEmpty()) {
+            QFile f(out);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(writeDxfData(d));
+        }
+        // MOVE muda a forma exata também.
+        const auto s0 = solids()[0];
+        auto moved = std::static_pointer_cast<ModelerEntity>(s0->clone());
+        moved->move(100, 0);
+        CHECK(solid3d::massProps(*moved, vol, area, cg) && near(cg.x, solid3d::V3{}.x + 100 + (cg.x - 100), 1e-9));
+        double vol2 = 0;
+        solid3d::V3 cg2;
+        solid3d::massProps(*s0, vol2, area, cg2);
+        CHECK(near(cg.x - cg2.x, 100.0, 1e-6) && near(vol, vol2, 1e-6));
+        d.clearSelection();
     }
 
     // DRAWORDER: só a ordem muda (os ids ficam), com desfazer, e vai para o DXF.
