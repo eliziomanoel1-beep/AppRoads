@@ -44,6 +44,7 @@ struct AppOptions {
     bool viewCube = true;
     bool ucsIcon = true;
     bool reverseWheel = false;
+    int zoomFactor = 60; // ZOOMFACTOR (3 a 100): quanto cada passo da rodinha aproxima
     // Selection
     int pickbox = 6;
     int gripSize = 5;

@@ -1397,6 +1397,17 @@ bool MainWindow::runModeCommand(const QString& name, const QString& args)
         toggle(m_cycleAction);
     } else if (isOneOf(name, {"OSNAP", "OS", "DDOSNAP", "-OSNAP"})) {
         openOsnapSettings();
+    } else if (isOneOf(name, {"ZOOMFACTOR", "FATORZOOM"})) {
+        bool ok = false;
+        int v = args.trimmed().toInt(&ok);
+        if (!ok)
+            v = QInputDialog::getInt(this, QStringLiteral("ZOOMFACTOR"), tr("Mouse wheel zoom speed (3 to 100, AutoCAD default 60):"),
+                                     appOptions().zoomFactor, 3, 100, 1, &ok);
+        if (ok) {
+            appOptions().zoomFactor = std::clamp(v, 3, 100);
+            appOptions().save();
+            m_commandLine->print(tr("ZOOMFACTOR = %1").arg(appOptions().zoomFactor));
+        }
     } else if (isOneOf(name, {"OPTIONS", "OP", "PREFERENCES", "CONFIG", "OPCOES", "OPÇÕES"})) {
         bool ok = false;
         const int tab = args.toInt(&ok); // "OPTIONS 3": abre já na 3ª aba

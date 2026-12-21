@@ -3031,7 +3031,8 @@ void DrawingView::wheelEvent(QWheelEvent* event)
     if (appOptions().reverseWheel)
         steps = -steps;
     if (steps != 0.0)
-        zoomAt(event->position(), std::pow(1.2, steps));
+        // ZOOMFACTOR como no AutoCAD: 3 a 100 (60 por padrão); cada passo aproxima 1 + ZOOMFACTOR/100.
+        zoomAt(event->position(), std::pow(1.0 + std::clamp(appOptions().zoomFactor, 3, 100) / 100.0, steps));
     event->accept();
 }
 

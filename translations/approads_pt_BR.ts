@@ -591,6 +591,10 @@
 <context>
     <name>CommandCatalog</name>
     <message>
+        <source>Sets how fast the mouse wheel zooms (3 to 100)</source>
+        <translation>Define a velocidade do zoom da rodinha do mouse (3 a 100)</translation>
+    </message>
+    <message>
         <source>Draws straight line segments</source>
         <translation>Desenha trechos de linha reta</translation>
     </message>
@@ -3757,6 +3761,14 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>ZOOMFACTOR = %1</source>
+        <translation>ZOOMFACTOR = %1</translation>
+    </message>
+    <message>
+        <source>Mouse wheel zoom speed (3 to 100, AutoCAD default 60):</source>
+        <translation>Velocidade do zoom da rodinha (3 a 100, padrão do AutoCAD 60):</translation>
+    </message>
     <message>
         <source>&lt;%1 on&gt;</source>
         <translation>&lt;%1 ligado&gt;</translation>
@@ -12041,6 +12053,10 @@ Os dados de civil (LandXML) ficam em %2</translation>
 </context>
 <context>
     <name>OptionsDialog</name>
+    <message>
+        <source>Mouse wheel zoom speed, ZOOMFACTOR (3-100):</source>
+        <translation>Velocidade do zoom da rodinha, ZOOMFACTOR (3-100):</translation>
+    </message>
     <message>
         <source>Options</source>
         <translation>Opções</translation>

@@ -41,6 +41,7 @@ void eachField(AppOptions& o, F&& f)
     f("viewCube", o.viewCube);
     f("ucsIcon", o.ucsIcon);
     f("reverseWheel", o.reverseWheel);
+    f("zoomFactor", o.zoomFactor);
     f("pickbox", o.pickbox);
     f("gripSize", o.gripSize);
     f("shiftToAdd", o.shiftToAdd);

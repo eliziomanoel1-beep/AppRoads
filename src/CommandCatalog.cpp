@@ -193,6 +193,7 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("MSPACE"), L({"MS"}), QCoreApplication::translate("CommandCatalog", "Works inside the viewport"), QString()},
         {QStringLiteral("PSPACE"), L({"PS"}), QCoreApplication::translate("CommandCatalog", "Works on the sheet"), QString()},
         {QStringLiteral("VPLOCK"), L({"TRAVARVP"}), QCoreApplication::translate("CommandCatalog", "Locks or unlocks a viewport"), QString()},
+        {QStringLiteral("ZOOMFACTOR"), L({"FATORZOOM"}), QCoreApplication::translate("CommandCatalog", "Sets how fast the mouse wheel zooms (3 to 100)"), QString()},
         {QStringLiteral("VPSCALE"), L({"ESCALAVP"}), QCoreApplication::translate("CommandCatalog", "Changes the viewport scale"), QString()},
         {QStringLiteral("PAGESETUP"), L({"CONFIGPAGINA"}), QCoreApplication::translate("CommandCatalog", "Page setup of the layout"), QStringLiteral("pagesetup")},
         {QStringLiteral("PLOT"), L({"PRINT", "IMPRIMIR"}), QCoreApplication::translate("CommandCatalog", "Prints or saves a PDF"), QStringLiteral("plot")},

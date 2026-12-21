@@ -612,6 +612,7 @@ QWidget* OptionsDialog::modelingTab()
     l->addStretch();
     QGroupBox* nav = group(tr("3D Navigation"), r);
     add(nav, check(tr("Reverse mouse wheel zoom"), m_o.reverseWheel, w));
+    add(nav, labeled(tr("Mouse wheel zoom speed, ZOOMFACTOR (3-100):"), spin(3, 100, m_o.zoomFactor, w)));
     r->addStretch();
     return w;
 }
