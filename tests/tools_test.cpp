@@ -4473,6 +4473,47 @@ int main(int argc, char* argv[])
         const auto t3 = drainage::entities(file, drainage::toXml(triple));
         CHECK(t3.size() == 1 && static_cast<const CivilEntity&>(*t3[0]).model.size() == 14);
         CHECK(drainage::headFor(triple, QStringLiteral("BNAR")).code == QStringLiteral("BNAR 10"));
+        // Esconso (qualquer ângulo, para os dois lados) com BEAA: cada tubo e o berço terminam no plano da
+        // testa, paralelo à rodovia, e não no corte reto.
+        for (double sk : {-45.0, -30.0, -15.0, 15.0, 30.0, 45.0}) {
+            drainage::Culvert sk3 = triple;
+            sk3.skew = sk;
+            sk3.inletHead = sk3.outletHead = QStringLiteral("BEAA");
+            const auto se = drainage::entities(file, drainage::toXml(sk3));
+            CHECK(se.size() == 1);
+            if (se.size() != 1)
+                continue;
+            const auto& cv = static_cast<const CivilEntity&>(*se[0]);
+            const WorldPoint Lp = sk3.leftEnd(), Rp = sk3.rightEnd();
+            const double rx = std::cos(sk3.axisDirection), ry = std::sin(sk3.axisDirection);
+            auto onFace = [&](const WorldPoint& p) {
+                return std::abs(rx * (p.y - Lp.y) - ry * (p.x - Lp.x)) < 1e-6 || std::abs(rx * (p.y - Rp.y) - ry * (p.x - Rp.x)) < 1e-6;
+            };
+            int pipeLines = 0;
+            bool allOnFace = true;
+            for (const auto& it : cv.items)
+                if (it->type() == EntityType::Line && it->props.layer == drainage::kLayer) {
+                    const auto& ln = static_cast<const LineEntity&>(*it);
+                    ++pipeLines;
+                    allOnFace = allOnFace && onFace(ln.start) && onFace(ln.end);
+                }
+            CHECK(pipeLines == 1 + 6 && allOnFace);
+            // Os tubos cortados nas duas testas paralelas: mesmo volume (só deslizam), mas os de fora andam
+            // ao longo do bueiro em sentidos opostos.
+            std::vector<double> vols, along;
+            const double ux = std::cos(sk3.direction()), uy = std::sin(sk3.direction());
+            for (size_t m = 0; m < 3 && m < cv.model.size(); ++m) {
+                double vol = 0, area = 0;
+                ModelerEntity::V3 cg;
+                if (solid3d::massProps(static_cast<const ModelerEntity&>(*cv.model[m]), vol, area, cg)) {
+                    vols.push_back(vol);
+                    along.push_back((cg.x - sk3.axis.x) * ux + (cg.y - sk3.axis.y) * uy);
+                }
+            }
+            const double full = 3.14159265358979 * (0.625 * 0.625 - 0.5 * 0.5) * 24;
+            CHECK(vols.size() == 3 && near(vols[0], full, 0.05) && near(vols[1], full, 0.05) && near(vols[2], full, 0.05)
+                  && std::abs(along[1]) < 0.05 && along[0] * along[2] < 0 && std::abs(along[0]) > 0.3);
+        }
 
         // Celular (Emenda 4): tipo de aterro pela altura, espessura da tabela e boca BNAA 12..41.
         drainage::Culvert box = c;

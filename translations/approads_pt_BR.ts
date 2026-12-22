@@ -13012,7 +13012,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Project Folder</source>
-        <translation>Pasta do Projeto</translation>
+        <translation>Pasta do projeto</translation>
     </message>
     <message>
         <source>Folder shared by the team (SETPROJECTFOLDER)</source>
@@ -13038,7 +13038,11 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>Surface Drainage</source>
         <translation>Drenagem superficial</translation>
     </message>
-    </context>
+    <message>
+        <source>style %1</source>
+        <translation type="unfinished">estilo %1</translation>
+    </message>
+</context>
 <context>
     <name>ObjectViewer</name>
     <message>
@@ -20558,7 +20562,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Elevation</source>
-        <translation>Cota</translation>
+        <translation>Elevação</translation>
     </message>
     <message>
         <source>Easting</source>
@@ -21003,6 +21007,90 @@ Area: {Area} m²</source>
     <message>
         <source>Surface drainage: device</source>
         <translation>Drenagem superficial: dispositivo</translation>
+    </message>
+<message>
+        <source>Culvert</source>
+        <translation>Bueiro</translation>
+    </message>
+    <message>
+        <source>Pipes or cells and axis</source>
+        <translation>Tubos ou células e eixo</translation>
+    </message>
+    <message>
+        <source>Headwalls and bedding</source>
+        <translation>Bocas e berço</translation>
+    </message>
+    <message>
+        <source>Pipes or cells (solid)</source>
+        <translation>Tubos ou células (sólido)</translation>
+    </message>
+    <message>
+        <source>Headwalls and bedding (solid)</source>
+        <translation>Bocas e berço (sólido)</translation>
+    </message>
+    <message>
+        <source>Flow direction arrow (upstream to downstream)</source>
+        <translation>Seta do escoamento (montante para jusante)</translation>
+    </message>
+    <message>
+        <source>Flow direction arrow</source>
+        <translation>Seta do escoamento</translation>
+    </message>
+    <message>
+        <source>Culvert label</source>
+        <translation>Rótulo do bueiro</translation>
+    </message>
+    <message>
+        <source>Device (BSTC 100...)</source>
+        <translation>Dispositivo (BSTC 100...)</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>Inlet invert elevation</source>
+        <translation>Cota de fundo a montante</translation>
+    </message>
+    <message>
+        <source>Outlet invert elevation</source>
+        <translation>Cota de fundo a jusante</translation>
+    </message>
+    <message>
+        <source>Skew (degrees)</source>
+        <translation>Esconsidade (graus)</translation>
+    </message>
+    <message>
+        <source>Number of lines</source>
+        <translation>Número de linhas</translation>
+    </message>
+    <message>
+        <source>Headwalls</source>
+        <translation>Bocas</translation>
+    </message>
+    <message>
+        <source>Has bedding</source>
+        <translation>Possui berço</translation>
+    </message>
+    <message>
+        <source>Bedding type</source>
+        <translation>Tipo de berço</translation>
+    </message>
+    <message>
+        <source>Bedding volume</source>
+        <translation>Volume do berço</translation>
+    </message>
+    <message>
+        <source>Fill over the culvert</source>
+        <translation>Recobrimento sobre o bueiro</translation>
+    </message>
+    <message>
+        <source>Pipe class / fill type</source>
+        <translation>Classe do tubo / tipo de aterro</translation>
+    </message>
+    <message>
+        <source>Check (meets / does not meet)</source>
+        <translation>Verificação (atende / não atende)</translation>
     </message>
 </context>
 <context>
@@ -22827,7 +22915,19 @@ Area: {Area} m²</source>
         <source>no channel of its own: the water runs on the pavement</source>
         <translation>sem canal próprio: a água corre no pavimento</translation>
     </message>
-    </context>
+    <message>
+        <source>Road axis from the inlet (m)</source>
+        <translation>Eixo da rodovia a partir da entrada (m)</translation>
+    </message>
+    <message>
+        <source>Invert at road axis</source>
+        <translation>Cota de fundo no eixo da rodovia</translation>
+    </message>
+    <message>
+        <source>Cover at road axis (m)</source>
+        <translation>Recobrimento no eixo da rodovia (m)</translation>
+    </message>
+</context>
 <context>
     <name>export3d</name>
     <message>
@@ -23423,7 +23523,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Alignments</source>
-        <translation>Alinhamentos (eixos)</translation>
+        <translation>Alinhamentos</translation>
     </message>
     <message>
         <source>Alignments: stations and labels</source>
@@ -23868,11 +23968,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Pipe Networks</source>
-        <translation>Redes de Tubos</translation>
+        <translation>Redes de tubulação</translation>
     </message>
     <message>
         <source>Pressure Networks</source>
-        <translation>Redes de Pressão</translation>
+        <translation>Redes de pressão</translation>
     </message>
     <message>
         <source>Corridors</source>
@@ -23880,11 +23980,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Sample Line Groups</source>
-        <translation>Grupos de Sample Lines</translation>
+        <translation>Grupos de linhas de amostra</translation>
     </message>
     <message>
         <source>View Frame Groups</source>
-        <translation>Grupos de View Frames</translation>
+        <translation>Grupos de quadros de vista</translation>
     </message>
     <message>
         <source>the folder does not exist</source>
@@ -24154,7 +24254,7 @@ O objeto mantém as coordenadas dele e pode aparecer no lugar errado. Referencia
     </message>
     <message>
         <source>Set Project Folder...</source>
-        <translation>Definir Pasta do Projeto...</translation>
+        <translation>Definir a pasta do projeto...</translation>
     </message>
     <message>
         <source>Associate Project to Current Drawing</source>
@@ -24178,11 +24278,11 @@ O objeto mantém as coordenadas dele e pode aparecer no lugar errado. Referencia
     </message>
     <message>
         <source>Open Project Folder</source>
-        <translation>Abrir Pasta do Projeto</translation>
+        <translation>Abrir a pasta do projeto</translation>
     </message>
     <message>
         <source>Zoom to</source>
-        <translation>Zoom até</translation>
+        <translation>Zoom nele</translation>
     </message>
     <message>
         <source>Promote (stop following the original)</source>
@@ -24313,7 +24413,7 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     </message>
     <message>
         <source>Elevation</source>
-        <translation>Cota</translation>
+        <translation>Elevação</translation>
     </message>
     <message>
         <source>Description</source>
@@ -24400,4 +24500,8 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
         <translation>Cotas - %1</translation>
     </message>
 </context>
-</TS>
+<context><name>Dr</name><message>
+        <source>%1, %2 m</source>
+        <translation>%1, %2 m</translation>
+    </message>
+</context></TS>

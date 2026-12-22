@@ -104,6 +104,15 @@ public:
     // Alças (grips) do objeto selecionado: clicar numa e levar até outro ponto
     // edita o objeto (vértice, ponta, raio, canto...), como no AutoCAD.
     virtual void grips(std::vector<WorldPoint>&) const {}
+    // Forma de cada alça (mesma ordem de grips), para objetos que dizem o que cada uma faz:
+    // 0 = quadrado, 1 = seta (esticar na direção dir), 2 = mover ao longo de dir (seta dupla),
+    // 3 = girar. Vazio = todas quadradas.
+    struct GripShape
+    {
+        int shape = 0;
+        WorldPoint dir{1, 0};
+    };
+    virtual void gripShapes(std::vector<GripShape>&) const {}
     // Leva a alça index até o ponto. false se não deu (o objeto fica como estava).
     virtual bool moveGrip(int, const WorldPoint&) { return false; }
 

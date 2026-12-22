@@ -1610,7 +1610,7 @@ static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, 
             pipeEntities(file, n, out, st, civil);
     }
     else if (t == drainage::kCollection)
-        return drainage::entities(file, xml);
+        return drainage::entities(file, xml, true, civil);
     else if (t == surfdrain::kCollection)
         return surfdrain::entities(file, xml, civil);
     return out;

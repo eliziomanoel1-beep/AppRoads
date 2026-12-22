@@ -149,6 +149,18 @@ std::deque<KindDef>& kindList()
                          {L("pipe"), QT_TRANSLATE_NOOP("civilstyle", "Pipe label"), L("Label.Pipe")}};
         v.push_back(pn);
 
+        KindDef cv;
+        cv.kind = L("Culvert");
+        cv.label = QT_TRANSLATE_NOOP("civilstyle", "Culvert");
+        cv.icon = "culvertpipe";
+        cv.components = {comp("body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells and axis"), "IM-DRAI-CULV"),
+                         comp("headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding"), "IM-DRAI-CULV-HEAD"),
+                         comp("model.body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells (solid)"), "IM-DRAI-CULV", true, "model"),
+                         comp("model.headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding (solid)"), "IM-DRAI-CULV-HEAD", true, "model"),
+                         comp("flowArrow", QT_TRANSLATE_NOOP("civilstyle", "Flow direction arrow (upstream to downstream)"), "IM-DRAI-CULV-TEXT"),
+                         comp("section.flowArrow", QT_TRANSLATE_NOOP("civilstyle", "Flow direction arrow"), "IM-DRAI-CULV-TEXT", true, "section")};
+        cv.labelSlots = {{L("label"), QT_TRANSLATE_NOOP("civilstyle", "Culvert label"), L("Label.Culvert")}};
+        v.push_back(cv);
         KindDef sl;
         sl.kind = L("SampleLine");
         sl.label = QT_TRANSLATE_NOOP("civilstyle", "Sample Line");
@@ -217,6 +229,11 @@ std::deque<KindDef>& kindList()
                               {L("Name"), L("Diameter"), L("Length"), L("Grade"), L("StartInvert"), L("EndInvert"), L("StartCover"),
                                L("EndCover"), L("Material"), L("Network")},
                               "{Name}  Ø{Diameter:mm.0}\nL = {Length}  i = {Grade:m/m.4}"));
+        v.push_back(labelKind("Label.Culvert", QT_TRANSLATE_NOOP("civilstyle", "Culvert"), "IM-DRAI-CULV-TEXT", 0, 2,
+                              {L("Device"), L("Station"), L("StationMeters"), L("Alignment"), L("Name"), L("Length"), L("Slope"),
+                               L("InletInvert"), L("OutletInvert"), L("Skew"), L("Lines"), L("Headwalls"), L("Bedding"),
+                               L("BeddingType"), L("BeddingVolume"), L("Cover"), L("PipeClass"), L("Status")},
+                              "{Device} - Est. {Station} - L={Length} m - i={Slope}%"));
         v.push_back(labelKind("Label.SampleLine", QT_TRANSLATE_NOOP("civilstyle", "Sample line: name"), "IM-ROAD-SAMP-TEXT", 1.0, 2,
                               {L("Name"), L("Station"), L("StationMeters"), L("Alignment")}, "{Station}"));
         v.push_back(labelKind("Label.SectionOffset", QT_TRANSLATE_NOOP("civilstyle", "Section view: offset (axis)"), "IM-ROAD-SECT-TEXT", 0, 0,
@@ -298,6 +315,20 @@ std::map<QString, FieldDef>& fieldList()
         add("StartCover", QT_TRANSLATE_NOOP("civilstyle", "Start cover"), T::Length);
         add("EndCover", QT_TRANSLATE_NOOP("civilstyle", "End cover"), T::Length);
         add("Material", QT_TRANSLATE_NOOP("civilstyle", "Material"), T::Text);
+        // Bueiros (drenagem).
+        add("Device", QT_TRANSLATE_NOOP("civilstyle", "Device (BSTC 100...)"), T::Text);
+        add("Slope", QT_TRANSLATE_NOOP("civilstyle", "Slope"), T::Grade);
+        add("InletInvert", QT_TRANSLATE_NOOP("civilstyle", "Inlet invert elevation"), T::Elevation);
+        add("OutletInvert", QT_TRANSLATE_NOOP("civilstyle", "Outlet invert elevation"), T::Elevation);
+        add("Skew", QT_TRANSLATE_NOOP("civilstyle", "Skew (degrees)"), T::Number);
+        add("Lines", QT_TRANSLATE_NOOP("civilstyle", "Number of lines"), T::Integer);
+        add("Headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls"), T::Text);
+        add("Bedding", QT_TRANSLATE_NOOP("civilstyle", "Has bedding"), T::Bool);
+        add("BeddingType", QT_TRANSLATE_NOOP("civilstyle", "Bedding type"), T::Text);
+        add("BeddingVolume", QT_TRANSLATE_NOOP("civilstyle", "Bedding volume"), T::Volume);
+        add("Cover", QT_TRANSLATE_NOOP("civilstyle", "Fill over the culvert"), T::Length);
+        add("PipeClass", QT_TRANSLATE_NOOP("civilstyle", "Pipe class / fill type"), T::Text);
+        add("Status", QT_TRANSLATE_NOOP("civilstyle", "Check (meets / does not meet)"), T::Text);
         add("Offset", QT_TRANSLATE_NOOP("civilstyle", "Offset"), T::Length);
         add("Side", QT_TRANSLATE_NOOP("civilstyle", "Side (L/R)"), T::Text);
         add("Radius", QT_TRANSLATE_NOOP("civilstyle", "Radius"), T::Length);
@@ -999,7 +1030,7 @@ QString kindOfItem(const QByteArray& xml)
         return QString();
     static const std::pair<const char*, const char*> tags[] = {{"<Alignments", "Alignment"}, {"<Surfaces", "Surface"},
                                                                {"<CgPoints", "Point"},       {"<Parcels", "Parcel"},
-                                                               {"<PipeNetworks", "PipeNetwork"},
+                                                               {"<PipeNetworks", "PipeNetwork"}, {"<InfoModelDrainage ", "Culvert"},
                                                                {"<InfoModelSurfaceDrainage", "SurfaceDrain"}};
     qsizetype best = -1;
     QString kind;

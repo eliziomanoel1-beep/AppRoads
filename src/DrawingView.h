@@ -456,7 +456,8 @@ private:
         // Polilinha: vértice (-1 = não é polilinha) ou meio de trecho (segment >= 0).
         int vertex = -1;
         int segment = -1;
-        double dirAngle = 0.0; // direção do trecho na tela (alça retangular do meio)
+        double dirAngle = 0.0; // direção do trecho na tela (alça retangular do meio) ou da seta (shape)
+        int shape = 0;         // Entity::GripShape::shape: 0 quadrado, 1 seta, 2 seta dupla, 3 girar
         // O que a alça quente faz: 0 = esticar, 1 = adicionar vértice depois de "vertex",
         // 2 = transformar o trecho "segment" num arco pelo cursor.
         int mode = 0;
