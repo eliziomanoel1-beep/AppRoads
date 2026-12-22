@@ -2,6 +2,7 @@
 
 #include "CivilEntity.h"
 #include "Geodesy.h"
+#include "ImageDetail.h"
 #include "MapTiles.h"
 #include "Theme.h"
 
@@ -163,6 +164,8 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     m_tools->setPicker([this](const WorldPoint& p) { return entityAt(p); });
     m_tileStore = new TileStore(this);
     connect(m_tileStore, &TileStore::tileReady, this, qOverload<>(&QWidget::update));
+    m_imageDetail = new ImageDetail(this);
+    connect(m_imageDetail, &ImageDetail::ready, this, qOverload<>(&QWidget::update));
 }
 
 DrawingView::~DrawingView()
@@ -172,6 +175,7 @@ DrawingView::~DrawingView()
     m_vao.destroy();
     delete m_program;
     m_textures.clear();
+    m_imageDetail->clear();
     m_tileTextures.clear();
     m_imageVbo.destroy();
     m_imageVao.destroy();
@@ -2001,6 +2005,7 @@ void DrawingView::drawImageList(const std::vector<PlacedImage>& placed)
     QOpenGLVertexArrayObject::Binder binder(&m_imageVao);
     m_imageVbo.bind();
     std::set<qint64> used;
+    std::map<qint64, int> places; // a mesma imagem em vários lugares (viewports)
     const qreal dpr = devicePixelRatioF();
     for (const PlacedImage& pi : placed) {
         const ImageEntity* img = pi.image;
@@ -2022,17 +2027,44 @@ void DrawingView::drawImageList(const std::vector<PlacedImage>& placed)
             const WorldPoint q = pi.transform.isIdentity() ? c[i] : pi.transform.apply(c[i]);
             project(q.x, q.y, pi.transform.isIdentity() ? img->elevation : 0.0, x[i], y[i]);
         }
-        // UV: (0,0) = pixel de cima à esquerda.
-        const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        float data[6 * 4];
-        const int order[6] = {0, 1, 2, 0, 2, 3};
-        for (int k = 0; k < 6; ++k) {
-            const int i = order[k];
-            data[k * 4 + 0] = x[i];
-            data[k * 4 + 1] = y[i];
-            data[k * 4 + 2] = uv[i][0];
-            data[k * 4 + 3] = uv[i][1];
+        // UV: (0,0) = pixel de cima à esquerda. A vista não tem perspectiva: um ponto da
+        // imagem na tela é o canto de cima à esquerda mais uma parte de cada lado.
+        const QPointF corner(x[3], y[3]), across(x[2] - x[3], y[2] - y[3]), down(x[0] - x[3], y[0] - y[3]);
+        ImageDetail::Patch detail;
+        if (const double det = across.x() * down.y() - across.y() * down.x(); std::abs(det) > 1e-12) {
+            QRectF window(0, 0, width(), height());
+            if (pi.clip)
+                window = window.intersected(*pi.clip);
+            Box seen;
+            for (const QPointF& s : {window.topLeft(), window.topRight(), window.bottomRight(), window.bottomLeft()}) {
+                const QPointF q = QPointF((s.x() - width() / 2.0) / m_pixelsPerMeter, (height() / 2.0 - s.y()) / m_pixelsPerMeter) - corner;
+                seen.add(WorldPoint{(q.x() * down.y() - q.y() * down.x()) / det, (across.x() * q.y() - across.y() * q.x()) / det});
+            }
+            const QSize file = img->pixelSize();
+            const double dots = std::max(std::hypot(across.x(), across.y()) / std::max(1, file.width()), std::hypot(down.x(), down.y()) / std::max(1, file.height()))
+                                * m_pixelsPerMeter * dpr;
+            if (!window.isEmpty() && dots > 0)
+                detail = m_imageDetail->patch(QStringLiteral("%1|%2").arg(key).arg(++places[key]), img->path, file, image->size(),
+                                              QRectF(QPointF(seen.minX, seen.minY), QPointF(seen.maxX, seen.maxY)), 1.0 / dots);
         }
+        auto drawPart = [&](const QRectF& part, const QRectF& inTexture) {
+            if (part.width() <= 0 || part.height() <= 0)
+                return;
+            const QPointF at[4] = {part.bottomLeft(), part.bottomRight(), part.topRight(), part.topLeft()};
+            const QPointF uv[4] = {inTexture.bottomLeft(), inTexture.bottomRight(), inTexture.topRight(), inTexture.topLeft()};
+            float data[6 * 4];
+            const int order[6] = {0, 1, 2, 0, 2, 3};
+            for (int k = 0; k < 6; ++k) {
+                const int i = order[k];
+                const QPointF p = corner + across * at[i].x() + down * at[i].y();
+                data[k * 4 + 0] = float(p.x());
+                data[k * 4 + 1] = float(p.y());
+                data[k * 4 + 2] = float(uv[i].x());
+                data[k * 4 + 3] = float(uv[i].y());
+            }
+            m_imageVbo.allocate(data, int(sizeof(data)));
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+        };
         double opacity = 1.0 - std::clamp(img->fade, 0, 100) / 100.0;
         const Layer* imgLayer = m_doc->layer(img->props.layer);
         if (imgLayer && imgLayer->locked && s_lockFade > 0)
@@ -2053,9 +2085,22 @@ void DrawingView::drawImageList(const std::vector<PlacedImage>& placed)
                       std::max(0, int(std::ceil(r.width() * dpr))), std::max(0, int(std::ceil(r.height() * dpr))));
         }
         tex->bind(0);
-        m_imageVbo.allocate(data, int(sizeof(data)));
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+        const QRectF whole(0, 0, 1, 1);
+        if (detail.texture) {
+            // A imagem reduzida só em volta do pedaço com detalhe, sem sobrepor (transparência).
+            const QRectF& d = detail.part;
+            for (const QRectF& r : {QRectF(0, 0, 1, d.top()), QRectF(0, d.bottom(), 1, 1 - d.bottom()), QRectF(0, d.top(), d.left(), d.height()),
+                                    QRectF(d.right(), d.top(), 1 - d.right(), d.height())})
+                drawPart(r, r);
+        } else {
+            drawPart(whole, whole);
+        }
         tex->release(0);
+        if (detail.texture) {
+            detail.texture->bind(0);
+            drawPart(detail.part, whole);
+            detail.texture->release(0);
+        }
         if (pi.clip)
             glDisable(GL_SCISSOR_TEST);
     }
@@ -2064,6 +2109,7 @@ void DrawingView::drawImageList(const std::vector<PlacedImage>& placed)
     // Imagens que saíram do desenho: libera a memória da placa de vídeo.
     for (auto it = m_textures.begin(); it != m_textures.end();)
         it = used.count(it->first) ? std::next(it) : m_textures.erase(it);
+    m_imageDetail->endFrame();
 }
 
 void DrawingView::addGradientFill(std::vector<Vertex>& out, const HatchEntity& source, const Affine& transform) const
@@ -4280,6 +4326,7 @@ void DrawingView::regen()
 {
     makeCurrent();
     m_textures.clear();
+    m_imageDetail->clear();
     doneCurrent();
     m_dragging = m_windowPending = m_panning = false;
     m_lasso.clear();

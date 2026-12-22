@@ -2081,13 +2081,11 @@ const CachedImage* cachedImage(const QString& path)
         if (img.isNull()) {
             QImageReader reader(info.absoluteFilePath());
             reader.setDecideFormatFromContent(true);
-            const int limit = QImageReader::allocationLimit();
-            QImageReader::setAllocationLimit(4096); // o limite do Qt (256 MB) recusa ortofotos
+            QImageReader::setAllocationLimit(4096); // o limite do Qt (256 MB) recusa ortofotos; fica assim para os pedaços lidos depois
             c.size = reader.size();
             if (std::max(c.size.width(), c.size.height()) > kMaxSide)
                 reader.setScaledSize(c.size.scaled(kMaxSide, kMaxSide, Qt::KeepAspectRatio));
             img = reader.read();
-            QImageReader::setAllocationLimit(limit);
             if (!c.size.isValid())
                 c.size = img.size();
         }

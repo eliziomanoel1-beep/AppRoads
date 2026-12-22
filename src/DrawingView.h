@@ -471,6 +471,7 @@ private:
     std::map<qint64, std::unique_ptr<class QOpenGLTexture>> m_textures;
     std::map<qint64, std::unique_ptr<class QOpenGLTexture>> m_tileTextures;
     class TileStore* m_tileStore = nullptr;
+    class ImageDetail* m_imageDetail = nullptr; // pedaços das imagens grandes com todo o detalhe
     bool m_mapDrawn = false;
 
     mutable std::vector<TextDraw> m_texts; // textos juntados em paintGL

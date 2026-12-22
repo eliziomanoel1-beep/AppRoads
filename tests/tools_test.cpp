@@ -4880,6 +4880,30 @@ int main(int argc, char* argv[])
         CHECK(near(pl.origin.x, x) && near(pl.origin.y, y) && near(pl.u.x, 2) && near(pl.v.y, 1) && pl.error < 1e-6);
         const QImage pix = readTiff(tiff, 8192, nullptr, &err);
         CHECK(pix.size() == QSize(4, 2) && pix.pixel(2, 1) == qRgb(60, 200, 7));
+        // Um pedaço da imagem, com todos os pixels.
+        QRectF part(0.5, 0.5, 0.5, 0.5);
+        const QImage piece = readImagePart(tiff, part, 4);
+        CHECK(piece.size() == QSize(2, 1) && piece.pixel(0, 0) == pix.pixel(2, 1) && piece.pixel(1, 0) == pix.pixel(3, 1));
+        CHECK(part == QRectF(0.5, 0.5, 0.5, 0.5));
+        // Imagem maior que a da memória (8192): a impressão usa o detalhe do arquivo.
+        QImage wide(20000, 100, QImage::Format_RGB32);
+        wide.fill(Qt::white);
+        for (int py = 0; py < 100; ++py)
+            wide.setPixel(10003, py, qRgb(255, 0, 0));
+        const QString widePath = dir + QStringLiteral("/larga.png");
+        CHECK(wide.save(widePath));
+        Document wd;
+        auto we = std::make_shared<ImageEntity>(widePath, WorldPoint{0, 0}, WorldPoint{20000, 0}, WorldPoint{0, 100});
+        we->showFrame = false;
+        wd.addEntities({we}, QStringLiteral("x"));
+        PlotJob job;
+        job.pageWidth = 20;
+        job.pageHeight = 10;
+        job.toPage.tx = -9994; // 1 pixel = 1 mm: na folha, de 9994 a 10014
+        const QImage printed = plotPreview(wd, job, 200);
+        const QColor redLine = printed.pixelColor(95, 50), beside = printed.pixelColor(115, 50);
+        CHECK(redLine.red() > 240 && redLine.green() < 40);
+        CHECK(beside.green() > 240);
         QDir(dir).removeRecursively();
     }
 
