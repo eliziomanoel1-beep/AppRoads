@@ -1638,6 +1638,10 @@
         <source>List of the surface drainage devices with lengths and quantities</source>
         <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades</translation>
     </message>
+    <message>
+        <source>Replaces the surface drainage devices that do not meet their flow by the smallest one that does</source>
+        <translation>Troca os dispositivos de drenagem superficial que não atendem à vazão pelo menor que atende</translation>
+    </message>
     </context>
 <context>
     <name>CommandLine</name>
@@ -22707,7 +22711,123 @@ Area: {Area} m²</source>
         <source>%1, %2 m</source>
         <translation>%1, %2 m</translation>
     </message>
-</context>
+<message>
+        <source>Size Devices</source>
+        <translation>Dimensionar</translation>
+    </message>
+    <message>
+        <source>Replace the devices that do not meet their flow by the smallest one that does: the selected ones, or all (SURFACEDRAINSIZE)</source>
+        <translation>Troca os dispositivos que não atendem à vazão pelo menor que atende: os selecionados, ou todos (SURFACEDRAINSIZE)</translation>
+    </message>
+    <message>
+        <source>%1: no device of the library meets this flow. Shorten it with an outlet along the way.</source>
+        <translation>%1: nenhum dispositivo da biblioteca atende a esta vazão. Encurte o trecho com uma saída no caminho.</translation>
+    </message>
+    <message>
+        <source>%1 replaced by %2.</source>
+        <translation>%1 trocado por %2.</translation>
+    </message>
+    <message>
+        <source>Size Surface Drainage Devices</source>
+        <translation>Dimensionar dispositivos de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINSIZE: every device with a given flow already meets it.</source>
+        <translation>SURFACEDRAINSIZE: todos os dispositivos com vazão informada já atendem.</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINSIZE: the selected devices need no change. Clear the selection to check all of them.</source>
+        <translation>SURFACEDRAINSIZE: os dispositivos selecionados não precisam de troca. Limpe a seleção para verificar todos.</translation>
+    </message>
+    <message>
+        <source>not given</source>
+        <translation>não informado</translation>
+    </message>
+    <message>
+        <source>Contributing width:</source>
+        <translation>Largura do implúvio:</translation>
+    </message>
+    <message>
+        <source>Runoff coefficient:</source>
+        <translation>Coef. de escoamento:</translation>
+    </message>
+    <message>
+        <source>Rainfall intensity:</source>
+        <translation>Intensidade da chuva:</translation>
+    </message>
+    <message>
+        <source>Extra flow:</source>
+        <translation>Vazão extra:</translation>
+    </message>
+    <message>
+        <source>Erase Surface Drainage Device</source>
+        <translation>Apagar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Connected to %1: position and direction follow its flow.</source>
+        <translation>Ligado a %1: a posição e a direção seguem a água que sai dele.</translation>
+    </message>
+    <message>
+        <source>Connected to %1.</source>
+        <translation>Ligado a %1.</translation>
+    </message>
+    <message>
+        <source>Water</source>
+        <translation>Água</translation>
+    </message>
+    <message>
+        <source>Receives from</source>
+        <translation>Recebe de</translation>
+    </message>
+    <message>
+        <source>Discharges into</source>
+        <translation>Deságua em</translation>
+    </message>
+    <message>
+        <source>nothing (free end)</source>
+        <translation>nada (ponta livre)</translation>
+    </message>
+    <message>
+        <source>Velocity / limit (m/s)</source>
+        <translation>Velocidade / limite (m/s)</translation>
+    </message>
+    <message>
+        <source>Water depth (cm)</source>
+        <translation>Lâmina d'água (cm)</translation>
+    </message>
+    <message>
+        <source>Critical length (m)</source>
+        <translation>Comprimento crítico (m)</translation>
+    </message>
+    <message>
+        <source>overflows</source>
+        <translation>transborda</translation>
+    </message>
+    <message>
+        <source>velocity above the limit</source>
+        <translation>velocidade acima do limite</translation>
+    </message>
+    <message>
+        <source>low point along the way</source>
+        <translation>ponto baixo no caminho</translation>
+    </message>
+    <message>
+        <source>use %1</source>
+        <translation>use %1</translation>
+    </message>
+    <message>
+        <source>Does not meet: %1</source>
+        <translation>Não atende: %1</translation>
+    </message>
+    <message>
+        <source>flow not given</source>
+        <translation>vazão não informada</translation>
+    </message>
+    <message>
+        <source>no channel of its own: the water runs on the pavement</source>
+        <translation>sem canal próprio: a água corre no pavimento</translation>
+    </message>
+    </context>
 <context>
     <name>export3d</name>
     <message>

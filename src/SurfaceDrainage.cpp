@@ -4,6 +4,7 @@
 #include "CivilStyles.h"
 #include "Drainage.h"
 #include "Solid3D.h"
+#include "SurfaceFlow.h"
 
 #include <QCoreApplication>
 #include <QDomDocument>
@@ -679,6 +680,9 @@ QByteArray toXml(const Drain& d)
     e.setAttribute(QStringLiteral("sampling"), n(d.sampling));
     e.setAttribute(QStringLiteral("flip"), d.flip ? 1 : 0);
     e.setAttribute(QStringLiteral("direction"), QString::number(d.direction, 'g', 17));
+    for (const auto& [key, value] : {std::pair{"catchWidth", d.catchWidth}, {"runoff", d.runoff}, {"rainfall", d.rainfall}, {"extraFlow", d.extraFlow}})
+        if (value > 0)
+            e.setAttribute(QLatin1String(key), n(value));
     for (const Vertex& v : d.points) {
         QDomElement p = doc.createElement(QStringLiteral("Vertex"));
         p.setAttribute(QStringLiteral("e"), n(v.p.x));
@@ -708,6 +712,10 @@ bool fromXml(const QByteArray& xml, Drain& d)
     d.sampling = e.attribute(QStringLiteral("sampling"), QStringLiteral("5")).toDouble();
     d.flip = e.attribute(QStringLiteral("flip")).toInt() != 0;
     d.direction = e.attribute(QStringLiteral("direction")).toDouble();
+    d.catchWidth = e.attribute(QStringLiteral("catchWidth")).toDouble();
+    d.runoff = e.attribute(QStringLiteral("runoff")).toDouble();
+    d.rainfall = e.attribute(QStringLiteral("rainfall")).toDouble();
+    d.extraFlow = e.attribute(QStringLiteral("extraFlow")).toDouble();
     for (QDomElement p = e.firstChildElement(QStringLiteral("Vertex")); !p.isNull(); p = p.nextSiblingElement(QStringLiteral("Vertex")))
         d.points.push_back({{p.attribute(QStringLiteral("e")).toDouble(), p.attribute(QStringLiteral("n")).toDouble()},
                             p.attribute(QStringLiteral("z")).toDouble(), p.attribute(QStringLiteral("fixed")).toInt() != 0});
@@ -831,10 +839,16 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     const bool inlet = dev && (dev->family.startsWith(QLatin1String("EDA")) || dev->family.startsWith(QLatin1String("CC")));
     obj->props.layer = inlet ? kLayerInlet : kLayer;
     obj->xinfo = landxml::tag(file) + QLatin1Char('|') + d.name;
+    const Measure m = measure(d, tin);
+    const Flow flow = dev ? flowOf(file, d, civil) : Flow();
+    const bool failing = flow.overflow || flow.erosion || m.lowPoints > 0;
     auto plan = [&](std::shared_ptr<Entity> e, const char* key, bool snap = false) {
         if (auto p = civilstyle::apply(std::move(e), style, QString::fromLatin1(key))) {
             if (inlet && p->props.layer == kLayer)
                 p->props.layer = kLayerInlet;
+            // Não atende: a linha de fluxo e as setas ficam vermelhas na planta.
+            if (failing && (!qstrcmp(key, "invert") || !qstrcmp(key, "arrows")))
+                p->props.color = Color::fromIndex(1);
             if (snap)
                 obj->snapItems.push_back(obj->items.size());
             obj->items.push_back(p);
@@ -846,7 +860,6 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
             if (auto p = civilstyle::apply(std::move(e), style, lining ? QStringLiteral("model.lining") : material == QLatin1String("stone") ? QStringLiteral("model.stone") : QStringLiteral("model.concrete")))
                 obj->model.push_back(p);
     };
-    const Measure m = measure(d, tin);
     double arrow = 1.0; // tamanho da seta (m)
     WorldPoint labelAt{path.front().x, path.front().y};
     double labelAngle = 0;
@@ -1056,6 +1069,39 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     } else {
         info(gcat, Dr::tr("Elevation"), num(path.front().z, 3));
         info(gcat, Dr::tr("Direction (°)"), num(d.direction * 180 / kPi, 2));
+    }
+    // Rede e vazão.
+    const QString ncat = Dr::tr("Water"), dash = QStringLiteral("-");
+    const auto names = [&](const std::vector<QString>& v) {
+        QStringList l(v.begin(), v.end());
+        return l.isEmpty() ? dash : l.join(QStringLiteral(", "));
+    };
+    const bool ends = !dev->linear && !dev->family.startsWith(QLatin1String("EDA")); // caixas e dissipadores entregam ao bueiro ou ao terreno
+    info(ncat, Dr::tr("Receives from"), names(flow.upstream));
+    if (!ends)
+        info(ncat, Dr::tr("Discharges into"), flow.downstream.empty() ? Dr::tr("nothing (free end)") : names(flow.downstream));
+    if (flow.out > 0)
+        info(ncat, Dr::tr("Design flow (m³/s)"), num(flow.out, 4));
+    if (const Channel ch = channelOf(*dev); ch.valid) {
+        info(ncat, Dr::tr("Capacity (m³/s)"), num(flow.minCapacity, 4));
+        if (!ch.chute && flow.maxVelocity > 0)
+            info(ncat, Dr::tr("Velocity / limit (m/s)"), QStringLiteral("%1 / %2").arg(num(flow.maxVelocity, 2), num(ch.maxVelocity, 2)));
+        if (flow.depth > 0)
+            info(ncat, Dr::tr("Water depth (cm)"), num(flow.depth * 100, 1));
+        if (flow.criticalLength > 0)
+            info(ncat, Dr::tr("Critical length (m)"), num(flow.criticalLength, 1));
+        QStringList why;
+        if (flow.overflow)
+            why << Dr::tr("overflows");
+        if (flow.erosion)
+            why << Dr::tr("velocity above the limit");
+        if (m.lowPoints > 0)
+            why << Dr::tr("low point along the way");
+        if (!flow.suggestion.isEmpty())
+            why << Dr::tr("use %1").arg(flow.suggestion);
+        info(ncat, Dr::tr("Check"), failing ? Dr::tr("Does not meet: %1").arg(why.join(QStringLiteral("; "))) : flow.out > 0 ? Dr::tr("Meets") : Dr::tr("flow not given"));
+    } else if (dev->linear) {
+        info(ncat, Dr::tr("Check"), Dr::tr("no channel of its own: the water runs on the pavement"));
     }
     for (const auto& [k, v] : dev->dims)
         info(dcat, k, num(v, std::abs(v - std::round(v)) > 1e-9 ? 1 : 0));

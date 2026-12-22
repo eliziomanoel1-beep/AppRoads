@@ -35,6 +35,7 @@
 #include "../src/Export3D.h"
 #include "../src/Drainage.h"
 #include "../src/SurfaceDrainage.h"
+#include "../src/SurfaceFlow.h"
 #include "../src/CivilStyles.h"
 #include <QFileInfo>
 #include <QPainter>
@@ -4301,6 +4302,83 @@ int main(int argc, char* argv[])
                     }
         }
         CHECK(surfdrain::catalog().size() == 206);
+        // Hidráulica: seção triangular de concreto conferida à mão (Manning, n = 0,015).
+        {
+            const surfdrain::Device& stc = *surfdrain::device("STC 150-30");
+            const auto full = surfdrain::sectionAt(stc, surfdrain::channelOf(stc).full);
+            const double A = 1.5 * 0.3 / 2, P = std::hypot(1.2, 0.3) + std::hypot(0.3, 0.3);
+            CHECK(std::abs(full.area / A - 1) < 0.02 && std::abs(full.perimeter / P - 1) < 0.02);
+            const double q = A * std::pow(A / P, 2.0 / 3) * std::sqrt(0.01) / 0.015;
+            CHECK(std::abs(surfdrain::capacity(stc, 0.01) / q - 1) < 0.03);
+            const double h = surfdrain::normalDepth(stc, 0.01, q / 2);
+            CHECK(h > 0.2 && h < 0.3 && surfdrain::normalDepth(stc, 0.01, q * 1.1) < 0);
+            CHECK(std::abs(surfdrain::velocity(stc, 0.01, q / 2) * surfdrain::sectionAt(stc, h).area - q / 2) < 1e-6);
+            // Descida: Q = 2,07 L^0,9 H^1,6.
+            CHECK(std::abs(surfdrain::capacity(*surfdrain::device("DAD 60-36"), 0.6) - 2.07 * std::pow(0.6, 0.9) * std::pow(0.36, 1.6)) < 1e-9);
+            for (const surfdrain::Device& dev : surfdrain::catalog())
+                // MFC 05 a 08 são só o meio-fio (a água corre no pavimento); a TSS é uma laje.
+                CHECK(!dev.linear || dev.family == "TSS" || (dev.family == "MFC" && dev.code >= "MFC 05") || surfdrain::capacity(dev, 0.02) > 0);
+        }
+        // Rede: sarjeta -> entrada -> descida -> dissipador, encaixados.
+        {
+            std::map<QString, QByteArray> civil;
+            auto put = [&](const surfdrain::Drain& x) { civil[surfdrain::fileName(x)] = surfdrain::toXml(x); };
+            surfdrain::Drain s;
+            s.name = s.code = "STC 100-20";
+            s.points = {{{0, 0}, 11, false}, {{100, 0}, 10, false}};
+            s.catchWidth = 10;
+            s.runoff = 0.9;
+            s.rainfall = 150;
+            put(s);
+            const double own = 0.9 * 150 * 10 * 100 / 3.6e6;
+            surfdrain::Flow f = surfdrain::flowOf(surfdrain::fileName(s), s, &civil);
+            CHECK(std::abs(f.own - own) < 1e-9 && f.downstream.empty() && f.criticalLength > 0);
+            CHECK(f.overflow == (f.criticalLength < 100));
+            surfdrain::Drain e;
+            e.name = e.code = "EDA 10 A";
+            const auto end = surfdrain::nearestPort({100.1, 0}, 0.25, civil, true);
+            CHECK(end && end->name == s.name && near(end->port.direction, 0));
+            surfdrain::attach(e, end->port);
+            put(e);
+            CHECK(e.points[0].p.x > 100.5 && !e.flip);
+            // Desenhada ao contrário, a seção fica do outro lado da água: a entrada espelha.
+            surfdrain::Drain r = s, m;
+            std::reverse(r.points.begin(), r.points.end());
+            m.code = e.code;
+            surfdrain::attach(m, surfdrain::ports(r, nullptr).front());
+            CHECK(m.flip && near(m.points[0].p.x, e.points[0].p.x) && surfdrain::ports(m, nullptr).back().p.y > 1);
+            const auto out = surfdrain::ports(e, nullptr).back();
+            CHECK(out.out && out.invert && out.z < 9.5 && out.p.y < -1);
+            surfdrain::Drain c;
+            c.name = c.code = "DAD 60-36";
+            c.points = {{out.p, out.z, true}, {{out.p.x, out.p.y - 6}, out.z - 4, true}};
+            put(c);
+            surfdrain::Drain b;
+            b.name = b.code = "DED 03 A";
+            surfdrain::attach(b, surfdrain::nearestPort(c.points[1].p, 0.25, civil, true)->port);
+            put(b);
+            CHECK(near(b.points[0].p.y, c.points[1].p.y) && near(b.direction, -std::acos(0.0)));
+            f = surfdrain::flowOf(surfdrain::fileName(c), c, &civil);
+            CHECK(std::abs(f.in - own) < 1e-9 && f.upstream.size() == 1 && f.downstream.size() == 1);
+            CHECK(std::abs(surfdrain::flowOf(surfdrain::fileName(b), b, &civil).out - own) < 1e-9);
+            CHECK(surfdrain::connected({surfdrain::fileName(s)}, civil).size() == 4);
+            // A sarjeta muda de ponta: a entrada, a descida (só o começo) e nada mais vão junto.
+            surfdrain::Drain longer = s;
+            longer.points[1].p.x = 103;
+            const auto moved = surfdrain::follow(surfdrain::fileName(s), s, longer, civil);
+            CHECK(moved.size() == 2 && near(moved.at(surfdrain::fileName(e)).points[0].p.x, e.points[0].p.x + 3));
+            CHECK(near(moved.at(surfdrain::fileName(c)).points[0].p.x, out.p.x + 3) && near(moved.at(surfdrain::fileName(c)).points[1].p.x, out.p.x));
+            // Chuva forte: transborda, e a sugestão atende.
+            s.rainfall = 1000;
+            f = surfdrain::flowOf(surfdrain::fileName(s), s, &civil);
+            CHECK(f.overflow && !f.suggestion.isEmpty());
+            surfdrain::Drain bigger = s;
+            bigger.code = f.suggestion;
+            f = surfdrain::flowOf(surfdrain::fileName(s), bigger, &civil);
+            CHECK(!f.overflow && !f.erosion);
+            surfdrain::Drain back;
+            CHECK(surfdrain::fromXml(surfdrain::toXml(s), back) && near(back.catchWidth, 10) && near(back.rainfall, 1000) && near(back.runoff, 0.9));
+        }
     }
 
     // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.

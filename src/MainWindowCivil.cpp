@@ -1142,6 +1142,8 @@ void MainWindow::createCivilRibbon()
                    run("SURFACEDRAINSCHEDULE"));
     surf->addSmall(ic("civ_editculvert"), DrainageText::tr("Edit Device"), DrainageText::tr("Edit the selected surface drainage device; double-click does the same (EDITSURFACEDRAIN)"),
                    run("EDITSURFACEDRAIN"));
+    surf->addSmall(ic("civ_culvertsize"), DrainageText::tr("Size Devices"), DrainageText::tr("Replace the devices that do not meet their flow by the smallest one that does: the selected ones, or all (SURFACEDRAINSIZE)"),
+                   run("SURFACEDRAINSIZE"));
     RibbonPanel* drLib = m_ribbon->addPanel(drainage, DrainageText::tr("Library"));
     drLib->addLarge(ic("civ_drainlib"), DrainageText::tr("DNIT Library"), DrainageText::tr("Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)"),
                     run("DRAINAGELIBRARY"));

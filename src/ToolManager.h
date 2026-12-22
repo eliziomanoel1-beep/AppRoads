@@ -67,6 +67,8 @@ public:
     // Como achar o objeto sob um ponto (dado pela área de desenho; usado pelo MA).
     void setPicker(std::function<quint64(const WorldPoint&)> picker) { m_picker = std::move(picker); }
     // Abre a caixa de texto no desenho (TEXT/MTEXT); sem isto, o texto é pela linha de comando.
+    // Chamado ao apagar objetos (no mesmo passo de desfazer): recebe os objetos apagados.
+    void setErased(std::function<void(const std::vector<EntityPtr>&)> f) { m_erased = std::move(f); }
     void setTextEditor(std::function<void(const WorldPoint&)> editor) { m_textEditor = std::move(editor); }
     // Caixa de texto do MLEADER: open(canto superior esquerdo, altura, fonte, ângulo); close fecha
     // sem gravar (o texto veio pela linha de comando). O texto volta por mleaderText().
@@ -489,6 +491,7 @@ private:
     double m_arrayFill = 360.0;
 
     std::function<quint64(const WorldPoint&)> m_picker;
+    std::function<void(const std::vector<EntityPtr>&)> m_erased;
     std::function<void(const WorldPoint&)> m_textEditor;
     std::function<void(const WorldPoint&, const WorldPoint&)> m_windowDone;
     std::function<void(const std::vector<WorldPoint>&)> m_pointsDone;

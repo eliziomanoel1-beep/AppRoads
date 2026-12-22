@@ -410,8 +410,10 @@ private:
     // Drenagem superficial (MainWindowSurfaceDrainage.cpp): sarjetas, valetas, descidas, caixas... DNIT IPR-736.
     bool runSurfaceDrainageCommand(const QString& name, const QString& args);
     void surfaceDrainLibrary(const QString& start, quint64 editId);
+    void sizeSurfaceDrains();
     void saveSurfaceDrain(const surfdrain::Drain& drain, const QString& oldFile, const QString& what);
     bool surfaceDrainGripCommit(quint64 id, const EntityPtr& result);
+    void surfaceDrainsErased(const std::vector<EntityPtr>& erased);
     void drawSurfaceDrain(const surfdrain::Drain& start);
     void surfaceDrainFromObject(const surfdrain::Drain& start);
     std::vector<quint64> selectedSurfaceDrains() const;

@@ -10,6 +10,7 @@
 #include "Drainage.h"
 #include "LandXml.h"
 #include "SurfaceDrainage.h"
+#include "SurfaceFlow.h"
 #include "ToolManager.h"
 
 #include <QCheckBox>
@@ -196,6 +197,12 @@ bool MainWindow::runSurfaceDrainageCommand(const QString& name, const QString& a
         for (const auto& [f, n] : surfaces)
             if (d.surfaceFile.isEmpty() || f == last)
                 d.surfaceFile = f;
+        if (dev->linear) {
+            const QSettings s;
+            d.catchWidth = s.value(QStringLiteral("drainage/surfaceCatchWidth")).toDouble();
+            d.runoff = s.value(QStringLiteral("drainage/surfaceRunoff")).toDouble();
+            d.rainfall = s.value(QStringLiteral("drainage/surfaceRainfall")).toDouble();
+        }
         drawSurfaceDrain(d);
     } else if (name == QLatin1String("EDITSURFACEDRAIN") || name == QLatin1String("EDITARDISPOSITIVO")) {
         const auto ids = selectedSurfaceDrains();
@@ -203,12 +210,64 @@ bool MainWindow::runSurfaceDrainageCommand(const QString& name, const QString& a
             m_commandLine->print(Dr::tr("EDITSURFACEDRAIN: select a surface drainage device first."));
         else
             surfaceDrainLibrary(QString(), ids.front());
+    } else if (name == QLatin1String("SURFACEDRAINSIZE") || name == QLatin1String("DIMENSIONARDISPOSITIVO")) {
+        sizeSurfaceDrains();
     } else if (name == QLatin1String("SURFACEDRAINSCHEDULE") || name == QLatin1String("NOTADISPOSITIVOS")) {
         civilReport(int(CivilEntity::Kind::SurfaceDrain), Dr::tr("Surface Drainage Schedule"));
     } else {
         return false;
     }
     return true;
+}
+
+// Troca os canais que não atendem pelo menor dispositivo que atende (os selecionados, ou todos).
+void MainWindow::sizeSurfaceDrains()
+{
+    std::vector<QString> files;
+    for (quint64 id : selectedSurfaceDrains())
+        files.push_back(static_cast<const CivilEntity*>(m_doc->entity(id).get())->file);
+    const bool all = files.empty();
+    if (all)
+        for (const auto& [file, xml] : m_doc->civilData())
+            if (surfdrain::isSurfaceDrain(xml))
+                files.push_back(file);
+    std::map<QString, QByteArray> changes;
+    std::set<QString> taken;
+    int stuck = 0;
+    for (const QString& file : files) {
+        const auto it = m_doc->civilData().find(file);
+        surfdrain::Drain d;
+        if (it == m_doc->civilData().end() || !surfdrain::fromXml(it->second, d))
+            continue;
+        const surfdrain::Flow f = surfdrain::flowOf(file, d, &m_doc->civilData());
+        if (!f.overflow && !f.erosion)
+            continue;
+        if (f.suggestion.isEmpty()) {
+            ++stuck;
+            m_commandLine->print(Dr::tr("%1: no device of the library meets this flow. Shorten it with an outlet along the way.").arg(d.name));
+            continue;
+        }
+        const QString old = d.name;
+        const bool automatic = d.name.startsWith(d.code + QStringLiteral(" - "));
+        d.code = f.suggestion;
+        if (automatic)
+            for (int k = 1;; ++k) {
+                d.name = QStringLiteral("%1 - %2").arg(d.code).arg(k);
+                if (!m_doc->civilData().count(surfdrain::fileName(d)) && !taken.count(surfdrain::fileName(d)))
+                    break;
+            }
+        const QString to = surfdrain::fileName(d);
+        taken.insert(to);
+        if (to != file)
+            changes[file] = QByteArray();
+        changes[to] = civilstyle::carry(it->second, surfdrain::toXml(d));
+        m_commandLine->print(Dr::tr("%1 replaced by %2.").arg(old, d.name));
+    }
+    if (!changes.empty())
+        applyCivil(changes, Dr::tr("Size Surface Drainage Devices"), false);
+    else if (!stuck)
+        m_commandLine->print(all ? Dr::tr("SURFACEDRAINSIZE: every device with a given flow already meets it.")
+                                 : Dr::tr("SURFACEDRAINSIZE: the selected devices need no change. Clear the selection to check all of them."));
 }
 
 // A biblioteca: escolher o dispositivo e desenhar; com editId, as propriedades do objeto (e os vértices).
@@ -302,6 +361,27 @@ void MainWindow::surfaceDrainLibrary(const QString& start, quint64 editId)
     form->addRow(Dr::tr("Depth below the surface:"), depth);
     form->addRow(Dr::tr("Follow the surface every:"), sampling);
     form->addRow(QString(), flip);
+    // Água que chega ao longo do canal: com isso o objeto confere a própria capacidade (IPR-724).
+    auto value = [&](double v, const char* key, double hi, int decimals, const QString& suffix) {
+        auto* s = spin(0, hi, decimals, editId ? v : settings.value(QLatin1String(key)).toDouble());
+        s->setSuffix(suffix);
+        s->setSpecialValueText(Dr::tr("not given"));
+        return s;
+    };
+    auto* width = value(edit.catchWidth, "drainage/surfaceCatchWidth", 10000, 2, QStringLiteral(" m"));
+    auto* runoff = value(edit.runoff, "drainage/surfaceRunoff", 1, 2, QString());
+    auto* rainfall = value(edit.rainfall, "drainage/surfaceRainfall", 1000, 1, QStringLiteral(" mm/h"));
+    auto* extra = spin(0, 1000, 4, edit.extraFlow);
+    extra->setSuffix(QStringLiteral(" m³/s"));
+    auto pair = [](QWidget* a, const QString& between, QWidget* b) {
+        auto* l = new QHBoxLayout;
+        l->addWidget(a, 1);
+        l->addWidget(new QLabel(between));
+        l->addWidget(b, 1);
+        return l;
+    };
+    form->addRow(Dr::tr("Contributing width:"), pair(width, Dr::tr("Runoff coefficient:"), runoff));
+    form->addRow(Dr::tr("Rainfall intensity:"), pair(rainfall, Dr::tr("Extra flow:"), extra));
 
     // Vértices (só ao editar): coordenadas e cota; cota digitada não segue mais a superfície.
     QTableWidget* verts = nullptr;
@@ -368,6 +448,8 @@ void MainWindow::surfaceDrainLibrary(const QString& start, quint64 editId)
             row(QStringLiteral("%1 (cm)").arg(k), QString::number(v));
         for (const auto& [k, v] : d->quantities)
             row(d->linear ? Dr::tr("%1 per metre").arg(k) : Dr::tr("%1 per unit").arg(k), QString::number(v));
+        for (QWidget* w : {width, runoff, rainfall})
+            w->setEnabled(d->linear);
         sampling->setEnabled(d->linear && !surface->currentData().toString().isEmpty());
     };
     connect(tree, &QTreeWidget::currentItemChanged, &dlg, refresh);
@@ -420,6 +502,10 @@ void MainWindow::surfaceDrainLibrary(const QString& start, quint64 editId)
     d.depth = depth->value();
     d.sampling = sampling->value();
     d.flip = flip->isChecked();
+    d.catchWidth = width->value();
+    d.runoff = runoff->value();
+    d.rainfall = rainfall->value();
+    d.extraFlow = extra->value();
     if (editId) {
         for (int r = 0; r < verts->rowCount(); ++r) {
             bool a = false, b = false, c = false;
@@ -442,6 +528,11 @@ void MainWindow::surfaceDrainLibrary(const QString& start, quint64 editId)
     }
     settings.setValue(QStringLiteral("drainage/surfaceDevice"), d.code);
     settings.setValue(QStringLiteral("drainage/surfaceDrainSurface"), d.surfaceFile);
+    if (current->linear) {
+        settings.setValue(QStringLiteral("drainage/surfaceCatchWidth"), d.catchWidth);
+        settings.setValue(QStringLiteral("drainage/surfaceRunoff"), d.runoff);
+        settings.setValue(QStringLiteral("drainage/surfaceRainfall"), d.rainfall);
+    }
     d.points.clear();
     if (mode == 2)
         surfaceDrainFromObject(d);
@@ -466,6 +557,10 @@ void MainWindow::saveSurfaceDrain(const surfdrain::Drain& drain, const QString& 
             changes[oldFile] = QByteArray();
     }
     changes[file] = xml;
+    // O que estava encostado neste dispositivo vai junto.
+    if (surfdrain::Drain before; m_doc->civilData().count(oldFile) && surfdrain::fromXml(m_doc->civilData().at(oldFile), before))
+        for (const auto& [f, moved] : surfdrain::follow(oldFile, before, d, m_doc->civilData()))
+            changes[f] = civilstyle::carry(m_doc->civilData().at(f), surfdrain::toXml(moved));
     applyCivil(changes, what, false);
     std::vector<quint64> ids;
     for (const auto& [id, e] : m_doc->entities())
@@ -496,6 +591,22 @@ bool MainWindow::surfaceDrainGripCommit(quint64 id, const EntityPtr& result)
     return true;
 }
 
+// Dispositivo apagado: os dados saem junto, e os vizinhos deixam de receber a água dele.
+void MainWindow::surfaceDrainsErased(const std::vector<EntityPtr>& erased)
+{
+    std::map<QString, QByteArray> changes;
+    for (const EntityPtr& e : erased)
+        if (const auto* c = dynamic_cast<const CivilEntity*>(e.get()); c && c->kind == CivilEntity::Kind::SurfaceDrain && !c->file.isEmpty())
+            changes[c->file] = QByteArray();
+    if (changes.empty())
+        return;
+    for (const auto& [id, e] : m_doc->entities())
+        if (const auto* c = dynamic_cast<const CivilEntity*>(e.get()))
+            changes.erase(c->file); // ainda há outra cópia dele no desenho
+    if (!changes.empty())
+        applyCivil(changes, Dr::tr("Erase Surface Drainage Device"), false);
+}
+
 // Desenho ponto a ponto, como um alinhamento (ou ponto e direção), com o dispositivo aparecendo no cursor.
 void MainWindow::drawSurfaceDrain(const surfdrain::Drain& start)
 {
@@ -518,9 +629,25 @@ void MainWindow::drawSurfaceDrain(const surfdrain::Drain& start)
             return Dr::tr("%1 - specify the start point:").arg(d->code);
         return d->points.size() < 2 ? Dr::tr("Specify the next point or [Undo]:") : Dr::tr("Specify the next point or [Undo] (Enter = finish):");
     };
-    pick.point = [d, linear, finish](const WorldPoint& p, double z) {
+    pick.point = [this, d, linear, finish](const WorldPoint& p, double z) {
         if (!d->points.empty() && std::hypot(p.x - d->points.back().p.x, p.y - d->points.back().p.y) < 1e-3)
             return; // o mesmo ponto
+        // Perto da saída de outro dispositivo: encaixa nela.
+        const double reach = std::clamp(12 / m_view->pixelsPerMeter(), 0.25, 1.0);
+        const auto near = surfdrain::nearestPort(p, reach, m_doc->civilData(), !linear);
+        if (near && !linear && d->points.empty()) {
+            surfdrain::attach(*d, near->port);
+            m_commandLine->print(Dr::tr("Connected to %1: position and direction follow its flow.").arg(near->name));
+            finish();
+            return;
+        }
+        if (near && linear && (d->points.empty() || std::hypot(near->port.p.x - d->points.back().p.x, near->port.p.y - d->points.back().p.y) > 0.01)) {
+            const surfdrain::Device* dev = surfdrain::device(d->code);
+            const double fall = near->port.invert && dev ? dev->invertZ / 100 : 0.0; // fundo com fundo
+            d->points.push_back({near->port.p, near->port.z - fall, near->port.invert});
+            m_commandLine->print(Dr::tr("Connected to %1.").arg(near->name));
+            return;
+        }
         if (!linear && !d->points.empty()) {
             d->direction = std::atan2(p.y - d->points.front().p.y, p.x - d->points.front().p.x);
             finish();

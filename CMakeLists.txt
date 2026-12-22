@@ -34,7 +34,7 @@ qt_add_executable(AppRoads WIN32
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
     src/SurfaceDrainage.h
-    src/SurfaceDrainage.cpp
+    src/SurfaceDrainage.cpp src/SurfaceFlow.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
@@ -263,7 +263,7 @@ qt_add_executable(tools_test
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
     src/SurfaceDrainage.h
-    src/SurfaceDrainage.cpp
+    src/SurfaceDrainage.cpp src/SurfaceFlow.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
