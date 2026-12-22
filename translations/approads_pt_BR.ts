@@ -11235,7 +11235,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Assembly</source>
-        <translation>Montagem</translation>
+        <translation>Seção-tipo</translation>
     </message>
     <message>
         <source>Create an assembly (CREATEASSEMBLY)</source>
@@ -11807,7 +11807,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Assemblies</source>
-        <translation>Montagens</translation>
+        <translation>Seções-tipo</translation>
     </message>
     <message>
         <source>Subassemblies</source>
@@ -13437,6 +13437,313 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>Length %1</source>
         <translation>Comprimento %1</translation>
+    </message>
+    <message>
+        <source>Symmetric (the left side mirrors the right side)</source>
+        <translation>Simétrica (o lado esquerdo espelha o direito)</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation>Componente</translation>
+    </message>
+    <message>
+        <source>Width (m)</source>
+        <translation>Largura (m)</translation>
+    </message>
+    <message>
+        <source>Slope (%)</source>
+        <translation>Declividade (%)</translation>
+    </message>
+    <message>
+        <source>Depth (m)</source>
+        <translation>Espessura/prof. (m)</translation>
+    </message>
+    <message>
+        <source>Curb height (m)</source>
+        <translation>Altura do meio-fio (m)</translation>
+    </message>
+    <message>
+        <source>Ditch fore (H:V)</source>
+        <translation>Sarjeta interna (H:V)</translation>
+    </message>
+    <message>
+        <source>Ditch back (H:V)</source>
+        <translation>Sarjeta externa (H:V)</translation>
+    </message>
+    <message>
+        <source>Cut slope (H:V)</source>
+        <translation>Talude de corte (H:V)</translation>
+    </message>
+    <message>
+        <source>Fill slope (H:V)</source>
+        <translation>Talude de aterro (H:V)</translation>
+    </message>
+    <message>
+        <source>Max. width (m)</source>
+        <translation>Largura máx. (m)</translation>
+    </message>
+    <message>
+        <source>Right side (from the centerline out)</source>
+        <translation>Lado direito (do eixo para fora)</translation>
+    </message>
+    <message>
+        <source>Left side</source>
+        <translation>Lado esquerdo</translation>
+    </message>
+    <message>
+        <source>Slopes in % (negative falls away from the centerline). Lane slopes follow the superelevation when the corridor uses it. Depth: pavement thickness (lanes, shoulders) or ditch depth. Daylight goes last: cut or fill slope to the target surface.</source>
+        <translation>Declividades em % (negativa desce para fora do eixo). A declividade das faixas segue a superelevação quando o corredor a usa. Espessura: do pavimento (faixas, acostamentos) ou profundidade da sarjeta. O talude até o terreno vai por último: corte ou aterro até a superfície alvo.</translation>
+    </message>
+    <message>
+        <source>Add Component</source>
+        <translation>Inserir componente</translation>
+    </message>
+    <message>
+        <source>Remove Component</source>
+        <translation>Remover componente</translation>
+    </message>
+    <message>
+        <source>Create Assembly</source>
+        <translation>Criar seção-tipo</translation>
+    </message>
+    <message>
+        <source>There is already an assembly named "%1".</source>
+        <translation>Já existe uma seção-tipo chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Assembly: pick the baseline location:</source>
+        <translation>Seção-tipo: indique onde desenhá-la (eixo):</translation>
+    </message>
+    <message>
+        <source>Assembly "%1" created. Use it in CREATECORRIDOR.</source>
+        <translation>Seção-tipo "%1" criada. Use-a no CREATECORRIDOR.</translation>
+    </message>
+    <message>
+        <source>Edit Assembly</source>
+        <translation>Editar seção-tipo</translation>
+    </message>
+    <message>
+        <source>EDITASSEMBLY: the drawing has no assemblies (CREATEASSEMBLY).</source>
+        <translation>EDITASSEMBLY: o desenho não tem seções-tipo (CREATEASSEMBLY).</translation>
+    </message>
+    <message>
+        <source>Edit Assembly - %1</source>
+        <translation>Editar seção-tipo - %1</translation>
+    </message>
+    <message>
+        <source>Assembly "%1" updated; the corridors that use it were rebuilt.</source>
+        <translation>Seção-tipo "%1" atualizada; os corredores que a usam foram refeitos.</translation>
+    </message>
+    <message>
+        <source>SUPERELEVATION: the drawing has no alignments.</source>
+        <translation>SUPERELEVATION: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Design speed:</source>
+        <translation>Velocidade de projeto:</translation>
+    </message>
+    <message>
+        <source>Maximum superelevation:</source>
+        <translation>Superelevação máxima:</translation>
+    </message>
+    <message>
+        <source>Normal crown slope:</source>
+        <translation>Abaulamento normal:</translation>
+    </message>
+    <message>
+        <source>Rotated width (lane):</source>
+        <translation>Largura girada (faixa):</translation>
+    </message>
+    <message>
+        <source>Transition on the tangent:</source>
+        <translation>Transição na tangente:</translation>
+    </message>
+    <message>
+        <source>PC</source>
+        <translation>PC</translation>
+    </message>
+    <message>
+        <source>PT</source>
+        <translation>PT</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Lado</translation>
+    </message>
+    <message>
+        <source>e (%)</source>
+        <translation>e (%)</translation>
+    </message>
+    <message>
+        <source>Runoff (m)</source>
+        <translation>Transição da superelevação (m)</translation>
+    </message>
+    <message>
+        <source>Runout (m)</source>
+        <translation>Transição do abaulamento (m)</translation>
+    </message>
+    <message>
+        <source>Calculate (DNIT)</source>
+        <translation>Calcular (DNIT)</translation>
+    </message>
+    <message>
+        <source>Minimum radius for %1 km/h with e max %2%: %3 m (f max %4). %5 curve(s) with superelevation; e = e max (2 Rmin / R - Rmin² / R²).</source>
+        <translation>Raio mínimo para %1 km/h com e máx. %2%: %3 m (f máx. %4). %5 curva(s) com superelevação; e = e máx. (2 Rmin / R - Rmin² / R²).</translation>
+    </message>
+    <message>
+        <source>Superelevation of "%1": %2 curve(s). Corridors on this alignment were rebuilt.</source>
+        <translation>Superelevação de "%1": %2 curva(s). Os corredores deste alinhamento foram refeitos.</translation>
+    </message>
+    <message>
+        <source>A corridor needs an alignment with a design profile and an assembly (CREATEASSEMBLY).</source>
+        <translation>Um corredor precisa de um alinhamento com greide e de uma seção-tipo (CREATEASSEMBLY).</translation>
+    </message>
+    <message>
+        <source>start of the alignment</source>
+        <translation>início do alinhamento</translation>
+    </message>
+    <message>
+        <source>end of the alignment</source>
+        <translation>fim do alinhamento</translation>
+    </message>
+    <message>
+        <source>Apply the alignment superelevation (SUPERELEVATION)</source>
+        <translation>Aplicar a superelevação do alinhamento (SUPERELEVATION)</translation>
+    </message>
+    <message>
+        <source>Create/update the corridor top surface</source>
+        <translation>Criar/atualizar a superfície do topo do corredor</translation>
+    </message>
+    <message>
+        <source>Design profile:</source>
+        <translation>Greide:</translation>
+    </message>
+    <message>
+        <source>Assembly:</source>
+        <translation>Seção-tipo:</translation>
+    </message>
+    <message>
+        <source>Target surface (daylight):</source>
+        <translation>Superfície alvo (taludes):</translation>
+    </message>
+    <message>
+        <source>Frequency on tangents:</source>
+        <translation>Espaçamento nas tangentes:</translation>
+    </message>
+    <message>
+        <source>Frequency on curves:</source>
+        <translation>Espaçamento nas curvas:</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile (CREATEPROFILELAYOUT).</source>
+        <translation>O alinhamento não tem greide (CREATEPROFILELAYOUT).</translation>
+    </message>
+    <message>
+        <source>Corridor: %1</source>
+        <translation>Corredor: %1</translation>
+    </message>
+    <message>
+        <source>Corridor "%1": %2 sections over %3 m; pavement %4 m³.</source>
+        <translation>Corredor "%1": %2 seções em %3 m; pavimento %4 m³.</translation>
+    </message>
+    <message>
+        <source> Cut %1 m³, fill %2 m³.</source>
+        <translation> Corte %1 m³, aterro %2 m³.</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n section(s) without daylight (outside the surface or beyond the maximum width).</source>
+        <translation>
+            <numerusform> %n seção sem encontro com o terreno (fora da superfície ou além da largura máxima).</numerusform>
+            <numerusform> %n seções sem encontro com o terreno (fora da superfície ou além da largura máxima).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Create Corridor</source>
+        <translation>Criar corredor</translation>
+    </message>
+    <message>
+        <source>There is already a corridor named "%1".</source>
+        <translation>Já existe um corredor chamado "%1".</translation>
+    </message>
+    <message>
+        <source>Edit Corridor</source>
+        <translation>Editar corredor</translation>
+    </message>
+    <message>
+        <source>EDITCORRIDOR: the drawing has no corridors (CREATECORRIDOR).</source>
+        <translation>EDITCORRIDOR: o desenho não tem corredores (CREATECORRIDOR).</translation>
+    </message>
+    <message>
+        <source>Edit Corridor - %1</source>
+        <translation>Editar corredor - %1</translation>
+    </message>
+    <message>
+        <source>An intersection needs two alignments that cross.</source>
+        <translation>Uma interseção precisa de dois alinhamentos que se cruzam.</translation>
+    </message>
+    <message>
+        <source>Primary road:</source>
+        <translation>Via principal:</translation>
+    </message>
+    <message>
+        <source>Secondary road:</source>
+        <translation>Via secundária:</translation>
+    </message>
+    <message>
+        <source>Primary half width (to the edge):</source>
+        <translation>Meia largura da via principal (até o bordo):</translation>
+    </message>
+    <message>
+        <source>Secondary half width (to the edge):</source>
+        <translation>Meia largura da via secundária (até o bordo):</translation>
+    </message>
+    <message>
+        <source>Curb return radius:</source>
+        <translation>Raio de concordância dos bordos:</translation>
+    </message>
+    <message>
+        <source>Tangent before and after:</source>
+        <translation>Tangente antes e depois:</translation>
+    </message>
+    <message>
+        <source>Choose two different alignments.</source>
+        <translation>Escolha dois alinhamentos diferentes.</translation>
+    </message>
+    <message>
+        <source>Intersection: %1</source>
+        <translation>Interseção: %1</translation>
+    </message>
+    <message>
+        <source>no curb returns could be made.</source>
+        <translation>nenhuma curva de concordância pôde ser feita.</translation>
+    </message>
+    <message>
+        <source>Intersection "%1": %2 curb return alignment(s) of radius %3 m.</source>
+        <translation>Interseção "%1": %2 alinhamento(s) de concordância de raio %3 m.</translation>
+    </message>
+    <message>
+        <source>Create Intersection</source>
+        <translation>Criar interseção</translation>
+    </message>
+    <message>
+        <source>There is already an intersection named "%1".</source>
+        <translation>Já existe uma interseção chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Edit Intersection</source>
+        <translation>Editar interseção</translation>
+    </message>
+    <message>
+        <source>EDITINTERSECTION: the drawing has no intersections (CREATEINTERSECTION).</source>
+        <translation>EDITINTERSECTION: o desenho não tem interseções (CREATEINTERSECTION).</translation>
+    </message>
+    <message>
+        <source>Edit Intersection - %1</source>
+        <translation>Editar interseção - %1</translation>
     </message>
     </context>
 <context>
@@ -21528,6 +21835,46 @@ Area: {Area} m²</source>
         <source>Fill slope projection lines</source>
         <translation>Linhas de projeção do talude de aterro</translation>
     </message>
+    <message>
+        <source>Assembly</source>
+        <translation>Seção-tipo</translation>
+    </message>
+    <message>
+        <source>Top links</source>
+        <translation>Linhas do topo</translation>
+    </message>
+    <message>
+        <source>Pavement bottom</source>
+        <translation>Fundo do pavimento</translation>
+    </message>
+    <message>
+        <source>Baseline marker</source>
+        <translation>Marca do eixo</translation>
+    </message>
+    <message>
+        <source>Corridor</source>
+        <translation>Corredor</translation>
+    </message>
+    <message>
+        <source>Feature lines (edges)</source>
+        <translation>Linhas longitudinais (bordos)</translation>
+    </message>
+    <message>
+        <source>Daylight lines (slope stakes)</source>
+        <translation>Linhas de offset (pés e cristas de talude)</translation>
+    </message>
+    <message>
+        <source>Section lines</source>
+        <translation>Linhas das seções</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Intersection marker</source>
+        <translation>Marca da interseção</translation>
+    </message>
     </context>
 <context>
     <name>drainage</name>
@@ -24205,6 +24552,14 @@ Area: {Area} m²</source>
         <source>Survey: traverse stations</source>
         <translation>Topografia: estações da poligonal</translation>
     </message>
+    <message>
+        <source>Assemblies (typical sections)</source>
+        <translation>Seções-tipo</translation>
+    </message>
+    <message>
+        <source>Intersections</source>
+        <translation>Interseções</translation>
+    </message>
     </context>
 <context>
     <name>modify</name>
@@ -25151,5 +25506,137 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     <message>
         <source>Perimeter (m)</source>
         <translation>Perímetro (m)</translation>
+    </message>
+</context><context><name>corridor</name><message>
+        <source>Lane</source>
+        <translation>Faixa</translation>
+    </message>
+    <message>
+        <source>Shoulder</source>
+        <translation>Acostamento</translation>
+    </message>
+    <message>
+        <source>Curb</source>
+        <translation>Meio-fio</translation>
+    </message>
+    <message>
+        <source>Sidewalk</source>
+        <translation>Calçada</translation>
+    </message>
+    <message>
+        <source>Ditch</source>
+        <translation>Sarjeta/valeta</translation>
+    </message>
+    <message>
+        <source>Daylight (slope to ground)</source>
+        <translation>Talude até o terreno</translation>
+    </message>
+    <message>
+        <source>The alignment was not found.</source>
+        <translation>O alinhamento não foi encontrado.</translation>
+    </message>
+    <message>
+        <source>The corridor needs a design profile (grade) on the alignment.</source>
+        <translation>O corredor precisa de um greide no alinhamento.</translation>
+    </message>
+    <message>
+        <source>The assembly was not found.</source>
+        <translation>A seção-tipo não foi encontrada.</translation>
+    </message>
+    <message>
+        <source>Invalid station range.</source>
+        <translation>Intervalo de estacas inválido.</translation>
+    </message>
+    <message>
+        <source>Corridor top surface</source>
+        <translation>Superfície do topo do corredor</translation>
+    </message>
+    <message>
+        <source>The alignments were not found.</source>
+        <translation>Os alinhamentos não foram encontrados.</translation>
+    </message>
+    <message>
+        <source>The alignments do not cross.</source>
+        <translation>Os alinhamentos não se cruzam.</translation>
+    </message>
+    <message>
+        <source>The alignments are parallel at the crossing.</source>
+        <translation>Os alinhamentos são paralelos no cruzamento.</translation>
+    </message>
+    <message>
+        <source>Assembly</source>
+        <translation>Seção-tipo</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Components (right)</source>
+        <translation>Componentes (direita)</translation>
+    </message>
+    <message>
+        <source>Symmetric</source>
+        <translation>Simétrica</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Primary road</source>
+        <translation>Via principal</translation>
+    </message>
+    <message>
+        <source>Secondary road</source>
+        <translation>Via secundária</translation>
+    </message>
+    <message>
+        <source>Curb return radius (m)</source>
+        <translation>Raio de concordância (m)</translation>
+    </message>
+    <message>
+        <source>Corridor</source>
+        <translation>Corredor</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Greide</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Sections</source>
+        <translation>Seções</translation>
+    </message>
+    <message>
+        <source>Cut volume (m³)</source>
+        <translation>Volume de corte (m³)</translation>
+    </message>
+    <message>
+        <source>Fill volume (m³)</source>
+        <translation>Volume de aterro (m³)</translation>
+    </message>
+    <message>
+        <source>Pavement volume (m³)</source>
+        <translation>Volume de pavimento (m³)</translation>
     </message>
 </context></TS>

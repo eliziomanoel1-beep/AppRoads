@@ -786,6 +786,12 @@ void MainWindow::refreshCivil()
             if (c.file.startsWith(fl)) {
                 objectItem(siteItem(c.file.mid(fl.size()).chopped(4))->child(1), c, "civ_featureline",
                            tr("Length %1").arg(c.info.size() > 3 ? c.info[3].value : QString()));
+            } else if (c.file.startsWith(QLatin1String("Corridor - "))) {
+                objectItem(corridors, c, "civ_corridor", c.info.size() > 1 ? c.info[1].value : QString());
+            } else if (c.file.startsWith(QLatin1String("Assembly - "))) {
+                objectItem(assemblies, c, "civ_assembly", QString());
+            } else if (c.file.startsWith(QLatin1String("Intersection - "))) {
+                objectItem(intersections, c, "civ_intersection", QString());
             } else if (c.file.startsWith(QLatin1String("Survey - "))) {
                 objectItem(surveyNode, c, "civ_survey", c.info.size() > 1 ? tr("%1 stations").arg(c.info[1].value) : QString());
             } else if (c.file.startsWith(gd)) {
@@ -951,11 +957,7 @@ bool MainWindow::isCivilPending(const QString& name) const
 {
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
-        "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
-                "EDITNETWORK",
-        "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION",
-        "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT",
-        "QUANTITYTAKEOFF", "SUPERELEVATION",
+        "CREATENETWORK", "EDITNETWORK", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT", "QUANTITYTAKEOFF",
         // Drenagem (DNIT IPR-736)
         "CULVERTHEADWALL", "CULVERTBEDDING"};
     return pending.contains(name);
