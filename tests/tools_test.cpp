@@ -4709,6 +4709,28 @@ int main(int argc, char* argv[])
                                      {QStringLiteral("Elevation"), QVariant(105.12345)}, {QStringLiteral("CurveLength"), QVariant(QString())}})
                   == QStringLiteral("PVI 2\n6+0.00  105.123"));
             CHECK(cs::labelText(cs::Style(), {}).isEmpty());
+            // Formatos dos campos: rampa em %, m/m, 1:x, sinal; comprimento em cm; sim/não.
+            cs::Style gl = cs::standard(QStringLiteral("Label.ProfileGrade"));
+            gl.content = QStringLiteral("{Grade} {Grade:m/m.4} {Grade:1:x.1} {Grade:+%.1} {Length:cm.0}");
+            CHECK(cs::labelText(gl, {{QStringLiteral("Grade"), QVariant(-2.5)}, {QStringLiteral("Length"), QVariant(1.234)}})
+                  == QStringLiteral("-2.500 -0.0250 -1:40.0 -2.5 123"));
+            gl.content = QStringLiteral("{Grade:+.2}");
+            CHECK(cs::labelText(gl, {{QStringLiteral("Grade"), QVariant(1.0)}}) == QStringLiteral("+1.00"));
+            cs::registerField({QStringLiteral("TestBedding"), "Bedding", cs::FieldType::Bool});
+            gl.content = QStringLiteral("{TestBedding:Com berço/Sem berço}");
+            CHECK(cs::labelText(gl, {{QStringLiteral("TestBedding"), QVariant(false)}}) == QStringLiteral("Sem berço"));
+            // Label só deste objeto: troca o do estilo do objeto.
+            cs::ObjectStyle own{pst.name, {}, {{QStringLiteral("label"), cs::kNoLabel}}};
+            const QByteArray pxOwn = cs::withObjectStyle(px, own);
+            CHECK(cs::objectStyle(pxOwn).labels.at(QStringLiteral("label")) == cs::kNoLabel);
+            CHECK(cs::styleFor(&sc4, QStringLiteral("Point"), cs::objectStyle(pxOwn)).labels.at(QStringLiteral("label")) == cs::kNoLabel);
+            {
+                const auto pe2 = landxml::entities(QStringLiteral("Points - Lev.xml"), pxOwn, &sc4);
+                bool anyText = false;
+                for (const EntityPtr& e : static_cast<const CivilEntity&>(*pe2[0]).items)
+                    anyText = anyText || e->type() == EntityType::Text;
+                CHECK(!anyText);
+            }
             // Vista de perfil sem grade: menos partes.
             cs::Style pvs = cs::standard(QStringLiteral("ProfileView"));
             pvs.name = QStringLiteral("Sem grade");
