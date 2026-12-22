@@ -58,6 +58,9 @@ struct Shortcut;
 namespace grading {
 struct Grading;
 }
+namespace pipes {
+struct Network;
+}
 namespace corridor {
 struct Assembly;
 struct Corridor;
@@ -510,6 +513,11 @@ private:
     void civApplyIntersection(corridor::Intersection in, const QString& oldFile, const QString& what);
     void civCreateIntersection();
     void civEditIntersection();
+    bool civNetworkDialog(pipes::Network& n, const QString& title, bool full, bool* layout);
+    bool civApplyNetwork(pipes::Network n, const QString& oldFile, const QString& what);
+    void civLayoutNetwork(const pipes::Network& start, const QString& oldFile);
+    void civCreateNetwork();
+    void civEditNetwork();
     // Poligonal e irradiações (MainWindowSurvey.cpp).
     void civSurveyTools();
     void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);

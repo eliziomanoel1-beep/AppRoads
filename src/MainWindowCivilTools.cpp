@@ -15,6 +15,7 @@
 #include "CivilAnnotations.h"
 #include "CivilGrading.h"
 #include "CivilCorridor.h"
+#include "CivilPipes.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -221,6 +222,19 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
         const auto old = civil.find(cd.resultSurface);
         civil[cd.resultSurface] = old != civil.end() ? civilstyle::carry(old->second, sx) : sx;
         files.insert(cd.resultSurface);
+    }
+    // Redes de tubulação com superfície: tampas (e cotas, pelas regras) acompanham a superfície.
+    for (const auto& [file, xml] : std::map<QString, QByteArray>(civil)) {
+        pipes::Network net;
+        if (changes.count(file) || !pipes::isNetwork(xml) || !pipes::networkOf(xml, net) || net.surface.isEmpty() || !files.count(net.surface))
+            continue;
+        landxml::Tin ground;
+        const auto sit = civil.find(net.surface);
+        if (sit == civil.end() || !landxml::tin(sit->second, ground))
+            continue;
+        pipes::design(net, &ground);
+        civil[file] = civilstyle::carry(xml, pipes::networkXml(net));
+        files.insert(file);
     }
     // Estilos mudaram: refaz os objetos dos tipos cujos estilos mudaram.
     if (const auto st = changes.find(civilstyle::kFile); st != changes.end()) {
@@ -435,6 +449,10 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civCreateIntersection();
     else if (is({"EDITINTERSECTION", "EDITARINTERSECAO"}))
         civEditIntersection();
+    else if (is({"CREATENETWORK", "CRIARREDE"}))
+        civCreateNetwork();
+    else if (is({"EDITNETWORK", "EDITARREDE"}))
+        civEditNetwork();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

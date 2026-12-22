@@ -4089,6 +4089,150 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>&lt;none: type the rim elevations&gt;</source>
+        <translation>&lt;nenhuma: digitar as cotas das tampas&gt;</translation>
+    </message>
+    <message>
+        <source>Calculate the inverts by the rules (clear to keep the typed inverts)</source>
+        <translation>Calcular as cotas de fundo pelas regras (desmarque para manter as cotas digitadas)</translation>
+    </message>
+    <message>
+        <source>Surface (rim elevations):</source>
+        <translation>Superfície (cotas das tampas):</translation>
+    </message>
+    <message>
+        <source>Pipe diameter (new pipes):</source>
+        <translation>Diâmetro do tubo (tubos novos):</translation>
+    </message>
+    <message>
+        <source>Structure diameter (new structures):</source>
+        <translation>Diâmetro da estrutura (estruturas novas):</translation>
+    </message>
+    <message>
+        <source>Material:</source>
+        <translation>Material:</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Design rules&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Regras de projeto&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Minimum cover (over the pipe top):</source>
+        <translation>Recobrimento mínimo (sobre a geratriz superior):</translation>
+    </message>
+    <message>
+        <source>Minimum slope:</source>
+        <translation>Declividade mínima:</translation>
+    </message>
+    <message>
+        <source>Maximum slope:</source>
+        <translation>Declividade máxima:</translation>
+    </message>
+    <message>
+        <source>Drop across the structure:</source>
+        <translation>Degrau na estrutura:</translation>
+    </message>
+    <message>
+        <source>Sump below the lowest pipe:</source>
+        <translation>Fundo abaixo do tubo mais baixo:</translation>
+    </message>
+    <message>
+        <source>Maximum structure depth (check):</source>
+        <translation>Profundidade máxima da estrutura (verificação):</translation>
+    </message>
+    <message>
+        <source>Rim</source>
+        <translation>Tampa</translation>
+    </message>
+    <message>
+        <source>Sump</source>
+        <translation>Fundo</translation>
+    </message>
+    <message>
+        <source>Diameter (m)</source>
+        <translation>Diâmetro (m)</translation>
+    </message>
+    <message>
+        <source>Start (upstream)</source>
+        <translation>Início (montante)</translation>
+    </message>
+    <message>
+        <source>End (downstream)</source>
+        <translation>Fim (jusante)</translation>
+    </message>
+    <message>
+        <source>Diameter (mm)</source>
+        <translation>Diâmetro (mm)</translation>
+    </message>
+    <message>
+        <source>Start invert</source>
+        <translation>Cota de fundo no início</translation>
+    </message>
+    <message>
+        <source>End invert</source>
+        <translation>Cota de fundo no fim</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>Reverse Flow</source>
+        <translation>Inverter sentido</translation>
+    </message>
+    <message>
+        <source>Typed inverts are kept only when &quot;Calculate the inverts by the rules&quot; is cleared. Renaming a structure updates its pipes.</source>
+        <translation>As cotas de fundo digitadas só ficam quando &quot;Calcular as cotas de fundo pelas regras&quot; está desmarcado. Renomear uma estrutura atualiza os tubos dela.</translation>
+    </message>
+    <message>
+        <source>OK and Add Parts</source>
+        <translation>OK e lançar mais peças</translation>
+    </message>
+    <message>
+        <source>Pipe network &quot;%1&quot;: %2 structure(s), %3 pipe(s).</source>
+        <translation>Rede de tubulação &quot;%1&quot;: %2 estrutura(s), %3 tubo(s).</translation>
+    </message>
+    <message>
+        <source>  All pipes and structures meet the design rules.</source>
+        <translation>  Todos os tubos e estruturas atendem às regras de projeto.</translation>
+    </message>
+    <message>
+        <source>Create Pipe Network</source>
+        <translation>Criar rede de tubulação</translation>
+    </message>
+    <message>
+        <source>Edit Pipe Network</source>
+        <translation>Editar rede de tubulação</translation>
+    </message>
+    <message>
+        <source>Pipe network &quot;%1&quot;: pick a structure location (or click an existing structure), Enter to finish:</source>
+        <translation>Rede de tubulação &quot;%1&quot;: indique o local da estrutura (ou clique numa existente), Enter para terminar:</translation>
+    </message>
+    <message>
+        <source>Next structure downstream of %1 [N = new branch, U = undo], Enter to finish:</source>
+        <translation>Próxima estrutura a jusante de %1 [N = novo ramal, U = desfazer], Enter para terminar:</translation>
+    </message>
+    <message>
+        <source>%1: nothing was laid out.</source>
+        <translation>%1: nada foi lançado.</translation>
+    </message>
+    <message>
+        <source>Storm Network</source>
+        <translation>Rede pluvial</translation>
+    </message>
+    <message>
+        <source>There is already a pipe network named &quot;%1&quot;.</source>
+        <translation>Já existe uma rede de tubulação chamada &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>EDITNETWORK: the drawing has no pipe networks (CREATENETWORK).</source>
+        <translation>EDITNETWORK: o desenho não tem redes de tubulação (CREATENETWORK).</translation>
+    </message>
+    <message>
+        <source>Edit Pipe Network - %1</source>
+        <translation>Editar rede de tubulação - %1</translation>
+    </message>
+    <message>
         <source>Symmetric (the left side mirrors the right side)</source>
         <translation>Simétrica (o lado esquerdo espelha o direito)</translation>
     </message>
@@ -25053,6 +25197,37 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     <message>
         <source>Pavement volume (m³)</source>
         <translation>Volume de pavimento (m³)</translation>
+    </message>
+</context>
+<context>
+    <name>pipes</name>
+    <message>
+        <source>%1: structure not found.</source>
+        <translation>%1: estrutura não encontrada.</translation>
+    </message>
+    <message>
+        <source>%1: cover %2 m is below the minimum %3 m.</source>
+        <translation>%1: recobrimento de %2 m abaixo do mínimo de %3 m.</translation>
+    </message>
+    <message>
+        <source>%1: the pipe flows uphill (slope %2%).</source>
+        <translation>%1: o tubo sobe no sentido do fluxo (declividade %2%).</translation>
+    </message>
+    <message>
+        <source>%1: slope %2% is below the minimum %3%.</source>
+        <translation>%1: declividade de %2% abaixo da mínima de %3%.</translation>
+    </message>
+    <message>
+        <source>%1: slope %2% is above the maximum %3%.</source>
+        <translation>%1: declividade de %2% acima da máxima de %3%.</translation>
+    </message>
+    <message>
+        <source>%1: depth %2 m is above the maximum %3 m.</source>
+        <translation>%1: profundidade de %2 m acima da máxima de %3 m.</translation>
+    </message>
+    <message>
+        <source>%1: %2 pipes leave this structure (a network drains to one outlet).</source>
+        <translation>%1: %2 tubos saem desta estrutura (a rede escoa para um só deságue).</translation>
     </message>
 </context>
 </TS>

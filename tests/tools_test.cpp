@@ -7,6 +7,7 @@
 #include "../src/CivilGrading.h"
 #include "../src/CivilSurvey.h"
 #include "../src/CivilCorridor.h"
+#include "../src/CivilPipes.h"
 #include <limits>
 #include "../src/Gis.h"
 #include "../src/Calc.h"
@@ -4816,6 +4817,28 @@ int main(int argc, char* argv[])
                 CHECK(radii);
                 co::Intersection inb;
                 CHECK(co::intersectionOf(co::intersectionXml(in), inb) && near(inb.radius, 10));
+                // Rede de tubulação no plano z = x/10: tampas pela superfície, cotas pelas regras.
+                pipes::Network pn;
+                pn.name = QStringLiteral("R1");
+                pn.surface = QStringLiteral("Surface - EG.xml");
+                for (int k = 0; k < 3; ++k)
+                    pn.structs.push_back({pn.nextStructureName(), {10.0 + 30 * k, 50}, 0, 0, 1.2});
+                pn.pipes.push_back({pn.nextPipeName(), QStringLiteral("MH 1"), QStringLiteral("MH 2")});
+                pn.pipes.push_back({pn.nextPipeName(), QStringLiteral("MH 2"), QStringLiteral("MH 3")});
+                CHECK(pn.structs[2].name == QStringLiteral("MH 3") && pn.pipes[1].name == QStringLiteral("P 2"));
+                CHECK(pipes::design(pn, &ct) == 3 && near(pn.structs[1].rim, 4, 1e-6));
+                CHECK(near(pn.pipes[0].inv0, -0.4, 1e-6) && near(pn.pipes[0].inv1, -0.55, 1e-6) && near(pn.pipes[1].inv0, -0.58, 1e-6)
+                      && near(pn.pipes[1].inv1, -0.73, 1e-6) && near(pn.structs[2].sump, -0.73, 1e-6));
+                CHECK(pipes::check(pn).size() == 1); // MH 3 com 7.73 m de profundidade
+                const QByteArray px = pipes::networkXml(pn);
+                pipes::Network pb;
+                CHECK(pipes::isNetwork(px) && pipes::networkOf(px, pb) && pb.autoDesign && pb.surface == pn.surface && pb.pipes.size() == 2
+                      && near(pb.pipes[1].inv1, -0.73, 1e-6) && near(pb.pipes[0].dia, 0.4, 1e-9) && near(pb.structs[0].c.x, 10, 1e-6));
+                CHECK(landxml::kindOf(px) == QStringLiteral("PipeNetwork") && landxml::entities(pipes::networkFile(pn.name), px).size() == 5);
+                pb.autoDesign = false;
+                pb.pipes[0].inv1 = 2; // digitada: fica, e o tubo passa a subir
+                pipes::design(pb, nullptr);
+                CHECK(near(pb.pipes[0].inv1, 2) && pipes::check(pb).size() == 2); // subindo + profundidade
             }
         }
         std::vector<WorldPoint> pis;

@@ -946,7 +946,7 @@ bool MainWindow::isCivilPending(const QString& name) const
 {
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
-        "CREATENETWORK", "EDITNETWORK", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT", "QUANTITYTAKEOFF",
+        "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT", "QUANTITYTAKEOFF",
         // Drenagem (DNIT IPR-736)
         "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
     return pending.contains(name);
