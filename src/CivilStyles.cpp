@@ -153,6 +153,30 @@ std::deque<KindDef>& kindList()
                          comp("model.headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding (solid)"), "C-DRAI-CULV-HEAD", true, "model")};
         cv.labelSlots = {{L("label"), QT_TRANSLATE_NOOP("civilstyle", "Culvert label"), L("Label.Culvert")}};
         v.push_back(cv);
+        KindDef sl;
+        sl.kind = L("SampleLine");
+        sl.label = QT_TRANSLATE_NOOP("civilstyle", "Sample Line");
+        sl.icon = "civ_samplelines";
+        sl.components = {comp("line", QT_TRANSLATE_NOOP("civilstyle", "Sample line"), "C-ROAD-SAMP")};
+        sl.labelSlots = {{L("name"), QT_TRANSLATE_NOOP("civilstyle", "Sample line label"), L("Label.SampleLine")}};
+        v.push_back(sl);
+
+        KindDef sv;
+        sv.kind = L("SectionView");
+        sv.label = QT_TRANSLATE_NOOP("civilstyle", "Section View");
+        sv.icon = "civ_sectionview";
+        sv.components = {comp("frame", QT_TRANSLATE_NOOP("civilstyle", "Frame"), "C-ROAD-SECT-GRID"),
+                         comp("grid", QT_TRANSLATE_NOOP("civilstyle", "Grid"), "C-ROAD-SECT-GRID"),
+                         comp("centerline", QT_TRANSLATE_NOOP("civilstyle", "Centerline"), "C-ROAD-SECT-GRID"),
+                         comp("grade", QT_TRANSLATE_NOOP("civilstyle", "Design grade marker"), "C-ROAD-SECT-FG")};
+        sv.params = {num("textHeight", QT_TRANSLATE_NOOP("civilstyle", "Automatic text height base (m, 0 = by view size)"), 0, 0, 100, 2),
+                     num("maxVerticalLines", QT_TRANSLATE_NOOP("civilstyle", "Maximum vertical grid lines"), 10, 2, 200, 0),
+                     num("maxHorizontalLines", QT_TRANSLATE_NOOP("civilstyle", "Maximum horizontal grid lines"), 6, 2, 200, 0)};
+        sv.labelSlots = {{L("offset"), QT_TRANSLATE_NOOP("civilstyle", "Offset label (axis)"), L("Label.SectionOffset")},
+                         {L("elevation"), QT_TRANSLATE_NOOP("civilstyle", "Elevation label (axis)"), L("Label.SectionElevation")},
+                         {L("title"), QT_TRANSLATE_NOOP("civilstyle", "Title"), L("Label.SectionTitle")},
+                         {L("grade"), QT_TRANSLATE_NOOP("civilstyle", "Grade label"), L("Label.SectionGrade")}};
+        v.push_back(sv);
 
         // ---- Estilos de label.
         const QStringList sta = {L("Station"), L("StationNumber"), L("StationMeters"), L("Alignment")};
@@ -192,6 +216,16 @@ std::deque<KindDef>& kindList()
                                L("InletInvert"), L("OutletInvert"), L("Skew"), L("Lines"), L("Headwalls"), L("Bedding"),
                                L("BeddingType"), L("BeddingVolume"), L("Cover"), L("PipeClass"), L("Status")},
                               "{Device} - Est. {Station} - L={Length} m - i={Slope}%"));
+        v.push_back(labelKind("Label.SampleLine", QT_TRANSLATE_NOOP("civilstyle", "Sample line: name"), "C-ROAD-SAMP-TEXT", 1.0, 2,
+                              {L("Name"), L("Station"), L("StationMeters"), L("Alignment")}, "{Station}"));
+        v.push_back(labelKind("Label.SectionOffset", QT_TRANSLATE_NOOP("civilstyle", "Section view: offset (axis)"), "C-ROAD-SECT-TEXT", 0, 0,
+                              {L("Offset")}, "{Offset}"));
+        v.push_back(labelKind("Label.SectionElevation", QT_TRANSLATE_NOOP("civilstyle", "Section view: elevation (axis)"), "C-ROAD-SECT-TEXT", 0,
+                              1, {L("Elevation")}, "{Elevation}"));
+        v.push_back(labelKind("Label.SectionTitle", QT_TRANSLATE_NOOP("civilstyle", "Section view: title"), "C-ROAD-SECT-TEXT", 0, 2,
+                              {L("Station"), L("Name")}, "{Station}"));
+        v.push_back(labelKind("Label.SectionGrade", QT_TRANSLATE_NOOP("civilstyle", "Section view: grade"), "C-ROAD-SECT-FG", 0, 3,
+                              {L("Elevation")}, "FG {Elevation}"));
         return v;
     }();
     return list;
@@ -265,6 +299,7 @@ std::map<QString, FieldDef>& fieldList()
         add("Cover", QT_TRANSLATE_NOOP("civilstyle", "Fill over the culvert"), T::Length);
         add("PipeClass", QT_TRANSLATE_NOOP("civilstyle", "Pipe class / fill type"), T::Text);
         add("Status", QT_TRANSLATE_NOOP("civilstyle", "Check (meets / does not meet)"), T::Text);
+        add("Offset", QT_TRANSLATE_NOOP("civilstyle", "Offset"), T::Length);
         return m;
     }();
     return list;
@@ -940,6 +975,8 @@ QString kindOfItem(const QByteArray& xml)
     const QByteArray head = xml.left(8192);
     if (head.contains("<InfoModelProfileViews"))
         return QStringLiteral("ProfileView");
+    if (head.contains("<InfoModelSampleLines"))
+        return QStringLiteral("SampleLine");
     if (head.contains("<InfoModelStyles"))
         return QString();
     static const std::pair<const char*, const char*> tags[] = {{"<Alignments", "Alignment"}, {"<Surfaces", "Surface"},

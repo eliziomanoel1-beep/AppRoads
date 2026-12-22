@@ -367,6 +367,8 @@ std::map<QString, Mesh> readMeshes(const QByteArray& dxf)
             const int n = faceList[k++];
             if (n <= 0 || k + size_t(n) > faceList.size())
                 break;
+            for (int a = 1; a + 1 < n; ++a)
+                m.tris.push_back({faceList[k], faceList[k + size_t(a)], faceList[k + size_t(a) + 1]});
             // Normal da face (Newell).
             std::array<double, 3> nn{0.0, 0.0, 0.0};
             for (int a = 0; a < n; ++a) {
@@ -421,6 +423,10 @@ void attach(const std::vector<EntityPtr>& entities, const std::map<QString, std:
         if (auto mesh = meshes.find(h); mesh != meshes.end()) {
             m->verts = mesh->second.verts;
             m->edges = mesh->second.edges;
+            if (!m->sat.empty()) { // sem SAT, gravar continua como antes
+                m->fverts = mesh->second.verts;
+                m->tris = mesh->second.tris;
+            }
         }
     }
 }

@@ -69,6 +69,7 @@ struct Mesh
 {
     std::vector<ModelerEntity::V3> verts;
     std::vector<std::pair<int, int>> edges;
+    std::vector<std::array<int, 3>> tris; // faces em triângulos, para os estilos sombreados
 };
 std::map<QString, Mesh> readMeshes(const QByteArray& dxf);
 // Junta SAT e malha nos sólidos pelo handle de origem.

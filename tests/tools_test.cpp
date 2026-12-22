@@ -1,6 +1,7 @@
 // Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
+#include "../src/CivilSections.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4577,6 +4578,28 @@ int main(int argc, char* argv[])
         Alignment a2;
         const QByteArray ax = alignmentXml(a);
         CHECK(alignmentOf(ax, a2) && near(a2.length(), L, 1e-3) && landxml::kindOf(ax) == QStringLiteral("Alignment"));
+        {
+            // Sample lines: estacas de 20 m com as pontas; ida e volta; seção do terreno; vistas.
+            const auto lines = sections::stationLines(0, 50, 20, 5, 5, true);
+            CHECK(lines.size() == 4 && near(lines[3].station, 50) && lines[1].name == QStringLiteral("1+0.00"));
+            sections::Group sgp;
+            sgp.name = QStringLiteral("SL");
+            sgp.alignmentFile = QStringLiteral("Alignment - Eixo 1.xml");
+            sgp.surfaceFiles = {QStringLiteral("Surface - EG.xml")};
+            sgp.lines = lines;
+            sgp.placed = true;
+            sgp.origin = {0, -200};
+            sections::Group sgp2;
+            CHECK(sections::fromXml(sections::toXml(sgp), sgp2) && sgp2.lines.size() == 4 && sgp2.placed && sgp2.surfaceFiles.size() == 1
+                  && sections::isGroup(sections::toXml(sgp)) && civilstyle::kindOfItem(sections::toXml(sgp)) == QStringLiteral("SampleLine"));
+            const auto sec = sections::sample({40, 5}, {40, -5}, -5, {{QStringLiteral("EG"), sx}});
+            CHECK(sec.size() == 1 && !sec[0].pts.empty() && near(sec[0].pts.front().first, -5) && near(sec[0].pts.front().second, 4.0, 1e-6));
+            const std::map<QString, QByteArray> civ = {{sgp.alignmentFile, ax}, {QStringLiteral("Surface - EG.xml"), sx}, {sections::groupFile(sgp.name), sections::toXml(sgp)}};
+            const auto se = landxml::entities(sections::groupFile(sgp.name), sections::toXml(sgp), &civ);
+            CHECK(se.size() == 5); // as linhas + 4 vistas
+            QString kind;
+            CHECK(landxml::kindOf(sections::toXml(sgp), &kind) == QStringLiteral("SampleLines") && kind == QStringLiteral("SL"));
+        }
         std::vector<WorldPoint> pis;
         std::vector<double> radii;
         alignmentPIs(a2, pis, radii);

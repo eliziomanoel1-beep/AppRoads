@@ -189,6 +189,8 @@ const std::vector<CommandInfo>& commandCatalog()
         {QStringLiteral("3DORBIT"), L({"3DO", "ORBIT"}), QCoreApplication::translate("CommandCatalog", "Orbits the view in 3D"), QStringLiteral("orbit")},
         {QStringLiteral("PLAN"), L({"PLANTA"}), QCoreApplication::translate("CommandCatalog", "Back to the plan view"), QStringLiteral("v3d_top")},
         {QStringLiteral("-VIEW"), L({"VIEW", "VISTA"}), QCoreApplication::translate("CommandCatalog", "Ready views: TOP, FRONT, SWISO..."), QStringLiteral("v3d_swiso")},
+        {QStringLiteral("VSCURRENT"), L({"VS", "SHADEMODE", "ESTILOVISUAL"}), QCoreApplication::translate("CommandCatalog", "Visual style of the Model: wireframe, hidden, conceptual, shaded..."), QStringLiteral("s3_visualstyles")},
+        {QStringLiteral("HIDE"), L({}), QCoreApplication::translate("CommandCatalog", "Hidden lines visual style"), QString()},
         {QStringLiteral("VPORTS"), L({"VIEWPORTS", "JANELAS"}), QCoreApplication::translate("CommandCatalog", "Splits the screen in windows"), QStringLiteral("vp_4")},
         // Folhas e impressão
         {QStringLiteral("LAYOUT"), L({"LO"}), QCoreApplication::translate("CommandCatalog", "Creates, renames or deletes layouts"), QString()},
