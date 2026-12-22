@@ -4,6 +4,7 @@
 #include "Drainage.h"
 #include "CivilDesign.h"
 #include "CivilStyles.h"
+#include "CivilSections.h"
 #include "LayerStandard.h"
 #include "Modeler.h"
 
@@ -1378,7 +1379,8 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews"))
+            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
+                || c.tagName() == QLatin1String("InfoModelSampleLines"))
                 continue; // bueiros e vistas de perfil do InfoModel: o Civil 3D não conhece
             static const QStringList joinable = {QStringLiteral("Alignments"), QStringLiteral("Surfaces"), QStringLiteral("PipeNetworks")};
             QDomElement target;
@@ -1411,11 +1413,13 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("PipeNetworks"), QStringLiteral("PipeNetwork")},
                                                      {QStringLiteral("CgPoints"), QStringLiteral("Points")},
                                                      {QStringLiteral("Parcels"), QStringLiteral("Parcels")},
-                                                     {drainage::kCollection, QStringLiteral("Culvert")}};
+                                                     {drainage::kCollection, QStringLiteral("Culvert")},
+                                                     {QStringLiteral("InfoModelSampleLines"), QStringLiteral("SampleLines")}};
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
-        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert"))
+        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert")
+                 || kind == QLatin1String("SampleLines"))
                     ? col.attribute(QStringLiteral("name"), t)
                     : first.attribute(QStringLiteral("name"));
     return kind;
@@ -1433,6 +1437,8 @@ static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, 
     }
     if (drainage::isSections(xml))
         return drainage::sectionEntities(file, xml, civil);
+    if (sections::isGroup(xml))
+        return sections::entities(file, xml, civil);
     QDomDocument doc;
     if (!doc.setContent(xml))
         return out;

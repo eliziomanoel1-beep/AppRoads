@@ -6,6 +6,7 @@
 
 #include "CivilDesign.h"
 #include "CivilEntity.h"
+#include "CivilSections.h"
 #include "CivilStyles.h"
 #include "CommandLine.h"
 #include "Document.h"
@@ -218,6 +219,17 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         if (isProfileView(xml) && profileViewOf(xml, v) && (surfaceChanged || files.count(v.alignmentFile)))
             files.insert(file);
     }
+    // Sample lines e vistas de seção: refeitas quando o alinhamento ou uma superfície amostrada mudam.
+    for (const auto& [file, xml] : civil) {
+        sections::Group sg;
+        if (sections::isGroup(xml) && sections::fromXml(xml, sg)) {
+            bool dep = files.count(sg.alignmentFile) > 0;
+            for (const QString& s : sg.surfaceFiles)
+                dep = dep || files.count(s) > 0;
+            if (dep)
+                files.insert(file);
+        }
+    }
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
     for (const QString& f : files) {
@@ -319,6 +331,16 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civObjectStyle(QString(), false);
     else if (is({"EDITOBJECTSTYLE", "EDITARESTILOOBJETO"}))
         civObjectStyle(QString(), true);
+    else if (is({"CREATESAMPLELINES", "CRIARSAMPLELINES"}))
+        civCreateSampleLines();
+    else if (is({"EDITSAMPLELINES", "EDITARSAMPLELINES"}))
+        civEditSampleLines();
+    else if (is({"CREATESECTIONVIEW", "CRIARVISTASECAO"}))
+        civCreateSectionViews(false);
+    else if (is({"CREATEMULTIPLESECTIONVIEW", "CRIARVISTASSECAO"}))
+        civCreateSectionViews(true);
+    else if (is({"EDITSECTIONVIEW", "EDITARVISTASECAO"}))
+        civEditSectionView();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

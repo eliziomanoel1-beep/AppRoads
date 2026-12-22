@@ -26,6 +26,9 @@ class QDoubleSpinBox;
 class QCheckBox;
 class QDockWidget;
 class QLabel;
+namespace sections {
+struct Group;
+}
 class QMenu;
 class QTabBar;
 class QTimer;
@@ -116,6 +119,8 @@ private:
     void attachImageDialog();
     void showCompassMenu(const QPoint& globalPos);
     void showViewportControlMenu(int which, const QPoint& globalPos);
+    bool visualStyleCommand(const QString& name, const QString& args); // VSCURRENT, VISUALSTYLES, HIDE, XRAY
+    void refreshVisualStyleCombo();
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();
     // Layouts (folhas)
@@ -425,6 +430,13 @@ private:
     void civObjectStyle(const QString& file, bool editStyle);
     void civEditLabels(const QString& file);
     void civStationTracker(const QString& arg);
+    // Sample lines e vistas de seção (MainWindowSections.cpp).
+    QString civPickSampleGroup(const QString& command);
+    bool civSampleGroupDialog(sections::Group& g, bool create);
+    void civCreateSampleLines();
+    void civEditSampleLines();
+    void civCreateSectionViews(bool multiple);
+    void civEditSectionView();
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;

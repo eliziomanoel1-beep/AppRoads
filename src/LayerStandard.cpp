@@ -54,9 +54,9 @@ const Spec kSpecs[] = {
     {"IM-ROAD-SECT-GRID", 8, 13, QT_TRANSLATE_NOOP("layerstd", "Cross sections: frame and grid")},
     {"IM-ROAD-SECT-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Cross sections: texts")},
     // Terraplenagem
-    {"IM-GRAD-FEAT", 54, 25, QT_TRANSLATE_NOOP("layerstd", "Feature lines")},
-    {"IM-GRAD-CUT", 12, 25, QT_TRANSLATE_NOOP("layerstd", "Earthwork: cut slopes")},
-    {"IM-GRAD-FILL", 104, 25, QT_TRANSLATE_NOOP("layerstd", "Earthwork: fill slopes")},
+    {"IM-GRAD-FEAT", 61, 25, QT_TRANSLATE_NOOP("layerstd", "Feature lines")},
+    {"IM-GRAD-CUT", 11, 25, QT_TRANSLATE_NOOP("layerstd", "Earthwork: cut slopes")},
+    {"IM-GRAD-FILL", 101, 25, QT_TRANSLATE_NOOP("layerstd", "Earthwork: fill slopes")},
     {"IM-GRAD-DAYL", 60, 30, QT_TRANSLATE_NOOP("layerstd", "Earthwork: daylight lines (offsets)")},
     // Drenagem
     {"IM-DRAI-CULV", 140, 35, QT_TRANSLATE_NOOP("layerstd", "Culverts")},
@@ -69,15 +69,15 @@ const Spec kSpecs[] = {
     {"IM-DRAI-SECT-ROAD", 10, 35, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: road platform and fill")},
     {"IM-DRAI-DTCH", 130, 25, QT_TRANSLATE_NOOP("layerstd", "Ditches, gutters and downdrains")},
     {"IM-DRAI-INLT", 150, 30, QT_TRANSLATE_NOOP("layerstd", "Inlets and catch boxes")},
-    {"IM-DRAI-CTCH", 170, 30, QT_TRANSLATE_NOOP("layerstd", "Catchment areas")},
+    {"IM-DRAI-CTCH", 171, 30, QT_TRANSLATE_NOOP("layerstd", "Catchment areas")},
     // Redes
-    {"IM-UTIL-PIPE", 190, 35, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: pipes")},
+    {"IM-UTIL-PIPE", 191, 35, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: pipes")},
     {"IM-UTIL-PIPE-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: pipe labels")},
     {"IM-UTIL-STRC", 210, 30, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: manholes and structures")},
     {"IM-UTIL-WATR", 160, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: water supply")},
-    {"IM-UTIL-SSWR", 34, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: sanitary sewer")},
+    {"IM-UTIL-SSWR", 43, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: sanitary sewer")},
     {"IM-UTIL-ELEC", 220, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: power and lighting")},
-    {"IM-UTIL-COMM", 180, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: telecommunications")},
+    {"IM-UTIL-COMM", 181, 25, QT_TRANSLATE_NOOP("layerstd", "Utilities: telecommunications")},
     // Propriedade
     {"IM-PROP", 30, 30, QT_TRANSLATE_NOOP("layerstd", "Parcels")},
     {"IM-PROP-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Parcels: labels")},
@@ -88,10 +88,10 @@ const Spec kSpecs[] = {
     {"IM-SIGN-BARR", 110, 30, QT_TRANSLATE_NOOP("layerstd", "Guardrails and barriers")},
     // Estruturas e cadastro
     {"IM-STRU-BRDG", 240, 40, QT_TRANSLATE_NOOP("layerstd", "Bridges and overpasses")},
-    {"IM-STRU-WALL", 24, 35, QT_TRANSLATE_NOOP("layerstd", "Retaining walls")},
+    {"IM-STRU-WALL", 23, 35, QT_TRANSLATE_NOOP("layerstd", "Retaining walls")},
     {"IM-EXST-BLDG", 253, 25, QT_TRANSLATE_NOOP("layerstd", "Existing: buildings")},
     {"IM-EXST-FENC", 45, 18, QT_TRANSLATE_NOOP("layerstd", "Existing: fences")},
-    {"IM-EXST-TREE", 94, 18, QT_TRANSLATE_NOOP("layerstd", "Existing: vegetation")},
+    {"IM-EXST-TREE", 93, 18, QT_TRANSLATE_NOOP("layerstd", "Existing: vegetation")},
     {"IM-EXST-WATR", 141, 25, QT_TRANSLATE_NOOP("layerstd", "Existing: rivers, streams and lakes")},
     // Anotação
     {"IM-ANNO-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Annotation: texts and notes")},
