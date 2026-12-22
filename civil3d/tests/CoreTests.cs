@@ -109,6 +109,14 @@ static class CoreTests
         Check(deb.Parts().Count == plain.Parts().Count + 7 && (string)deb.Fields().Single(x => x.En == "Energy dissipator").Value == "DEB 300-666", "bueiro com dissipador DEB na saída");
         Check(CulvertXml("lines=\"3\" dn=\"100\" dissipator=\"DEB\" inletHead=\"BNAA\" outletHead=\"BNAR\"" + Place).Culvert().Parts().Count == plain.Parts().Count, "sem dissipador na boca de alas retas");
 
+        // Topo da soleira de cada boca: a peça que fura a testa começa no piso.
+        Func<Culvert, List<double>> floors = q => q.Parts().Where(p => p.Head && p.Outer == null && p.Bores.Count > 0 && p.Sweep.Z > 0.3 && p.Sweep.X == 0).Select(p => p.Section[0].Z + q.Origin.Z).ToList();
+        var straight = floors(CulvertXml("lines=\"2\" dn=\"100\" inletHead=\"BNAA\" outletHead=\"BNAA\"" + Place).Culvert());
+        Check(straight.Count == 2 && Near(straight[0], 101) && Near(straight[1], 100.6), "boca reta: piso na cota do fundo");
+        var skewed = floors(CulvertXml("lines=\"2\" dn=\"100\" skew=\"30\" inletHead=\"BEAA\" outletHead=\"BEAA\"" + Place).Culvert());
+        double drop = 0.775 * Math.Tan(Math.PI / 6) * 0.02; // meio afastamento entre os tubos, na esconsidade, vezes a declividade
+        Check(skewed.Count == 2 && Near(skewed[0], 101 - drop) && Near(skewed[1], 100.6 - drop), "boca esconsa com caimento: piso no fundo do tubo mais baixo");
+
         // Todo o álbum: contornos planos, sem pontos repetidos nem medida faltando.
         int n = 0;
         foreach (string head in new[] { "BNAR", "BNAA", "BEAA" })

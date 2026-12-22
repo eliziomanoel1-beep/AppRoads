@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="Civil3D" ProductType="Application" Name="InfoModel 3D" AppVersion="0.3.0"
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="Civil3D" ProductType="Application" Name="InfoModel 3D" AppVersion="0.3.1"
                     Description="Import and export InfoModel 3D files (.im3d)" Author="InfoModel 3D"
                     ProductCode="{5C0C9E3B-6E9E-4E0B-9E0C-1E6D3B7A2F41}" UpgradeCode="{B1C4F0C2-7F0D-4C52-8B6B-93A1A7C5D0E8}">
   <CompanyDetails Name="InfoModel 3D" />

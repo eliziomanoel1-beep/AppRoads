@@ -333,6 +333,15 @@ namespace InfoModel3D.Core
                 if (family.StartsWith("BEAA", StringComparison.Ordinal))
                     o = atLeft ? road.Left : road.Left.Neg; // esconsa: a testa fica paralela à rodovia
                 var f = new Frame { Origin = atLeft ? left : right, O = o, N = o.Left };
+                // Na esconsa com caimento, os tubos cruzam a testa em cotas diferentes: o piso fica no fundo mais baixo, para
+                // nunca aparecer dentro de um tubo.
+                foreach (var c in bores)
+                {
+                    P3 a = c.A - f.Origin, b = c.B - f.Origin;
+                    double da = a.X * o.X + a.Y * o.Y, db = b.X * o.X + b.Y * o.Y;
+                    if (Math.Abs(db - da) > 1e-9)
+                        f.Origin.Z += Math.Min(0, a.Z - da / (db - da) * (b.Z - a.Z) - Dn / 200.0);
+                }
                 if (Box)
                     HeadBox(parts, f, d);
                 else
