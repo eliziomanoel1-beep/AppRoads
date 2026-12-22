@@ -104,6 +104,11 @@ static class CoreTests
         Check(box.Code == "BDCC 200x150" && !box.LeftIsInlet && cells.Count(p => p.Holes.Count == 1 && p.Holes[0].Count == 8) == 2 && cells.Count == 2 + 6, "bueiro celular pré-moldado: duas aduelas e uma boca");
         Check(CulvertXml("lines=\"3\" build=\"cast\" width=\"200\" height=\"200\"" + Place, "BoxCulvert").Culvert().Parts().Single().Holes.Count == 3, "bueiro celular moldado: uma peça com três células");
 
+        var deb = CulvertXml("lines=\"3\" dn=\"100\" dissipator=\"DEB\" inletHead=\"BNAA\" outletHead=\"BNAA\"" + Place).Culvert();
+        var plain = CulvertXml("lines=\"3\" dn=\"100\" inletHead=\"BNAA\" outletHead=\"BNAA\"" + Place).Culvert();
+        Check(deb.Parts().Count == plain.Parts().Count + 7 && (string)deb.Fields().Single(x => x.En == "Energy dissipator").Value == "DEB 300-666", "bueiro com dissipador DEB na saída");
+        Check(CulvertXml("lines=\"3\" dn=\"100\" dissipator=\"DEB\" inletHead=\"BNAA\" outletHead=\"BNAR\"" + Place).Culvert().Parts().Count == plain.Parts().Count, "sem dissipador na boca de alas retas");
+
         // Todo o álbum: contornos planos, sem pontos repetidos nem medida faltando.
         int n = 0;
         foreach (string head in new[] { "BNAR", "BNAA", "BEAA" })
@@ -111,7 +116,7 @@ static class CoreTests
                 foreach (int dn in new[] { 60, 80, 100, 120, 150 })
                     foreach (int skew in new[] { 0, 15, -30, 45 })
                         foreach (string bed in new[] { "concrete", "granular" })
-                            n += Sound(CulvertXml("lines=\"" + lines + "\" dn=\"" + dn + "\" skew=\"" + skew + "\" bedding=\"" + bed + "\" inletHead=\"" + head + "\" outletHead=\"" + head + "\"" + Place).Culvert());
+                            n += Sound(CulvertXml("lines=\"" + lines + "\" dn=\"" + dn + "\" skew=\"" + skew + "\" bedding=\"" + bed + "\" dissipator=\"DEB\" inletHead=\"" + head + "\" outletHead=\"" + head + "\"" + Place).Culvert());
         foreach (string build in new[] { "precast", "cast" })
             foreach (int lines in new[] { 1, 2, 3 })
                 foreach (int w in new[] { 150, 200, 250, 300 })
@@ -132,10 +137,24 @@ static class CoreTests
                 for (int i = 0; i < ring.Count; ++i)
                     normal += Cross(ring[i], ring[(i + 1) % ring.Count]);
                 double size = normal.Length;
-                if (ring.Count < 3 || !(size > 1e-4) || !(Math.Abs(p.Sweep.Dot(normal * (1 / size))) > 0.01) || ring.Any(q => Math.Abs((q - ring[0]).Dot(normal * (1 / size))) > 1e-9))
+                if (ring.Count < 3 || Crosses(ring) || !(size > 1e-4) || !(Math.Abs(p.Sweep.Dot(normal * (1 / size))) > 0.01) || ring.Any(q => Math.Abs((q - ring[0]).Dot(normal * (1 / size))) > 1e-9))
                     Check(false, "peça malformada em " + c.Code + " " + c.InletHead + " " + c.Skew);
             }
         return parts.Count;
+    }
+
+    // Dois lados do contorno que se cruzam (o Civil 3D não faria a região).
+    static bool Crosses(List<P3> r)
+    {
+        Func<P3, P3, P3, P3> turn = (a, b, c) => Cross(b - a, c - a);
+        for (int i = 0; i < r.Count; ++i)
+            for (int j = i + 2; j < r.Count; ++j)
+            {
+                P3 a = r[i], b = r[i + 1], c = r[j], d = r[(j + 1) % r.Count];
+                if ((j + 1) % r.Count != i && turn(a, b, c).Dot(turn(a, b, d)) < -1e-9 && turn(c, d, a).Dot(turn(c, d, b)) < -1e-9)
+                    return true;
+            }
+        return false;
     }
 
     // Arquivo de verdade: lê tudo, grava como o plugin grava e confere que nada mudou.

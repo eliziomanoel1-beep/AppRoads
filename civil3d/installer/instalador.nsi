@@ -46,7 +46,7 @@ Section
   File "${BUNDLE}/Contents/net10/InfoModel3D.Civil3D.dll"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   WriteRegStr HKCU "${CHAVE}" "DisplayName" "${NOME}"
-  WriteRegStr HKCU "${CHAVE}" "DisplayVersion" "0.2.0"
+  WriteRegStr HKCU "${CHAVE}" "DisplayVersion" "0.3.0"
   WriteRegStr HKCU "${CHAVE}" "Publisher" "InfoModel 3D"
   WriteRegStr HKCU "${CHAVE}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${CHAVE}" "NoModify" 1

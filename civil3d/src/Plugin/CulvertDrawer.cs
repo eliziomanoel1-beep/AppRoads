@@ -161,12 +161,30 @@ namespace InfoModel3D.Civil3D
             string name = L.T(SetName, "InfoModel 3D Bueiro");
             var all = new DictionaryPropertySetDefinitions(db);
             if (all.Has(name, tr))
-                return all.GetAt(name);
+            {
+                // De uma versão anterior do plugin: ganha os campos que faltam.
+                var old = (PropertySetDefinition)tr.GetObject(all.GetAt(name), OpenMode.ForRead);
+                var missing = fields.Where(f => old.Definitions.IndexOf(L.T(f.En, f.Pt)) < 0).ToList();
+                if (missing.Count > 0)
+                {
+                    old.UpgradeOpen();
+                    AddFields(db, old, missing);
+                }
+                return old.ObjectId;
+            }
             var def = new PropertySetDefinition();
             def.SetToStandard(db);
             def.SubSetDatabaseDefaults(db);
             def.AlternateName = name;
             def.SetAppliesToFilter(new StringCollection { "AcDbBlockReference" }, false);
+            AddFields(db, def, fields);
+            all.AddNewRecord(name, def);
+            tr.AddNewlyCreatedDBObject(def, true);
+            return def.ObjectId;
+        }
+
+        static void AddFields(Database db, PropertySetDefinition def, List<CulvertField> fields)
+        {
             foreach (var f in fields)
             {
                 var p = new PropertyDefinition();
@@ -177,9 +195,6 @@ namespace InfoModel3D.Civil3D
                 p.DefaultData = f.Value is double ? 0.0 : f.Value is int ? (object)0 : "";
                 def.Definitions.Add(p);
             }
-            all.AddNewRecord(name, def);
-            tr.AddNewlyCreatedDBObject(def, true);
-            return def.ObjectId;
         }
     }
 }

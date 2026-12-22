@@ -6,7 +6,7 @@
     <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
     <AssemblyName>InfoModel3D.Civil3D</AssemblyName>
     <RootNamespace>InfoModel3D.Civil3D</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
@@ -30,6 +30,7 @@
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="../resources/brand/icone-256.png" LogicalName="icone.png" />
     <EmbeddedResource Include="../resources/drainage/dnit_ipr736_oac.json" LogicalName="dnit_ipr736_oac.json" />
+    <EmbeddedResource Include="dados/deb.json" LogicalName="deb.json" />
     <PackageReference Include="AutoCAD.NET" Version="$(AcadApi)" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Speckle.Civil3D.API" Version="$(CivilApi)" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>

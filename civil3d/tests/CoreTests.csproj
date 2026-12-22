@@ -9,5 +9,6 @@
     <Compile Include="CoreTests.cs" />
     <Compile Include="../src/Core/*.cs" />
     <EmbeddedResource Include="../../resources/drainage/dnit_ipr736_oac.json" LogicalName="dnit_ipr736_oac.json" />
+    <EmbeddedResource Include="../dados/deb.json" LogicalName="deb.json" />
   </ItemGroup>
 </Project>

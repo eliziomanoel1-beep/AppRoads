@@ -51,12 +51,18 @@ namespace InfoModel3D.Core
     /// <summary>O álbum do DNIT (IPR-736), o mesmo arquivo que o InfoModel 3D usa.</summary>
     static class Album
     {
-        static readonly Lazy<XElement> s_root = new Lazy<XElement>(() =>
+        static readonly Lazy<XElement> s_root = new Lazy<XElement>(() => Read("dnit_ipr736_oac.json"));
+        static readonly Lazy<XElement> s_deb = new Lazy<XElement>(() => Read("deb.json"));
+
+        /// <summary>Dissipador DEB (desenho 1.20) para "BTTC 100" etc.; null se o álbum não tem.</summary>
+        public static XElement Deb(string code) { return At(s_deb.Value, code); }
+
+        static XElement Read(string resource)
         {
-            using (var s = typeof(Album).Assembly.GetManifestResourceStream("dnit_ipr736_oac.json"))
+            using (var s = typeof(Album).Assembly.GetManifestResourceStream(resource))
             using (var r = JsonReaderWriterFactory.CreateJsonReader(Bytes(s), XmlDictionaryReaderQuotas.Max))
                 return XElement.Load(r);
-        });
+        }
 
         static byte[] Bytes(Stream s)
         {
@@ -92,7 +98,7 @@ namespace InfoModel3D.Core
     public sealed class Culvert
     {
         public string Name, Alignment, Build, Bedding, Install, InletHead, OutletHead, Upstream;
-        public bool Box;
+        public bool Box, Dissipator;                            // Dissipator: DEB na saída (só tubos com boca BNAA ou BEAA)
         public int Lines, Dn, Width, Height, Soil;              // Dn, Width e Height em cm
         public double Station, Skew, LengthLeft, LengthRight, InvertLeft, InvertRight, AxisX, AxisY, AxisDirection;
         public double GradeZ = double.NaN, FlowDesign, FlowCheck, ManningN;
@@ -129,6 +135,7 @@ namespace InfoModel3D.Core
                 AxisX = n("axisX", 0), AxisY = n("axisY", 0), AxisDirection = n("axisDirection", 0), GradeZ = n("gradeZ", double.NaN),
                 FlowDesign = n("flowDesign", 0), FlowCheck = n("flowCheck", 0), ManningN = n("manningN", 0.015)
             };
+            c.Dissipator = !c.Box && s("dissipator", "") == "DEB";
             c.Upstream = s("upstream", c.InvertLeft >= c.InvertRight ? "left" : "right"); // antes do campo, montante era a ponta mais alta
             if (c.Length <= 0)
                 throw new InvalidDataException("Culvert without length.");
@@ -254,6 +261,9 @@ namespace InfoModel3D.Core
             add("Construction", "Construção", !Box ? "-" : Build == "cast" ? "Moldado in loco" : "Pré-moldado");
             add("Inlet headwall", "Boca de montante", head(InletHead));
             add("Outlet headwall", "Boca de jusante", head(OutletHead));
+            var outlet = HeadFor(OutletHead, out family);
+            var deb = Dissipator && outlet != null && family != "BNAR" ? Album.Deb(Code) : null;
+            add("Energy dissipator", "Dissipador de energia", deb == null ? "-" : (string)Album.At(deb, "codigo"));
             add("Skew (deg)", "Esconsidade (graus)", r(Skew, 2));
             add("Length (m)", "Comprimento (m)", r(Length, 2));
             add("Inlet invert", "Cota de montante", r(InletInvert, 3));
@@ -326,7 +336,18 @@ namespace InfoModel3D.Core
                 if (Box)
                     HeadBox(parts, f, d);
                 else
-                    HeadPipe(parts, f, d, bores, family == "BNAR", o.Cross(pipeOut) < -1e-9);
+                {
+                    var end = HeadPipe(parts, f, d, bores, family == "BNAR", o.Cross(pipeOut) < -1e-9);
+                    var deb = Dissipator && end != null && atLeft != LeftIsInlet ? Album.Deb(Code) : null;
+                    if (deb != null)
+                        foreach (var p in Album.At(deb, "pecas").Elements())
+                        {
+                            // Encaixado no meio do fim da soleira. As pedras (ilustrativas) não entram.
+                            var on = Album.At(p, "planta").Elements().SelectMany(q => q.Elements()).Select(q => Album.Num(q) / 100).ToArray();
+                            var z = Album.At(p, "z").Elements().Select(q => Album.Num(q) / 100).ToArray();
+                            parts.Add(Slab(end, z[0], z[1], on));
+                        }
+                }
             }
             return parts;
         }
@@ -449,40 +470,87 @@ namespace InfoModel3D.Core
             };
         }
 
+        // Faces externas dos tubos de fora no plano da testa (o = 0), em n: a ala nunca entra na abertura dos tubos
+        // (na esconsa o furo na testa é mais largo).
+        static void PipeEdges(Frame f, List<Cylinder> bores, out double left, out double right)
+        {
+            left = -1e9;
+            right = 1e9;
+            foreach (var c in bores)
+            {
+                P3 d = c.B - c.A, a = c.A - f.Origin;
+                double len = Math.Sqrt(d.X * d.X + d.Y * d.Y), dO = (d.X * f.O.X + d.Y * f.O.Y) / len, dN = (d.X * f.N.X + d.Y * f.N.Y) / len;
+                if (Math.Abs(dO) < 1e-6)
+                    continue;
+                double at = a.X * f.N.X + a.Y * f.N.Y - dN * (a.X * f.O.X + a.Y * f.O.Y) / dO, half = c.Radius / Math.Abs(dO);
+                left = Math.Max(left, at + half);
+                right = Math.Min(right, at - half);
+            }
+        }
+
         // Bocas dos tubos: alas retas (BNAR, 6.4) ou abertas (BNAA, 6.5, e BEAA, 6.6 a 6.8).
-        // swap: a ala maior (x, i) vai para a direita (o tubo sai desviado para a direita da testa).
-        static void HeadPipe(List<CulvertPart> parts, Frame f, XElement d, List<Cylinder> bores, bool straight, bool swap)
+        // swap: a ala maior (x) vai para a direita (o tubo sai desviado para a direita da testa).
+        // Devolve o referencial no meio do fim da soleira, onde encaixa o dissipador (null nas alas retas).
+        static Frame HeadPipe(List<CulvertPart> parts, Frame f, XElement d, List<Cylinder> bores, bool straight, bool swap)
         {
             Func<string, double> v = key => Album.Cm(d, key);
             double a = v("a"), b = v("b"), c = v("c"), e = v("e"), t = v("f"), h = v("h"), k = v("k"), m = v("m"), n = v("n"), p = v("p"), w = v("L");
             var wall = Block(f, -b, 0, -a / 2, a / 2, 0, h); // testa
             wall.Bores = bores;
             parts.Add(wall);
+            double pipeLeft, pipeRight;
+            PipeEdges(f, bores, out pipeLeft, out pipeRight);
             if (straight)
             {
-                parts.Add(Wing(f, a / 2, 1, 0, c, h, e, t, -1));
-                parts.Add(Wing(f, -a / 2, 1, 0, c, h, e, t, 1));
-                parts.Add(Block(f, -b, c + k, -w / 2, w / 2, -p, 0));                       // soleira
+                double wl = Math.Max(a / 2, pipeLeft + t), wr = Math.Min(-a / 2, pipeRight - t), hw = Math.Max(w / 2, Math.Max(wl, -wr) + k);
+                parts.Add(Wing(f, wl, 1, 0, c, h, e, t, -1));
+                parts.Add(Wing(f, wr, 1, 0, c, h, e, t, 1));
+                parts.Add(Block(f, -b, c + k, -hw, hw, -p, 0));                       // soleira
                 if (m > 0 && n > 0)
-                    parts.Add(Block(f, c + k - m, c + k, -w / 2, w / 2, -p - n, -p));       // dente
-                return;
+                    parts.Add(Block(f, c + k - m, c + k, -hw, hw, -p - n, -p));       // dente
+                return null;
             }
-            double i = v("i") > 0 ? v("i") : c, j = v("j") > 0 ? v("j") : c, x = v("x"), y = v("y");
+            // A face interna de cada ala nasce na testa a d1 / d2 da borda e chega ao fim (c) afastada x / y; a espessura
+            // fica do lado de fora.
+            double x = v("x"), y = v("y"), d1 = v("d1") > 0 ? v("d1") : v("d"), d2 = v("d2") > 0 ? v("d2") : d1;
             if (swap)
             {
-                double s = i; i = j; j = s;
-                s = x; x = y; y = s;
+                double s = x; x = y; y = s;
+                s = d1; d1 = d2; d2 = s;
             }
-            // Ângulo de cada ala pela projeção lateral sobre o comprimento.
-            double sl = Math.Max(-0.95, Math.Min(0.95, x / i)), sr = Math.Max(-0.95, Math.Min(0.95, y / j));
-            double cl = Math.Sqrt(1 - sl * sl), cr = Math.Sqrt(1 - sr * sr);
-            parts.Add(Wing(f, a / 2, cl, sl, i, h, e, t, -1));
-            parts.Add(Wing(f, -a / 2, cr, -sr, j, h, e, t, 1));
-            // Soleira: da testa (a + 2k) até o fim (L), puxada para o lado da ala maior.
-            double end = Math.Max(c, Math.Max(i * cl, j * cr)) + k, nl = (x - y) / 2 + w / 2, nr = (x - y) / 2 - w / 2;
-            parts.Add(Slab(f, -p, 0, -b, a / 2 + k, -b, -a / 2 - k, end, nr, end, nl));
+            double nl0 = Math.Max(a / 2 - d1, pipeLeft), nr0 = Math.Min(d2 - a / 2, pipeRight);
+            double lenL = Math.Sqrt(c * c + x * x), lenR = Math.Sqrt(c * c + y * y);
+            parts.Add(Wing(f, nl0, c / lenL, x / lenL, lenL, h, e, t, 1));
+            parts.Add(Wing(f, nr0, c / lenR, -y / lenR, lenR, h, e, t, -1));
+            // Soleira: largura L do álbum, centrada entre as pontas externas das alas, e nunca mais estreita que elas.
+            double nlOut = nl0 + x + t * c / lenL, nrOut = nr0 - y - t * c / lenR, extra = Math.Max(0, (w - (nlOut - nrOut)) / 2);
+            double side = a / 2 + k, nl = Math.Max(nlOut + extra, side), nr = Math.Min(nrOut - extra, -side), end = c + k;
+            var apron = new List<double> { -b, -side, -b, side };
+            apron.AddRange(ApronEdge(1, nl0, x, lenL, nl, side, c, t, end, end - Math.Max(m, k)));
+            var right = ApronEdge(-1, nr0, y, lenR, -nr, side, c, t, end, end - Math.Max(m, k));
+            for (int i = right.Count - 2; i >= 0; i -= 2)
+                apron.AddRange(new[] { right[i], right[i + 1] });
+            parts.Add(Slab(f, -p, 0, apron.ToArray()));
             if (m > 0 && n > 0)
                 parts.Add(Slab(f, -p - n, -p, end - m, nl, end - m, nr, end, nr, end, nl));
+            return new Frame { Origin = f.At(end, (nl + nr) / 2, 0), O = f.O, N = f.N };
+        }
+
+        // Borda da soleira de um lado (sign = 1 esquerda, -1 direita), da testa ao fim: reta ou, quando a ala abre mais
+        // que essa reta, rente à face externa da ala. De full em diante vai com a largura toda (onde fica o dente).
+        static List<double> ApronEdge(int sign, double n0, double open, double len, double nEnd, double side, double c, double t, double end, double full)
+        {
+            var o = new List<double> { 0, sign * side };
+            double so = c / len, sn = open / len, tipO = c - t * sn, tipN = Math.Abs(n0) + open + t * so, baseN = Math.Abs(n0) + t * so, baseO = -t * sn;
+            if (tipN > side + (nEnd - side) * tipO / end - 1e-9 && open > 1e-9)
+            {
+                double at = Math.Max(0, Math.Min(1, (side - baseN) / (tipN - baseN))); // onde a ala cruza a largura da testa
+                o.AddRange(new[] { Math.Max(0, baseO + (tipO - baseO) * at), sign * side });
+                if (tipO <= full) // senão a ponta da ala fica dentro da faixa do fim
+                    o.AddRange(new[] { tipO, sign * tipN });
+            }
+            o.AddRange(new[] { full, sign * nEnd, end, sign * nEnd });
+            return o;
         }
 
         // Boca dos celulares (BNAA 12 a 41, desenhos 7.99 a 7.114): viga sobre a abertura, alas a 30°, laje de fundo e
@@ -495,8 +563,9 @@ namespace InfoModel3D.Core
             parts.Add(Block(f, 0, b, -a / 2, a / 2, h - 0.50, h));
             parts.Add(Wing(f, a / 2, co, sn, depth / co, h, 0.05, e, 1));
             parts.Add(Wing(f, -a / 2, co, -sn, depth / co, h, 0.05, e, -1));
-            double end = Math.Max(dd / 2 + depth * sn / co, w / 2 - 0.32);
-            parts.Add(Slab(f, -g, 0, 0, dd / 2, depth, end, depth, w / 2, depth + 0.20, w / 2, depth + 0.20, -w / 2, depth, -w / 2, depth, -end, 0, -dd / 2));
+            // A laje acompanha a face externa das alas, para a ala nunca sair dela.
+            double n0 = Math.Max(dd / 2, a / 2 + e / co), end = Math.Max(n0 + depth * sn / co, w / 2 - 0.32), half = Math.Max(w / 2, end);
+            parts.Add(Slab(f, -g, 0, 0, n0, depth, end, depth, half, depth + 0.20, half, depth + 0.20, -half, depth, -half, depth, -end, 0, -n0));
             parts.Add(Block(f, 0, 0.20, -dd / 2, dd / 2, -0.80, -g));
             parts.Add(Block(f, depth, depth + 0.20, -w / 2, w / 2, -0.80, -g));
         }

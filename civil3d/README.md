@@ -30,6 +30,8 @@ O que fica de fora aparece sempre no relatório do fim.
 
 - `src/Core`: o arquivo `.im3d`, o LandXML e a limpeza do DXF. Não depende da Autodesk; testado em `tests/`.
 - `src/Plugin`: comandos, janelas e a conversa com a API do Civil 3D.
+- `dados/deb.json`: as peças do dissipador DEB, tiradas da família DEB de `resources/drainage/dnit_ipr736_superficial.json`
+  (branch drenagem-celular, f3a9da6), sem as pedras. A forma dos bueiros em `src/Core/Culvert.cs` repete a de `src/Drainage.cpp`.
 - `bundle/` e `installer/`: pacote do Autoloader da Autodesk e o instalador (NSIS, sem senha de administrador).
 
 ## Compilar
