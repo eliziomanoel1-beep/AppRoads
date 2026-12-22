@@ -4089,6 +4089,121 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Site:</source>
+        <translation>Site:</translation>
+    </message>
+    <message>
+        <source>Name prefix:</source>
+        <translation>Prefixo do nome:</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Número inicial:</translation>
+    </message>
+    <message>
+        <source>Erase the source objects</source>
+        <translation>Apagar os objetos de origem</translation>
+    </message>
+    <message>
+        <source>CREATEPARCELFROMOBJECTS: no closed polyline selected.</source>
+        <translation>CREATEPARCELFROMOBJECTS: nenhuma polilinha fechada selecionada.</translation>
+    </message>
+    <message>
+        <source>Lot</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Create Parcels from Objects</source>
+        <translation>Criar lotes de objetos</translation>
+    </message>
+    <message>
+        <source>Create Parcels</source>
+        <translation>Criar lotes</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n parcel(s) created in site &quot;%1&quot;.</source>
+        <translation>
+            <numerusform>%n lote criado no site &quot;%1&quot;.</numerusform>
+            <numerusform>%n lotes criados no site &quot;%1&quot;.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select closed polylines for the parcels (%1 selected), Enter to finish:</source>
+        <translation>Selecione polilinhas fechadas para os lotes (%1 selecionadas), Enter para terminar:</translation>
+    </message>
+    <message>
+        <source>Not a closed polyline.</source>
+        <translation>Não é uma polilinha fechada.</translation>
+    </message>
+    <message>
+        <source>Parcel: first vertex:</source>
+        <translation>Lote: primeiro vértice:</translation>
+    </message>
+    <message>
+        <source>Parcel: next vertex (%1 so far), U to undo, Enter to close the parcel:</source>
+        <translation>Lote: próximo vértice (%1 até agora), U desfaz, Enter fecha o lote:</translation>
+    </message>
+    <message>
+        <source>A parcel needs at least 3 vertices.</source>
+        <translation>Um lote precisa de pelo menos 3 vértices.</translation>
+    </message>
+    <message>
+        <source>Create Parcel</source>
+        <translation>Criar lote</translation>
+    </message>
+    <message>
+        <source>Parcel &quot;%1&quot; created: area %2 m².</source>
+        <translation>Lote &quot;%1&quot; criado: área %2 m².</translation>
+    </message>
+    <message>
+        <source>EDITPARCEL: the drawing has no parcels (CREATEPARCELFROMOBJECTS or CREATEPARCELBYLAYOUT).</source>
+        <translation>EDITPARCEL: o desenho não tem lotes (CREATEPARCELFROMOBJECTS ou CREATEPARCELBYLAYOUT).</translation>
+    </message>
+    <message>
+        <source>Edit Parcels</source>
+        <translation>Editar lotes</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Delete Parcel</source>
+        <translation>Apagar lote</translation>
+    </message>
+    <message>
+        <source>Renumber...</source>
+        <translation>Renumerar...</translation>
+    </message>
+    <message>
+        <source>Vertices of the selected parcel (bulge: 0 = straight, tan(angle/4) = arc):</source>
+        <translation>Vértices do lote selecionado (bulge: 0 = reto, tan(ângulo/4) = arco):</translation>
+    </message>
+    <message>
+        <source>Bulge</source>
+        <translation>Bulge</translation>
+    </message>
+    <message>
+        <source>Insert Vertex</source>
+        <translation>Inserir vértice</translation>
+    </message>
+    <message>
+        <source>Remove Vertex</source>
+        <translation>Remover vértice</translation>
+    </message>
+    <message>
+        <source>Renumber Parcels</source>
+        <translation>Renumerar lotes</translation>
+    </message>
+    <message>
+        <source>Parcels updated.</source>
+        <translation>Lotes atualizados.</translation>
+    </message>
+    <message>
         <source>Station as 200+10.00 or in meters</source>
         <translation>Estaca como 200+10.00 ou em metros</translation>
     </message>
