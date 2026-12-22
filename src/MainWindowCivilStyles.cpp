@@ -17,6 +17,8 @@
 #include <QDialogButtonBox>
 #include <QDomDocument>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QSignalBlocker>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -167,6 +169,30 @@ QString MainWindow::civEditStyle(const QString& kind, const QString& name, std::
     return edited.name;
 }
 
+QString MainWindow::civCopyStyle(const QString& kind, const QString& from, std::map<QString, QByteArray>& changes, QWidget* parent)
+{
+    std::vector<civilstyle::Style> all =
+        changes.count(civilstyle::kFile) ? civilstyle::load(changes.at(civilstyle::kFile)) : civilstyle::load(&m_doc->civilData());
+    civilstyle::Style base = civilstyle::find(&m_doc->civilData(), kind, from);
+    for (const civilstyle::Style& s : all)
+        if (s.kind == kind && s.name == from)
+            base = s;
+    QStringList taken;
+    for (const civilstyle::Style& s : all)
+        if (s.kind == kind)
+            taken << s.name;
+    QString name = tr("%1 (copy)").arg(base.name);
+    for (int n = 2; taken.contains(name, Qt::CaseInsensitive); ++n)
+        name = tr("%1 (copy)").arg(base.name) + QStringLiteral(" %1").arg(n);
+    base.name = name;
+    CivilStyleDialog sd(base, civLayerNames(), taken, civilstyle::labelNames(all), parent);
+    if (sd.exec() != QDialog::Accepted)
+        return QString();
+    all.push_back(sd.style());
+    changes[civilstyle::kFile] = civilstyle::save(all);
+    return sd.style().name;
+}
+
 void MainWindow::civObjectStyle(const QString& fileArg, bool editStyle)
 {
     const QString file = fileArg.isEmpty() ? civSelectedObjectFile() : fileArg;
@@ -239,26 +265,9 @@ void MainWindow::civObjectStyle(const QString& fileArg, bool editStyle)
             fill(n);
     });
     connect(copy, &QPushButton::clicked, &dlg, [&] {
-        std::vector<civilstyle::Style> all =
-            changes.count(civilstyle::kFile) ? civilstyle::load(changes.at(civilstyle::kFile)) : civilstyle::load(&m_doc->civilData());
-        civilstyle::Style base = civilstyle::find(&m_doc->civilData(), kind, combo->currentText());
-        for (const civilstyle::Style& s : all)
-            if (s.kind == kind && s.name == combo->currentText())
-                base = s;
-        QStringList taken;
-        for (const civilstyle::Style& s : all)
-            if (s.kind == kind)
-                taken << s.name;
-        QString name = tr("%1 (copy)").arg(base.name);
-        for (int n = 2; taken.contains(name, Qt::CaseInsensitive); ++n)
-            name = tr("%1 (copy)").arg(base.name) + QStringLiteral(" %1").arg(n);
-        base.name = name;
-        CivilStyleDialog sd(base, civLayerNames(), taken, civilstyle::labelNames(all), &dlg);
-        if (sd.exec() != QDialog::Accepted)
-            return;
-        all.push_back(sd.style());
-        changes[civilstyle::kFile] = civilstyle::save(all);
-        fill(sd.style().name);
+        const QString n = civCopyStyle(kind, combo->currentText(), changes, &dlg);
+        if (!n.isEmpty())
+            fill(n);
     });
     if (dlg.exec() != QDialog::Accepted)
         return;
@@ -269,6 +278,154 @@ void MainWindow::civObjectStyle(const QString& fileArg, bool editStyle)
     changes[file] = civilstyle::withObjectStyle(base, os);
     applyCivil(changes, tr("Object Style"), false);
     m_commandLine->print(tr("\"%1\" now uses the style \"%2\".").arg(objName, os.style));
+}
+
+// ---------------------------------------------------------------- labels de um objeto
+
+// Como o "Edit Label" do Civil: cada label do objeto com o seu estilo de label (o do estilo do
+// objeto ou um só deste objeto), e copiar/editar/criar estilos de label dali mesmo.
+void MainWindow::civEditLabels(const QString& fileArg)
+{
+    const QString file = fileArg.isEmpty() ? civSelectedObjectFile() : fileArg;
+    const auto it = m_doc->civilData().find(file);
+    if (file.isEmpty() || it == m_doc->civilData().end()) {
+        m_commandLine->print(tr("Select a civil object first (alignment, surface, point, profile view, parcel or pipe network)."));
+        return;
+    }
+    const QByteArray xml = it->second;
+    const QString kind = civilstyle::kindOfItem(xml);
+    const civilstyle::KindDef* kd = civilstyle::kindDef(kind);
+    if (!kd)
+        return;
+    QString objName;
+    landxml::kindOf(xml, &objName);
+    if (kind == QLatin1String("ProfileView")) {
+        ProfileView v;
+        if (profileViewOf(xml, v))
+            objName = v.name;
+    }
+    if (kd->labelSlots.empty()) {
+        m_commandLine->print(tr("\"%1\" has no labels.").arg(objName));
+        return;
+    }
+    civilstyle::ObjectStyle os = civilstyle::objectStyle(xml);
+    std::map<QString, QByteArray> changes;
+    auto allStyles = [&] {
+        return changes.count(civilstyle::kFile) ? civilstyle::load(changes.at(civilstyle::kFile)) : civilstyle::load(&m_doc->civilData());
+    };
+    // Estilo de label que o estilo do objeto dá para o lugar.
+    auto byObjectStyle = [&](const QString& slot) {
+        civilstyle::Style st = civilstyle::find(&m_doc->civilData(), kind, os.style);
+        for (const civilstyle::Style& s : allStyles())
+            if (s.kind == kind && s.name == st.name)
+                st = s;
+        const auto l = st.labels.find(slot);
+        return l == st.labels.end() ? civilstyle::kStandard : l->second;
+    };
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Edit Labels"));
+    auto* lay = new QVBoxLayout(&dlg);
+    lay->addWidget(new QLabel(QStringLiteral("<b>%1</b> (%2) - %3").arg(objName.toHtmlEscaped(), civilstyle::tr(kd->label),
+                                                                     tr("style %1").arg(civilstyle::find(&m_doc->civilData(), kind, os.style).name)),
+                              &dlg));
+    lay->addWidget(new QLabel(tr("Label style of each label of this object. \"By object style\" follows the object style; "
+                                 "another choice applies only to this object."),
+                              &dlg));
+    auto* grid = new QGridLayout;
+    lay->addLayout(grid);
+    grid->addWidget(new QLabel(QStringLiteral("<b>%1</b>").arg(tr("Label")), &dlg), 0, 0);
+    grid->addWidget(new QLabel(QStringLiteral("<b>%1</b>").arg(tr("Label style")), &dlg), 0, 1);
+    struct Row
+    {
+        civilstyle::LabelSlot slot;
+        QComboBox* combo;
+    };
+    std::vector<Row> rows;
+    auto fill = [&](Row& r, const QString& select) {
+        // select: "" = pelo estilo do objeto; kNoLabel; ou um nome.
+        const QSignalBlocker b(r.combo);
+        r.combo->clear();
+        const QString inherited = byObjectStyle(r.slot.key);
+        r.combo->addItem(tr("By object style (%1)").arg(inherited == civilstyle::kNoLabel ? tr("<none>") : inherited), QString());
+        r.combo->addItem(tr("<none>"), civilstyle::kNoLabel);
+        for (const civilstyle::Style& s : allStyles())
+            if (s.kind == r.slot.labelKind)
+                r.combo->addItem(s.name, s.name);
+        r.combo->setCurrentIndex(std::max(0, r.combo->findData(select)));
+    };
+    auto effective = [&](const Row& r) {
+        const QString d = r.combo->currentData().toString();
+        return d.isEmpty() ? byObjectStyle(r.slot.key) : d;
+    };
+    rows.reserve(kd->labelSlots.size());
+    int line = 1;
+    for (const civilstyle::LabelSlot& sl : kd->labelSlots) {
+        rows.push_back({sl, new QComboBox(&dlg)});
+        Row& r = rows.back();
+        r.combo->setMinimumWidth(260);
+        const auto o = os.labels.find(sl.key);
+        fill(r, o == os.labels.end() ? QString() : o->second);
+        auto* edit = new QPushButton(tr("Edit..."), &dlg);
+        edit->setToolTip(tr("Edit the label style (text, fields, format, height, color...)"));
+        auto* copy = new QPushButton(tr("Copy..."), &dlg);
+        copy->setToolTip(tr("Create a new label style from this one and use it on this object"));
+        grid->addWidget(new QLabel(civilstyle::tr(sl.label), &dlg), line, 0);
+        grid->addWidget(r.combo, line, 1);
+        grid->addWidget(edit, line, 2);
+        grid->addWidget(copy, line, 3);
+        auto enable = [&r, edit, effective] { edit->setEnabled(effective(r) != civilstyle::kNoLabel); };
+        connect(r.combo, &QComboBox::currentIndexChanged, &dlg, enable);
+        enable();
+        const size_t index = rows.size() - 1;
+        connect(edit, &QPushButton::clicked, &dlg, [&, index] {
+            Row& row = rows[index];
+            const QString keep = row.combo->currentData().toString();
+            const QString n = civEditStyle(row.slot.labelKind, effective(row), changes);
+            if (n.isEmpty())
+                return;
+            for (Row& other : rows) // nome trocado: atualiza todas as listas
+                fill(other, &other == &row && !keep.isEmpty() ? n : other.combo->currentData().toString());
+        });
+        connect(copy, &QPushButton::clicked, &dlg, [&, index] {
+            Row& row = rows[index];
+            const QString from = effective(row) == civilstyle::kNoLabel ? civilstyle::kStandard : effective(row);
+            const QString n = civCopyStyle(row.slot.labelKind, from, changes, &dlg);
+            if (n.isEmpty())
+                return;
+            for (Row& other : rows)
+                fill(other, &other == &row ? n : other.combo->currentData().toString());
+        });
+        ++line;
+    }
+    auto* objStyle = new QPushButton(tr("Edit Object Style..."), &dlg);
+    objStyle->setToolTip(tr("Edit the object style, including its label styles for every object that uses it"));
+    connect(objStyle, &QPushButton::clicked, &dlg, [&] {
+        const QString st = civilstyle::find(&m_doc->civilData(), kind, os.style).name;
+        if (civEditStyle(kind, st, changes).isEmpty())
+            return;
+        for (Row& r : rows)
+            fill(r, r.combo->currentData().toString());
+    });
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    buttons->addButton(objStyle, QDialogButtonBox::ResetRole);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    lay->addWidget(buttons);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    os.labels.clear();
+    for (const Row& r : rows)
+        if (const QString d = r.combo->currentData().toString(); !d.isEmpty())
+            os.labels[r.slot.key] = d;
+    // O estilo do objeto pode ter sido renomeado aqui: vale o que está no XML já mudado.
+    const QByteArray base = changes.count(file) ? changes.at(file) : xml;
+    const civilstyle::ObjectStyle now = civilstyle::objectStyle(base);
+    os.style = now.style;
+    os.type = now.type;
+    changes[file] = civilstyle::withObjectStyle(base, os);
+    applyCivil(changes, tr("Edit Labels"), false);
+    m_commandLine->print(tr("Labels of \"%1\" updated.").arg(objName));
 }
 
 // ---------------------------------------------------------------- propriedades do alinhamento

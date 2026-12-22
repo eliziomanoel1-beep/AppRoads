@@ -43,6 +43,7 @@ private:
     std::map<QString, std::function<double()>> m_paramGetters;
     std::map<QString, QComboBox*> m_slots;
     QPlainTextEdit* m_content = nullptr;
+    bool m_ready = false; // janela montada (style() pode ler os campos)
 };
 
 // Gerenciador dos estilos do desenho: por tipo de objeto, Novo, Copiar, Editar, Apagar.

@@ -8,6 +8,13 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QRegularExpression>
+#include <QSignalBlocker>
+#include <QSpinBox>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -106,22 +113,152 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
         auto* content = new QWidget(tabs);
         auto* cl = new QVBoxLayout(content);
         cl->addWidget(new QLabel(tr("Label text. Fields between braces are replaced by the object's values; "
-                                    "a line whose fields are all empty is left out."),
+                                    "a line whose fields are all empty is left out. Click inside a field to change its format."),
                                  content));
         m_content = new QPlainTextEdit(style.content, content);
         m_content->setMinimumHeight(110);
         cl->addWidget(m_content);
-        auto* fr = new QHBoxLayout;
-        fr->addWidget(new QLabel(tr("Field:"), content));
-        auto* fields = new QComboBox(content);
+        // Biblioteca de campos do tipo de label e o formato de cada campo (unidade, casas, sinal).
+        auto* fbox = new QGroupBox(tr("Field library"), content);
+        auto* fg = new QGridLayout(fbox);
+        auto* fields = new QComboBox(fbox);
         for (const QString& f : kd->fields)
             fields->addItem(QStringLiteral("%1   {%2}").arg(fieldLabel(f), f), f);
-        fr->addWidget(fields, 1);
-        auto* insert = new QPushButton(tr("Insert"), content);
-        fr->addWidget(insert);
-        cl->addLayout(fr);
-        connect(insert, &QPushButton::clicked, this, [this, fields] {
-            m_content->insertPlainText(QLatin1Char('{') + fields->currentData().toString() + QLatin1Char('}'));
+        auto* format = new QComboBox(fbox);
+        format->setEditable(false);
+        auto* decimals = new QSpinBox(fbox);
+        decimals->setRange(-1, 8);
+        decimals->setSpecialValueText(tr("style default"));
+        decimals->setValue(-1);
+        auto* sign = new QCheckBox(tr("Always show the sign (+/-)"), fbox);
+        auto* yesText = new QLineEdit(fbox);
+        auto* noText = new QLineEdit(fbox);
+        yesText->setPlaceholderText(tr("Yes"));
+        noText->setPlaceholderText(tr("No"));
+        auto* boolRow = new QWidget(fbox);
+        auto* br = new QHBoxLayout(boolRow);
+        br->setContentsMargins(0, 0, 0, 0);
+        br->addWidget(new QLabel(tr("Text if yes:"), boolRow));
+        br->addWidget(yesText, 1);
+        br->addWidget(new QLabel(tr("if no:"), boolRow));
+        br->addWidget(noText, 1);
+        auto* insert = new QPushButton(tr("Insert"), fbox);
+        auto* example = new QLabel(fbox);
+        fg->addWidget(new QLabel(tr("Field:"), fbox), 0, 0);
+        fg->addWidget(fields, 0, 1, 1, 3);
+        fg->addWidget(new QLabel(tr("Format:"), fbox), 1, 0);
+        fg->addWidget(format, 1, 1);
+        fg->addWidget(new QLabel(tr("Decimals:"), fbox), 1, 2);
+        fg->addWidget(decimals, 1, 3);
+        fg->addWidget(sign, 2, 1, 1, 3);
+        fg->addWidget(boolRow, 3, 0, 1, 4);
+        fg->addWidget(example, 4, 0, 1, 3);
+        fg->addWidget(insert, 4, 3);
+        fg->setColumnStretch(1, 1);
+        cl->addWidget(fbox);
+        auto* tokenRange = new QObject(this); // guarda o trecho {campo} sob o cursor (propriedades from/to)
+        auto token = [fields, format, decimals, sign, yesText, noText] {
+            const QString f = fields->currentData().toString();
+            const FieldType t = fieldType(f);
+            QString fmt;
+            if (t == FieldType::Bool) {
+                if (!yesText->text().isEmpty() || !noText->text().isEmpty())
+                    fmt = yesText->text() + QLatin1Char('/') + noText->text();
+            } else {
+                fmt = format->currentData().toString();
+                if (sign->isChecked())
+                    fmt.prepend(QLatin1Char('+'));
+                if (decimals->value() >= 0 && fieldHasDecimals(t))
+                    fmt += QStringLiteral(".%1").arg(decimals->value());
+            }
+            return QLatin1Char('{') + f + (fmt.isEmpty() ? QString() : QLatin1Char(':') + fmt) + QLatin1Char('}');
+        };
+        auto refreshExample = [this, token, example, kd, base = style] {
+            const QString tk = token();
+            // Durante a montagem da janela os outros campos ainda não existem: usa o estilo de entrada.
+            Style s = m_ready ? this->style() : base;
+            s.content = tk;
+            FieldValues v;
+            for (const QString& f : kd->fields)
+                v[f] = sampleValue(f);
+            example->setText(QStringLiteral("%1  →  %2").arg(tk, labelText(s, v)));
+        };
+        auto fieldChanged = [fields, format, decimals, sign, boolRow, refreshExample] {
+            const FieldType t = fieldType(fields->currentData().toString());
+            const QSignalBlocker b(format);
+            format->clear();
+            for (const auto& [code, label] : fieldFormats(t))
+                format->addItem(label, code);
+            format->setEnabled(format->count() > 1);
+            format->setVisible(t != FieldType::Bool);
+            decimals->setEnabled(fieldHasDecimals(t));
+            sign->setVisible(fieldHasDecimals(t));
+            boolRow->setVisible(t == FieldType::Bool);
+            refreshExample();
+        };
+        QTimer::singleShot(0, this, [this, refreshExample] {
+            m_ready = true;
+            refreshExample();
+        });
+        connect(fields, &QComboBox::currentIndexChanged, this, fieldChanged);
+        connect(format, &QComboBox::currentIndexChanged, this, refreshExample);
+        connect(decimals, &QSpinBox::valueChanged, this, refreshExample);
+        connect(sign, &QCheckBox::toggled, this, refreshExample);
+        connect(yesText, &QLineEdit::textChanged, this, refreshExample);
+        connect(noText, &QLineEdit::textChanged, this, refreshExample);
+        fieldChanged();
+        // Cursor dentro de um {campo}: carrega o campo e o formato para mudar (botão "Update field").
+        connect(m_content, &QPlainTextEdit::cursorPositionChanged, this,
+                [this, tokenRange, fields, format, decimals, sign, yesText, noText, insert, fieldChanged] {
+                    const QTextCursor cur = m_content->textCursor();
+                    const QString block = cur.block().text();
+                    const int pos = cur.positionInBlock();
+                    static const QRegularExpression rx(QStringLiteral("\\{([A-Za-z][A-Za-z0-9_]*)(?::([^}]*))?\\}"));
+                    tokenRange->setProperty("from", -1);
+                    for (auto it = rx.globalMatch(block); it.hasNext();) {
+                        const auto m = it.next();
+                        if (pos <= m.capturedStart() || pos >= m.capturedEnd())
+                            continue;
+                        const int i = fields->findData(m.captured(1));
+                        if (i < 0)
+                            break;
+                        tokenRange->setProperty("from", cur.block().position() + int(m.capturedStart()));
+                        tokenRange->setProperty("to", cur.block().position() + int(m.capturedEnd()));
+                        {
+                            const QSignalBlocker b(fields);
+                            fields->setCurrentIndex(i);
+                        }
+                        fieldChanged();
+                        QString fmt = m.captured(2);
+                        const FieldType t = fieldType(m.captured(1));
+                        if (t == FieldType::Bool) {
+                            const qsizetype slash = fmt.indexOf(QLatin1Char('/'));
+                            yesText->setText(slash < 0 ? QString() : fmt.left(slash));
+                            noText->setText(slash < 0 ? QString() : fmt.mid(slash + 1));
+                        } else {
+                            sign->setChecked(fmt.startsWith(QLatin1Char('+')));
+                            if (fmt.startsWith(QLatin1Char('+')))
+                                fmt.remove(0, 1);
+                            static const QRegularExpression dec(QStringLiteral("\\.(\\d)$"));
+                            const auto d = dec.match(fmt);
+                            decimals->setValue(d.hasMatch() ? d.captured(1).toInt() : -1);
+                            if (d.hasMatch())
+                                fmt.chop(2);
+                            format->setCurrentIndex(std::max(0, format->findData(fmt)));
+                        }
+                        break;
+                    }
+                    insert->setText(tokenRange->property("from").toInt() >= 0 ? tr("Update field") : tr("Insert"));
+                });
+        connect(insert, &QPushButton::clicked, this, [this, token, tokenRange] {
+            QTextCursor cur = m_content->textCursor();
+            const int from = tokenRange->property("from").isValid() ? tokenRange->property("from").toInt() : -1;
+            if (from >= 0) {
+                cur.setPosition(from);
+                cur.setPosition(tokenRange->property("to").toInt(), QTextCursor::KeepAnchor);
+            }
+            cur.insertText(token());
+            m_content->setTextCursor(cur);
             m_content->setFocus();
         });
         auto* preview = new QLabel(content);
@@ -130,27 +267,16 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
         auto update = [this, preview, kd] {
             // Prévia com valores de exemplo.
             FieldValues sample;
-            for (const QString& f : kd->fields) {
-                if (f == QLatin1String("Station") || f == QLatin1String("StartStation"))
-                    sample[f] = QStringLiteral("200+10.00");
-                else if (f == QLatin1String("EndStation"))
-                    sample[f] = QStringLiteral("250+0.00");
-                else if (f == QLatin1String("StationNumber") || f == QLatin1String("Number"))
-                    sample[f] = QStringLiteral("200");
-                else if (f == QLatin1String("Name") || f == QLatin1String("Alignment") || f == QLatin1String("Surface")
-                         || f == QLatin1String("Group") || f == QLatin1String("Site") || f == QLatin1String("Network")
-                         || f == QLatin1String("Profile") || f == QLatin1String("Description"))
-                    sample[f] = fieldLabel(f);
-                else
-                    sample[f] = QVariant(123.456789);
-            }
+            for (const QString& f : kd->fields)
+                sample[f] = sampleValue(f);
             Style s = this->style();
-            preview->setText(tr("Example:") + QStringLiteral("<br><b>") + labelText(s, sample).toHtmlEscaped().replace(QLatin1String("\n"), QLatin1String("<br>"))
-                             + QStringLiteral("</b>"));
+            preview->setText(tr("Example:") + QStringLiteral("<br><b style=\"white-space:pre\">")
+                             + labelText(s, sample).toHtmlEscaped().replace(QLatin1String("\n"), QLatin1String("<br>")) + QStringLiteral("</b>"));
         };
         connect(m_content, &QPlainTextEdit::textChanged, this, update);
         cl->addStretch();
         tabs->addTab(content, tr("Text"));
+        tabs->setCurrentWidget(content); // estilo de label: abre no texto
         QTimer::singleShot(0, this, update);
     }
 

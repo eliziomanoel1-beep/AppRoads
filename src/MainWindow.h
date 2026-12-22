@@ -423,6 +423,14 @@ private:
     QTreeWidget* m_civilSettings = nullptr;
     void civAlignmentProperties();
     void civObjectStyle(const QString& file, bool editStyle);
+    void civEditLabels(const QString& file);
+    void civStationTracker(const QString& arg);
+    void updateStationTracker(double east, double north);
+    int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
+    QString m_trackerAlignment;
+    QLabel* m_trackerLabel = nullptr;
+    std::shared_ptr<struct StationTrackerCache> m_trackerCache;
+    QString civCopyStyle(const QString& kind, const QString& from, std::map<QString, QByteArray>& changes, QWidget* parent);
     QString civSelectedObjectFile() const;
     QStringList civLayerNames() const;
     // Abre o editor do estilo (kind, name); devolve o nome final (ou vazio se cancelou).

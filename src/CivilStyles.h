@@ -10,6 +10,7 @@
 
 class QDomElement;
 
+#include <deque>
 #include <map>
 #include <memory>
 #include <vector>
@@ -70,9 +71,37 @@ struct KindDef
     const char* content = nullptr;
 };
 
-const std::vector<KindDef>& kinds(); // objetos e labels
+const std::deque<KindDef>& kinds(); // objetos e labels
+// Outros módulos (drenagem...) acrescentam seus tipos de objeto e de label na partida do programa,
+// antes de abrir desenhos. Os textos (label dos tipos, lugares, componentes) com
+// QT_TRANSLATE_NOOP("civilstyle", ...). Um tipo com o mesmo nome troca o anterior.
+void registerKind(const KindDef& kind);
 bool isLabelKind(const QString& kind);
+
+// ---- Biblioteca de campos dos labels. Cada campo tem um tipo, que diz em que formatos ele pode
+// aparecer. No conteúdo: {Campo} ou {Campo:formato}. O formato é a unidade (ou o modo) e, no fim,
+// opcional, ".N" casas decimais; "+" na frente mostra o sinal sempre. Exemplos: {Grade:m/m.4},
+// {Grade:1:x.1}, {Length:cm.0}, {Grade:+%.2}. Campos sim/não: {Bedding:Com berço/Sem berço}
+// (texto do sim / texto do não; sem formato = Sim/Não).
+// Os valores chegam na unidade base: metros, %, m², m³; estacas já como texto (200+10.00).
+enum class FieldType { Text, Number, Integer, Length, Elevation, Station, Grade, Area, Volume, Bool };
+struct FieldDef
+{
+    QString key;
+    const char* label; // traduzido no contexto "civilstyle"
+    FieldType type = FieldType::Text;
+};
+void registerField(const FieldDef& field); // mesmo nome troca o anterior
+const FieldDef* fieldDef(const QString& field);
 QString fieldLabel(const QString& field); // nome do campo para mostrar
+FieldType fieldType(const QString& field);
+// Formatos de um tipo: (código, nome para mostrar). O primeiro é o padrão ("").
+std::vector<std::pair<QString, QString>> fieldFormats(FieldType type);
+bool fieldHasDecimals(FieldType type);
+// Um valor no formato (precision = casas do estilo, se o formato não disser).
+QString formatField(const QVariant& value, FieldType type, const QString& format, int precision);
+// Valor de exemplo de um campo (prévia dos estilos).
+QVariant sampleValue(const QString& field);
 // Direções de vista (como no Civil 3D): Plan (planta), Model (3D: Object Viewer e viewports 3D),
 // Profile (vistas de perfil) e Section (vistas de seção). Cada tipo tem as que usa.
 QStringList viewsOf(const QString& kind);
@@ -140,7 +169,12 @@ std::shared_ptr<Entity> labelEntity(const Style& label, const WorldPoint& anchor
 struct ObjectStyle
 {
     QString style, type;
+    // Labels só deste objeto: lugar de label -> estilo de label (troca o do estilo do objeto;
+    // kNoLabel = sem label). Gravados como Property label="label.<lugar>".
+    std::map<QString, QString> labels;
 };
+// O estilo do objeto com os labels próprios do objeto por cima.
+Style styleFor(const std::map<QString, QByteArray>* civil, const QString& kind, const ObjectStyle& os);
 ObjectStyle objectStyle(const QByteArray& xml);
 ObjectStyle objectStyleOf(const QDomElement& item); // o elemento do objeto (Alignment, Surface, CgPoints...)
 QByteArray withObjectStyle(const QByteArray& xml, const ObjectStyle& s);

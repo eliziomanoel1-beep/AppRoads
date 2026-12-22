@@ -1548,7 +1548,17 @@ QIcon Icons::get(const QString& name)
         {QStringLiteral("pdf"), QStringLiteral("plot-pdf")},
     };
     bool drawn = false;
-    if (const auto it = brand.constFind(name); it != brand.constEnd()) {
+    // Logotipo IFC (buildingSMART), colorido: imagem, sem a cor do tema.
+    if (name == QLatin1String("ifc")) {
+        const QImage img(QStringLiteral(":/brand/ifc.png"));
+        if (!img.isNull()) {
+            QPainter p(&pixmap);
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.drawImage(QRectF(2, 2, kSize - 4, kSize - 4), img);
+            drawn = true;
+        }
+    }
+    if (const auto it = brand.constFind(name); !drawn && it != brand.constEnd()) {
         QFile file(QStringLiteral(":/brand/icons/%1.svg").arg(*it));
         if (file.open(QIODevice::ReadOnly)) {
             QByteArray svg = file.readAll();
@@ -1567,7 +1577,8 @@ QIcon Icons::get(const QString& name)
         p.setRenderHint(QPainter::Antialiasing);
         paint(p, name);
     }
-    QIcon icon(new ThemedIconEngine(pixmap));
+    // O logotipo IFC fica com as cores dele nos dois temas.
+    QIcon icon = name == QLatin1String("ifc") ? QIcon(pixmap) : QIcon(new ThemedIconEngine(pixmap));
     cache.insert(name, icon);
     return icon;
 }

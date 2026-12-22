@@ -482,6 +482,50 @@
 <context>
     <name>CivilStyleDialog</name>
     <message>
+        <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out. Click inside a field to change its format.</source>
+        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece. Clique dentro de um campo para mudar o formato dele.</translation>
+    </message>
+    <message>
+        <source>Field library</source>
+        <translation>Biblioteca de campos</translation>
+    </message>
+    <message>
+        <source>style default</source>
+        <translation>do estilo</translation>
+    </message>
+    <message>
+        <source>Always show the sign (+/-)</source>
+        <translation>Sempre mostrar o sinal (+/-)</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Text if yes:</source>
+        <translation>Texto se sim:</translation>
+    </message>
+    <message>
+        <source>if no:</source>
+        <translation>se não:</translation>
+    </message>
+    <message>
+        <source>Format:</source>
+        <translation>Formato:</translation>
+    </message>
+    <message>
+        <source>Decimals:</source>
+        <translation>Casas decimais:</translation>
+    </message>
+    <message>
+        <source>Update field</source>
+        <translation>Atualizar campo</translation>
+    </message>
+    <message>
         <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
         <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
     </message>
@@ -3981,6 +4025,118 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Station Tracker</source>
+        <translation>Station Tracker</translation>
+    </message>
+    <message>
+        <source>Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)</source>
+        <translation>Mostra estaca, afastamento e cota do cursor nos alinhamentos, superfícies e vistas de perfil (STATIONTRACKER)</translation>
+    </message>
+    <message>
+        <source>STATIONTRACKER: select an alignment first, or use the option All.</source>
+        <translation>STATIONTRACKER: selecione um alinhamento antes, ou use a opção All.</translation>
+    </message>
+    <message>
+        <source>Station Tracker off.</source>
+        <translation>Station Tracker desligado.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: all alignments. STATIONTRACKER again turns it off; options All, Selected, Off.</source>
+        <translation>Station Tracker ligado: todos os alinhamentos. STATIONTRACKER de novo desliga; opções All, Selected, Off.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: selected alignment only.</source>
+        <translation>Station Tracker ligado: só o alinhamento selecionado.</translation>
+    </message>
+    <message>
+        <source>Station %1   Elevation %2</source>
+        <translation>Estaca %1   Cota %2</translation>
+    </message>
+    <message>
+        <source>Grade %1   (%2 %3)</source>
+        <translation>Greide %1   (%2 %3)</translation>
+    </message>
+    <message>
+        <source>above</source>
+        <translation>acima</translation>
+    </message>
+    <message>
+        <source>below</source>
+        <translation>abaixo</translation>
+    </message>
+    <message>
+        <source>Station %1   Offset %2 %3</source>
+        <translation>Estaca %1   Afastamento %2 %3</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>   Grade %1</source>
+        <translation>   Greide %1</translation>
+    </message>
+    <message>
+        <source>%1: elevation %2</source>
+        <translation>%1: cota %2</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has no labels.</source>
+        <translation>&quot;%1&quot; não tem labels.</translation>
+    </message>
+    <message>
+        <source>Label style of each label of this object. &quot;By object style&quot; follows the object style; another choice applies only to this object.</source>
+        <translation>Estilo de label de cada label deste objeto. &quot;Pelo estilo do objeto&quot; segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Label style</source>
+        <translation>Estilo de label</translation>
+    </message>
+    <message>
+        <source>By object style (%1)</source>
+        <translation>Pelo estilo do objeto (%1)</translation>
+    </message>
+    <message>
+        <source>&lt;none&gt;</source>
+        <translation>&lt;nenhum&gt;</translation>
+    </message>
+    <message>
+        <source>Edit the label style (text, fields, format, height, color...)</source>
+        <translation>Editar o estilo de label (texto, campos, formato, altura, cor...)</translation>
+    </message>
+    <message>
+        <source>Create a new label style from this one and use it on this object</source>
+        <translation>Criar um estilo de label a partir deste e usar neste objeto</translation>
+    </message>
+    <message>
+        <source>Edit the object style, including its label styles for every object that uses it</source>
+        <translation>Editar o estilo do objeto, inclusive os estilos de label, para todos os objetos que o usam</translation>
+    </message>
+    <message>
+        <source>Labels of &quot;%1&quot; updated.</source>
+        <translation>Labels de &quot;%1&quot; atualizados.</translation>
+    </message>
+    <message>
+        <source>Edit Labels</source>
+        <translation>Editar labels</translation>
+    </message>
+    <message>
+        <source>Label styles of the selected civil object: change, copy, edit (EDITLABELS)</source>
+        <translation>Estilos de label do objeto civil selecionado: trocar, copiar, editar (EDITLABELS)</translation>
+    </message>
+    <message>
+        <source>Edit Labels...</source>
+        <translation>Editar labels...</translation>
+    </message>
     <message>
         <source>Label Styles</source>
         <translation>Estilos de label</translation>
@@ -19406,6 +19562,134 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 </context>
 <context>
     <name>civilstyle</name>
+    <message>
+        <source>Pipe label</source>
+        <translation>Label do tubo</translation>
+    </message>
+    <message>
+        <source>Pipe network: pipe</source>
+        <translation>Rede de tubulação: tubo</translation>
+    </message>
+    <message>
+        <source>Grade</source>
+        <translation>Rampa</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation>Área</translation>
+    </message>
+    <message>
+        <source>Start invert elevation</source>
+        <translation>Cota da geratriz inferior no início</translation>
+    </message>
+    <message>
+        <source>End invert elevation</source>
+        <translation>Cota da geratriz inferior no fim</translation>
+    </message>
+    <message>
+        <source>Start cover</source>
+        <translation>Recobrimento no início</translation>
+    </message>
+    <message>
+        <source>End cover</source>
+        <translation>Recobrimento no fim</translation>
+    </message>
+    <message>
+        <source>Material</source>
+        <translation>Material</translation>
+    </message>
+    <message>
+        <source>meters (m)</source>
+        <translation>metros (m)</translation>
+    </message>
+    <message>
+        <source>centimeters (cm)</source>
+        <translation>centímetros (cm)</translation>
+    </message>
+    <message>
+        <source>millimeters (mm)</source>
+        <translation>milímetros (mm)</translation>
+    </message>
+    <message>
+        <source>kilometers (km)</source>
+        <translation>quilômetros (km)</translation>
+    </message>
+    <message>
+        <source>percent (2.50)</source>
+        <translation>percentual (2.50)</translation>
+    </message>
+    <message>
+        <source>meter per meter (0.0250)</source>
+        <translation>metro por metro (0.0250)</translation>
+    </message>
+    <message>
+        <source>ratio 1:x (1:40.0)</source>
+        <translation>razão 1:x (1:40.0)</translation>
+    </message>
+    <message>
+        <source>ratio x:1 (40.0:1)</source>
+        <translation>razão x:1 (40.0:1)</translation>
+    </message>
+    <message>
+        <source>per mil (25.0)</source>
+        <translation>por mil (25.0)</translation>
+    </message>
+    <message>
+        <source>square meters (m²)</source>
+        <translation>metros quadrados (m²)</translation>
+    </message>
+    <message>
+        <source>hectares (ha)</source>
+        <translation>hectares (ha)</translation>
+    </message>
+    <message>
+        <source>square kilometers (km²)</source>
+        <translation>quilômetros quadrados (km²)</translation>
+    </message>
+    <message>
+        <source>cubic meters (m³)</source>
+        <translation>metros cúbicos (m³)</translation>
+    </message>
+    <message>
+        <source>liters (L)</source>
+        <translation>litros (L)</translation>
+    </message>
+    <message>
+        <source>Yes / No</source>
+        <translation>Sim / Não</translation>
+    </message>
+    <message>
+        <source>With/Without</source>
+        <translation>Com/Sem</translation>
+    </message>
+    <message>
+        <source>With / Without</source>
+        <translation>Com / Sem</translation>
+    </message>
+    <message>
+        <source>X / -</source>
+        <translation>X / -</translation>
+    </message>
+    <message>
+        <source>as shown (200+10.00)</source>
+        <translation>como mostrado (200+10.00)</translation>
+    </message>
+    <message>
+        <source>as is</source>
+        <translation>como está</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>style %1</source>
+        <translation>estilo %1</translation>
+    </message>
     <message>
         <source>Structure label</source>
         <translation>Label da estrutura</translation>

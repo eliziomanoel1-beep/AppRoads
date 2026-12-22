@@ -913,7 +913,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     const double gapAxis = std::abs(shift(half + th * 0.6)) + 2.0 * th + 1.0;
     const WorldPoint lp{c.axis.x + nv.x * (half + th * 0.6) + rd.x * gapAxis, c.axis.y + nv.y * (half + th * 0.6) + rd.y * gapAxis};
     // Rótulo pelo estilo de label do estilo do bueiro (editável no gerenciador de estilos).
-    const civilstyle::Style sty = civilstyle::find(civil, QStringLiteral("Culvert"), c.style);
+    const civilstyle::Style sty = civilstyle::styleFor(civil, QStringLiteral("Culvert"), civilstyle::objectStyle(xml));
     const civilstyle::Style ls = civilstyle::labelStyle(civil, sty, QStringLiteral("label"));
     QString headText = headFor(c, c.inletHead).code;
     if (!headFor(c, c.outletHead).code.isEmpty() && headFor(c, c.outletHead).code != headText)
@@ -928,7 +928,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
                                         {QStringLiteral("InletInvert"), c.inletInvert()},
                                         {QStringLiteral("OutletInvert"), c.outletInvert()},
                                         {QStringLiteral("Skew"), c.skew},
-                                        {QStringLiteral("Lines"), QString::number(c.lines)},
+                                        {QStringLiteral("Lines"), c.lines},
                                         {QStringLiteral("Headwalls"), headText}};
     {
         // Berço (só tubulares): tipo e volume pela tabela do álbum (desenhos 6.1 a e b).
@@ -948,8 +948,8 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
             }
         }
         auto& v = fv;
-        v[QStringLiteral("SlopeMM")] = QString::number(c.slope(), 'f', 4);
-        v[QStringLiteral("Bedding")] = c.isBox() ? QString() : beddingLabel(c.bedding);
+        v[QStringLiteral("Bedding")] = !c.isBox();
+        v[QStringLiteral("BeddingType")] = c.isBox() ? QString() : beddingLabel(c.bedding);
         if (bedVol > 0)
             v[QStringLiteral("BeddingVolume")] = bedVol;
         else

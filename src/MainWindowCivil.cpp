@@ -363,6 +363,7 @@ void MainWindow::createCivil()
             if (!styleKind.isEmpty()) {
                 menu.addAction(tr("Object Style..."), this, [this, file] { civObjectStyle(file, false); });
                 menu.addAction(tr("Edit Object Style..."), this, [this, file] { civObjectStyle(file, true); });
+                menu.addAction(tr("Edit Labels..."), this, [this, file] { civEditLabels(file); });
             }
             menu.addSeparator();
         }
@@ -1066,6 +1067,8 @@ void MainWindow::createCivilRibbon()
     mStyles->addSmall(ic("properties"), tr("Object Style"), tr("Change the style of the selected civil object (OBJECTSTYLE)"), run("OBJECTSTYLE"));
     mStyles->addSmall(ic("properties"), tr("Edit Object Style"), tr("Edit the style of the selected civil object (EDITOBJECTSTYLE)"),
                       run("EDITOBJECTSTYLE"));
+    mStyles->addSmall(ic("properties"), tr("Edit Labels"), tr("Label styles of the selected civil object: change, copy, edit (EDITLABELS)"),
+                      run("EDITLABELS"));
     RibbonPanel* mModify = m_ribbon->addPanel(modTab, tr("Modify"));
     mModify->addSmall(ic("move"), tr("Move"), tr("Move (MOVE)"), run("MOVE"));
     mModify->addSmall(ic("copy"), tr("Copy"), tr("Copy (COPY)"), run("COPY"));
@@ -1090,6 +1093,9 @@ void MainWindow::createCivilRibbon()
     hydro->addSmall(ic("civ_hydrology"), tr("Catchment"), tr("Catchment area (CREATECATCHMENT)"), run("CREATECATCHMENT"));
     RibbonPanel* inquiry = m_ribbon->addPanel(analyze, tr("Inquiry"));
     inquiry->addLarge(ic("civ_inquiry"), tr("Inquiry Tool"), tr("Station, offset, elevation, angles (INQUIRYTOOL)"), run("INQUIRYTOOL"));
+    inquiry->addLarge(ic("civ_alignment"), tr("Station Tracker"),
+                      tr("Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)"),
+                      run("STATIONTRACKER"));
     inquiry->addSmall(ic("measure"), tr("Distance"), tr("Measure distance (DIST)"), run("DIST"));
     inquiry->addSmall(ic("measure"), tr("Area"), tr("Measure area (AREA)"), run("AREA"));
     inquiry->addSmall(ic("measure"), tr("List"), tr("Object information (LIST)"), run("LIST"));
@@ -1146,7 +1152,7 @@ void MainWindow::createCivilRibbon()
     RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
     exportPanel->addLarge(ic("civ_civil3d"), tr("Export to Civil 3D"), tr("DXF + LandXML side by side (EXPORTCIVIL3D)"), run("EXPORTCIVIL3D"));
     exportPanel->addSmall(ic("civ_landxmlout"), tr("LandXML"), tr("Export civil data as LandXML (LANDXMLOUT)"), run("LANDXMLOUT"));
-    exportPanel->addSmall(ic("s3_box"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
+    exportPanel->addSmall(ic("ifc"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
     exportPanel->addSmall(ic("s3_extrude"), tr("STEP / STL"), tr("Export 3D solids (STEPOUT / STLOUT)"), run("EXPORT"));
 
     m_ribbon->setTabLabel(home, tr("Home"));
