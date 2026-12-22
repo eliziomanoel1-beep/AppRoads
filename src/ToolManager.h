@@ -44,6 +44,8 @@ public:
     void startViewportClip(quint64 viewportId);
     // Lê o arquivo de georreferência (world file) da imagem: canto de baixo, lados u e v.
     static bool readWorldFile(const QString& imagePath, const QSize& pixels, WorldPoint& origin, WorldPoint& u, WorldPoint& v);
+    // Georreferência de qualquer tipo (GeoTIFF ou world file), no sistema de coordenadas do desenho.
+    bool imagePlacement(const QString& path, WorldPoint& origin, WorldPoint& u, WorldPoint& v) const;
 
     bool isActive() const { return m_tool != Tool::None; }
     bool isSelecting() const { return m_selecting; }

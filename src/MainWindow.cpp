@@ -701,10 +701,13 @@ void MainWindow::createMenus()
     exportAll->addAction(tr("STL (3D solids and surfaces)..."), this, [this] { runFromMenu(QStringLiteral("STLOUT")); });
     exportAll->addAction(tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
     exportAll->addAction(tr("LandXML (civil data)..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLOUT")); });
+    exportAll->addAction(tr("GIS: Shapefile, GeoPackage, KML, GeoJSON..."), this, [this] { runFromMenu(QStringLiteral("MAPEXPORT")); });
     exportAll->addSeparator();
     exportAll->addAction(tr("Export to Civil 3D (DXF + LandXML)..."), this, [this] { runFromMenu(QStringLiteral("EXPORTCIVIL3D")); });
     QMenu* importMenu = fileMenu->addMenu(tr("&Import"));
     importMenu->addAction(tr("LandXML..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLIN")); });
+    importMenu->addAction(tr("GIS: Shapefile, GeoPackage, KML, GeoJSON, GPX..."), this, [this] { runFromMenu(QStringLiteral("MAPIMPORT")); });
+    importMenu->addAction(tr("Georeferenced image: GeoTIFF, ECW, JPG..."), this, [this] { runFromMenu(QStringLiteral("MAPIINSERT")); });
     fileMenu->addAction(tr("Pro&ject Explorer"), this, [this] { runFromMenu(QStringLiteral("PROJECTEXPLORER")); });
     fileMenu->addSeparator();
     QAction* quit = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
@@ -1809,6 +1812,8 @@ void MainWindow::runCommand(const QString& text)
         else
             m_commandLine->print(tr("Current workspace: %1. Use WSCURRENT DRAFTING, WSCURRENT 3D or WSCURRENT INFOMODEL.")
                                      .arg(m_workspace == 2 ? tr("InfoModel 3D") : m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
+    } else if (gisCommand(name, args)) {
+        // GIS: MainWindowGis.cpp
     } else if (runDrainageCommand(name, args)) {
         // Drenagem: MainWindowDrainage.cpp
     } else if (is3DPending(name)) {
@@ -2435,6 +2440,12 @@ void MainWindow::createRibbon()
     blockDef->addLarge(icon("attdef"), tr("Define Attributes"), tr("Attribute definition (ATT)"), run("ATTDEF"));
     blockDef->addLarge(icon("explode"), tr("Explode"), tr("Explode (X)"), run("EXPLODE"));
     blockDef->addLarge(icon("bedit"), tr("Block Editor"), tr("Edit a block and make it dynamic (BEDIT)"), [this] { blockEditor(); });
+    {
+        RibbonPanel* gisPanel = m_ribbon->addPanel(insertTab, tr("GIS"));
+        gisPanel->addLarge(icon("mapimport"), tr("Map Import"), tr("Import Shapefile, GeoPackage, KML/KMZ, GeoJSON and GPX with their data (MAPIMPORT)"), run("MAPIMPORT"));
+        gisPanel->addLarge(icon("mapexport"), tr("Map Export"), tr("Export to Shapefile, GeoPackage, KML/KMZ or GeoJSON (MAPEXPORT)"), run("MAPEXPORT"));
+        gisPanel->addLarge(icon("mapiinsert"), tr("Map Image"), tr("Insert georeferenced images at their coordinates: GeoTIFF, world file, ECW (MAPIINSERT)"), run("MAPIINSERT"));
+    }
     m_referencePanel = m_ribbon->addPanel(insertTab, tr("Reference"));
     m_referencePanel->addLarge(icon("image"), tr("Attach Image"),
                                tr("Attach an image (IMAGEATTACH). Georeferenced images (.jgw, .pgw, .tfw) go to their coordinates. "

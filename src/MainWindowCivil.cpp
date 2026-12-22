@@ -985,6 +985,9 @@ void MainWindow::createCivilRibbon()
     import->addLarge(ic("civ_landxmlin"), tr("LandXML"), tr("Import LandXML: alignments, profiles, surfaces, points, parcels, pipe networks (LANDXMLIN)"),
                      run("LANDXMLIN"));
     import->addLarge(ic("civ_points"), tr("Points from File"), tr("Import points from a text file (IMPORTPOINTS)"), run("IMPORTPOINTS"));
+    import->addLarge(Icons::get(QStringLiteral("mapimport")), tr("Map Import"), tr("Import Shapefile, GeoPackage, KML/KMZ, GeoJSON and GPX with their data (MAPIMPORT)"), run("MAPIMPORT"));
+    import->addLarge(Icons::get(QStringLiteral("mapexport")), tr("Map Export"), tr("Export to Shapefile, GeoPackage, KML/KMZ or GeoJSON (MAPEXPORT)"), run("MAPEXPORT"));
+    import->addLarge(Icons::get(QStringLiteral("mapiinsert")), tr("Map Image"), tr("Insert georeferenced images at their coordinates: GeoTIFF, world file, ECW (MAPIINSERT)"), run("MAPIINSERT"));
     RibbonPanel* data = m_ribbon->addPanel(insert, tr("Linked Data"));
     data->addSmall(ic("civ_shortcut"), tr("Create Linked Data"), tr("Share objects with other drawings (CREATELINKEDDATA)"), run("CREATELINKEDDATA"));
     RibbonPanel* location = m_ribbon->addPanel(insert, tr("Location"));

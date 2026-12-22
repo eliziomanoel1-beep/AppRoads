@@ -176,6 +176,12 @@ private:
     QString m_civilSignature;
     int m_civilVersion = 0;
     void exportDrawing(const QString& format, QString path);
+    // GIS (MainWindowGis.cpp): MAPIMPORT, MAPEXPORT, MAPIINSERT. dialog = falso: direto, sem janela.
+    bool gisCommand(const QString& name, const QString& args);
+    bool gisModelReady(const QString& command);
+    void mapImport(QString path, bool dialog);
+    void mapExport(QString path, bool dialog);
+    void mapImageInsert(QString path, bool dialog);
     QDockWidget* m_prospectorDock = nullptr;
     QTreeWidget* m_prospector = nullptr;
     std::map<QString, QByteArray> m_civilShown;

@@ -5,7 +5,7 @@ project(AppRoads VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg Network Xml LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL OpenGLWidgets PrintSupport Svg Network Xml Sql LinguistTools)
 qt_standard_project_setup()
 
 qt_add_executable(AppRoads WIN32
@@ -83,6 +83,12 @@ qt_add_executable(AppRoads WIN32
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
+    src/Gis.h
+    src/GisCrs.cpp
+    src/GisVector.cpp
+    src/GisGeoPackage.cpp
+    src/GisDrawing.cpp
+    src/GisRaster.cpp
     src/Units.h
     src/Units.cpp
     src/ToolManagerEdit.cpp
@@ -112,6 +118,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowEdit.cpp
     src/MainWindow3D.cpp
     src/MainWindowCivil.cpp
+    src/MainWindowGis.cpp
     src/MainWindowDrainage.cpp
     src/MainWindowCivilTools.cpp
     src/MainWindowCivilStyles.cpp
@@ -166,6 +173,7 @@ target_link_libraries(AppRoads PRIVATE
     Qt6::GuiPrivate
     Qt6::Svg
     Qt6::Xml
+    Qt6::Sql
 )
 
 # Identidade visual: Ã­cone do programa (.exe e atalho), logo, tela de abertura,
@@ -265,6 +273,12 @@ qt_add_executable(tools_test
     src/PathArray.cpp
     src/Xref.cpp
     src/Geodesy.cpp
+    src/Gis.h
+    src/GisCrs.cpp
+    src/GisVector.cpp
+    src/GisGeoPackage.cpp
+    src/GisDrawing.cpp
+    src/GisRaster.cpp
     src/Units.h
     src/Units.cpp
     src/MapTiles.h
@@ -292,7 +306,7 @@ foreach(target AppRoads tools_test)
         BASE resources/drainage
         FILES resources/drainage/dnit_ipr736_oac.json)
 endforeach()
-target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network Qt6::Xml)
+target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network Qt6::Xml Qt6::Sql)
 if(MSVC)
     target_compile_options(tools_test PRIVATE /utf-8 /permissive-)
 endif()

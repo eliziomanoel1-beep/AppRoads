@@ -3,6 +3,7 @@
 #include "Table.h"
 #include "Dimension.h"
 #include "PropertiesPanel.h"
+#include "Gis.h"
 
 #include <QDir>
 
@@ -331,6 +332,7 @@ void PropertiesPanel::refresh()
     addGeneral(selected);
     if (selected.size() == 1) {
         addGeometry(*selected.front());
+        addObjectData(*selected.front());
         for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
             attachPointMarkers(m_tree->topLevelItem(i));
     }
@@ -338,6 +340,31 @@ void PropertiesPanel::refresh()
         addNoSelection();
     if (hadMarker && !m_markerShown)
         emit vertexMarker(false, {});
+}
+
+// Atributos que vieram do GIS (MAPIMPORT), editáveis.
+void PropertiesPanel::addObjectData(const Entity& e)
+{
+    const std::optional<gis::ObjectData> data = gis::objectData(e);
+    if (!data)
+        return;
+    QTreeWidgetItem* category = nullptr;
+    for (size_t i = 0; i < data->values.size(); ++i) {
+        const auto& [field, value] = data->values[i];
+        if (field.name.startsWith(QLatin1Char('@'))) // marca interna (partes de uma feição)
+            continue;
+        if (!category)
+            category = addCategory(tr("Object Data") + QStringLiteral(" (") + data->table + QLatin1Char(')'));
+        addEdit(category, field.name, value, [this, i](const QString& text) {
+            modifySelection(tr("Edit object data"), [&](Entity& x) {
+                if (std::optional<gis::ObjectData> d = gis::objectData(x); d && i < d->values.size()) {
+                    d->values[i].second = text;
+                    gis::setObjectData(x, *d);
+                }
+            });
+            return true;
+        });
+    }
 }
 
 void PropertiesPanel::addNoSelection()

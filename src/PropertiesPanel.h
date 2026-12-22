@@ -64,6 +64,7 @@ private:
     void addDimension(const class DimensionEntity& dm, int decimals);
     void addGeneral(const std::vector<EntityPtr>& selected);
     void addGeometry(const Entity& e);
+    void addObjectData(const Entity& e);
     void modifySelection(const QString& description, const std::function<void(Entity&)>& fn);
     void setProps(const QString& description, const std::function<void(EntityProps&)>& fn);
 

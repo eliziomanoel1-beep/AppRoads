@@ -1,6 +1,7 @@
 // Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
+#include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
 #include "../src/LayerSheet.h"
@@ -4689,6 +4690,165 @@ int main(int argc, char* argv[])
         CHECK(ct.input(QStringLiteral("3,4")) && ct.input(QStringLiteral("R")));
         ct.enter();
         CHECK(got.size() == 2 && near(got[1].x, 3) && enters == 1 && !ct.civilPickActive());
+    }
+
+    // GIS: sistemas de coordenadas, ida e volta em todos os formatos, atributos e GeoTIFF
+    {
+        using namespace gis;
+        for (int epsg : {31965, 31977, 31983, 31985, 32723, 32601, 29193, 22523, 4674, 4326, 4618, 4225}) {
+            const Crs c = crsFromEpsg(epsg);
+            CHECK(c.known() && epsgOf(c.cs) == epsg);
+            const Crs back = crsFromWkt(wktOf(c.cs));
+            CHECK(back.known() && back.cs.name() == c.cs.name());
+        }
+        geo::CoordSystem ltm;
+        ltm.projection = geo::Projection::Ltm;
+        ltm.centralMeridian = -44.5;
+        CHECK(crsFromWkt(wktOf(ltm)).cs.name() == ltm.name());
+        CHECK(!crsFromWkt(QStringLiteral("PROJCS[\"SIRGAS 2000 / Brazil Polyconic\",GEOGCS[\"SIRGAS 2000\"],PROJECTION[\"Polyconic\"]]")).known());
+        CHECK(crsFromName(QStringLiteral("SIRGAS 2000 / UTM zone 22S")).cs.name() == QLatin1String("SIRGAS 2000 / UTM 22S"));
+
+        const QString dir = QDir::temp().filePath(QStringLiteral("infomodel_gis_test"));
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir);
+        Document d;
+        geo::CoordSystem utm; // SIRGAS 2000 / UTM 23S
+        d.setCoordSystem(utm.key(), QStringLiteral("t"));
+        FeatureSet src;
+        src.name = QStringLiteral("Lotes");
+        src.crs = Crs::of(utm);
+        src.fields = {{QStringLiteral("NOME"), Field::Type::Text}, {QStringLiteral("COD"), Field::Type::Integer}, {QStringLiteral("COTA"), Field::Type::Real}};
+        const double x = 500000, y = 7500000;
+        Feature poly;
+        poly.geometry = Geometry::Polygon;
+        poly.parts = {Part{{{x, y, 0}, {x + 100, y, 0}, {x + 100, y + 100, 0}, {x, y + 100, 0}}},
+                      Part{{{x + 20, y + 20, 0}, {x + 40, y + 20, 0}, {x + 40, y + 40, 0}}, true},
+                      Part{{{x + 200, y, 0}, {x + 250, y, 0}, {x + 250, y + 50, 0}}}};
+        poly.values = {QStringLiteral("São João"), QStringLiteral("3106200"), QStringLiteral("701.5")};
+        Feature line;
+        line.geometry = Geometry::Line;
+        line.parts = {Part{{{x, y, 0}, {x + 10, y + 5, 0}, {x + 20, y, 0}}}};
+        line.values = {QStringLiteral("eixo;1"), QString(), QStringLiteral("702")};
+        Feature point;
+        point.geometry = Geometry::Point;
+        point.parts = {Part{{{x + 1, y + 2, 0}}}};
+        point.values = {QStringLiteral("PV-1"), QStringLiteral("7"), QStringLiteral("88.25")};
+        src.features = {poly, line, point};
+        CHECK(guessElevationField(src) == 2);
+        ImportOptions io;
+        io.target = utm;
+        io.layer = QStringLiteral("GIS");
+        io.elevationField = 2;
+        const ImportResult imported = toEntities(src, io);
+        CHECK(imported.features == 3 && imported.entities.size() == 5 && imported.layers == QStringList{QStringLiteral("GIS")});
+        d.addEntities(imported.entities, QStringLiteral("t"));
+        const auto* pt = lastOf<PointEntity>(d);
+        CHECK(pt && near(pt->elevation, 88.25));
+        const auto od = pt ? objectData(*pt) : std::nullopt;
+        CHECK(od && od->table == QLatin1String("Lotes") && od->values.size() == 3 && od->values[0].second == QLatin1String("PV-1"));
+        // Os atributos vão e voltam no DXF.
+        DxfDrawing dx;
+        QString err;
+        CHECK(readDxfData(writeDxfData(d), dx, &err));
+        int withData = 0;
+        for (const auto& e : dx.entities)
+            if (const auto o = objectData(*e); o && !o->values.empty())
+                ++withData;
+        CHECK(withData == 5);
+        // Exporta e lê de novo cada formato.
+        for (const char* ext : {"shp", "gpkg", "geojson", "kml", "kmz"}) {
+            const bool degrees = ext[0] == 'k' || QByteArray(ext) == "geojson";
+            ExportOptions eo;
+            eo.source = utm;
+            eo.target = degrees ? Crs::wgs84().cs : utm;
+            FeatureSet out = fromDrawing(d, eo);
+            out.name = QStringLiteral("saida");
+            CHECK(out.features.size() == 3 && out.count(Geometry::Polygon) == 1);
+            QStringList files;
+            CHECK(writeVector(dir + QStringLiteral("/saida.") + QLatin1String(ext), out, &files, &err));
+            std::vector<FeatureSet> back;
+            for (const QString& f : files)
+                CHECK(readVector(f, back, &err));
+            int points = 0, lines = 0, polygons = 0;
+            for (const FeatureSet& s : back) {
+                CHECK(s.crs.known() && s.crs.cs.projection == (degrees ? geo::Projection::Geographic : geo::Projection::Utm));
+                points += s.count(Geometry::Point);
+                lines += s.count(Geometry::Line);
+                polygons += s.count(Geometry::Polygon);
+                for (const Feature& f : s.features) {
+                    const WorldPoint p = toDrawing(s.crs, utm, {f.parts[0].points[0].x, f.parts[0].points[0].y});
+                    CHECK(p.x > x - 0.01 && p.x < x + 101 && p.y > y - 0.01 && p.y < y + 101);
+                    if (f.geometry == Geometry::Point)
+                        CHECK(std::hypot(p.x - x - 1, p.y - y - 2) < 0.001 && std::abs(f.parts[0].points[0].z - 88.25) < 1e-6);
+                    if (f.geometry == Geometry::Polygon) {
+                        CHECK(f.parts.size() == 3 && !f.parts[0].hole && f.parts[1].hole && !f.parts[2].hole);
+                        const int name = s.fieldIndex(QStringLiteral("NOME")) >= 0 ? s.fieldIndex(QStringLiteral("NOME")) : s.fieldIndex(QStringLiteral("Name"));
+                        CHECK(name >= 0 && f.values[size_t(name)] == QStringLiteral("São João"));
+                        const int code = s.fieldIndex(QStringLiteral("COD"));
+                        CHECK(code >= 0 && f.values[size_t(code)] == QLatin1String("3106200"));
+                    }
+                }
+            }
+            CHECK(points == 1 && lines == 1 && polygons == 1);
+        }
+        // Só linhas: o polígono sai como linha fechada. Por layer: nada fora do filtro.
+        ExportOptions onlyLines;
+        onlyLines.points = onlyLines.polygons = false;
+        CHECK(fromDrawing(d, onlyLines).count(Geometry::Line) == 2);
+        onlyLines.layers = QStringLiteral("OUTRO*");
+        CHECK(fromDrawing(d, onlyLines).features.empty());
+        // Texto enorme não passa do limite de dados do AutoCAD, e a marca de matriz fica.
+        PointEntity big({0, 0});
+        big.xinfo = QStringLiteral("PK=5");
+        QString noise;
+        for (int i = 0; i < 60000; ++i)
+            noise += QChar(ushort(33 + (i * 7919 + i / 7) % 90));
+        setObjectData(big, {QStringLiteral("T"), {{{QStringLiteral("D"), Field::Type::Text}, noise}}});
+        CHECK(big.xinfo.size() < 16000 && big.xinfo.endsWith(QLatin1String(";PK=5")) && objectData(big));
+
+        // GeoTIFF mínimo (4 x 2, sem compressão, SIRGAS 2000 / UTM 23S, pixel de 0,5 m).
+        QByteArray tif("II\x2a\0\x08\0\0\0", 8);
+        auto u16 = [&](int v) { tif += char(v & 255); tif += char(v >> 8); };
+        auto u32 = [&](quint32 v) { u16(int(v & 0xFFFF)); u16(int(v >> 16)); };
+        const int tags = 13, extra = 8 + 2 + tags * 12 + 4;
+        u16(tags);
+        auto tag = [&](int id, int type, quint32 count, quint32 value) { u16(id); u16(type); u32(count); u32(value); };
+        tag(256, 3, 1, 4);
+        tag(257, 3, 1, 2);
+        tag(258, 3, 3, quint32(extra));
+        tag(259, 3, 1, 1);
+        tag(262, 3, 1, 2);
+        tag(273, 4, 1, quint32(extra + 6 + 24 + 48 + 32));
+        tag(277, 3, 1, 3);
+        tag(278, 3, 1, 2);
+        tag(279, 4, 1, 24);
+        tag(284, 3, 1, 1);
+        tag(33550, 12, 3, quint32(extra + 6));
+        tag(33922, 12, 6, quint32(extra + 30));
+        tag(34735, 3, 16, quint32(extra + 78));
+        u32(0);
+        for (int i = 0; i < 3; ++i)
+            u16(8);
+        for (double v : {0.5, 0.5, 0.0, 0.0, 0.0, 0.0, x, y + 1, 0.0})
+            tif.append(reinterpret_cast<const char*>(&v), 8);
+        for (int v : {1, 1, 0, 3, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, 31983})
+            u16(v);
+        for (int i = 0; i < 8; ++i) {
+            tif += char(i * 10);
+            tif += char(200);
+            tif += char(7);
+        }
+        const QString tiff = dir + QStringLiteral("/orto.tif");
+        QFile tf(tiff);
+        CHECK(tf.open(QIODevice::WriteOnly) && tf.write(tif) == tif.size());
+        tf.close();
+        RasterInfo ri;
+        CHECK(readRasterInfo(tiff, ri, &err) && ri.georeferenced && ri.crs.name() == utm.name() && ri.size == QSize(4, 2));
+        const Placement pl = place(ri, utm);
+        CHECK(near(pl.origin.x, x) && near(pl.origin.y, y) && near(pl.u.x, 2) && near(pl.v.y, 1) && pl.error < 1e-6);
+        const QImage pix = readTiff(tiff, 8192, nullptr, &err);
+        CHECK(pix.size() == QSize(4, 2) && pix.pixel(2, 1) == qRgb(60, 200, 7));
+        QDir(dir).removeRecursively();
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

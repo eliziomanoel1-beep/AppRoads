@@ -340,6 +340,28 @@ void paint(QPainter& p, const QString& name)
         } else {
             p.drawLine(QPointF(32, 10), QPointF(32, 54));
         }
+    } else if (name == QLatin1String("mapimport") || name == QLatin1String("mapexport") || name == QLatin1String("mapiinsert")) {
+        // Mapa dobrado em três; a seta entra (importar) ou sai (exportar). Imagem: morros e sol.
+        const QPolygonF map({QPointF(6, 18), QPointF(23, 10), QPointF(40, 18), QPointF(57, 10), QPointF(57, 42), QPointF(40, 50), QPointF(23, 42), QPointF(6, 50)});
+        p.drawPolygon(map);
+        QPen accent = p.pen();
+        accent.setColor(QColor(0x2b, 0xc4, 0x6a));
+        accent.setWidthF(accent.widthF() * 1.3);
+        if (name == QLatin1String("mapiinsert")) {
+            p.setPen(accent);
+            const QPointF hills[] = {{10, 42}, {22, 26}, {32, 38}, {42, 24}, {54, 38}};
+            p.drawPolyline(hills, 5);
+            p.drawEllipse(QPointF(33, 21), 3.5, 3.5);
+        } else {
+            p.drawLine(QPointF(23, 10), QPointF(23, 42));
+            p.drawLine(QPointF(40, 18), QPointF(40, 50));
+            p.setPen(accent);
+            const bool in = name == QLatin1String("mapimport");
+            p.drawLine(QPointF(32, 34), QPointF(32, 61));
+            const double tip = in ? 34 : 61, side = in ? 42 : 53;
+            p.drawLine(QPointF(32, tip), QPointF(25, side));
+            p.drawLine(QPointF(32, tip), QPointF(39, side));
+        }
     } else if (name == QLatin1String("designcenter")) {
         // Pasta aberta com um bloco saindo dela.
         QPainterPath folder;

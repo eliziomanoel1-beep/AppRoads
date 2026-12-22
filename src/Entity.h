@@ -706,6 +706,8 @@ public:
     // A imagem (lida do arquivo uma vez e guardada). Nula se o arquivo não abre.
     const QImage* image() const;
     static const QImage* loadImage(const QString& path);
+    // Tamanho no arquivo: uma imagem enorme é guardada reduzida na memória.
+    static QSize fileSize(const QString& path);
     // Tamanho em pixels (0x0 se não abre).
     QSize pixelSize() const;
     bool found() const { return image() != nullptr; }

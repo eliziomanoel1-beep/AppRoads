@@ -1,9 +1,11 @@
 #include "Entity.h"
+#include "Gis.h"
 
 #include <map>
 
 #include <QDateTime>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QFontMetricsF>
 
 namespace {
@@ -2053,37 +2055,70 @@ double SplineEntity::length() const
 // =====================================================================
 // Imagem
 
-const QImage* ImageEntity::loadImage(const QString& path)
+namespace {
+struct CachedImage
 {
-    struct Cached
-    {
-        QDateTime modified;
-        std::shared_ptr<QImage> image;
-    };
-    static std::map<QString, Cached> cache;
+    QDateTime modified;
+    std::shared_ptr<QImage> image;
+    QSize size; // no arquivo
+};
+
+const CachedImage* cachedImage(const QString& path)
+{
+    constexpr int kMaxSide = 8192; // imagem maior: guarda reduzida
+    static std::map<QString, CachedImage> cache;
     const QFileInfo info(path);
     const QString key = info.absoluteFilePath().toLower();
     if (!info.exists())
         return nullptr;
     auto it = cache.find(key);
     if (it == cache.end() || it->second.modified != info.lastModified()) {
-        auto img = std::make_shared<QImage>(info.absoluteFilePath());
-        if (img->isNull())
-            img.reset();
-        else if (img->width() > 8192 || img->height() > 8192) // imagem enorme: guarda reduzida
-            *img = img->scaled(8192, 8192, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        cache[key] = {info.lastModified(), img};
-        it = cache.find(key);
+        CachedImage c{info.lastModified(), nullptr, QSize()};
+        QImage img;
+        const QString ext = info.suffix().toLower();
+        if (ext == QLatin1String("tif") || ext == QLatin1String("tiff"))
+            img = gis::readTiff(info.absoluteFilePath(), kMaxSide, &c.size, nullptr);
+        if (img.isNull()) {
+            QImageReader reader(info.absoluteFilePath());
+            reader.setDecideFormatFromContent(true);
+            const int limit = QImageReader::allocationLimit();
+            QImageReader::setAllocationLimit(4096); // o limite do Qt (256 MB) recusa ortofotos
+            c.size = reader.size();
+            if (std::max(c.size.width(), c.size.height()) > kMaxSide)
+                reader.setScaledSize(c.size.scaled(kMaxSide, kMaxSide, Qt::KeepAspectRatio));
+            img = reader.read();
+            QImageReader::setAllocationLimit(limit);
+            if (!c.size.isValid())
+                c.size = img.size();
+        }
+        if (std::max(img.width(), img.height()) > kMaxSide)
+            img = img.scaled(kMaxSide, kMaxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        if (!img.isNull())
+            c.image = std::make_shared<QImage>(std::move(img));
+        it = cache.insert_or_assign(key, std::move(c)).first;
     }
-    return it->second.image.get();
+    return it->second.image ? &it->second : nullptr;
+}
+} // namespace
+
+const QImage* ImageEntity::loadImage(const QString& path)
+{
+    const CachedImage* c = cachedImage(path);
+    return c ? c->image.get() : nullptr;
+}
+
+QSize ImageEntity::fileSize(const QString& path)
+{
+    const CachedImage* c = cachedImage(path);
+    return c ? c->size : QSize();
 }
 
 const QImage* ImageEntity::image() const { return loadImage(path); }
 
 QSize ImageEntity::pixelSize() const
 {
-    const QImage* img = image();
-    return img ? img->size() : pixels;
+    const QSize size = fileSize(path);
+    return size.isValid() ? size : pixels;
 }
 
 void ImageEntity::segments(std::vector<Segment>& out, double) const

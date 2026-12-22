@@ -1,6 +1,7 @@
 // Mais comandos do painel Modificar, como no CAD: BREAK, BREAKATPOINT, JOIN, LENGTHEN,
 // REVERSE, PEDIT, OVERKILL, DRAWORDER, TEXTTOFRONT e SETBYLAYER.
 #include "ToolManager.h"
+#include "Gis.h"
 
 #include "Document.h"
 #include "Modify.h"
@@ -795,8 +796,7 @@ bool ToolManager::editInput(const QString& text, const QString& upper)
         if (m_step == 0) {
             if (isOption(upper, {"Y", "YES", "S", "SIM"})) {
                 WorldPoint o, u, w;
-                const QImage* img = ImageEntity::loadImage(m_imagePath);
-                if (img && readWorldFile(m_imagePath, img->size(), o, u, w))
+                if (imagePlacement(m_imagePath, o, u, w))
                     addDrawn(std::make_shared<ImageEntity>(m_imagePath, o, u, w), tr("Attach Image"));
                 else
                     finish();
@@ -1197,9 +1197,8 @@ bool ToolManager::editEnter()
         return true;
     case Tool::ImageAttach:
         if (m_step == 0) {
-            const QImage* img = ImageEntity::loadImage(m_imagePath);
             WorldPoint o, u, w;
-            if (img && readWorldFile(m_imagePath, img->size(), o, u, w))
+            if (imagePlacement(m_imagePath, o, u, w))
                 addDrawn(std::make_shared<ImageEntity>(m_imagePath, o, u, w), tr("Attach Image"));
             else
                 finish();
@@ -1377,7 +1376,7 @@ std::shared_ptr<ImageEntity> ToolManager::imagePreview(const WorldPoint& at, dou
     const double ratio = img && img->width() > 0 ? double(img->height()) / img->width() : 0.75;
     auto e = std::make_shared<ImageEntity>(m_imagePath, at, WorldPoint{scale, 0}, WorldPoint{0, scale * ratio});
     if (img)
-        e->pixels = img->size();
+        e->pixels = ImageEntity::fileSize(m_imagePath);
     return e;
 }
 
@@ -1423,6 +1422,20 @@ bool ToolManager::readWorldFile(const QString& imagePath, const QSize& pixels, W
     return false;
 }
 
+bool ToolManager::imagePlacement(const QString& path, WorldPoint& origin, WorldPoint& u, WorldPoint& v) const
+{
+    gis::RasterInfo info;
+    if (!gis::readRasterInfo(path, info, nullptr) || !info.georeferenced)
+        return false;
+    geo::CoordSystem cs;
+    const bool known = geo::CoordSystem::fromKey(m_doc->coordSystem(), cs);
+    const gis::Placement p = gis::place(info, known ? std::optional(cs) : std::nullopt);
+    origin = p.origin;
+    u = p.u;
+    v = p.v;
+    return true;
+}
+
 void ToolManager::startImageAttach(const QString& path)
 {
     begin(Tool::ImageAttach);
@@ -1435,8 +1448,8 @@ void ToolManager::startImageAttach(const QString& path)
     }
     const double ratio = double(img->height()) / img->width();
     emit message(tr("Base image size: Width: 1.000000, Height: %1, Unitless (%2 x %3 pixels)")
-                     .arg(QLocale().toString(ratio, 'f', 6)).arg(img->width()).arg(img->height()));
+                     .arg(QLocale().toString(ratio, 'f', 6)).arg(ImageEntity::fileSize(path).width()).arg(ImageEntity::fileSize(path).height()));
     WorldPoint o, u, v;
-    m_step = readWorldFile(path, img->size(), o, u, v) ? 0 : 1;
+    m_step = imagePlacement(path, o, u, v) ? 0 : 1;
     prompt();
 }
