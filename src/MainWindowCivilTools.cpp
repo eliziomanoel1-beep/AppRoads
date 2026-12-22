@@ -12,6 +12,7 @@
 #include "Document.h"
 #include "Drainage.h"
 #include "DrawingView.h"
+#include "CivilAnnotations.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -238,6 +239,10 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
                 files.insert(file);
         }
     }
+    // Rótulos avulsos e tabelas: refeitos quando o objeto a que se referem muda.
+    for (const auto& [file, xml] : civil)
+        if (annotations::dependsOn(xml, files))
+            files.insert(file);
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
     for (const QString& f : files) {
@@ -360,6 +365,12 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civAnalyzeSurface();
     else if (is({"WATERDROP", "GOTADAGUA"}))
         civWaterDrop();
+    else if (is({"ADDLABELS", "ADICIONARROTULOS"}))
+        civAddLabels();
+    else if (is({"ADDTABLES", "ADICIONARTABELAS"}))
+        civAddTables();
+    else if (is({"INQUIRYTOOL", "CONSULTAR"}))
+        civInquiry();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

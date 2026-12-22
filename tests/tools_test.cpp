@@ -3,6 +3,7 @@
 
 #include "../src/CivilSections.h"
 #include "../src/SurfaceAnalysis.h"
+#include "../src/CivilAnnotations.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4605,6 +4606,46 @@ int main(int argc, char* argv[])
             {
                 const auto pe = landxml::entities(QStringLiteral("Parcels - Site 1.xml"), landxml::parcelsXml(QStringLiteral("Site 1"), {pd}));
                 CHECK(pe.size() == 1);
+            }
+            {
+                // Rótulos avulsos e tabelas: ida e volta, refeitos pelo objeto, conteúdo das tabelas.
+                namespace an = annotations;
+                const std::map<QString, QByteArray> civ = {{QStringLiteral("Surface - EG.xml"), sx},
+                                                           {QStringLiteral("Alignment - Eixo 1.xml"), ax},
+                                                           {QStringLiteral("Parcels - Site 1.xml"), landxml::parcelsXml(QStringLiteral("Site 1"), {pd})}};
+                std::vector<an::Label> ls = {{QStringLiteral("SurfaceSpot"), QStringLiteral("Surface - EG.xml"), QString(), {55, 45}},
+                                             {QStringLiteral("SurfaceSlope"), QStringLiteral("Surface - EG.xml"), QString(), {55, 45}},
+                                             {QStringLiteral("StationOffset"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {50, 5}},
+                                             {QStringLiteral("AlignmentSegment"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {50, -3}},
+                                             {QStringLiteral("SurfaceSpot"), QStringLiteral("Surface - EG.xml"), QString(), {9999, 9999}}};
+                const QByteArray lx = an::labelsXml(ls);
+                CHECK(an::isLabels(lx) && an::labelsOf(lx).size() == 5 && near(an::labelsOf(lx)[2].at.x, 50));
+                CHECK(landxml::kindOf(lx) == QStringLiteral("Labels") && an::dependsOn(lx, {QStringLiteral("Surface - EG.xml")}));
+                const auto le = an::entities(an::kLabelsFile, lx, &civ);
+                CHECK(le.size() == 4); // o de fora da superfície não aparece
+                bool spot = false, so = false, seg = false;
+                for (const auto& e : le)
+                    for (const auto& inf : static_cast<const CivilEntity&>(*e).info) {
+                        spot = spot || inf.value == QStringLiteral("5.500");
+                        so = so || inf.value.contains(QStringLiteral("2 + 10.00")) || inf.value.contains(QStringLiteral("2+10.00"));
+                        seg = seg || inf.value.contains(QStringLiteral("L = 70.00"));
+                    }
+                CHECK(spot && so && seg);
+                CHECK(an::azimuthText(1, 0) == QStringLiteral("90°00'00\"") && an::azimuthText(-1, -1) == QStringLiteral("225°00'00\""));
+                an::Table tb{QStringLiteral("Lotes"), QStringLiteral("Parcels"), QStringLiteral("Parcels - Site 1.xml"), QString(), {0, 0}};
+                an::Table tb2;
+                CHECK(an::tableOf(an::tableXml(tb), tb2) && tb2.type == tb.type && tb2.ref == tb.ref && an::isTable(an::tableXml(tb)));
+                const auto td = an::tableData(tb, civ);
+                CHECK(td.rows.size() == 2 && td.rows[0][0] == QStringLiteral("Lote 1") && td.header.size() == 4);
+                const auto ts = an::tableData({QStringLiteral("S"), QStringLiteral("AlignmentSegments"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {0, 0}}, civ);
+                CHECK(ts.rows.size() == 3 && ts.rows[1][5] == QStringLiteral("30.000") && ts.rows[0][6] == QStringLiteral("90°00'00\""));
+                const auto te = an::tableData({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}, civ);
+                double pct = 0;
+                for (const auto& r : te.rows)
+                    pct += r[4].toDouble();
+                CHECK(te.rows.size() == 8 && te.colors.size() == 8 && std::abs(pct - 100) < 0.1);
+                const auto tent = an::entities(an::tableFile(QStringLiteral("E")), an::tableXml({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}), &civ);
+                CHECK(tent.size() == 1 && static_cast<const CivilEntity&>(*tent[0]).items.size() == 9); // tabela + 8 cores
             }
         }
         std::vector<WorldPoint> pis;

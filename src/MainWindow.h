@@ -472,6 +472,11 @@ private:
     // Análise de superfície e gota d'água (MainWindowSurfaceAnalysis.cpp).
     void civAnalyzeSurface();
     void civWaterDrop();
+    // Rótulos avulsos, tabelas e consultas (MainWindowAnnotations.cpp).
+    void civAddLabels();
+    void civAddTables();
+    void civInquiry();
+    int m_inquiryType = 0;
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;

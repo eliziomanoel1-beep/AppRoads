@@ -4089,6 +4089,150 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Label type:</source>
+        <translation>Tipo de rótulo:</translation>
+    </message>
+    <message>
+        <source>Label style:</source>
+        <translation>Estilo de rótulo:</translation>
+    </message>
+    <message>
+        <source>ADDLABELS: the drawing has no object of this kind.</source>
+        <translation>ADDLABELS: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>%1: pick the label location (Enter to finish):</source>
+        <translation>%1: indique o local do rótulo (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>No label here: the point is outside the object.</source>
+        <translation>Sem rótulo aqui: o ponto está fora do objeto.</translation>
+    </message>
+    <message>
+        <source>Table type:</source>
+        <translation>Tipo de tabela:</translation>
+    </message>
+    <message>
+        <source>Table name:</source>
+        <translation>Nome da tabela:</translation>
+    </message>
+    <message>
+        <source>Table style:</source>
+        <translation>Estilo de tabela:</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: the drawing has no object of this kind.</source>
+        <translation>ADDTABLES: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: there is already a table named &quot;%1&quot;.</source>
+        <translation>ADDTABLES: já existe uma tabela chamada &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Table: pick the upper left corner:</source>
+        <translation>Tabela: indique o canto superior esquerdo:</translation>
+    </message>
+    <message>
+        <source>Point: surface elevation and slope</source>
+        <translation>Ponto: cota e declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point: station and offset from the alignments</source>
+        <translation>Ponto: estaca e afastamento em relação aos alinhamentos</translation>
+    </message>
+    <message>
+        <source>Two points: distance, azimuth and grade on a surface</source>
+        <translation>Dois pontos: distância, azimute e declividade sobre uma superfície</translation>
+    </message>
+    <message>
+        <source>Three points: angle between two directions</source>
+        <translation>Três pontos: ângulo entre duas direções</translation>
+    </message>
+    <message>
+        <source>Inquiry:</source>
+        <translation>Consulta:</translation>
+    </message>
+    <message>
+        <source>Surface (elevations):</source>
+        <translation>Superfície (cotas):</translation>
+    </message>
+    <message>
+        <source>outside the surface</source>
+        <translation>fora da superfície</translation>
+    </message>
+    <message>
+        <source>Angle: vertex point (Enter to finish):</source>
+        <translation>Ângulo: ponto do vértice (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Angle: first direction:</source>
+        <translation>Ângulo: primeira direção:</translation>
+    </message>
+    <message>
+        <source>Angle: second direction:</source>
+        <translation>Ângulo: segunda direção:</translation>
+    </message>
+    <message>
+        <source>Inquiry: first point (Enter to finish):</source>
+        <translation>Consulta: primeiro ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Inquiry: second point:</source>
+        <translation>Consulta: segundo ponto:</translation>
+    </message>
+    <message>
+        <source>Inquiry: pick a point (Enter to finish):</source>
+        <translation>Consulta: indique um ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>E %1  N %2</source>
+        <translation>E %1  N %2</translation>
+    </message>
+    <message>
+        <source>  elevation %1  slope %2%  falls toward azimuth %3</source>
+        <translation>  cota %1  declividade %2%  cai para o azimute %3</translation>
+    </message>
+    <message>
+        <source>  (outside the surface)</source>
+        <translation>  (fora da superfície)</translation>
+    </message>
+    <message>
+        <source>  (no surface chosen)</source>
+        <translation>  (nenhuma superfície escolhida)</translation>
+    </message>
+    <message>
+        <source>The drawing has no alignments.</source>
+        <translation>O desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>%1: station %2  offset %3 %4</source>
+        <translation>%1: estaca %2  afastamento %3 %4</translation>
+    </message>
+    <message>
+        <source>  (beyond the ends)</source>
+        <translation>  (além das pontas)</translation>
+    </message>
+    <message>
+        <source>  grade elevation %1</source>
+        <translation>  cota do greide %1</translation>
+    </message>
+    <message>
+        <source>  surface %1</source>
+        <translation>  superfície %1</translation>
+    </message>
+    <message>
+        <source>Distance %1 m  azimuth %2  ΔE %3  ΔN %4</source>
+        <translation>Distância %1 m  azimute %2  ΔE %3  ΔN %4</translation>
+    </message>
+    <message>
+        <source>  elevations %1 → %2  Δz %3  grade %4%  3D distance %5 m</source>
+        <translation>  cotas %1 → %2  Δz %3  declividade %4%  distância 3D %5 m</translation>
+    </message>
+    <message>
+        <source>Angle %1°%2'%3&quot; (%4°), deflection %5°</source>
+        <translation>Ângulo %1°%2'%3&quot; (%4°), deflexão %5°</translation>
+    </message>
+    <message>
         <source>ANALYZESURFACE: the drawing has no surfaces.</source>
         <translation>ANALYZESURFACE: o desenho não tem superfícies.</translation>
     </message>
@@ -20031,6 +20175,66 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Text height (m)</source>
+        <translation>Altura do texto (m)</translation>
+    </message>
+    <message>
+        <source>Maximum rows per block (long tables split side by side)</source>
+        <translation>Máximo de linhas por bloco (tabelas longas se dividem lado a lado)</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>{Station}
+Offset {Offset} {Side}</source>
+        <translation>{Station}
+Afast. {Offset} {Side}</translation>
+    </message>
+    <message>
+        <source>Alignment: segment</source>
+        <translation>Alinhamento: trecho</translation>
+    </message>
+    <message>
+        <source>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</source>
+        <translation>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</translation>
+    </message>
+    <message>
+        <source>Side (L/R)</source>
+        <translation>Lado (E/D)</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Deflection angle</source>
+        <translation>Ângulo central (AC)</translation>
+    </message>
+    <message>
+        <source>Azimuth</source>
+        <translation>Azimute</translation>
+    </message>
+    <message>
+        <source>Segment type</source>
+        <translation>Tipo de trecho</translation>
+    </message>
+    <message>
         <source>Elevation bands (analysis)</source>
         <translation>Faixas de cota (análise)</translation>
     </message>
@@ -22686,6 +22890,10 @@ Area: {Area} m²</source>
 <context>
     <name>layerstd</name>
     <message>
+        <source>Annotation: civil object tables</source>
+        <translation>Anotação: tabelas dos objetos de civil</translation>
+    </message>
+    <message>
         <source>Surface analysis: elevation bands</source>
         <translation>Análise de superfície: faixas de cota</translation>
     </message>
@@ -23507,6 +23715,193 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     <message>
         <source>Share in Linked Data</source>
         <translation>Compartilhar no Linked Data</translation>
+    </message>
+</context>
+<context>
+    <name>annotations</name>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>Alignment: segment (tangent or curve)</source>
+        <translation>Alinhamento: trecho (tangente ou curva)</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>Parcel areas</source>
+        <translation>Áreas dos lotes</translation>
+    </message>
+    <message>
+        <source>Alignment segments (tangents and curves)</source>
+        <translation>Trechos do alinhamento (tangentes e curvas)</translation>
+    </message>
+    <message>
+        <source>Surface elevation ranges</source>
+        <translation>Faixas de cota da superfície</translation>
+    </message>
+    <message>
+        <source>Surface slope ranges</source>
+        <translation>Faixas de declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Cota</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nº</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fim</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Azimuth / Delta</source>
+        <translation>Azimute / AC</translation>
+    </message>
+    <message>
+        <source> R</source>
+        <translation> D</translation>
+    </message>
+    <message>
+        <source> L</source>
+        <translation> E</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>% of area</source>
+        <translation>% da área</translation>
+    </message>
+    <message>
+        <source>Slopes - %1</source>
+        <translation>Declividades - %1</translation>
+    </message>
+    <message>
+        <source>Elevations - %1</source>
+        <translation>Cotas - %1</translation>
     </message>
 </context>
 </TS>
