@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Um plugin por geração do .NET que o Civil 3D usa:
+       net48 = 2022 a 2024, net8 = 2025 e 2026, net10 = 2027. O net48 compila contra o 2023; no 2022 só muda uma chamada
+       (confira com: dotnet build -f net48 -p:CivilApi=2022.0.2 -p:AcadApi=24.1.51000 -p:DefineConstants=C3D2022). -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <AssemblyName>InfoModel3D.Civil3D</AssemblyName>
+    <RootNamespace>InfoModel3D.Civil3D</RootNamespace>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <PlatformTarget>x64</PlatformTarget>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <DebugType>none</DebugType>
+    <!-- As DLLs da API são só referência (o Civil 3D já tem as dele): avisos de arquitetura e de API antiga não importam. -->
+    <NoWarn>$(NoWarn);MSB3270;MSB3277;CA1416;NU1701;WFO1000</NoWarn>
+    <CivilApi Condition="'$(CivilApi)' == '' and '$(TargetFramework)' == 'net48'">2023.0.0</CivilApi>
+    <CivilApi Condition="'$(CivilApi)' == '' and '$(TargetFramework)' == 'net8.0-windows'">2025.0.0</CivilApi>
+    <CivilApi Condition="'$(CivilApi)' == '' and '$(TargetFramework)' == 'net10.0-windows'">2027.0.1</CivilApi>
+    <AcadApi Condition="'$(AcadApi)' == '' and '$(TargetFramework)' == 'net48'">24.2.0</AcadApi>
+    <AcadApi Condition="'$(AcadApi)' == '' and '$(TargetFramework)' == 'net8.0-windows'">25.0.1</AcadApi>
+    <AcadApi Condition="'$(AcadApi)' == '' and '$(TargetFramework)' == 'net10.0-windows'">26.0.0</AcadApi>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="../resources/brand/icone-256.png" LogicalName="icone.png" />
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadApi)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Speckle.Civil3D.API" Version="$(CivilApi)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Vem junto com o pacote do Civil 3D e repete as DLLs do AutoCAD.NET (de outra versão). -->
+    <PackageReference Include="Speckle.AutoCAD.API" Version="$(CivilApi)" ExcludeAssets="all" PrivateAssets="all" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+</Project>

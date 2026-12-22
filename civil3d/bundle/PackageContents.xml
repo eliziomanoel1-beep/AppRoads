@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="Civil3D" ProductType="Application" Name="InfoModel 3D" AppVersion="0.1.0"
+                    Description="Import and export InfoModel 3D files (.im3d)" Author="InfoModel 3D"
+                    ProductCode="{5C0C9E3B-6E9E-4E0B-9E0C-1E6D3B7A2F41}" UpgradeCode="{B1C4F0C2-7F0D-4C52-8B6B-93A1A7C5D0E8}">
+  <CompanyDetails Name="InfoModel 3D" />
+  <Components Description="Civil 3D 2022 - 2024">
+    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R24.1" SeriesMax="R24.3" />
+    <ComponentEntry AppName="InfoModel3D" ModuleName="./Contents/net48/InfoModel3D.Civil3D.dll" AppType=".Net" LoadOnAutoCADStartup="True" />
+  </Components>
+  <Components Description="Civil 3D 2025 - 2026">
+    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R25.0" SeriesMax="R25.1" />
+    <ComponentEntry AppName="InfoModel3D" ModuleName="./Contents/net8/InfoModel3D.Civil3D.dll" AppType=".Net" LoadOnAutoCADStartup="True" />
+  </Components>
+  <Components Description="Civil 3D 2027">
+    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <ComponentEntry AppName="InfoModel3D" ModuleName="./Contents/net10/InfoModel3D.Civil3D.dll" AppType=".Net" LoadOnAutoCADStartup="True" />
+  </Components>
+</ApplicationPackage>
