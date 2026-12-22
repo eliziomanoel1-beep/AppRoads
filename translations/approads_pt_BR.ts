@@ -482,6 +482,38 @@
 <context>
     <name>CivilStyleDialog</name>
     <message>
+        <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
+        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
+    </message>
+    <message>
+        <source>Field:</source>
+        <translation>Campo:</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inserir</translation>
+    </message>
+    <message>
+        <source>Example:</source>
+        <translation>Exemplo:</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Label style of each label of the object (&lt;none&gt; = no label):</source>
+        <translation>Estilo de label de cada label do objeto (&lt;nenhum&gt; = sem label):</translation>
+    </message>
+    <message>
+        <source>&lt;none&gt;</source>
+        <translation>&lt;nenhum&gt;</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Labels</translation>
+    </message>
+    <message>
         <source>View direction:</source>
         <translation>Direção de vista:</translation>
     </message>
@@ -588,6 +620,17 @@
 </context>
 <context>
     <name>CivilStylesDialog</name>
+    <message>
+        <source>Label Styles</source>
+        <translation>Estilos de label</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n style(s)</source>
+        <translation>
+            <numerusform>%n estilo</numerusform>
+            <numerusform>%n estilos</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Civil Object Styles</source>
         <translation>Estilos dos objetos civis</translation>
@@ -3938,6 +3981,17 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Label Styles</source>
+        <translation>Estilos de label</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n style(s)</source>
+        <translation>
+            <numerusform>%n estilo</numerusform>
+            <numerusform>%n estilos</numerusform>
+        </translation>
+    </message>
     <message>
         <source>ZOOMFACTOR = %1</source>
         <translation>ZOOMFACTOR = %1</translation>
@@ -19352,6 +19406,208 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 </context>
 <context>
     <name>civilstyle</name>
+    <message>
+        <source>Structure label</source>
+        <translation>Label da estrutura</translation>
+    </message>
+    <message>
+        <source>Alignment: major station</source>
+        <translation>Alinhamento: estaca principal</translation>
+    </message>
+    <message>
+        <source>Alignment: minor station</source>
+        <translation>Alinhamento: estaca intermediária</translation>
+    </message>
+    <message>
+        <source>Alignment: name</source>
+        <translation>Alinhamento: nome</translation>
+    </message>
+    <message>
+        <source>Profile view: station (axis)</source>
+        <translation>Vista de perfil: estaca (eixo)</translation>
+    </message>
+    <message>
+        <source>Profile view: elevation (axis)</source>
+        <translation>Vista de perfil: cota (eixo)</translation>
+    </message>
+    <message>
+        <source>Profile view: title</source>
+        <translation>Vista de perfil: título</translation>
+    </message>
+    <message>
+        <source>Profile view: surface profile name</source>
+        <translation>Vista de perfil: nome do perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Profile view: PVI</source>
+        <translation>Vista de perfil: PIV</translation>
+    </message>
+    <message>
+        <source>PVI {Number}
+{Station}  {Elevation}
+L = {CurveLength}</source>
+        <translation>PIV {Number}
+{Station}  {Elevation}
+L = {CurveLength}</translation>
+    </message>
+    <message>
+        <source>Profile view: grade</source>
+        <translation>Vista de perfil: rampa</translation>
+    </message>
+    <message>
+        <source>Parcel: area</source>
+        <translation>Lote: área</translation>
+    </message>
+    <message>
+        <source>{Name}
+Area: {Area} m²</source>
+        <translation>{Name}
+Área: {Area} m²</translation>
+    </message>
+    <message>
+        <source>Pipe network: structure</source>
+        <translation>Rede de tubulação: estrutura</translation>
+    </message>
+    <message>
+        <source>Station (200+10.00)</source>
+        <translation>Estaca (200+10.00)</translation>
+    </message>
+    <message>
+        <source>Station number (200)</source>
+        <translation>Número da estaca (200)</translation>
+    </message>
+    <message>
+        <source>Station in meters</source>
+        <translation>Estaca em metros</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Comprimento</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Número</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Cota</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Point group</source>
+        <translation>Grupo de pontos</translation>
+    </message>
+    <message>
+        <source>Vertical curve length</source>
+        <translation>Comprimento da curva vertical</translation>
+    </message>
+    <message>
+        <source>Profile name</source>
+        <translation>Nome do perfil</translation>
+    </message>
+    <message>
+        <source>Grade (%)</source>
+        <translation>Rampa (%)</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter</source>
+        <translation>Perímetro</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Terreno</translation>
+    </message>
+    <message>
+        <source>Rim elevation</source>
+        <translation>Cota da tampa</translation>
+    </message>
+    <message>
+        <source>Sump elevation</source>
+        <translation>Cota do fundo</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Profundidade</translation>
+    </message>
+    <message>
+        <source>Diameter</source>
+        <translation>Diâmetro</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Rede</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Offset along the text (m)</source>
+        <translation>Deslocamento ao longo do texto (m)</translation>
+    </message>
+    <message>
+        <source>Offset across the text (m)</source>
+        <translation>Deslocamento perpendicular ao texto (m)</translation>
+    </message>
+    <message>
+        <source>Extra rotation (degrees)</source>
+        <translation>Rotação extra (graus)</translation>
+    </message>
+    <message>
+        <source>Decimal places of the numbers</source>
+        <translation>Casas decimais dos números</translation>
+    </message>
+    <message>
+        <source>Alignment name label</source>
+        <translation>Label do nome do alinhamento</translation>
+    </message>
+    <message>
+        <source>Point label</source>
+        <translation>Label do ponto</translation>
+    </message>
+    <message>
+        <source>Automatic text height base (m, 0 = by view size)</source>
+        <translation>Base da altura automática dos textos (m, 0 = pelo tamanho da vista)</translation>
+    </message>
+    <message>
+        <source>Station label (axis)</source>
+        <translation>Label da estaca (eixo)</translation>
+    </message>
+    <message>
+        <source>Elevation label (axis)</source>
+        <translation>Label da cota (eixo)</translation>
+    </message>
     <message>
         <source>3D axis (along the design profile)</source>
         <translation>Eixo 3D (pelo greide)</translation>

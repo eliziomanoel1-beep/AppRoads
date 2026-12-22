@@ -13,6 +13,7 @@ class QTableWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QLabel;
+class QPlainTextEdit;
 
 // Editor de um estilo de objeto de civil: abas Information (nome, descrição), Display (cada
 // componente: visível, layer, cor, tipo de linha, escala do tipo de linha, espessura),
@@ -23,7 +24,9 @@ class CivilStyleDialog : public QDialog
 
 public:
     // takenNames: nomes já usados por outros estilos do mesmo tipo (para não repetir).
-    CivilStyleDialog(const civilstyle::Style& style, const QStringList& layers, const QStringList& takenNames, QWidget* parent = nullptr);
+    // labelStyles: os estilos de label que existem, por tipo de label (para os lugares de label).
+    CivilStyleDialog(const civilstyle::Style& style, const QStringList& layers, const QStringList& takenNames,
+                     const std::map<QString, QStringList>& labelStyles, QWidget* parent = nullptr);
 
     civilstyle::Style style() const;
     void accept() override;
@@ -38,6 +41,8 @@ private:
     QTableWidget* m_table = nullptr;
     QTreeWidget* m_summary = nullptr;
     std::map<QString, std::function<double()>> m_paramGetters;
+    std::map<QString, QComboBox*> m_slots;
+    QPlainTextEdit* m_content = nullptr;
 };
 
 // Gerenciador dos estilos do desenho: por tipo de objeto, Novo, Copiar, Editar, Apagar.
