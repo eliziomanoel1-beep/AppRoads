@@ -4257,17 +4257,42 @@ int main(int argc, char* argv[])
             surfdrain::Drain a;
             a.name = a.code = dev.code;
             a.points = {{{0, 0}, 10, false}};
+            // Linear em rampa; as descidas, no talude do álbum (1:1 no corte, 2V:3H no aterro).
+            const double drop = dev.family == "DCD" ? 4 : dev.family == "DAD" ? 4 : dev.family == "DAR" ? 4 : 0.1;
+            const double run = dev.family == "DCD" ? 4 : dev.family == "DAD" || dev.family == "DAR" ? 6 : 10;
             if (dev.linear)
-                a.points.push_back({{10, 0}, 9.9, false});
+                a.points.push_back({{run, 0}, 10 - drop, false});
             const auto ae = landxml::entities(surfdrain::fileName(a), surfdrain::toXml(a), &none);
             const bool ok = ae.size() == 1 && static_cast<const CivilEntity&>(*ae[0]).model.size() == dev.parts.size() && !dev.quantities.empty();
             if (!ok)
                 qWarning("device %s", qPrintable(dev.code));
             CHECK(ok);
-            if (ok && dev.linear)
-                for (const EntityPtr& b : static_cast<const CivilEntity&>(*ae[0]).model)
-                    CHECK(closedMesh(static_cast<const ModelerEntity&>(*b)) && volume(static_cast<const ModelerEntity&>(*b)) > 0);
+            if (!ok)
+                continue;
+            double concrete3d = 0;
+            size_t part = 0;
+            for (const EntityPtr& b : static_cast<const CivilEntity&>(*ae[0]).model) {
+                const auto& mesh3d = static_cast<const ModelerEntity&>(*b);
+                const double v = volume(mesh3d);
+                // Peça com furo vem do Open CASCADE, com vértices repetidos por face: só o volume.
+                const bool good = (!dev.parts[part++].holes.empty() || closedMesh(mesh3d)) && v > 0;
+                if (!good)
+                    qWarning("device %s: open mesh or volume %f", qPrintable(dev.code), v);
+                CHECK(good);
+                concrete3d += v;
+            }
+            // Descidas: o concreto do corpo 3D confere com o consumo do álbum por metro (até 6 %).
+            if (drop > 1)
+                for (const auto& [name3d, q] : dev.quantities)
+                    if (name3d.startsWith("Concreto")) {
+                        const double canal = dev.code == "DAR 40-20" ? 3.14159265 * (0.26 * 0.26 - 0.2 * 0.2) / 2 : 0.0; // a canaleta é medida à parte
+                        const double each = concrete3d / std::hypot(run, drop) - canal;
+                        if (std::abs(each / q - 1) > 0.06)
+                            qWarning("device %s: %f m3/m in 3D, album %f", qPrintable(dev.code), each, q);
+                        CHECK(std::abs(each / q - 1) <= 0.06);
+                    }
         }
+        CHECK(surfdrain::catalog().size() == 190);
     }
 
     // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.

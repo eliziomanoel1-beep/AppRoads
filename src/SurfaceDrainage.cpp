@@ -167,6 +167,336 @@ std::shared_ptr<ModelerEntity> sweepMesh(const std::vector<Station>& st, std::ve
     return m;
 }
 
+// Faixa ao longo do caminho, entre x0 e x1 da seção, com fundo e topo por trecho: degraus, paredes
+// de descida e blocos de ancoragem. Fundo e topo podem saltar de um trecho para o outro.
+struct Cell
+{
+    double s0 = 0, s1 = 0;               // distância em planta
+    double bottom0 = 0, bottom1 = 0, top0 = 0, top1 = 0; // cotas
+};
+
+// Distância em planta de cada estação.
+std::vector<double> runs(const std::vector<Station>& st)
+{
+    std::vector<double> run(st.size(), 0.0);
+    for (size_t i = 1; i < st.size(); ++i)
+        run[i] = run[i - 1] + std::hypot(st[i].p.x - st[i - 1].p.x, st[i].p.y - st[i - 1].p.y);
+    return run;
+}
+
+Station stationAt(const std::vector<Station>& st, const std::vector<double>& run, double s)
+{
+    size_t i = 1;
+    while (i + 1 < st.size() && run[i] < s)
+        ++i;
+    const double t = std::clamp((s - run[i - 1]) / (run[i] - run[i - 1]), 0.0, 1.0);
+    const Station &a = st[i - 1], &b = st[i];
+    Station out;
+    out.p = {a.p.x + (b.p.x - a.p.x) * t, a.p.y + (b.p.y - a.p.y) * t, a.p.z + (b.p.z - a.p.z) * t};
+    out.rx = a.rx + (b.rx - a.rx) * t;
+    out.ry = a.ry + (b.ry - a.ry) * t;
+    return out;
+}
+
+void addStrip(ModelerEntity& m, const std::vector<Station>& st, const std::vector<double>& run, double x0, double x1, const std::vector<Cell>& cells)
+{
+    constexpr double eps = 1e-6;
+    const size_t n = cells.size();
+    std::vector<std::vector<double>> levels(n + 1); // cotas em cada divisa
+    for (size_t i = 0; i <= n; ++i) {
+        std::vector<double>& l = levels[i];
+        if (i > 0)
+            l.insert(l.end(), {cells[i - 1].bottom1, cells[i - 1].top1});
+        if (i < n)
+            l.insert(l.end(), {cells[i].bottom0, cells[i].top0});
+        std::sort(l.begin(), l.end());
+        l.erase(std::unique(l.begin(), l.end(), [](double a, double b) { return b - a < eps; }), l.end());
+    }
+    std::vector<int> first(n + 1);
+    for (size_t i = 0; i <= n; ++i) {
+        const Station s = stationAt(st, run, i < n ? cells[i].s0 : cells[n - 1].s1);
+        first[i] = int(m.verts.size());
+        for (double z : levels[i])
+            for (double x : {x0, x1})
+                m.verts.push_back({s.p.x + s.rx * x, s.p.y + s.ry * x, z});
+    }
+    auto at = [&](size_t i, size_t k, int side) { return first[i] + int(k) * 2 + side; };
+    auto quad = [&](int a, int b, int c, int d) {
+        m.tris.push_back({a, b, c});
+        m.tris.push_back({a, c, d});
+    };
+    auto find = [&](size_t i, double z) {
+        size_t k = 0;
+        while (k + 1 < levels[i].size() && levels[i][k] < z - eps)
+            ++k;
+        return k;
+    };
+    for (size_t i = 0; i < n; ++i) {
+        const Cell& c = cells[i];
+        const size_t b0 = find(i, c.bottom0), t0 = find(i, c.top0), b1 = find(i + 1, c.bottom1), t1 = find(i + 1, c.top1);
+        quad(at(i, t0, 0), at(i, t0, 1), at(i + 1, t1, 1), at(i + 1, t1, 0)); // topo
+        quad(at(i, b0, 0), at(i + 1, b1, 0), at(i + 1, b1, 1), at(i, b0, 1)); // fundo
+        for (int side : {0, 1}) {                                              // lados
+            size_t a = b0, b = b1;
+            while (a < t0 || b < t1) {
+                const bool left = a < t0 && (b == t1 || double(a - b0 + 1) / double(t0 - b0) <= double(b - b1 + 1) / double(t1 - b1));
+                const int p = at(i, a, side), q = at(i + 1, b, side), r = left ? at(i, a + 1, side) : at(i + 1, b + 1, side);
+                if (side == 1)
+                    m.tris.push_back({p, q, r});
+                else
+                    m.tris.push_back({p, r, q});
+                left ? ++a : ++b;
+            }
+            m.edges.push_back({at(i, t0, side), at(i + 1, t1, side)});
+            m.edges.push_back({at(i, b0, side), at(i + 1, b1, side)});
+        }
+    }
+    for (size_t i = 0; i <= n; ++i) { // faces atravessadas: pontas e espelhos dos degraus
+        std::set<size_t> cut;
+        for (size_t k = 0; k + 1 < levels[i].size(); ++k) {
+            const double z = (levels[i][k] + levels[i][k + 1]) / 2;
+            const bool before = i > 0 && z > cells[i - 1].bottom1 && z < cells[i - 1].top1, after = i < n && z > cells[i].bottom0 && z < cells[i].top0;
+            if (before == after)
+                continue;
+            const int a = at(i, k, 0), b = at(i, k, 1), c = at(i, k + 1, 1), d = at(i, k + 1, 0);
+            if (after)
+                quad(a, b, c, d);
+            else
+                quad(a, d, c, b);
+            m.edges.push_back({a, d});
+            m.edges.push_back({b, c});
+            cut.insert(k);
+            cut.insert(k + 1);
+        }
+        for (size_t k : cut)
+            m.edges.push_back({at(i, k, 0), at(i, k, 1)});
+    }
+}
+
+// Blocos de ancoragem sob uma seção inclinada (descidas tipo rápido).
+std::shared_ptr<ModelerEntity> anchorMesh(const std::vector<Station>& st, const Part::Anchors& a, double zScale)
+{
+    if (st.size() < 2)
+        return nullptr;
+    const auto run = runs(st);
+    const double total = run.back(), t = std::min(a.thickness / 100, total), step = a.spacing / 100 / zScale;
+    const bool down = st.back().p.z <= st.front().p.z;
+    auto m = std::make_shared<ModelerEntity>();
+    auto block = [&](double s) {
+        const double z0 = stationAt(st, run, s).p.z + a.under / 100 * zScale, z1 = stationAt(st, run, s + t).p.z + a.under / 100 * zScale;
+        const double low = std::min(z0, z1) - a.depth / 100;
+        addStrip(*m, st, run, -a.width / 200, a.width / 200, {{s, s + t, low, low, z0, z1}});
+    };
+    // A partir de cima, uma a cada "spacing", e uma em cada ponta.
+    for (double s = 0; s < total - 2 * t && m->verts.size() < 40000; s += step)
+        block(down ? s : total - t - s);
+    block(down ? total - t : 0);
+    m->fverts = m->verts;
+    return m;
+}
+
+// Degraus sob a linha do talude: um "espelho" constante; o piso muda com a inclinação.
+struct Flight
+{
+    std::vector<Station> st;             // de cima para baixo
+    std::vector<double> run;
+    struct Tread
+    {
+        double s0, s1, z;
+    };
+    std::vector<Tread> treads;
+};
+
+Flight flightOf(std::vector<V3> path, const Part::Steps& k)
+{
+    Flight f;
+    if (path.size() < 2)
+        return f;
+    if (path.back().z > path.front().z)
+        std::reverse(path.begin(), path.end());
+    f.st = stations(path);
+    f.run = runs(f.st);
+    const double total = f.run.back(), drop = path.front().z - path.back().z, cosine = total / std::hypot(total, drop);
+    const double below = k.freeboard / 100 - k.cover / 100 / cosine, rise = k.rise / 100;
+    // A quina de cada degrau encosta na linha paralela ao talude, "cover" abaixo da borda.
+    double z = f.st.front().p.z + below - (drop > rise ? k.start / 100 : 0.0), from = 0;
+    for (size_t i = 1; i < f.st.size(); ++i) {
+        const double a = f.st[i - 1].p.z + below, b = f.st[i].p.z + below;
+        while (b < z - 1e-6 && f.treads.size() < 5000) {
+            const double s = f.run[i - 1] + (f.run[i] - f.run[i - 1]) * std::clamp((a - z) / (a - b), 0.0, 1.0);
+            if (s >= total - 1e-3)
+                break;
+            if (s > from + 1e-3)
+                f.treads.push_back({from, s, z});
+            from = std::max(from, s);
+            z -= rise;
+        }
+    }
+    f.treads.push_back({from, total, z});
+    return f;
+}
+
+std::shared_ptr<ModelerEntity> stepsMesh(const Flight& f, const Part::Steps& k)
+{
+    if (f.treads.empty())
+        return nullptr;
+    const double total = f.run.back(), slab = k.slab / 100, half = k.width / 200, wall = k.wall / 100;
+    const bool stepped = f.treads.size() > 1;
+    // Blocos: sob o começo, sob um espelho a cada "spacing" e no fim.
+    std::vector<std::array<double, 3>> blocks; // de, até, profundidade abaixo da laje
+    if (stepped) {
+        blocks.push_back({0, std::min(slab, total), k.block / 100});
+        double last = 0;
+        for (size_t i = 0; i + 1 < f.treads.size(); ++i)
+            if (f.treads[i].s1 - last >= k.spacing / 100 - 1e-3) {
+                last = f.treads[i].s1;
+                blocks.push_back({std::max(0.0, last - slab), last, k.block / 100});
+            }
+        blocks.push_back({std::max(0.0, total - slab), total, k.end / 100});
+    }
+    std::vector<double> cuts = f.run;
+    for (const auto& t : f.treads)
+        cuts.insert(cuts.end(), {t.s1, std::max(0.0, t.s1 - slab)});
+    for (const auto& b : blocks)
+        cuts.insert(cuts.end(), {b[0], b[1]});
+    std::sort(cuts.begin(), cuts.end());
+    std::vector<double> s;
+    for (double c : cuts)
+        if (s.empty() || c - s.back() > 1e-4)
+            s.push_back(c);
+    std::vector<Cell> floor, side;
+    const double edge = k.freeboard / 100;
+    size_t ti = 0, bi = 0;
+    for (size_t i = 0; i + 1 < s.size(); ++i) {
+        const double mid = (s[i] + s[i + 1]) / 2;
+        while (ti + 1 < f.treads.size() && f.treads[ti].s1 < mid)
+            ++ti;
+        double top = f.treads[ti].z, bottom = top - slab;
+        // O espelho desce até a laje do degrau seguinte.
+        for (size_t j = ti + 1; j < f.treads.size() && f.treads[j].s0 - slab < mid; ++j)
+            bottom = f.treads[j].z - slab;
+        while (bi + 1 < blocks.size() && blocks[bi][1] < mid)
+            ++bi;
+        for (size_t j = bi; j < blocks.size() && blocks[j][0] < mid; ++j)
+            if (mid < blocks[j][1])
+                bottom = std::min(bottom, (j + 1 == blocks.size() ? f.treads.back().z : bottom + slab) - slab - blocks[j][2]);
+        // Paredes: do fundo até a borda, paralela ao talude.
+        const double t0 = stationAt(f.st, f.run, s[i]).p.z + edge, t1 = stationAt(f.st, f.run, s[i + 1]).p.z + edge;
+        if (i == 0 && stepped && k.start > 0)
+            top += k.start / 100; // espelho da chegada
+        floor.push_back({s[i], s[i + 1], bottom, bottom, top, top});
+        side.push_back({s[i], s[i + 1], bottom, bottom, std::max(t0, bottom + 0.01), std::max(t1, bottom + 0.01)});
+    }
+    auto m = std::make_shared<ModelerEntity>();
+    addStrip(*m, f.st, f.run, -half, half, floor);
+    addStrip(*m, f.st, f.run, -half - wall, -half, side);
+    addStrip(*m, f.st, f.run, half, half + wall, side);
+    m->fverts = m->verts;
+    return m;
+}
+
+// Corpo entre duas faces ponto a ponto (mesma planta ou não). Pontos em que as faces se tocam viram um só.
+std::shared_ptr<ModelerEntity> slabMesh(std::vector<V3> base, std::vector<V3> top)
+{
+    std::vector<std::pair<double, double>> flat;
+    for (const V3& v : base)
+        flat.push_back({v.x - base[0].x, v.y - base[0].y});
+    if (signedArea(flat) < 0) { // espelhado
+        std::reverse(flat.begin(), flat.end());
+        std::reverse(base.begin(), base.end());
+        std::reverse(top.begin(), top.end());
+    }
+    auto m = std::make_shared<ModelerEntity>();
+    const int n = int(base.size());
+    m->verts = base;
+    std::vector<int> up(static_cast<size_t>(n));
+    for (int i = 0; i < n; ++i) {
+        const V3 &a = base[size_t(i)], &b = top[size_t(i)];
+        const bool same = std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) < 1e-6;
+        up[size_t(i)] = same ? i : int(m->verts.size());
+        if (!same)
+            m->verts.push_back(b);
+    }
+    auto tri = [&](int a, int b, int c) {
+        if (a != b && b != c && c != a)
+            m->tris.push_back({a, b, c});
+    };
+    for (int i = 0; i < n; ++i) {
+        const int j = (i + 1) % n, ui = up[size_t(i)], uj = up[size_t(j)];
+        tri(i, j, uj);
+        tri(i, uj, ui);
+        m->edges.push_back({i, j});
+        if (ui != i || uj != j)
+            m->edges.push_back({ui, uj});
+        if (ui != i)
+            m->edges.push_back({i, ui});
+    }
+    for (const auto& t : triangulate(flat)) {
+        tri(t[0], t[2], t[1]);
+        tri(up[size_t(t[0])], up[size_t(t[1])], up[size_t(t[2])]);
+    }
+    m->fverts = m->verts;
+    return m;
+}
+
+// Pedras de mão ilustrativas (Ø 15 a 25 cm) espalhadas numa planta (cm); sempre iguais para o mesmo dispositivo.
+template <typename At>
+std::shared_ptr<ModelerEntity> stonesMesh(const std::vector<std::pair<double, double>>& region, double z0, double z1, bool flip, At at)
+{
+    auto m = std::make_shared<ModelerEntity>();
+    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const auto& [x, y] : region) {
+        x0 = std::min(x0, x);
+        x1 = std::max(x1, x);
+        y0 = std::min(y0, y);
+        y1 = std::max(y1, y);
+    }
+    const double pitch = std::max(27.0, std::sqrt((x1 - x0) * (y1 - y0) / 500)); // no máximo umas 500 pedras
+    unsigned seed = 736;
+    auto rnd = [&] {
+        seed = seed * 1103515245u + 12345u;
+        return double((seed >> 16) & 0x7fff) / 32767.0;
+    };
+    auto inside = [&](double x, double y, double r) {
+        for (size_t i = 0; i < region.size(); ++i) {
+            const auto &a = region[i], &b = region[(i + 1) % region.size()];
+            if (cross(a, b, {x, y}) / std::hypot(b.first - a.first, b.second - a.second) < r)
+                return false; // a planta é convexa e anti-horária
+        }
+        return true;
+    };
+    for (double gx = x0 + pitch / 2; gx < x1; gx += pitch)
+        for (double gy = y0 + pitch / 2; gy < y1; gy += pitch) {
+            const double r = 7.5 + 5 * rnd(), x = gx + (rnd() - 0.5) * (pitch - 2 * r), y = gy + (rnd() - 0.5) * (pitch - 2 * r), turn = rnd() * kPi;
+            if (!inside(x, y, r))
+                continue;
+            const int first = int(m->verts.size());
+            const double h = std::min(2 * r, z1 - z0);
+            for (const auto& [level, size] : {std::pair{0.0, 0.7}, std::pair{0.45, 1.0}, std::pair{1.0, 0.5}})
+                for (int i = 0; i < 6; ++i) {
+                    const double a = turn + i * kPi / 3, q = r * size * (i % 2 ? 0.85 : 1.0);
+                    m->verts.push_back(at(x + q * std::cos(a), y + q * std::sin(a), z0 + h * level));
+                }
+            auto tri = [&](int a, int b, int c) {
+                if (flip)
+                    std::swap(b, c);
+                m->tris.push_back({first + a, first + b, first + c});
+            };
+            for (int ring = 0; ring < 2; ++ring)
+                for (int i = 0; i < 6; ++i) {
+                    const int a = ring * 6 + i, b = ring * 6 + (i + 1) % 6;
+                    tri(a, b, b + 6);
+                    tri(a, b + 6, a + 6);
+                }
+            for (int i = 1; i < 5; ++i) {
+                tri(0, i + 1, i);
+                tri(12, 12 + i, 12 + i + 1);
+            }
+        }
+    m->fverts = m->verts;
+    return m->tris.empty() ? nullptr : m;
+}
+
 const landxml::Tin* tinFor(const Drain& d, const std::map<QString, QByteArray>* civil)
 {
     if (!civil || d.surfaceFile.isEmpty())
@@ -240,6 +570,7 @@ std::vector<Device> parseCatalog(const QByteArray& json, QString* source)
             d.linear = f.value(QStringLiteral("tipo")).toString() != QLatin1String("ponto");
             d.dims = pairsOf(o.value(QStringLiteral("medidas")));
             d.quantities = pairsOf(o.value(QStringLiteral("consumos")));
+            d.normal = o.value(QStringLiteral("normal")).toBool();
             const QJsonArray inv = o.value(QStringLiteral("fundo")).toArray();
             d.invertX = inv.at(0).toDouble();
             d.invertZ = inv.at(1).toDouble();
@@ -251,6 +582,27 @@ std::vector<Device> parseCatalog(const QByteArray& json, QString* source)
                 part.outline = ringOf(p.value(d.linear ? QStringLiteral("secao") : part.profile ? QStringLiteral("perfil") : QStringLiteral("planta")));
                 for (const QJsonValue& h : p.value(QStringLiteral("furos")).toArray())
                     part.holes.push_back(ringOf(h));
+                for (const auto& [key, list] : {std::pair{"base", &part.base}, std::pair{"topo", &part.top}})
+                    for (const QJsonValue& q : p.value(QLatin1String(key)).toArray())
+                        list->push_back({q.toArray().at(0).toDouble(), q.toArray().at(1).toDouble(), q.toArray().at(2).toDouble()});
+                if (part.base.size() != part.top.size())
+                    continue;
+                for (const auto& q : part.base)
+                    part.outline.pts.push_back({q[0], q[1]});
+                if (p.contains(QStringLiteral("pedras"))) {
+                    part.stones = true;
+                    part.outline = ringOf(p.value(QStringLiteral("pedras")));
+                }
+                const QJsonObject an = p.value(QStringLiteral("ancoras")).toObject(), st = p.value(QStringLiteral("degraus")).toObject();
+                auto cm = [](const QJsonObject& from, const char* key) { return from.value(QLatin1String(key)).toDouble(); };
+                if (!an.isEmpty()) {
+                    part.anchors = {cm(an, "largura"), cm(an, "passo"), cm(an, "espessura"), cm(an, "altura"), cm(an, "fundo")};
+                    const double w = part.anchors.width / 2, u = part.anchors.under, b = u - part.anchors.depth;
+                    part.outline.pts = {{-w, u}, {-w, b}, {w, b}, {w, u}};
+                }
+                if (!st.isEmpty())
+                    part.steps = {cm(st, "a"), cm(st, "b"), cm(st, "parede"), cm(st, "laje"), cm(st, "espelho"), cm(st, "borda"),
+                                  cm(st, "passo"), cm(st, "bloco"), cm(st, "inicio"), cm(st, "fim")};
                 const QJsonArray range = p.value(part.profile ? QStringLiteral("y") : QStringLiteral("z")).toArray();
                 part.from = range.at(0).toDouble();
                 part.to = range.at(1).toDouble();
@@ -525,12 +877,31 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
             for (const Station* s : {&st.front(), &st.back()})
                 plan(std::make_shared<LineEntity>(WorldPoint{s->p.x + s->rx * lo, s->p.y + s->ry * lo}, WorldPoint{s->p.x + s->rx * hi, s->p.y + s->ry * hi}), "outline");
         }
-        if (solids && dev)
+        if (dev)
             for (const Part& p : dev->parts) {
+                if (p.steps.rise > 0) {
+                    const Flight f = flightOf(path, p.steps);
+                    const double w = p.steps.width / 200;
+                    for (size_t i = 0; i + 1 < f.treads.size(); ++i) { // quinas dos degraus em planta
+                        const Station s = stationAt(f.st, f.run, f.treads[i].s1);
+                        plan(std::make_shared<LineEntity>(WorldPoint{s.p.x - s.rx * w, s.p.y - s.ry * w}, WorldPoint{s.p.x + s.rx * w, s.p.y + s.ry * w}), "outline");
+                    }
+                    if (solids)
+                        body(stepsMesh(f, p.steps), p.material);
+                    continue;
+                }
+                if (!solids)
+                    continue;
+                // Descida: a altura da seção é medida na perpendicular ao talude.
+                const double k = dev->normal && m.planLength > 0 ? m.length / m.planLength : 1.0;
+                if (p.anchors.width > 0) {
+                    body(anchorMesh(st, p.anchors, k), p.material);
+                    continue;
+                }
                 auto sec = p.outline.pts;
                 for (auto& [x, z] : sec) {
                     x *= side / 100;
-                    z /= 100;
+                    z *= k / 100;
                 }
                 body(sweepMesh(st, sec), p.material);
             }
@@ -575,6 +946,25 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
         plan(std::make_shared<PointEntity>(WorldPoint{o.x, o.y}), "invert", true);
         double top = 0;
         for (const Part& p : dev->parts) {
+            if (p.stones) {
+                if (solids)
+                    body(stonesMesh(p.outline.pts, p.from, p.to, d.flip, at), p.material);
+                continue;
+            }
+            if (!p.base.empty()) { // faces de baixo e de cima ponto a ponto
+                std::vector<V3> lower, upper;
+                std::vector<WorldPoint> pts;
+                for (size_t i = 0; i < p.base.size(); ++i) {
+                    lower.push_back(at(p.base[i][0], p.base[i][1], p.base[i][2]));
+                    upper.push_back(at(p.top[i][0], p.top[i][1], p.top[i][2]));
+                    pts.push_back({lower.back().x, lower.back().y});
+                    top = std::max(top, pts.back().y - o.y);
+                }
+                plan(std::make_shared<PolylineEntity>(pts, true), "outline");
+                if (solids)
+                    body(slabMesh(lower, upper), p.material);
+                continue;
+            }
             std::vector<V3> base;
             for (const auto& [a, b] : p.outline.pts)
                 base.push_back(p.profile ? at(a, p.from, b) : at(a, b, p.from));

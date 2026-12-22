@@ -13,6 +13,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <functional>
 #include <map>
 #include <utility>
@@ -42,6 +43,20 @@ struct Part
     std::vector<Ring> holes;
     bool profile = false;        // point: outline é um perfil (x,z) que vai de from a to em y
     double from = 0.0, to = 0.0; // point: z (planta) ou y (perfil), cm
+    // point: face de baixo e de cima ponto a ponto (x, y, z), para lajes inclinadas, mísulas, barreiras.
+    std::vector<std::array<double, 3>> base, top;
+    bool stones = false;         // point: pedras de mão espalhadas na planta "outline", de from a to
+    // linear: blocos de ancoragem sob a seção, a cada "spacing" e nas pontas (cm).
+    struct Anchors
+    {
+        double width = 0, spacing = 0, thickness = 0, depth = 0, under = 0;
+    } anchors;
+    // linear: descida em degraus (cm). "outline" é só o corte transversal; o corpo segue o talude.
+    struct Steps
+    {
+        double width = 0, cover = 0, wall = 0, slab = 0, rise = 0, freeboard = 0;
+        double spacing = 0, block = 0, start = 0, end = 0;
+    } steps;
 };
 struct Device
 {
@@ -54,6 +69,7 @@ struct Device
     std::vector<std::pair<QString, double>> dims;       // a, b, h... (cm)
     std::vector<std::pair<QString, double>> quantities; // "Concreto fck 20 MPa (m³)": por metro ou por unidade
     std::vector<Part> parts;
+    bool normal = false;         // linear: alturas medidas na perpendicular ao talude (descidas rápidas)
     double invertX = 0.0, invertZ = 0.0; // fundo (cm), para a linha de fluxo e as cotas
 };
 std::vector<Device> parseCatalog(const QByteArray& json, QString* source = nullptr);
