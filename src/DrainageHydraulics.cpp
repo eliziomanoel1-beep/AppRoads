@@ -235,6 +235,9 @@ std::vector<Option> sizeOptions(const Culvert& site, bool pipes, bool boxes)
     std::stable_sort(out.begin(), out.end(), [](const Option& a, const Option& b) {
         if (a.ok != b.ok)
             return a.ok;
+        // Nenhum atende tudo (aterro baixo): primeiro os que dão vazão como canal.
+        if (a.hydraulic.designOk != b.hydraulic.designOk)
+            return a.hydraulic.designOk;
         const double ra = a.culvert.outerRise(), rb = b.culvert.outerRise();
         if (std::abs(ra - rb) > 1e-6)
             return ra < rb;

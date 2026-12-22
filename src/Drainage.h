@@ -61,6 +61,7 @@ struct Culvert
     double axisDirection = 0.0;            // direção do alinhamento na estaca (rad)
     double gradeZ = std::numeric_limits<double>::quiet_NaN(); // greide na estaca (NaN = sem greide)
     QString surfaceFile;                   // superfície usada para as cotas (opcional)
+    QString roadSurfaceFile;               // superfície da pista (datum/topo) no lugar do greide, para o aterro sobre o bueiro
     // Hidrologia e hidráulica (IPR-715, IPR-724 e IN DNIT 08/2026):
     double flowDesign = 0.0;               // vazão do TR de projeto (m³/s; 0 = não informada)
     double flowCheck = 0.0;                // vazão do TR de verificação (m³/s; 0 = não informada)
@@ -193,6 +194,8 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
 landxml::Node summary(const QString& file, const QByteArray& xml);
 // Recalcula cotas do greide e da superfície (quando há) pelo alinhamento: eixo, direção e greide.
 bool locate(Culvert& c, const landxml::Path& path, QString* error = nullptr);
+// Com superfície da pista (datum ou topo do corredor): a cota dela no eixo do bueiro substitui o greide.
+bool roadLevel(Culvert& c, const landxml::Tin* road);
 // Memorial de cálculo (HTML) de um bueiro.
 QString reportHtml(const Culvert& c);
 
@@ -228,6 +231,7 @@ struct Study
     int roadClassWeight = 0;   // IN 08/2026: III/IV 0, II 1, 0/IA/IB 3
     double manningN = 0.015;
     QString surfaceFile;
+    QString roadSurfaceFile;   // pista (datum/topo) para o aterro; vazio: o greide do alinhamento
     double depth = 0.0;        // fundo abaixo do terreno nas pontas (m), quando lido da superfície
     double halfWidth = 6.0;    // meia plataforma (m) para achar o comprimento pelo aterro
     double fillSlope = 1.5;    // talude do aterro (H:V)

@@ -40,6 +40,7 @@ QByteArray studyToXml(const Study& s)
     root.setAttribute(QStringLiteral("roadClassWeight"), s.roadClassWeight);
     setD(root, "manningN", s.manningN);
     root.setAttribute(QStringLiteral("surfaceFile"), s.surfaceFile);
+    root.setAttribute(QStringLiteral("roadSurfaceFile"), s.roadSurfaceFile);
     setD(root, "depth", s.depth);
     setD(root, "halfWidth", s.halfWidth);
     setD(root, "fillSlope", s.fillSlope);
@@ -79,6 +80,7 @@ bool studyFromXml(const QByteArray& xml, Study& s)
     s.roadClassWeight = root.attribute(QStringLiteral("roadClassWeight"), QStringLiteral("0")).toInt();
     s.manningN = attr(root, "manningN", 0.015);
     s.surfaceFile = root.attribute(QStringLiteral("surfaceFile"));
+    s.roadSurfaceFile = root.attribute(QStringLiteral("roadSurfaceFile"));
     s.depth = attr(root, "depth", 0.0);
     s.halfWidth = attr(root, "halfWidth", 6.0);
     s.fillSlope = attr(root, "fillSlope", 1.5);
@@ -145,6 +147,7 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     c.manningN = s.manningN;
     c.build = s.build;
     c.surfaceFile = s.surfaceFile;
+    c.roadSurfaceFile = s.roadSurfaceFile;
     const QString head = std::abs(r.skew) > 1e-6 && s.heads != QLatin1String("") ? QStringLiteral("BEAA") : s.heads;
     c.inletHead = c.outletHead = head;
     const auto it = civil.find(r.alignmentFile);
@@ -156,6 +159,12 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     }
     if (!locate(c, path, error))
         return false;
+    if (!c.roadSurfaceFile.isEmpty()) {
+        landxml::Tin road;
+        const auto rs = civil.find(c.roadSurfaceFile);
+        if (rs != civil.end() && landxml::tin(rs->second, road))
+            roadLevel(c, &road);
+    }
     landxml::Tin tin;
     const auto st = civil.find(s.surfaceFile);
     const bool hasTin = st != civil.end() && landxml::tin(st->second, tin);
@@ -178,18 +187,29 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     // Cotas: as informadas (montante/jusante) ou do terreno nas pontas menos a profundidade.
     double zl = std::numeric_limits<double>::quiet_NaN(), zr = zl;
     if (hasTin) {
-        double z = 0;
-        if (tin.elevation(c.leftEnd().x, c.leftEnd().y, z))
-            zl = z - s.depth;
-        if (tin.elevation(c.rightEnd().x, c.rightEnd().y, z))
-            zr = z - s.depth;
+        // Na ponta; se a superfície não chega lá, o ponto coberto mais perto dela, indo para o eixo.
+        auto groundAt = [&](const WorldPoint& end, double& out) {
+            const double len = std::hypot(end.x - c.axis.x, end.y - c.axis.y);
+            for (double t = 0; t <= len + 1e-9; t += 0.5) {
+                const double f = len > 0 ? (len - t) / len : 0.0;
+                double z = 0;
+                if (tin.elevation(c.axis.x + (end.x - c.axis.x) * f, c.axis.y + (end.y - c.axis.y) * f, z)) {
+                    out = z - s.depth;
+                    return true;
+                }
+            }
+            return false;
+        };
+        groundAt(c.leftEnd(), zl);
+        groundAt(c.rightEnd(), zr);
     }
     const bool leftIn = c.leftIsInlet();
     double in = std::isfinite(r.inletInvert) ? r.inletInvert : (leftIn ? zl : zr);
     double out = std::isfinite(r.outletInvert) ? r.outletInvert : (leftIn ? zr : zl);
     if (!std::isfinite(in) || !std::isfinite(out)) {
         if (error)
-            *error = QCoreApplication::translate("drainage", "No inverts: type them or choose a ground surface that covers the culvert.");
+            *error = !hasTin ? QCoreApplication::translate("drainage", "No ground surface chosen in the study data: choose one (the inverts are read from it) or type the inverts.")
+                             : QCoreApplication::translate("drainage", "The ground surface does not reach this station: type the inverts or use a surface that covers the culvert.");
         return false;
     }
     c.invertLeft = leftIn ? in : out;

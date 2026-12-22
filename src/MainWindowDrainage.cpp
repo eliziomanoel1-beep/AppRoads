@@ -536,6 +536,12 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         if (it == m_doc->civilData().end() || !landxml::path(it->second, path) || !drainage::locate(r, path, &locateError)) {
             if (locateError.isEmpty())
                 locateError = Dr::tr("The alignment could not be read.");
+        } else if (!r.roadSurfaceFile.isEmpty()) {
+            // Pista (datum/topo) no lugar do greide.
+            const auto rs = m_doc->civilData().find(r.roadSurfaceFile);
+            landxml::Tin road;
+            if (rs != m_doc->civilData().end() && landxml::tin(rs->second, road))
+                drainage::roadLevel(r, &road);
         }
         r.name = nameEdit->text().trimmed().isEmpty() ? drainage::autoName(r) : nameEdit->text().trimmed();
         return r;
@@ -1017,6 +1023,14 @@ void MainWindow::culvertStudy()
     for (const auto& [file, nm] : surfaces)
         surfBox->addItem(nm, file);
     surfBox->setCurrentIndex(std::max(0, surfBox->findData(study->surfaceFile)));
+    surfBox->setToolTip(Dr::tr("Natural ground (e.g. TN): the inverts at the culvert ends are read from it."));
+    auto* roadSurfBox = new QComboBox;
+    roadSurfBox->addItem(Dr::tr("Grade of the alignment profile"), QString());
+    for (const auto& [file, nm] : surfaces)
+        roadSurfBox->addItem(nm, file);
+    roadSurfBox->setCurrentIndex(std::max(0, roadSurfBox->findData(study->roadSurfaceFile)));
+    roadSurfBox->setToolTip(Dr::tr("Road surface over the culvert (corridor datum or top): the fill over the culvert is measured to it. "
+                                   "It only needs to cover the road axis."));
     auto* depth = spin(0, 10, 2, study->depth, QStringLiteral(" m"));
     auto* halfW = spin(1, 60, 2, study->halfWidth, QStringLiteral(" m"));
     auto* slopeH = spin(0.5, 5, 2, study->fillSlope, QStringLiteral(" H:1V"));
@@ -1040,8 +1054,9 @@ void MainWindow::culvertStudy()
         tf->addWidget(w, row, col + 1);
     };
     put(Dr::tr("Road class:"), roadBox, 0);
-    put(Dr::tr("Ground surface:"), surfBox, 1);
-    put(Dr::tr("Invert below the ground:"), depth, 2);
+    put(Dr::tr("Ground surface (inverts):"), surfBox, 1);
+    put(Dr::tr("Road surface (fill):"), roadSurfBox, 2);
+    put(Dr::tr("Invert below the ground:"), depth, 3);
     col = 2;
     put(Dr::tr("Half platform width:"), halfW, 0);
     put(Dr::tr("Fill slope:"), slopeH, 1);
@@ -1158,6 +1173,7 @@ void MainWindow::culvertStudy()
     auto readAll = [=, this]() {
         study->roadClassWeight = roadBox->currentData().toInt();
         study->surfaceFile = surfBox->currentData().toString();
+        study->roadSurfaceFile = roadSurfBox->currentData().toString();
         study->depth = depth->value();
         study->halfWidth = halfW->value();
         study->fillSlope = slopeH->value();
@@ -1177,6 +1193,7 @@ void MainWindow::culvertStudy()
         bool ok = false;
         drainage::Culvert adopted;
         QString indicated, error;
+        bool lowFill = false; // indicado só pela vazão: falta aterro (subir o greide)
     };
     auto solve = [this, study](const drainage::StudyRow& row) {
         Result res;
@@ -1191,7 +1208,12 @@ void MainWindow::culvertStudy()
         }
         const auto opts = drainage::sizeOptions(site, study->pipes, study->boxes);
         const drainage::Option* best = !opts.empty() && opts.front().ok ? &opts.front() : nullptr;
-        res.indicated = best ? best->culvert.code() : Dr::tr("none meets");
+        // Nenhum atende tudo, mas há o que dê vazão: indica esse (o menor) e o quanto subir o greide.
+        if (!best && !opts.empty() && opts.front().hydraulic.designOk) {
+            best = &opts.front();
+            res.lowFill = true;
+        }
+        res.indicated = best ? best->culvert.code() + (res.lowFill ? QStringLiteral(" *") : QString()) : Dr::tr("none meets");
         res.adopted = best ? best->culvert : site;
         if (!row.device.isEmpty()) {
             drainage::Culvert c = site;
@@ -1242,6 +1264,8 @@ void MainWindow::culvertStudy()
             QStringList notes;
             if (!res.error.isEmpty())
                 notes << res.error;
+            if (res.lowFill)
+                notes << Dr::tr("* No album culvert meets the cover or the freeboard here: the one indicated carries the flow; raise the grade or lower the culvert.");
             notes << k.notes << h.notes;
             setText(r, SNotes, notes.join(QStringLiteral(" ")), true);
             table->item(r, SNotes)->setToolTip(notes.join(QLatin1Char('\n')));

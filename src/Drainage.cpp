@@ -550,6 +550,8 @@ QByteArray toXml(const Culvert& c)
     set("alignment", c.alignment);
     set("alignmentFile", c.alignmentFile);
     set("surfaceFile", c.surfaceFile);
+    if (!c.roadSurfaceFile.isEmpty())
+        set("roadSurfaceFile", c.roadSurfaceFile);
     setD("station", c.station);
     setD("skew", c.skew);
     setD("lengthLeft", c.lengthLeft);
@@ -607,6 +609,7 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.alignment = e.attribute(QStringLiteral("alignment"));
     c.alignmentFile = e.attribute(QStringLiteral("alignmentFile"));
     c.surfaceFile = e.attribute(QStringLiteral("surfaceFile"));
+    c.roadSurfaceFile = e.attribute(QStringLiteral("roadSurfaceFile"));
     c.station = d("station");
     c.skew = d("skew");
     c.lengthLeft = d("lengthLeft", 10);
@@ -623,6 +626,15 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.manningN = d("manningN", 0.015);
     // Antes do campo: montante era a ponta mais alta.
     c.upstream = e.attribute(QStringLiteral("upstream"), c.invertLeft >= c.invertRight ? QStringLiteral("left") : QStringLiteral("right"));
+    return true;
+}
+
+bool roadLevel(Culvert& c, const landxml::Tin* road)
+{
+    double z = 0;
+    if (!road || c.roadSurfaceFile.isEmpty() || !road->elevation(c.axis.x, c.axis.y, z))
+        return false;
+    c.gradeZ = z;
     return true;
 }
 
@@ -1139,6 +1151,7 @@ bool moveGrip(CivilEntity& e, int index, const WorldPoint& p)
         c.station = st;
         if (!locate(c, *path))
             return false;
+        roadLevel(c, cachedTin(c.roadSurfaceFile));
         if (hadGround && tin->elevation(c.leftEnd().x, c.leftEnd().y, gl) && tin->elevation(c.rightEnd().x, c.rightEnd().y, gr)) {
             c.invertLeft = gl - dl;
             c.invertRight = gr - dr;

@@ -19696,10 +19696,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <translation>Não foi possível ler o alinhamento.</translation>
     </message>
     <message>
-        <source>No inverts: type them or choose a ground surface that covers the culvert.</source>
-        <translation>Sem cotas de fundo: digite-as ou escolha uma superfície de terreno que cubra o bueiro.</translation>
-    </message>
-    <message>
         <source>Culverts</source>
         <translation>Bueiros</translation>
     </message>
@@ -20590,6 +20586,38 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>Culvert sections of "%1" placed at 1:%2.</source>
         <translation>Seções dos bueiros de "%1" colocadas em 1:%2.</translation>
+    </message>
+    <message>
+        <source>No ground surface chosen in the study data: choose one (the inverts are read from it) or type the inverts.</source>
+        <translation>Nenhuma superfície de terreno escolhida nos dados do estudo: escolha uma (as cotas de fundo são lidas dela) ou digite as cotas.</translation>
+    </message>
+    <message>
+        <source>The ground surface does not reach this station: type the inverts or use a surface that covers the culvert.</source>
+        <translation>A superfície do terreno não chega a esta estaca: digite as cotas de fundo ou use uma superfície que cubra o bueiro.</translation>
+    </message>
+    <message>
+        <source>Natural ground (e.g. TN): the inverts at the culvert ends are read from it.</source>
+        <translation>Terreno natural (ex.: TN): as cotas de fundo nas pontas do bueiro são lidas dele.</translation>
+    </message>
+    <message>
+        <source>Grade of the alignment profile</source>
+        <translation>Greide do perfil do alinhamento</translation>
+    </message>
+    <message>
+        <source>Road surface over the culvert (corridor datum or top): the fill over the culvert is measured to it. It only needs to cover the road axis.</source>
+        <translation>Superfície da pista sobre o bueiro (datum ou topo do corredor): o aterro sobre o bueiro é medido até ela. Basta cobrir o eixo da via.</translation>
+    </message>
+    <message>
+        <source>Ground surface (inverts):</source>
+        <translation>Superfície do terreno (cotas de fundo):</translation>
+    </message>
+    <message>
+        <source>Road surface (fill):</source>
+        <translation>Superfície da pista (aterro):</translation>
+    </message>
+    <message>
+        <source>* No album culvert meets the cover or the freeboard here: the one indicated carries the flow; raise the grade or lower the culvert.</source>
+        <translation>* Nenhum bueiro do álbum atende o recobrimento ou a borda livre aqui: o indicado dá a vazão; suba o greide ou rebaixe o bueiro.</translation>
     </message>
 </context>
 <context>
