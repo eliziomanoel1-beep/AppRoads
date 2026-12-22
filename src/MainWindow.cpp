@@ -2,6 +2,7 @@
 #include "MainWindow.h"
 
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 #include "UnitsDialog.h"
 #include "Theme.h"
 
@@ -160,6 +161,8 @@ MainWindow::MainWindow(QWidget* parent)
 
     m_doc = new Document(this);
     drainage::setCivilProvider([this]() { return &m_doc->civilData(); });
+    surfdrain::setCivilProvider([this]() { return &m_doc->civilData(); });
+    surfdrain::registerStyles();
     m_tools = new ToolManager(m_doc, this);
     m_view = new DrawingView(m_doc, m_tools, this);
     m_mainView = m_view;
@@ -521,6 +524,7 @@ MainWindow::MainWindow(QWidget* parent)
         if (!m_tools->isActive() && !m_doc->selection().empty())
             runCommand(QStringLiteral("ERASE"));
     });
+    m_tools->setErased([this](const std::vector<EntityPtr>& erased) { surfaceDrainsErased(erased); });
     connect(m_tools, &ToolManager::message, m_commandLine, &CommandLine::print);
     connect(m_tools, &ToolManager::constraintBars, this, [this](const std::vector<quint64>& ids, int mode) {
         for (DrawingView* v : m_views)
@@ -1816,6 +1820,8 @@ void MainWindow::runCommand(const QString& text)
                                      .arg(m_workspace == 2 ? tr("InfoModel 3D") : m_workspace == 1 ? tr("3D Modeling") : tr("Drafting & Annotation")));
     } else if (gisCommand(name, args)) {
         // GIS: MainWindowGis.cpp
+    } else if (runSurfaceDrainageCommand(name, args)) {
+        // Drenagem superficial: MainWindowSurfaceDrainage.cpp
     } else if (runDrainageCommand(name, args)) {
         // Drenagem: MainWindowDrainage.cpp
     } else if (visualStyleCommand(name, args)) {
@@ -3874,6 +3880,8 @@ void MainWindow::editEntity(quint64 id)
         int row = 0, col = 0;
         if (static_cast<const TableEntity&>(*e).cellAt(m_view->lastDoubleClickPoint(), row, col))
             editTableCell(id, row, col);
+    } else if (e->type() == EntityType::Civil && static_cast<const CivilEntity&>(*e).kind == CivilEntity::Kind::SurfaceDrain) {
+        surfaceDrainLibrary(QString(), id);
     } else if (e->type() == EntityType::BlockReference
                && !static_cast<const BlockReference&>(*e).attributes.empty()) {
         editAttributes(id);
@@ -5343,7 +5351,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 
 void MainWindow::connectView(DrawingView* view)
 {
-    view->setGripCommit([this](quint64 id, const EntityPtr& result) { return culvertGripCommit(id, result); });
+    view->setGripCommit([this](quint64 id, const EntityPtr& result) { return culvertGripCommit(id, result) || surfaceDrainGripCommit(id, result); });
     connect(view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
     connect(view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
     connect(view, &DrawingView::viewportControlRequested, this, &MainWindow::showViewportControlMenu);

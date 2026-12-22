@@ -16,6 +16,7 @@
 #include "Icons.h"
 #include "Ribbon.h"
 #include "LandXml.h"
+#include "SurfaceDrainage.h"
 #include "CivilGrading.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -24,6 +25,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -298,7 +300,8 @@ void MainWindow::createCivil()
                     {QT_TR_NOOP("Parcel"), QT_TR_NOOP("Parcel Area Report"), CivilEntity::Kind::Parcel},
                     {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Pipes Report"), CivilEntity::Kind::Pipe},
                     {QT_TR_NOOP("Pipe Network"), QT_TR_NOOP("Structures Report"), CivilEntity::Kind::Structure},
-                    {QT_TR_NOOP("Drainage"), QT_TR_NOOP("Culvert Schedule"), CivilEntity::Kind::Culvert}};
+                    {QT_TR_NOOP("Drainage"), QT_TR_NOOP("Culvert Schedule"), CivilEntity::Kind::Culvert},
+                    {QT_TR_NOOP("Drainage"), QT_TR_NOOP("Surface Drainage Schedule"), CivilEntity::Kind::SurfaceDrain}};
         std::map<QString, QTreeWidgetItem*> groups;
         for (const auto& r : list) {
             QTreeWidgetItem*& g = groups[QString::fromLatin1(r.group)];
@@ -647,6 +650,7 @@ void MainWindow::refreshCivil()
     auto* networks = node(pipeNets, tr("Networks"), "civ_pipes");
     auto* pressure = node(drawing, tr("Pressure Networks"), "civ_pipes");
     auto* culvertsNode = node(drawing, tr("Culverts"), "civ_culvert");
+    auto* surfaceDrains = node(drawing, tr("Surface Drainage"), "civ_gutter");
     auto* corridors = node(drawing, tr("Corridors"), "civ_corridor");
     auto* assemblies = node(drawing, tr("Assemblies"), "civ_assembly");
     auto* subassemblies = node(drawing, tr("Subassemblies"), "civ_assembly");
@@ -769,6 +773,13 @@ void MainWindow::refreshCivil()
             objectItem(culvertsNode, c, "civ_culvert", detail);
             break;
         }
+        case CivilEntity::Kind::SurfaceDrain:
+            objectItem(surfaceDrains, c, "civ_gutter",
+                       (QStringList{infoOf(c, QCoreApplication::translate("drainage", "Description")),
+                                    infoOf(c, QCoreApplication::translate("drainage", "Length (m)"))}
+                            .filter(QRegularExpression(QStringLiteral("."))))
+                           .join(QStringLiteral(", ")));
+            break;
         case CivilEntity::Kind::Other: {
             // Feature lines e gradings: no site da feature line.
             const QString fl = QStringLiteral("Feature Lines - "), gd = QStringLiteral("Grading - ");
@@ -804,7 +815,7 @@ void MainWindow::refreshCivil()
         for (int k = 1; k <= 3; ++k)
             finishCollection(si->child(k));
     for (QTreeWidgetItem* c : {points, groups, clouds, surfaces, centerline, offsetAl, curbAl, railAl, miscAl, sites, catchments, networks,
-                               pressure, culvertsNode, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
+                               pressure, culvertsNode, surfaceDrains, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
         finishCollection(c);
     finishCollection(alignments);
     finishCollection(pipeNets);
@@ -948,7 +959,7 @@ bool MainWindow::isCivilPending(const QString& name) const
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATECATCHMENT",
         // Drenagem (DNIT IPR-736)
-        "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
+        "CULVERTHEADWALL", "CULVERTBEDDING"};
     return pending.contains(name);
 }
 
@@ -1142,6 +1153,22 @@ void MainWindow::createCivilRibbon()
     oac->addSmall(ic("civ_bedding"), DrainageText::tr("Bedding"), DrainageText::tr("Concrete or granular bedding of the culvert (CULVERTBEDDING)"), run("CULVERTBEDDING"));
     oac->addSmall(ic("civ_collectorbox"), DrainageText::tr("Collector Box (CCT)"), DrainageText::tr("Stream collector box with concrete or steel grate (CREATECOLLECTORBOX)"),
                   run("CREATECOLLECTORBOX"));
+    // Drenagem superficial: um botão grande (a biblioteca toda) e um por grupo do álbum.
+    RibbonPanel* surf = m_ribbon->addPanel(drainage, DrainageText::tr("Surface Drainage"));
+    surf->addLarge(ic("civ_gutter"), DrainageText::tr("Device Library"),
+                   DrainageText::tr("Gutters, ditches, curbs, chutes, inlets and boxes of DNIT IPR-736: choose, draw point by point (SURFACEDRAINAGE)"), run("SURFACEDRAINAGE"));
+    QStringList surfGroups;
+    for (const surfdrain::Device& d : surfdrain::catalog())
+        if (!surfGroups.contains(d.group))
+            surfGroups << d.group;
+    for (const QString& g : surfGroups)
+        surf->addSmall(ic("civ_gutter"), g, DrainageText::tr("Library open at: %1").arg(g), [this, g] { runSurfaceDrainageCommand(QStringLiteral("SURFACEDRAINAGE"), g); });
+    surf->addSmall(ic("civ_culvertlist"), DrainageText::tr("Surface Schedule"), DrainageText::tr("List of the surface drainage devices with lengths and quantities (SURFACEDRAINSCHEDULE)"),
+                   run("SURFACEDRAINSCHEDULE"));
+    surf->addSmall(ic("civ_editculvert"), DrainageText::tr("Edit Device"), DrainageText::tr("Edit the selected surface drainage device; double-click does the same (EDITSURFACEDRAIN)"),
+                   run("EDITSURFACEDRAIN"));
+    surf->addSmall(ic("civ_culvertsize"), DrainageText::tr("Size Devices"), DrainageText::tr("Replace the devices that do not meet their flow by the smallest one that does: the selected ones, or all (SURFACEDRAINSIZE)"),
+                   run("SURFACEDRAINSIZE"));
     RibbonPanel* drLib = m_ribbon->addPanel(drainage, DrainageText::tr("Library"));
     drLib->addLarge(ic("civ_drainlib"), DrainageText::tr("DNIT Library"), DrainageText::tr("Drainage devices of DNIT IPR-736 with their dimensions and quantities (DRAINAGELIBRARY)"),
                     run("DRAINAGELIBRARY"));

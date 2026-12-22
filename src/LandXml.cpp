@@ -2,6 +2,7 @@
 
 #include "CivilEntity.h"
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 #include "CivilDesign.h"
 #include "CivilStyles.h"
 #include "CivilAnnotations.h"
@@ -1389,6 +1390,7 @@ void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArra
                 return e->props.layer == now || e->props.layer == QLatin1String(before);
             };
             c->kind = file.startsWith(QLatin1String("Culvert"))     ? K::Culvert
+                      : file.startsWith(QLatin1String("SurfaceDrain")) ? K::SurfaceDrain
                       : file.startsWith(QLatin1String("Alignment")) ? K::Alignment
                       : file.startsWith(QLatin1String("Surface")) ? K::Surface
                       : file.startsWith(QLatin1String("Parcels")) ? K::Parcel
@@ -1518,7 +1520,7 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
+            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
                 || c.tagName() == QLatin1String("InfoModelSampleLines") || c.tagName() == QLatin1String("InfoModelLabels")
                 || c.tagName() == QLatin1String("InfoModelTable") || c.tagName() == QLatin1String("InfoModelGrading")
                 || c.tagName() == QLatin1String("InfoModelSurvey") || c.tagName() == QLatin1String("InfoModelAssembly")
@@ -1557,6 +1559,7 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("CgPoints"), QStringLiteral("Points")},
                                                      {QStringLiteral("Parcels"), QStringLiteral("Parcels")},
                                                      {drainage::kCollection, QStringLiteral("Culvert")},
+                                                     {surfdrain::kCollection, QStringLiteral("SurfaceDrain")},
                                                      {QStringLiteral("InfoModelSampleLines"), QStringLiteral("SampleLines")},
                                                      {QStringLiteral("InfoModelLabels"), QStringLiteral("Labels")},
                                                      {QStringLiteral("InfoModelTable"), QStringLiteral("Table")},
@@ -1570,7 +1573,7 @@ QString kindOf(const QByteArray& xml, QString* name)
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
-        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert")
+        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert") || kind == QLatin1String("SurfaceDrain")
                  || kind == QLatin1String("SampleLines") || kind == QLatin1String("Labels") || kind == QLatin1String("Table")
                  || kind == QLatin1String("FeatureLines") || kind == QLatin1String("Grading") || kind == QLatin1String("Survey")
                  || kind == QLatin1String("Assembly") || kind == QLatin1String("Corridor") || kind == QLatin1String("Superelevation")
@@ -1629,7 +1632,9 @@ static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, 
             pipeEntities(file, n, out, st, civil);
     }
     else if (t == drainage::kCollection)
-        return drainage::entities(file, xml);
+        return drainage::entities(file, xml, true, civil);
+    else if (t == surfdrain::kCollection)
+        return surfdrain::entities(file, xml, civil);
     return out;
 }
 
@@ -1650,6 +1655,8 @@ Node summary(const QString& file, const QByteArray& xml)
     const QDomElement col = itemOf(doc, &t);
     if (t == drainage::kCollection)
         return drainage::summary(file, xml);
+    if (t == surfdrain::kCollection)
+        return surfdrain::summary(file, xml);
     if (t == QLatin1String("Alignments")) {
         const QDomElement al = col.firstChildElement(QStringLiteral("Alignment"));
         const Geom g = coordGeom(al.firstChildElement(QStringLiteral("CoordGeom")));

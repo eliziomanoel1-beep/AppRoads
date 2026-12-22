@@ -3653,9 +3653,18 @@ std::vector<DrawingView::ObjGrip> DrawingView::objectGrips() const
         std::vector<WorldPoint> pts;
         e->grips(pts);
         const auto* pl = e->type() == EntityType::Polyline ? static_cast<const PolylineEntity*>(e.get()) : nullptr;
+        std::vector<Entity::GripShape> shapes;
+        e->gripShapes(shapes);
         for (size_t i = 0; i < pts.size(); ++i) {
             ObjGrip g{id, int(i), pts[i]};
             g.z = e->zAt(pts[i]);
+            if (i < shapes.size() && shapes[i].shape > 0) {
+                g.shape = shapes[i].shape;
+                const WorldPoint d = shapes[i].dir;
+                const double dl = std::max(1e-12, std::hypot(d.x, d.y));
+                const QPointF sd = worldToScreenZ(pts[i] + d * (1.0 / dl / std::max(m_pixelsPerMeter, 1e-12) * 10), g.z) - worldToScreenZ(pts[i], g.z);
+                g.dirAngle = std::atan2(sd.y(), sd.x());
+            }
             if (pl) {
                 const int n = int(pl->points.size());
                 if (int(i) < n) {
@@ -4019,7 +4028,31 @@ void DrawingView::drawDynGrips(QPainter& painter) const
             const bool hot = m_hotGrip && m_hotGrip->id == g.id && m_hotGrip->index == g.index;
             const bool hover = std::hypot(c.x() - m_mouse.x(), c.y() - m_mouse.y()) <= 8.0;
             painter.setBrush(hot ? QColor(230, 60, 50) : hover ? QColor(240, 120, 110) : QColor(60, 130, 240));
-            if (g.segment >= 0) {
+            if (g.shape > 0) {
+                // Alças com função própria (bueiro): seta = esticar, seta dupla = mover ao longo, círculo = girar.
+                painter.save();
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.translate(c);
+                painter.rotate(g.dirAngle * 180.0 / kPi);
+                const double s = appOptions().gripSize * 1.3;
+                if (g.shape == 1) {
+                    painter.drawPolygon(QPolygonF{QPointF(s * 1.2, 0), QPointF(-s * 0.6, -s * 0.9), QPointF(-s * 0.6, s * 0.9)});
+                } else if (g.shape == 2) {
+                    painter.drawPolygon(QPolygonF{QPointF(s * 1.5, 0), QPointF(s * 0.4, -s * 0.85), QPointF(s * 0.4, -s * 0.3),
+                                                  QPointF(-s * 0.4, -s * 0.3), QPointF(-s * 0.4, -s * 0.85), QPointF(-s * 1.5, 0),
+                                                  QPointF(-s * 0.4, s * 0.85), QPointF(-s * 0.4, s * 0.3), QPointF(s * 0.4, s * 0.3),
+                                                  QPointF(s * 0.4, s * 0.85)});
+                } else {
+                    painter.drawEllipse(QPointF(0, 0), s * 0.75, s * 0.75);
+                    QPen arc = painter.pen();
+                    arc.setWidthF(1.6);
+                    painter.setPen(arc);
+                    painter.setBrush(Qt::NoBrush);
+                    painter.drawArc(QRectF(-s * 1.35, -s * 1.35, s * 2.7, s * 2.7), 20 * 16, 140 * 16);
+                    painter.drawArc(QRectF(-s * 1.35, -s * 1.35, s * 2.7, s * 2.7), 200 * 16, 140 * 16);
+                }
+                painter.restore();
+            } else if (g.segment >= 0) {
                 // Meio de trecho de polilinha: retângulo deitado na direção do trecho.
                 painter.save();
                 painter.translate(c);

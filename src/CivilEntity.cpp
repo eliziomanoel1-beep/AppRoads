@@ -1,6 +1,7 @@
 #include "CivilEntity.h"
 
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 
 #include <QCoreApplication>
 
@@ -14,6 +15,7 @@ QString CivilEntity::kindName(Kind k)
     case Kind::Pipe: return QCoreApplication::translate("Entity", "Pipe");
     case Kind::Structure: return QCoreApplication::translate("Entity", "Structure");
     case Kind::Culvert: return QCoreApplication::translate("Entity", "Culvert");
+    case Kind::SurfaceDrain: return QCoreApplication::translate("Entity", "Surface Drainage");
     case Kind::Other: break;
     }
     return QCoreApplication::translate("Entity", "Civil Object");
@@ -74,6 +76,7 @@ void CivilEntity::snapPoints(std::vector<SnapPoint>& out) const
         if (first.type() == EntityType::Circle)
             out.push_back({SnapType::Center, static_cast<const CircleEntity&>(first).center, first.elevation});
         break;
+    case Kind::SurfaceDrain: // usa snapItems
     case Kind::Culvert: first.snapPoints(out); break; // eixo do bueiro: pontas e meio
     case Kind::Pipe:
         if (items.size() >= 3)
@@ -125,19 +128,27 @@ void CivilEntity::scale(const WorldPoint& center, double factor)
     transform([&](Entity& e) { e.scale(center, factor); });
 }
 
+void CivilEntity::gripShapes(std::vector<GripShape>& out) const
+{
+    if (kind == Kind::Culvert)
+        drainage::gripShapes(*this, out);
+}
+
 void CivilEntity::grips(std::vector<WorldPoint>& out) const
 {
     if (kind == Kind::Culvert && !source.isEmpty())
         drainage::grips(*this, out);
+    else if (kind == Kind::SurfaceDrain && !source.isEmpty())
+        surfdrain::grips(*this, out);
 }
 
 bool CivilEntity::moveGrip(int index, const WorldPoint& p)
 {
-    if (kind != Kind::Culvert || source.isEmpty())
+    if ((kind != Kind::Culvert && kind != Kind::SurfaceDrain) || source.isEmpty())
         return false;
     // O bueiro se refaz inteiro (outra planta, outro rótulo): a área de clique guardada não vale mais.
     const int space0 = space;
-    if (!drainage::moveGrip(*this, index, p))
+    if (!(kind == Kind::SurfaceDrain ? surfdrain::moveGrip(*this, index, p) : drainage::moveGrip(*this, index, p)))
         return false;
     space = space0;
     m_cache.reset();

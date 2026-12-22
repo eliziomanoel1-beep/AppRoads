@@ -76,6 +76,11 @@ const Spec kSpecs[] = {
     {"IM-DRAI-SECT-EG", 92, 25, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: existing ground")},
     {"IM-DRAI-SECT-ROAD", 10, 35, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: road platform and fill")},
     {"IM-DRAI-DTCH", 130, 25, QT_TRANSLATE_NOOP("layerstd", "Ditches, gutters and downdrains")},
+    {"IM-DRAI-DTCH-FLOW", 5, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: flow line and arrows")},
+    {"IM-DRAI-DTCH-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: labels")},
+    {"IM-DRAI-DTCH-CONC", 9, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: concrete (3D)")},
+    {"IM-DRAI-DTCH-LINI", 74, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: grass and soil (3D)")},
+    {"IM-DRAI-DTCH-STON", 252, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: stones (3D)")},
     {"IM-DRAI-INLT", 150, 30, QT_TRANSLATE_NOOP("layerstd", "Inlets and catch boxes")},
     {"IM-DRAI-CTCH", 171, 30, QT_TRANSLATE_NOOP("layerstd", "Catchment areas")},
     // Redes

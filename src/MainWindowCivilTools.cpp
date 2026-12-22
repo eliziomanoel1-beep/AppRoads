@@ -11,6 +11,8 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
+#include "SurfaceFlow.h"
 #include "DrawingView.h"
 #include "CivilAnnotations.h"
 #include "CivilGrading.h"
@@ -309,6 +311,17 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
             && (culvertChanged || files.count(ss.alignmentFile) || files.count(ss.surfaceFile)))
             files.insert(file);
     }
+    // Drenagem superficial: os dispositivos seguem a superfície deles.
+    for (const auto& [file, xml] : civil) {
+        surfdrain::Drain sd;
+        if (surfaceChanged && surfdrain::isSurfaceDrain(xml) && surfdrain::fromXml(xml, sd) && files.count(sd.surfaceFile))
+            files.insert(file);
+    }
+    // A vazão e a verificação dependem dos dispositivos ligados, antes e depois da mudança.
+    for (const QString& f : surfdrain::connected(files, m_doc->civilData()))
+        if (civil.count(f))
+            files.insert(f);
+    files.merge(surfdrain::connected(files, civil));
     std::vector<std::pair<quint64, EntityPtr>> gone;
     for (const auto& [id, e] : m_doc->entities())
         if (files.count(landxml::fileOfTag(e->xinfo)))

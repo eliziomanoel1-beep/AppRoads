@@ -1429,7 +1429,14 @@ void ToolManager::enter()
 void ToolManager::eraseSelection()
 {
     const std::vector<quint64> ids(m_doc->selection().begin(), m_doc->selection().end());
+    std::vector<EntityPtr> erased;
+    for (quint64 id : ids)
+        erased.push_back(m_doc->entity(id));
+    m_doc->beginUndoGroup();
     m_doc->removeEntities(ids, tr("Erase"));
+    if (m_erased)
+        m_erased(erased);
+    m_doc->endUndoGroup();
     emit message(tr("%n object(s) erased.", nullptr, int(ids.size())));
     finish();
 }

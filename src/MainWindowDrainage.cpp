@@ -776,7 +776,7 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
         if (!f.isEmpty() && (f == file || f == oldFile || sectionFiles.count(f)))
             gone.push_back({id, nullptr});
     }
-    std::vector<EntityPtr> fresh = drainage::entities(file, xml);
+    std::vector<EntityPtr> fresh = drainage::entities(file, xml, true, &civil);
     const size_t own = fresh.size();
     for (const QString& f : sectionFiles)
         for (EntityPtr& e : drainage::sectionEntities(f, civil[f], &civil))

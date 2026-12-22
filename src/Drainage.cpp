@@ -1,5 +1,6 @@
 // Drenagem (DNIT IPR-736): bueiros tubulares como objetos paramétricos. Veja Drainage.h.
 #include "Drainage.h"
+#include "CivilStyles.h"
 
 #include "Solid3D.h"
 
@@ -573,7 +574,8 @@ QByteArray toXml(const Culvert& c)
     e.setAttribute(QStringLiteral("occupation"), c.occupation);
     setD("manningN", c.manningN);
     col.appendChild(e);
-    return doc.toByteArray(1);
+    const QByteArray out = doc.toByteArray(1);
+    return c.style.isEmpty() ? out : civilstyle::withObjectStyle(out, {c.style, {}});
 }
 
 bool isDrainage(const QByteArray& xml) { return xml.contains("<" + kCollection.toLatin1()); }
@@ -614,6 +616,7 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.roadSurfaceFile = e.attribute(QStringLiteral("roadSurfaceFile"));
     c.station = d("station");
     c.skew = d("skew");
+    c.style = civilstyle::objectStyle(xml).style;
     c.lengthLeft = d("lengthLeft", 10);
     c.lengthRight = d("lengthRight", 10);
     c.invertLeft = d("invertLeft");
@@ -659,7 +662,7 @@ bool locate(Culvert& c, const landxml::Path& path, QString* error)
 
 // ---------------------------------------------------------------- Objeto (planta, sólidos, propriedades)
 
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids)
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids, const std::map<QString, QByteArray>* civil)
 {
     std::vector<EntityPtr> out;
     Culvert c;
@@ -677,6 +680,42 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     const WorldPoint L = c.leftEnd(), R = c.rightEnd();
     const double r = c.dn / 200.0, ro = outerDiameter(c.dn) / 2.0, e = wallThickness(c.dn);
     const double spacing = lineSpacing(c.dn);
+    const double grad = c.length() > 0 ? (c.invertRight - c.invertLeft) / c.length() : 0.0; // dz por metro de L para R
+
+    // Boca esconsa (BEAA): a testa fica paralela à rodovia, então cada tubo (e o berço) termina no
+    // plano da testa, e não no corte reto da ponta. shift(off) = quanto a linha afastada "off" do eixo
+    // anda ao longo do bueiro até a testa.
+    const Dir road = Dir::of(c.axisDirection);
+    auto cross = [](const Dir& a, const Dir& b) { return a.x * b.y - a.y * b.x; };
+    auto skewedEnd = [&](bool left) {
+        if (c.isBox())
+            return false;
+        const QString kind = left == c.leftIsInlet() ? c.inletHead : c.outletHead;
+        return headFor(c, kind).family.startsWith(QLatin1String("BEAA")) && std::abs(cross(u, road)) > 1e-6
+               && std::abs(cross(nv, road)) > 1e-9;
+    };
+    const bool skewL = skewedEnd(true), skewR = skewedEnd(false);
+    auto shift = [&](double off) { return std::abs(cross(u, road)) > 1e-6 ? -off * cross(nv, road) / cross(u, road) : 0.0; };
+    auto endL = [&](double off) { const double t = skewL ? shift(off) : 0.0; return WorldPoint{L.x + nv.x * off + u.x * t, L.y + nv.y * off + u.y * t}; };
+    auto endR = [&](double off) { const double t = skewR ? shift(off) : 0.0; return WorldPoint{R.x + nv.x * off + u.x * t, R.y + nv.y * off + u.y * t}; };
+    // Sólidos varridos de ponta reta: alonga as pontas esconsas e corta no plano da testa.
+    const double reach = (skewL || skewR) ? std::abs(shift(1.0)) * (outerDiameter(c.dn) + c.lines * spacing + 1.0) + 0.5 : 0.0;
+    auto trimSkew = [&](std::shared_ptr<ModelerEntity> s) -> std::shared_ptr<ModelerEntity> {
+        for (int side = 0; side < 2 && s; ++side) {
+            const bool left = side == 0;
+            if (!(left ? skewL : skewR))
+                continue;
+            const WorldPoint end = left ? L : R;
+            const Dir out = left ? road.left() : road.left().neg();
+            // A normal para fora do bueiro (do lado da ponta).
+            const Dir along = left ? u.neg() : u;
+            const double sg = out.x * along.x + out.y * along.y >= 0 ? 1.0 : -1.0;
+            auto parts = solid3d::slice(*s, V3{end.x, end.y, 0.0}, V3{out.x * sg, out.y * sg, 0.0}, 2);
+            if (!parts.empty() && parts.front())
+                s = parts.front();
+        }
+        return s;
+    };
 
     // Eixo do bueiro (primeira parte: snap nas pontas e no meio).
     auto axisLine = std::make_shared<LineEntity>(L, R);
@@ -754,21 +793,22 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     for (int k = 0; k < c.lines; ++k) {
         const double off = (k - (c.lines - 1) / 2.0) * spacing;
         const WorldPoint a{L.x + nv.x * off, L.y + nv.y * off}, b{R.x + nv.x * off, R.y + nv.y * off};
-        // Planta: as duas geratrizes externas.
+        // Planta: as duas geratrizes externas, terminando na testa (reta ou esconsa).
         for (double s : {-ro, ro}) {
-            auto ln = std::make_shared<LineEntity>(WorldPoint{a.x + nv.x * s, a.y + nv.y * s}, WorldPoint{b.x + nv.x * s, b.y + nv.y * s});
+            auto ln = std::make_shared<LineEntity>(endL(off + s), endR(off + s));
             ln->props.layer = kLayer;
             obj->items.push_back(ln);
         }
-        const V3 a3{a.x, a.y, c.invertLeft + r}, b3{b.x, b.y, c.invertRight + r};
-        if (auto t = t_solids ? solid3d::tube(a3, b3, r, ro) : nullptr) {
+        const double eL = skewL ? reach : 0.0, eR = skewR ? reach : 0.0;
+        const V3 a3{a.x - u.x * eL, a.y - u.y * eL, c.invertLeft + r - grad * eL}, b3{b.x + u.x * eR, b.y + u.y * eR, c.invertRight + r + grad * eR};
+        if (auto t = t_solids ? trimSkew(solid3d::tube(a3, b3, r, ro)) : nullptr) {
             t->props.layer = kLayer;
             obj->model.push_back(t);
         }
         // Furo das testas: um pouco além das pontas.
-        const double ext = 2.0;
-        pipeCuts.push_back({{a.x - u.x * ext, a.y - u.y * ext, a3.z - (b3.z - a3.z) * ext / c.length()},
-                            {b.x + u.x * ext, b.y + u.y * ext, b3.z + (b3.z - a3.z) * ext / c.length()},
+        const double ext = 2.0 + reach;
+        pipeCuts.push_back({{a.x - u.x * ext, a.y - u.y * ext, c.invertLeft + r - grad * ext},
+                            {b.x + u.x * ext, b.y + u.y * ext, c.invertRight + r + grad * ext},
                             ro});
     }
 
@@ -795,19 +835,19 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     if (bb <= 0)
         bb = r;
     if (!c.isBox()) {
-        const double zb = c.invertLeft - e; // geratriz inferior externa na ponta esquerda
+        const double eL = skewL ? reach : 0.0, eR = skewR ? reach : 0.0;
+        const double zb = c.invertLeft - e - grad * eL; // geratriz inferior externa na ponta esquerda (alongada)
         std::vector<V3> sec;
         for (const auto& [nn, zz] : std::vector<std::pair<double, double>>{{-bw / 2, -ba}, {bw / 2, -ba}, {bw / 2, bb}, {-bw / 2, bb}})
-            sec.push_back({L.x + nv.x * nn, L.y + nv.y * nn, zb + zz});
-        const V3 sweepVec{R.x - L.x, R.y - L.y, c.invertRight - c.invertLeft};
-        if (auto s = t_solids ? solid3d::prism(sec, sweepVec, pipeCuts) : nullptr) {
+            sec.push_back({L.x - u.x * eL + nv.x * nn, L.y - u.y * eL + nv.y * nn, zb + zz});
+        const double run = c.length() + eL + eR;
+        const V3 sweepVec{u.x * run, u.y * run, grad * run};
+        if (auto s = t_solids ? trimSkew(solid3d::prism(sec, sweepVec, pipeCuts)) : nullptr) {
             s->props.layer = kLayerHead;
             obj->model.push_back(s);
         }
         auto outline = std::make_shared<PolylineEntity>(
-            std::vector<WorldPoint>{{L.x - nv.x * bw / 2, L.y - nv.y * bw / 2}, {R.x - nv.x * bw / 2, R.y - nv.y * bw / 2},
-                                    {R.x + nv.x * bw / 2, R.y + nv.y * bw / 2}, {L.x + nv.x * bw / 2, L.y + nv.y * bw / 2}},
-            true);
+            std::vector<WorldPoint>{endL(-bw / 2), endR(-bw / 2), endR(bw / 2), endL(bw / 2)}, true);
         outline->props.layer = kLayerHead;
         outline->props.linetype = QStringLiteral("HIDDEN");
         obj->items.push_back(outline);
@@ -829,7 +869,6 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
         f.o = left ? u.neg() : u;
         if (h.family.startsWith(QLatin1String("BEAA")) && !c.isBox()) {
             // Esconsa: a testa fica paralela ao eixo da rodovia.
-            const Dir road = Dir::of(c.axisDirection);
             const Dir out = left ? road.left() : road.left().neg();
             f.o = out;
         }
@@ -859,13 +898,108 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     double ang = c.direction();
     if (std::cos(ang) < 0)
         ang += kPiD; // texto sempre legível
-    const double th = std::clamp(0.035 * c.length(), 0.5, 2.0);
+    const double th = std::clamp(0.02 * c.length(), 0.4, 1.0);
     const double half = c.isBox() ? boxWidth / 2 : ro + (c.lines - 1) * spacing / 2;
-    const WorldPoint lp{c.axis.x + nv.x * (half + th * 0.6), c.axis.y + nv.y * (half + th * 0.6)};
-    auto label = std::make_shared<TextEntity>(lp, th, ang, QStringLiteral("%1 - Est. %2 - L=%3 m - i=%4%")
-                                                             .arg(c.code(), landxml::estaca(c.station), num(c.length(), 2), num(c.slope() * 100, 2)));
-    label->props.layer = kLayerText;
-    obj->items.push_back(label);
+    // Começa um pouco depois do eixo (no sentido da leitura), para não cobrir o rótulo da estaca.
+    const Dir rd = Dir::of(ang);
+    const double gapAxis = std::abs(shift(half + th * 0.6)) + 2.0 * th + 1.0;
+    const WorldPoint lp{c.axis.x + nv.x * (half + th * 0.6) + rd.x * gapAxis, c.axis.y + nv.y * (half + th * 0.6) + rd.y * gapAxis};
+    // Rótulo pelo estilo de label do estilo do bueiro (editável no gerenciador de estilos).
+    const civilstyle::Style sty = civilstyle::styleFor(civil, QStringLiteral("Culvert"), civilstyle::objectStyle(xml));
+    const civilstyle::Style ls = civilstyle::labelStyle(civil, sty, QStringLiteral("label"));
+    QString headText = headFor(c, c.inletHead).code;
+    if (!headFor(c, c.outletHead).code.isEmpty() && headFor(c, c.outletHead).code != headText)
+        headText += (headText.isEmpty() ? QString() : QStringLiteral(" / ")) + headFor(c, c.outletHead).code;
+    civilstyle::FieldValues fv = {{QStringLiteral("Device"), c.code()},
+                                        {QStringLiteral("Station"), landxml::estaca(c.station)},
+                                        {QStringLiteral("StationMeters"), c.station},
+                                        {QStringLiteral("Alignment"), c.alignment},
+                                        {QStringLiteral("Name"), c.name},
+                                        {QStringLiteral("Length"), c.length()},
+                                        {QStringLiteral("Slope"), c.slope() * 100},
+                                        {QStringLiteral("InletInvert"), c.inletInvert()},
+                                        {QStringLiteral("OutletInvert"), c.outletInvert()},
+                                        {QStringLiteral("Skew"), c.skew},
+                                        {QStringLiteral("Lines"), c.lines},
+                                        {QStringLiteral("Headwalls"), headText}};
+    {
+        // Berço (só tubulares): tipo e volume pela tabela do álbum (desenhos 6.1 a e b).
+        double bedVol = 0;
+        if (!c.isBox()) {
+            if (c.bedding == QLatin1String("granular")) {
+                bedVol = bw * (ba + bb) * c.length(); // seção cheia; o tubo ocupa parte, aproximado
+            } else {
+                const QJsonObject t = bercos.value(QStringLiteral("concreto")).toObject().value(QStringLiteral("tabela")).toObject().value(dnKey).toObject();
+                const QJsonArray rest = t.value(QStringLiteral("consumo_resto_raw")).toArray();
+                double perM = t.value(QStringLiteral("consumo_simples")).toObject().value(QStringLiteral("concreto_m3_m")).toDouble();
+                if (c.lines == 2 && rest.size() >= 2)
+                    perM = rest[1].toString().replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+                if (c.lines == 3 && rest.size() >= 5)
+                    perM = rest[4].toString().replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+                bedVol = perM * c.length();
+            }
+        }
+        auto& v = fv;
+        v[QStringLiteral("Bedding")] = !c.isBox();
+        v[QStringLiteral("BeddingType")] = c.isBox() ? QString() : beddingLabel(c.bedding);
+        if (bedVol > 0)
+            v[QStringLiteral("BeddingVolume")] = bedVol;
+        else
+            v[QStringLiteral("BeddingVolume")] = QString();
+        v[QStringLiteral("Cover")] = chk.hasGrade ? QVariant(chk.fill) : QVariant(QString());
+        v[QStringLiteral("PipeClass")] = c.isBox() ? (chk.hasGrade ? QString::number(chk.fillType) : QString()) : chk.pipeClass;
+        v[QStringLiteral("Status")] = chk.status();
+    }
+    if (auto label = civilstyle::labelEntity(ls, lp, ang, civilstyle::labelText(ls, fv), th))
+        obj->items.push_back(label);
+
+    // Sentido do escoamento (montante -> jusante): setinha discreta do lado oposto ao rótulo.
+    if (const civilstyle::Component* fc = sty.component(QStringLiteral("flowArrow")); !fc || fc->visible) {
+        const Dir flow = c.leftIsInlet() ? u : u.neg();
+        const double len = std::clamp(c.length() / 8.0, 1.0, 3.0), hw = len * 0.18;
+        const double side = -(half + std::max(0.6, len * 0.3));
+        const WorldPoint mid{c.axis.x + nv.x * side + flow.x * c.length() * 0.2, c.axis.y + nv.y * side + flow.y * c.length() * 0.2};
+        const WorldPoint tail{mid.x - flow.x * len / 2, mid.y - flow.y * len / 2}, tip{mid.x + flow.x * len / 2, mid.y + flow.y * len / 2};
+        const Dir fl = flow.left();
+        const WorldPoint b1{tip.x - flow.x * hw * 2.2 + fl.x * hw, tip.y - flow.y * hw * 2.2 + fl.y * hw};
+        const WorldPoint b2{tip.x - flow.x * hw * 2.2 - fl.x * hw, tip.y - flow.y * hw * 2.2 - fl.y * hw};
+        auto shaft = std::make_shared<LineEntity>(tail, tip);
+        auto head = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{b1, tip, b2}, false);
+        for (const std::shared_ptr<Entity>& a : std::initializer_list<std::shared_ptr<Entity>>{shaft, head}) {
+            a->props.layer = fc && !fc->props.layer.isEmpty() ? fc->props.layer : kLayerText;
+            if (fc)
+                a->props.color = fc->props.color;
+            obj->items.push_back(a);
+        }
+    }
+
+    // Componentes do estilo: esconde o que o estilo esconde; layer e cor do componente
+    // (o tipo de linha de cada parte, como o tracejado do berço, fica).
+    auto styled = [&](std::vector<EntityPtr>& parts, const QString& prefix) {
+        std::vector<EntityPtr> kept;
+        for (auto& p : parts) {
+            const bool head = p->props.layer == kLayerHead, body = p->props.layer == kLayer;
+            if (!head && !body) {
+                kept.push_back(p);
+                continue;
+            }
+            const civilstyle::Component* comp = sty.component(prefix + (head ? QStringLiteral("headwalls") : QStringLiteral("body")));
+            if (comp && !comp->visible)
+                continue;
+            if (comp && (!comp->props.layer.isEmpty() || !(comp->props.color == p->props.color))) {
+                auto q = p->clone();
+                if (!comp->props.layer.isEmpty())
+                    q->props.layer = comp->props.layer;
+                q->props.color = comp->props.color;
+                kept.push_back(q);
+                continue;
+            }
+            kept.push_back(p);
+        }
+        parts = std::move(kept);
+    };
+    styled(obj->items, QString());
+    styled(obj->model, QStringLiteral("model."));
 
     // Propriedades (painel, nota de serviço).
     auto info = [&](const QString& cat, const QString& l, const QString& v) { obj->info.push_back({cat, l, v}); };
@@ -894,7 +1028,11 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     info(gcat, QCoreApplication::translate("drainage", "Inlet invert"), num(c.inletInvert(), 3));
     info(gcat, QCoreApplication::translate("drainage", "Outlet invert"), num(c.outletInvert(), 3));
     info(gcat, QCoreApplication::translate("drainage", "Slope (%)"), num(c.slope() * 100, 2));
+    // No eixo da rodovia: onde ele cruza o bueiro (distância da boca de montante), greide, fundo e recobrimento.
+    info(ccat, QCoreApplication::translate("drainage", "Road axis from the inlet (m)"), num(c.leftIsInlet() ? c.lengthLeft : c.lengthRight, 2));
     info(ccat, QCoreApplication::translate("drainage", "Grade at axis"), chk.hasGrade ? num(c.gradeZ, 3) : QStringLiteral("-"));
+    info(ccat, QCoreApplication::translate("drainage", "Invert at road axis"), num(c.invertAtAxis(), 3));
+    info(ccat, QCoreApplication::translate("drainage", "Cover at road axis (m)"), chk.hasGrade ? num(chk.fill, 2) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Fill height (m)"), chk.hasGrade ? num(chk.fill, 2) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Minimum cover (m)"), num(chk.minCover, 2));
     info(ccat, QCoreApplication::translate("drainage", "Status"), chk.status());
@@ -1075,6 +1213,18 @@ void setCivilProvider(CivilProvider p) { provider() = std::move(p); }
 std::vector<double> albumSkews() { return {-45, -30, -15, 0, 15, 30, 45}; }
 
 QString autoName(const Culvert& c) { return QStringLiteral("%1 Est %2").arg(c.code(), landxml::estaca(c.station)); }
+
+void gripShapes(const CivilEntity& e, std::vector<Entity::GripShape>& out)
+{
+    Culvert c;
+    if (!fromXml(e.source, c))
+        return;
+    const Dir u = Dir::of(c.direction()), road = Dir::of(c.axisDirection);
+    out.push_back({1, {-u.x, -u.y}});    // ponta esquerda: estica para fora
+    out.push_back({1, {u.x, u.y}});      // ponta direita
+    out.push_back({2, {road.x, road.y}}); // meio: anda ao longo da rodovia
+    out.push_back({3, {u.x, u.y}});      // esconsidade: gira
+}
 
 void grips(const CivilEntity& e, std::vector<WorldPoint>& out)
 {

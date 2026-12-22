@@ -19,7 +19,7 @@
 class CivilEntity : public Entity
 {
 public:
-    enum class Kind { Surface, Alignment, Point, Parcel, Pipe, Structure, Culvert, Other };
+    enum class Kind { Surface, Alignment, Point, Parcel, Pipe, Structure, Culvert, SurfaceDrain, Other };
 
     struct Info
     {
@@ -41,6 +41,7 @@ public:
     void scale(const WorldPoint& center, double factor) override;
     // Objetos paramétricos (bueiros): alças que editam a definição e refazem o objeto.
     void grips(std::vector<WorldPoint>& out) const override;
+    void gripShapes(std::vector<GripShape>& out) const override;
     bool moveGrip(int index, const WorldPoint& p) override;
 
     // Partes soltas (EXPLODE), cada uma no seu layer.

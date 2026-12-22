@@ -301,6 +301,21 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
                       P(U(t + wing - 0.2), zb - e), P(U(t), zb - e)},
                      false, kLayerHead));
         }
+        // Sentido do escoamento: setinha dentro do bueiro, de montante para jusante (liga/desliga no estilo).
+        {
+            const civilstyle::Style cs = civilstyle::find(civil, QStringLiteral("Culvert"), c.style);
+            const civilstyle::Component* fc = cs.component(QStringLiteral("section.flowArrow"));
+            if (!fc || fc->visible) {
+                const double dir = c.leftIsInlet() ? 1.0 : -1.0;
+                const double len = std::clamp(c.length() / 6.0, 1.0, 3.0), hh = std::min(rise * 0.2, len * 0.15);
+                const double um = (uL + uR) / 2 + dir * c.length() * 0.2;
+                const double u0 = um - dir * len / 2, u1 = um + dir * len / 2;
+                auto Z = [&](double u) { return inv(u) + rise / 2; };
+                const QString lay = fc && !fc->props.layer.isEmpty() ? fc->props.layer : kLayerText;
+                add(line(P(u0, Z(u0)), P(u1, Z(u1)), lay));
+                add(poly({P(u1 - dir * hh * 2.2, Z(u1) + hh), P(u1, Z(u1)), P(u1 - dir * hh * 2.2, Z(u1) - hh)}, false, lay));
+            }
+        }
         // Rótulo: tipo, L, i, CM e CJ, com chamada até o bueiro.
         const QStringList lines = {c.isBox() ? QStringLiteral("%1 %2 m").arg(c.family(), c.section()) : QStringLiteral("%1 %2 m").arg(c.family(), fmt(c.rise(), 2)),
                                    QStringLiteral("L= %1m").arg(fmt(c.length(), 2)), QStringLiteral("i= %1%").arg(fmt(c.slope() * 100, 2)),
