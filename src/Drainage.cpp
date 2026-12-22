@@ -959,6 +959,17 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
             f.o = out;
         }
         f.n = f.o.left();
+        // Na esconsa com caimento, os tubos de fora cruzam a testa em cotas diferentes: o piso fica na
+        // geratriz inferior mais baixa, para nunca aparecer dentro de um tubo.
+        if (!c.isBox())
+            for (const solid3d::CutCylinder& cc : pipeCuts) {
+                const double da = (cc.a.x - end.x) * f.o.x + (cc.a.y - end.y) * f.o.y;
+                const double db = (cc.b.x - end.x) * f.o.x + (cc.b.y - end.y) * f.o.y;
+                if (std::abs(db - da) < 1e-9)
+                    continue;
+                const double t = -da / (db - da);
+                f.origin.z = std::min(f.origin.z, cc.a.z + t * (cc.b.z - cc.a.z) - r);
+            }
         // Na esconsa, a ala maior fica do lado para onde o tubo sai desviado da testa.
         const Dir pipeOut = left ? u.neg() : u;
         const bool swap = f.o.x * pipeOut.y - f.o.y * pipeOut.x < -1e-9;
