@@ -12,13 +12,16 @@
 #include <QOpenGLWidget>
 #include <QPointF>
 #include <QRectF>
+#include <QVector2D>
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
 class Document;
+class ModelerEntity;
 class QPainter;
 class ToolManager;
 
@@ -47,6 +50,7 @@ public:
         double angle = 0.0;
         double tilt = 0.0;    // 3D: 0 = de cima (planta), 90° = de lado, 180° = de baixo
         double centerZ = 0.0;
+        int style = 0; // VisualStyle
     };
     // Vistas guardadas de um desenho (abas de arquivos).
     struct ViewMemo
@@ -112,7 +116,7 @@ public:
     // Edição por alça de um objeto paramétrico (bueiro): quem grava (definição + objeto) é a janela.
     void setGripCommit(std::function<bool(quint64, const EntityPtr&)> f) { m_gripCommit = std::move(f); }
     // Objeto que não é desenhado (o texto que está sendo editado na caixa).
-    void setHiddenEntity(quint64 id) { m_hiddenEntity = id; update(); }
+    void setHiddenEntity(quint64 id) { m_hiddenEntity = id; m_facesDirty = true; update(); }
     bool selectionRemoves(Qt::KeyboardModifiers mods); // Shift: tirar ou somar (OPTIONS)
 
     // Modos de desenho (como na barra de status dos programas CAD)
@@ -175,6 +179,7 @@ signals:
     void message(const QString& text);
     void activated(); // clicou nesta janela (tela dividida: vira a ativa)
     void orbitModeChanged(bool on);
+    void visualStyleChanged();
     void constraintDoubleClicked(int index); // cota paramétrica: editar o valor
     void designCenterDropped(const WorldPoint& at); // itens arrastados do DesignCenter
 
@@ -184,6 +189,12 @@ public:
     // 3D: vistas prontas e órbita.
     enum class Preset { Top, Bottom, Left, Right, Front, Back, SWIso, SEIso, NEIso, NWIso };
     void setPresetView(Preset preset);
+    // Estilo visual (VSCURRENT) desta janela do Model. A ordem é a das listas da faixa e do menu.
+    enum class VisualStyle { Wireframe2D, Wireframe, Hidden, Realistic, Conceptual, Shaded, ShadedEdges, Gray, Sketchy, XRay };
+    static constexpr int kVisualStyleCount = 10;
+    static QString visualStyleName(VisualStyle style);
+    void setVisualStyle(VisualStyle style);
+    VisualStyle visualStyle() const { return inPaper() ? VisualStyle::Wireframe2D : m_visualStyle; }
     void setView3D(double angle, double tilt);
     bool viewportOpen3D() const;
     double tilt() const { return m_tilt; }
@@ -220,6 +231,7 @@ private:
     {
         float x, y;
         float r, g, b, a;
+        float w = 0.0f; // profundidade, para o lado do olho (estilos com faces)
     };
 
     // Contexto ao desenhar o conteúdo de blocos: transformação acumulada e
@@ -303,7 +315,7 @@ private:
     QRectF activeViewportScreenRect() const;
     void onSpaceChanged();
     void syncActiveViewport();
-    ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle, m_tilt, m_centerZ}; }
+    ViewState currentView() const { return {m_center, m_pixelsPerMeter, m_viewAngle, m_tilt, m_centerZ, int(m_visualStyle)}; }
     // 3D: projeta (x, y, z) na tela, em metros a partir do centro.
     void project(double x, double y, double z, float& vx, float& vy) const
     {
@@ -311,6 +323,35 @@ private:
         vx = float(dx * m_cos + dy * m_sin);
         vy = float((-dx * m_sin + dy * m_cos) * m_tcos + (z - m_centerZ) * m_tsin);
     }
+    // Profundidade de um ponto na vista: maior = mais perto do olho.
+    static constexpr float kFrontDepth = 1e30f; // sempre na frente
+    float viewDepth(double x, double y, double z) const
+    {
+        const double g = -(x - m_center.x) * m_sin + (y - m_center.y) * m_cos;
+        return float(-g * m_tsin + (z - m_centerZ) * m_tcos);
+    }
+    // Linhas comuns: na planta ficam sempre por cima das faces (eixo na cota 0 sobre o terreno).
+    float lineDepth(double x, double y, double z) const { return m_tilt == 0.0 ? kFrontDepth : viewDepth(x, y, z); }
+    // Vista 3D e estilos visuais: DrawingView3D.cpp.
+    struct FaceMesh;
+    struct FaceCache;
+    VisualStyle m_visualStyle = VisualStyle::Wireframe2D;
+    mutable std::shared_ptr<FaceCache> m_faces;
+    mutable bool m_facesDirty = true;
+    bool showsFaces() const; // o estilo tem faces (tudo menos os dois Wireframe)
+    void invalidateFaces(bool everything);
+    void updateFaces() const;
+    void drawFaces(const QVector2D& depth, const QColor& background);
+    void releaseFaces();
+    QVector2D depthRange(const std::vector<Vertex>& lines, const std::vector<Vertex>& triangles) const;
+    bool addStyledEdges(std::vector<Vertex>& out, const ModelerEntity& m, const DrawContext& ctx, const QColor& color) const;
+    quint64 faceAt(const QPointF& screen, double* depth = nullptr, bool anyStyle = false) const;
+    const std::vector<EntityPtr>* partsFor(const Entity& e) const;
+    void visitPoints3D(const Entity& e, const Affine& t, double z, const std::function<void(double, double, double)>& f, int depth) const;
+    bool viewBounds3D(bool onlySelected, double lo[3], double hi[3]) const;
+    void moveTarget(double right, double up, double toEye);
+    bool zoomExtents3D(bool onlySelected);
+    void orbitAroundObjects();
     double zFor(const WorldPoint& p) const { return m_zEntity ? m_zEntity->zAt(p) + m_zBase : m_zBase; }
     // Move o alvo da vista pelo deslocamento (sx, sy) em metros na tela.
     void shiftCenter(double sx, double sy);
@@ -464,6 +505,7 @@ private:
     QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};
     QOpenGLVertexArrayObject m_vao;
     int m_uScale = -1;
+    int m_uDepth = -1;
     // Imagens (IMAGEATTACH): texturas, uma por imagem carregada.
     QOpenGLShaderProgram* m_imageProgram = nullptr;
     QOpenGLBuffer m_imageVbo{QOpenGLBuffer::VertexBuffer};

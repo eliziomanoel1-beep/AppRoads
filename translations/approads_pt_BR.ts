@@ -1527,6 +1527,14 @@
         <source>Workspace: Drafting &amp; Annotation or 3D Modeling ribbon tabs</source>
         <translation>Workspace: abas da faixa de Desenho e Anotação ou Modelagem 3D</translation>
     </message>
+    <message>
+        <source>Visual style of the Model: wireframe, hidden, conceptual, shaded...</source>
+        <translation>Estilo visual do Model: arame, oculto, conceitual, sombreado...</translation>
+    </message>
+    <message>
+        <source>Hidden lines visual style</source>
+        <translation>Estilo visual de linhas ocultas</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2587,6 +2595,42 @@
     <message>
         <source>2D Wireframe</source>
         <translation>Estrutura de arame 2D</translation>
+    </message>
+    <message>
+        <source>Wireframe</source>
+        <translation>Estrutura de arame</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <source>Realistic</source>
+        <translation>Realista</translation>
+    </message>
+    <message>
+        <source>Conceptual</source>
+        <translation>Conceitual</translation>
+    </message>
+    <message>
+        <source>Shaded</source>
+        <translation>Sombreado</translation>
+    </message>
+    <message>
+        <source>Shaded with edges</source>
+        <translation>Sombreado com arestas</translation>
+    </message>
+    <message>
+        <source>Shades of Gray</source>
+        <translation>Tons de cinza</translation>
+    </message>
+    <message>
+        <source>Sketchy</source>
+        <translation>Esboço</translation>
+    </message>
+    <message>
+        <source>X-Ray</source>
+        <translation>Raio X</translation>
     </message>
 </context>
 <context>
@@ -8876,10 +8920,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>Raio X</translation>
     </message>
     <message>
-        <source>Only 2D Wireframe is available for now</source>
-        <translation>Por enquanto só há Estrutura de arame 2D</translation>
-    </message>
-    <message>
         <source>Options...</source>
         <translation>Opções...</translation>
     </message>
@@ -12179,6 +12219,22 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source> Converted from another projection, with a deviation of up to %1 m.</source>
         <translation> Convertida de outra projeção, com desvio de até %1 m.</translation>
+    </message>
+    <message>
+        <source>How the Model is shown: wireframe, hidden, conceptual, shaded... (VSCURRENT)</source>
+        <translation>Como o Model aparece: arame, oculto, conceitual, sombreado... (VSCURRENT)</translation>
+    </message>
+    <message>
+        <source>Visual styles work in the Model. Open the Model tab first.</source>
+        <translation>Os estilos visuais funcionam no Model. Abra a aba Model primeiro.</translation>
+    </message>
+    <message>
+        <source>Visual style: %1</source>
+        <translation>Estilo visual: %1</translation>
+    </message>
+    <message>
+        <source>Enter an option [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</source>
+        <translation>Digite uma opção [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</translation>
     </message>
 </context>
 <context>

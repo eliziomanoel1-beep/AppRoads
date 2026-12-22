@@ -48,12 +48,14 @@ namespace {
 const char* kVertexShader = R"(#version 330 core
 layout(location = 0) in vec2 aPos;
 layout(location = 1) in vec4 aColor;
+layout(location = 2) in float aDepth;
 uniform vec2 uScale;
+uniform vec2 uDepth; // (0, 0): sem profundidade (2D)
 out vec4 vColor;
 void main()
 {
     vColor = aColor;
-    gl_Position = vec4(aPos * uScale, 0.0, 1.0);
+    gl_Position = vec4(aPos * uScale, clamp(aDepth * uDepth.x + uDepth.y, -1.0, 1.0), 1.0);
 }
 )";
 
@@ -159,6 +161,8 @@ DrawingView::DrawingView(Document* doc, ToolManager* tools, QWidget* parent)
     connect(m_doc, &Document::selectionChanged, this, qOverload<>(&QWidget::update));
     connect(m_tools, &ToolManager::previewChanged, this, qOverload<>(&QWidget::update));
     connect(m_doc, &Document::tablesChanged, this, qOverload<>(&QWidget::update));
+    connect(m_doc, &Document::changed, this, [this] { invalidateFaces(false); });
+    connect(m_doc, &Document::tablesChanged, this, [this] { invalidateFaces(true); });
     connect(m_doc, &Document::spaceChanged, this, &DrawingView::onSpaceChanged);
     connect(this, &DrawingView::viewChanged, this, [this] { syncActiveViewport(); });
     m_tools->setPicker([this](const WorldPoint& p) { return entityAt(p); });
@@ -180,6 +184,7 @@ DrawingView::~DrawingView()
     m_imageVbo.destroy();
     m_imageVao.destroy();
     delete m_imageProgram;
+    releaseFaces();
     doneCurrent();
 }
 
@@ -331,6 +336,8 @@ void DrawingView::zoomExtents()
             return;
         }
     }
+    if (m_tilt != 0.0 && zoomExtents3D(false))
+        return;
     Box box = m_doc->bounds(m_pixelsPerMeter);
     if (inPaper() && !m_doc->activeViewport())
         if (const LayoutDef* def = m_doc->layoutDef(m_doc->currentSpace()))
@@ -344,45 +351,6 @@ void DrawingView::zoomExtents()
     const double bw = box.maxX - box.minX, bh = box.maxY - box.minY;
     double w = std::abs(bw * m_cos) + std::abs(bh * m_sin);
     double h = std::abs(bw * m_sin) + std::abs(bh * m_cos);
-    if (std::abs(m_tsin) > 1e-9 && !inPaper()) {
-        // Vista 3D: conta a altura (Z) dos objetos, para nada ficar fora da tela.
-        double zMin = 0.0, zMax = 0.0;
-        for (const auto& [id, e] : m_doc->entities()) {
-            if (e->space != m_doc->currentSpace())
-                continue;
-            zMin = std::min(zMin, e->elevation);
-            zMax = std::max(zMax, e->elevation);
-            if (e->type() == EntityType::Line) {
-                zMin = std::min(zMin, static_cast<const LineEntity&>(*e).endZ);
-                zMax = std::max(zMax, static_cast<const LineEntity&>(*e).endZ);
-            } else if (e->type() == EntityType::Polyline) {
-                for (double z : static_cast<const PolylineEntity&>(*e).zs) {
-                    zMin = std::min(zMin, z);
-                    zMax = std::max(zMax, z);
-                }
-            }
-        }
-        if (zMax - zMin > 1e-9) {
-            m_centerZ = 0.0;
-            float x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
-            for (double x : {box.minX, box.maxX})
-                for (double y : {box.minY, box.maxY})
-                    for (double z : {zMin, zMax}) {
-                        float vx = 0, vy = 0;
-                        project(x, y, z, vx, vy);
-                        x0 = std::min(x0, vx), x1 = std::max(x1, vx), y0 = std::min(y0, vy), y1 = std::max(y1, vy);
-                    }
-            // Centraliza o que aparece: anda o centro na direção da tela.
-            const double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0;
-            m_center = m_center + WorldPoint{m_cos, m_sin} * cx;
-            if (std::abs(m_tcos) > 1e-6)
-                m_center = m_center + WorldPoint{-m_sin, m_cos} * (cy / m_tcos);
-            else
-                m_centerZ = cy / m_tsin;
-            w = x1 - x0;
-            h = y1 - y0;
-        }
-    }
     if (w > 0.0 || h > 0.0) {
         const double sx = w > 0.0 ? width() / w : kMaxPixelsPerMeter;
         const double sy = h > 0.0 ? height() / h : kMaxPixelsPerMeter;
@@ -762,6 +730,11 @@ QPointF DrawingView::worldToScreenZ(const WorldPoint& world, double z) const
 
 void DrawingView::screenSegments(const Entity& e, std::vector<std::pair<QPointF, QPointF>>& out) const
 {
+    if (e.type() == EntityType::Civil && !inPaper() && m_tilt != 0.0) {
+        for (const EntityPtr& part : *partsFor(e)) // o que está desenhado na vista 3D
+            screenSegments(*part, out);
+        return;
+    }
     if (e.type() == EntityType::Modeler) {
         std::vector<std::pair<ModelerEntity::V3, ModelerEntity::V3>> edges;
         static_cast<const ModelerEntity&>(e).edges3d(edges);
@@ -779,8 +752,9 @@ void DrawingView::screenSegments(const Entity& e, std::vector<std::pair<QPointF,
 double DrawingView::screenDistance(const Entity& e, const QPointF& s) const
 {
     // Filtro rápido: os cantos da caixa do objeto, na altura dele.
+    // Sólidos e objetos de civil têm altura: a caixa na cota de um ponto só não serve.
     const Box b = e.bounds(m_pixelsPerMeter);
-    if (b.valid()) {
+    if (b.valid() && e.type() != EntityType::Modeler && e.type() != EntityType::Civil) {
         QRectF r;
         bool first = true;
         for (const WorldPoint c : {WorldPoint{b.minX, b.minY}, WorldPoint{b.maxX, b.minY}, WorldPoint{b.maxX, b.maxY}, WorldPoint{b.minX, b.maxY}}) {
@@ -815,7 +789,7 @@ quint64 DrawingView::entityAt(const WorldPoint& p) const
                 bestId = id;
             }
         }
-        return bestId;
+        return bestId ? bestId : faceAt(s); // estilos com faces: clicar na face também pega o objeto
     }
     const double tolerance = kPickTolerancePx / m_pixelsPerMeter;
     const Box box = Box::fromCorners(p - WorldPoint{tolerance, tolerance}, p + WorldPoint{tolerance, tolerance});
@@ -830,7 +804,7 @@ quint64 DrawingView::entityAt(const WorldPoint& p) const
             bestId = id;
         }
     }
-    return bestId;
+    return bestId ? bestId : faceAt(worldToScreen(p));
 }
 
 std::vector<quint64> DrawingView::entitiesAt(const WorldPoint& p) const
@@ -961,6 +935,7 @@ void DrawingView::initializeGL()
         qWarning() << "Falha ao compilar os shaders:" << m_program->log();
     }
     m_uScale = m_program->uniformLocation("uScale");
+    m_uDepth = m_program->uniformLocation("uDepth");
 
     m_vao.create();
     QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
@@ -974,6 +949,8 @@ void DrawingView::initializeGL()
     m_program->setAttributeBuffer(0, GL_FLOAT, offsetof(Vertex, x), 2, sizeof(Vertex));
     m_program->enableAttributeArray(1);
     m_program->setAttributeBuffer(1, GL_FLOAT, offsetof(Vertex, r), 4, sizeof(Vertex));
+    m_program->enableAttributeArray(2);
+    m_program->setAttributeBuffer(2, GL_FLOAT, offsetof(Vertex, w), 1, sizeof(Vertex));
     m_program->release();
 
     m_vbo.release();
@@ -1094,6 +1071,8 @@ void DrawingView::paintGL()
             addLine(vertices, {b.x - q, b.y + q}, {b.x - q, b.y - q}, baseColor);
         }
     }
+    // Nos estilos com faces, o que está sendo desenhado fica por cima (não some dentro do terreno).
+    const size_t depthLines = vertices.size(), depthTriangles = triangles.size();
     // O que está sendo desenhado já aparece com a cor, o tipo de linha e a espessura
     // atuais (do layer atual ou ByLayer), como no CAD. Cópias de objetos mantêm as suas.
     for (const EntityPtr& e : m_tools->preview()) {
@@ -1120,6 +1099,36 @@ void DrawingView::paintGL()
     if (m_mouseInside)
         buildCursor(overlay);
 
+    const bool faces = showsFaces();
+    if (faces) {
+        updateFaces();
+        const QVector2D depth = depthRange(vertices, triangles);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_TRUE);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        drawFaces(depth, background);
+        m_program->bind();
+        m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
+                                                       float(2.0 * m_pixelsPerMeter / height())));
+        m_program->setUniformValue(m_uDepth, depth);
+        QOpenGLVertexArrayObject::Binder vaoBinder(&m_vao);
+        m_vbo.bind();
+        if (depthTriangles > 0) {
+            m_vbo.allocate(triangles.data(), int(depthTriangles * sizeof(Vertex)));
+            glDrawArrays(GL_TRIANGLES, 0, GLsizei(depthTriangles));
+        }
+        if (depthLines > 0) {
+            m_vbo.allocate(vertices.data(), int(depthLines * sizeof(Vertex)));
+            glDrawArrays(GL_LINES, 0, GLsizei(depthLines));
+        }
+        m_vbo.release();
+        m_program->setUniformValue(m_uDepth, QVector2D());
+        m_program->release();
+        glDisable(GL_DEPTH_TEST);
+        vertices.erase(vertices.begin(), vertices.begin() + std::ptrdiff_t(depthLines));
+        triangles.erase(triangles.begin(), triangles.begin() + std::ptrdiff_t(depthTriangles));
+    }
     if (!vertices.empty() || !triangles.empty()) {
         m_program->bind();
         m_program->setUniformValue(m_uScale, QVector2D(float(2.0 * m_pixelsPerMeter / width()),
@@ -1256,7 +1265,7 @@ void DrawingView::setView3D(double angle, double tilt)
         m_tcos = 0.0;
     if (std::abs(m_tsin) < 1e-12)
         m_tsin = 0.0;
-    if (m_tilt == 0.0)
+    if (m_tilt == 0.0 && !m_orbiting) // orbitando: guarda a cota em volta da qual a vista gira
         m_centerZ = 0.0;
     setViewAngle(angle); // atualiza a tela e avisa
 }
@@ -1277,6 +1286,9 @@ void DrawingView::setPresetView(Preset preset)
     case Preset::NEIso: setView3D(3.0 * kPi / 4.0, iso); break;
     case Preset::NWIso: setView3D(-3.0 * kPi / 4.0, iso); break;
     }
+    // Como no AutoCAD, a vista pronta já mostra tudo (ou o que está selecionado), na cota real.
+    if (!inPaper() && (m_doc->selection().empty() || !zoomExtents3D(true)))
+        zoomExtents();
 }
 
 void DrawingView::setOrbitMode(bool on)
@@ -1377,6 +1389,7 @@ void DrawingView::copySettingsFrom(const DrawingView& o)
     m_tcos = o.m_tcos;
     m_tsin = o.m_tsin;
     m_centerZ = o.m_centerZ;
+    m_visualStyle = o.m_visualStyle;
     m_gridVisible = o.m_gridVisible;
     m_gridLabelsVisible = o.m_gridLabelsVisible;
     m_snapEnabled = o.m_snapEnabled;
@@ -1483,7 +1496,7 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
             auto v = [&](const WorldPoint& w) {
                 float x = 0.0f, y = 0.0f;
                 project(w.x, w.y, zFor(w), x, y);
-                m_thick->push_back({x, y, r, g, bl, al});
+                m_thick->push_back({x, y, r, g, bl, al, lineDepth(w.x, w.y, zFor(w))});
             };
             v(q[0]), v(q[1]), v(q[2]), v(q[0]), v(q[2]), v(q[3]);
             if (!m_flatCaps && widthPx > 2.5) {
@@ -1505,8 +1518,8 @@ void DrawingView::addLine(std::vector<Vertex>& out, const WorldPoint& a, const W
     float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
     project(pa.x, pa.y, zFor(pa), ax, ay);
     project(pb.x, pb.y, zFor(pb), bx, by);
-    out.push_back({ax, ay, r, g, bl, al});
-    out.push_back({bx, by, r, g, bl, al});
+    out.push_back({ax, ay, r, g, bl, al, lineDepth(pa.x, pa.y, zFor(pa))});
+    out.push_back({bx, by, r, g, bl, al, lineDepth(pb.x, pb.y, zFor(pb))});
 }
 
 void DrawingView::addSegments(std::vector<Vertex>& out, const std::vector<Segment>& segs,
@@ -1711,7 +1724,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         return;
     }
     // Objeto de civil num viewport em 3D: o que o estilo mostra na direção Model.
-    const std::vector<EntityPtr>* parts = e.parts();
+    // Na vista 3D do Model também (partsFor).
+    const std::vector<EntityPtr>* parts = partsFor(e);
     if (parts && e.type() == EntityType::Civil && (ctx.zView.x != 0.0 || ctx.zView.y != 0.0))
         parts = &static_cast<const CivilEntity&>(e).model3d();
     if (parts) {
@@ -1731,6 +1745,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
     }
     if (e.type() == EntityType::Modeler) {
         // Sólido 3D: as arestas da malha, cada ponta na sua altura (vistas giradas mostram o volume).
+        if (addStyledEdges(out, static_cast<const ModelerEntity&>(e), ctx, drawColor))
+            return;
         std::vector<std::pair<ModelerEntity::V3, ModelerEntity::V3>> edges;
         static_cast<const ModelerEntity&>(e).edges3d(edges);
         const float r = drawColor.redF(), g = drawColor.greenF(), bl = drawColor.blueF(), al = drawColor.alphaF();
@@ -1749,8 +1765,8 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
             float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
             project(pa.x, pa.y, a.z + ctx.z, ax, ay);
             project(pb.x, pb.y, b.z + ctx.z, bx, by);
-            out.push_back({ax, ay, r, g, bl, al});
-            out.push_back({bx, by, r, g, bl, al});
+            out.push_back({ax, ay, r, g, bl, al, viewDepth(pa.x, pa.y, a.z + ctx.z)});
+            out.push_back({bx, by, r, g, bl, al, viewDepth(pb.x, pb.y, b.z + ctx.z)});
         }
         return;
     }
@@ -1816,7 +1832,7 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
             for (const WorldPoint* w : {&p, &q, &t}) {
                 float x = 0.0f, y = 0.0f;
                 project(w->x, w->y, zFor(*w), x, y);
-                m_thick->push_back({x, y, cr, cg, cb, ca});
+                m_thick->push_back({x, y, cr, cg, cb, ca, lineDepth(w->x, w->y, zFor(*w))});
             }
         };
         auto normalOf = [&](const Segment& sg) {
@@ -2469,7 +2485,7 @@ void DrawingView::drawViewportControls(QPainter& painter)
     painter.setFont(f);
     const QFontMetricsF fm(f);
     const QString parts[3] = {QStringLiteral("[-]"), QStringLiteral("[") + viewName() + QStringLiteral("]"),
-                              QStringLiteral("[") + tr("2D Wireframe") + QStringLiteral("]")};
+                              QStringLiteral("[") + visualStyleName(visualStyle()) + QStringLiteral("]")};
     const bool darkBg = kBackground.lightness() < 128;
     const QColor normal = darkBg ? QColor(200, 208, 220) : QColor(40, 48, 60);
     double x = 6.0;
@@ -2847,6 +2863,7 @@ void DrawingView::mousePressEvent(QMouseEvent* event)
     if ((event->button() == Qt::MiddleButton && (event->modifiers() & Qt::ShiftModifier))
         || (event->button() == Qt::LeftButton && m_orbitMode)) {
         if (!inPaper() || viewportOpen3D()) { // Shift + botão do meio (ou 3DORBIT): gira em 3D
+            orbitAroundObjects();
             m_orbiting = true;
             m_orbitLast = m_mouse;
         }
@@ -3246,6 +3263,8 @@ void DrawingView::applyView(const ViewState& v)
     }
     m_tilt = v.tilt;
     m_centerZ = v.centerZ;
+    m_visualStyle = VisualStyle(std::clamp(v.style, 0, kVisualStyleCount - 1));
+    emit visualStyleChanged();
     m_tcos = m_tilt == 0.0 ? 1.0 : std::cos(m_tilt);
     m_tsin = m_tilt == 0.0 ? 0.0 : std::sin(m_tilt);
 }
@@ -3267,6 +3286,8 @@ void DrawingView::restoreViewMemo(const ViewMemo& memo)
     if (!memo.valid) {
         m_views.clear();
         m_viewSpace = m_doc->currentSpace();
+        m_visualStyle = VisualStyle::Wireframe2D;
+        emit visualStyleChanged();
         zoomExtents();
         return;
     }
