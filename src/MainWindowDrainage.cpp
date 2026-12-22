@@ -181,6 +181,13 @@ bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
                 preset.dn = dns.front();
             preset.inletHead = s.value(QStringLiteral("drainage/inletHead"), preset.inletHead).toString();
             preset.outletHead = s.value(QStringLiteral("drainage/outletHead"), preset.outletHead).toString();
+            // Bueiro novo começa sem esconsidade: boca esconsa lembrada vira a normal (BNAA).
+            if (std::abs(preset.skew) < 1e-9) {
+                if (preset.inletHead == QLatin1String("BEAA"))
+                    preset.inletHead = QStringLiteral("BNAA");
+                if (preset.outletHead == QLatin1String("BEAA"))
+                    preset.outletHead = QStringLiteral("BNAA");
+            }
         }
         const auto surfaces = civilItems(m_doc->civilData(), QStringLiteral("Surface"));
         if (!surfaces.empty())
@@ -770,20 +777,31 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
     const QByteArray xml = drainage::toXml(c);
     auto civil = m_doc->civilData();
     // Alinhamento de antes (o bueiro pode ter mudado de eixo): as seções dos dois são refeitas.
-    QString oldAlign;
+    QString oldAlign, oldName;
     if (const auto it = civil.find(oldFile); it != civil.end()) {
         drainage::Culvert before;
-        if (drainage::fromXml(it->second, before))
+        if (drainage::fromXml(it->second, before)) {
             oldAlign = before.alignmentFile;
+            oldName = before.name;
+        }
     }
     if (!oldFile.isEmpty())
         civil.erase(oldFile);
     civil[file] = xml;
     std::set<QString> sectionFiles;
-    for (const auto& [f, x] : civil) {
+    for (auto& [f, x] : civil) {
         drainage::SectionSet ss;
-        if (drainage::isSections(x) && drainage::sectionsFromXml(x, ss) && (ss.alignmentFile == c.alignmentFile || ss.alignmentFile == oldAlign))
+        if (drainage::isSections(x) && drainage::sectionsFromXml(x, ss) && (ss.alignmentFile == c.alignmentFile || ss.alignmentFile == oldAlign)) {
             sectionFiles.insert(f);
+            // O nome automático muda com a estaca: o greide do canal (escavação) vai junto com o bueiro.
+            if (!oldName.isEmpty() && oldName != c.name)
+                if (const auto ch = ss.channels.find(oldName); ch != ss.channels.end()) {
+                    auto pts = ch->second;
+                    ss.channels.erase(ch);
+                    ss.channels[c.name] = std::move(pts);
+                    x = drainage::sectionsToXml(ss);
+                }
+        }
     }
     std::vector<std::pair<quint64, EntityPtr>> gone;
     for (const auto& [id, e] : m_doc->entities()) {
