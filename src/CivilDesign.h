@@ -137,6 +137,7 @@ struct Profiles
 {
     std::map<QString, std::vector<std::pair<double, double>>> surface; // nome -> (estaca, cota)
     std::map<QString, std::vector<Pvi>> design;                        // nome -> PVIs
+    std::map<QString, QString> surfaceName;                            // perfil do terreno -> superfície
 };
 Profiles profilesOf(const QByteArray& alignXml);
 double gradeElevation(const std::vector<Pvi>& v, double sta);

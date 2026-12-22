@@ -31,6 +31,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPrinter>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QTranslator>
 #include <QSettings>
@@ -972,7 +973,7 @@ namespace {
 
 enum StudyCol {
     SAlign, SStation, SUp, SOcc, SLenL, SLenR, SQ25, SQ50, SQ100, SQ200, // entradas principais
-    SSkew, SInvIn, SInvOut, SDevice,                                      // opcionais (em branco: o programa decide)
+    SRoad, SGround, SRoadSurf, SSkew, SInvIn, SInvOut, SDevice,           // opcionais (em branco: o programa decide)
     SFill, STr, SQUsed, SIndicated, SAdopted, SInvRes, SCap, SHw, SStatus, SRaise, SNotes, // resultados
     SCount
 };
@@ -983,6 +984,22 @@ QString parseUp(const QString& t)
 {
     const QString s = t.trimmed().toUpper();
     return (s.startsWith(QLatin1Char('R')) || s.startsWith(QLatin1Char('D'))) ? QStringLiteral("right") : QStringLiteral("left");
+}
+
+// Classe da rodovia (IN 08/2026) pelo nome: III/IV peso 0, II peso 1, 0/IA/IB peso 3; vazio: -1.
+QString roadText(int w) { return w == 0 ? QStringLiteral("III/IV") : w == 1 ? QStringLiteral("II") : w == 3 ? QStringLiteral("0/IA/IB") : QString(); }
+int parseRoad(const QString& t)
+{
+    const QString s = t.trimmed().toUpper().remove(QLatin1Char(' '));
+    if (s.isEmpty())
+        return -1;
+    if (s.contains(QLatin1String("IA")) || s.contains(QLatin1String("IB")) || s == QLatin1String("0") || s.startsWith(QLatin1String("0/")))
+        return 3;
+    if (s.contains(QLatin1String("III")) || s.contains(QLatin1String("IV")))
+        return 0;
+    if (s == QLatin1String("II"))
+        return 1;
+    return -1;
 }
 
 QString cellNum(double v, int d) { return std::isfinite(v) ? QString::number(v, 'f', d) : QString(); }
@@ -1080,26 +1097,27 @@ void MainWindow::culvertStudy()
     auto* table = new QTableWidget(0, SCount);
     const QStringList headers = {Dr::tr("Alignment"), Dr::tr("Station"), Dr::tr("Upstream side"), Dr::tr("Occupation (0/1/2)"), Dr::tr("Length left (m)"), Dr::tr("Length right (m)"),
                                  Dr::tr("Q 25 years (m³/s)"), Dr::tr("Q 50 years (m³/s)"), Dr::tr("Q 100 years (m³/s)"), Dr::tr("Q 200 years (m³/s)"),
-                                 Dr::tr("Skew (°)"), Dr::tr("Inlet invert"), Dr::tr("Outlet invert"), Dr::tr("Device"),
+                                 Dr::tr("Road class"), Dr::tr("Ground surface"), Dr::tr("Road surface"), Dr::tr("Skew (°)"), Dr::tr("Inlet invert"), Dr::tr("Outlet invert"), Dr::tr("Device"),
                                  Dr::tr("Fill (m)"), Dr::tr("TR (years)"), Dr::tr("Q design / check"), Dr::tr("Indicated"), Dr::tr("Adopted"), Dr::tr("Inverts in / out"),
                                  Dr::tr("Capacity / V"), Dr::tr("HW / freeboard (m)"), Dr::tr("Status"), Dr::tr("Raise grade (m)"), Dr::tr("Notes")};
     // Os mesmos cabeçalhos em inglês: a planilha importa nos dois idiomas.
     const QStringList headersEn = {QStringLiteral("Alignment"), QStringLiteral("Station"), QStringLiteral("Upstream side"),
                                    QStringLiteral("Occupation (0/1/2)"), QStringLiteral("Length left (m)"), QStringLiteral("Length right (m)"), QStringLiteral("Q 25 years (m³/s)"),
                                    QStringLiteral("Q 50 years (m³/s)"), QStringLiteral("Q 100 years (m³/s)"), QStringLiteral("Q 200 years (m³/s)"),
-                                   QStringLiteral("Skew (°)"), QStringLiteral("Inlet invert"),
+                                   QStringLiteral("Road class"), QStringLiteral("Ground surface"), QStringLiteral("Road surface"), QStringLiteral("Skew (°)"), QStringLiteral("Inlet invert"),
                                    QStringLiteral("Outlet invert"), QStringLiteral("Device")};
     // E em português, para a planilha modelo abrir com o programa em inglês.
     const QStringList headersPt = {QStringLiteral("Alinhamento"), QStringLiteral("Estaca"), QStringLiteral("Lado de montante"),
                                    QStringLiteral("Ocupação (0/1/2)"), QStringLiteral("Comprimento esquerdo (m)"),
                                    QStringLiteral("Comprimento direito (m)"), QStringLiteral("Q 25 anos (m³/s)"), QStringLiteral("Q 50 anos (m³/s)"),
-                                   QStringLiteral("Q 100 anos (m³/s)"), QStringLiteral("Q 200 anos (m³/s)"), QStringLiteral("Esconsidade (°)"),
+                                   QStringLiteral("Q 100 anos (m³/s)"), QStringLiteral("Q 200 anos (m³/s)"), QStringLiteral("Classe da rodovia"), QStringLiteral("Superfície do terreno"),
+                                   QStringLiteral("Superfície da pista"), QStringLiteral("Esconsidade (°)"),
                                    QStringLiteral("Cota de fundo a montante"), QStringLiteral("Cota de fundo a jusante"), QStringLiteral("Dispositivo")};
     table->setHorizontalHeaderLabels(headers);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
     // Opcionais com o cabeçalho em itálico e a dica de que o programa decide quando em branco.
-    for (int c = SSkew; c <= SDevice; ++c)
+    for (int c = SRoad; c <= SDevice; ++c)
         if (auto* h = table->horizontalHeaderItem(c)) {
             QFont f = h->font();
             f.setItalic(true);
@@ -1120,6 +1138,18 @@ void MainWindow::culvertStudy()
                 return f;
         return alignments.front().first;
     };
+    auto surfName = [surfaces](const QString& file) {
+        for (const auto& [f, n] : surfaces)
+            if (f == file)
+                return n;
+        return QString();
+    };
+    auto surfFile = [surfaces](const QString& name) {
+        for (const auto& [f, n] : surfaces)
+            if (!name.trimmed().isEmpty() && (n.compare(name.trimmed(), Qt::CaseInsensitive) == 0 || f == name))
+                return f;
+        return QString();
+    };
     auto setText = [table](int r, int c, const QString& t, bool readOnly = false) {
         auto* it = table->item(r, c);
         if (!it) {
@@ -1139,6 +1169,9 @@ void MainWindow::culvertStudy()
         setText(r, SUp, upText(row.upstream));
         setText(r, SSkew, std::abs(row.skew) > 1e-9 ? num(row.skew, 0) : QString());
         setText(r, SOcc, QString::number(row.occupation));
+        setText(r, SRoad, roadText(row.roadClassWeight));
+        setText(r, SGround, surfName(row.surfaceFile));
+        setText(r, SRoadSurf, surfName(row.roadSurfaceFile));
         for (int i = 0; i < 4; ++i)
             setText(r, SQ25 + i, cellNum(row.flows[size_t(i)], 3));
         setText(r, SLenL, cellNum(row.lengthLeft, 2));
@@ -1160,6 +1193,9 @@ void MainWindow::culvertStudy()
         row.upstream = parseUp(text(r, SUp));
         row.skew = sheet::number(text(r, SSkew)).value_or(0.0);
         row.occupation = std::clamp(int(std::lround(sheet::number(text(r, SOcc)).value_or(0.0))), 0, 2);
+        row.roadClassWeight = parseRoad(text(r, SRoad));
+        row.surfaceFile = surfFile(text(r, SGround));
+        row.roadSurfaceFile = surfFile(text(r, SRoadSurf));
         const double nan = std::numeric_limits<double>::quiet_NaN();
         for (int i = 0; i < 4; ++i)
             row.flows[size_t(i)] = sheet::number(text(r, SQ25 + i)).value_or(nan);
@@ -1233,7 +1269,14 @@ void MainWindow::culvertStudy()
     };
     auto calculate = [=, this]() {
         readAll();
+        QProgressDialog progress(Dr::tr("Calculating the culverts..."), QString(), 0, table->rowCount(), dlg);
+        progress.setWindowTitle(Dr::tr("Culvert Study"));
+        progress.setWindowModality(Qt::WindowModal);
+        progress.setMinimumDuration(0);
         for (int r = 0; r < table->rowCount(); ++r) {
+            progress.setLabelText(Dr::tr("Calculating station %1 (%2 of %3)...")
+                                      .arg(landxml::estaca(study->rows[size_t(r)].station)).arg(r + 1).arg(table->rowCount()));
+            progress.setValue(r);
             const drainage::StudyRow& row = study->rows[size_t(r)];
             const Result res = solve(row);
             for (int c = SFill; c < SCount; ++c)
@@ -1270,6 +1313,7 @@ void MainWindow::culvertStudy()
             setText(r, SNotes, notes.join(QStringLiteral(" ")), true);
             table->item(r, SNotes)->setToolTip(notes.join(QLatin1Char('\n')));
         }
+        progress.setValue(table->rowCount());
     };
     auto save = [=, this](const QString& what) {
         readAll();
@@ -1340,6 +1384,9 @@ void MainWindow::culvertStudy()
             Dr::tr("Length from the axis to the left end, m (blank: toe of the fill)."),
             Dr::tr("Length from the axis to the right end, m (blank: toe of the fill)."),
             flowHelp.arg(25), flowHelp.arg(50), flowHelp.arg(100), flowHelp.arg(200),
+            Dr::tr("Optional. Road class at this station (IN 08/2026): III/IV, II or 0/IA/IB (blank: the one of the study data)."),
+            Dr::tr("Optional. Ground surface of this station, by name (several alignments or surveys); blank: the one of the study data."),
+            Dr::tr("Optional. Road surface (datum or top) of this station, by name; blank: the one of the study data."),
             Dr::tr("Optional. Skew of the culvert, degrees: 0, 15, 30 or 45, positive or negative (blank: 0, square to the road)."),
             Dr::tr("Optional. Invert at the inlet (upstream), m (blank: ground surface minus the depth)."),
             Dr::tr("Optional. Invert at the outlet (downstream), m (blank: ground surface minus the depth)."),
@@ -1353,6 +1400,11 @@ void MainWindow::culvertStudy()
                 k.choices = {Dr::tr("Left"), Dr::tr("Right")};
             else if (c == SOcc)
                 k.choices = {QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("2")};
+            else if (c == SRoad)
+                k.choices = {QStringLiteral("III/IV"), QStringLiteral("II"), QStringLiteral("0/IA/IB")};
+            else if (c == SGround || c == SRoadSurf)
+                for (const auto& [f, n] : surfaces)
+                    k.choices << n;
             else if (c == SSkew)
                 k.choices = {QStringLiteral("-45"), QStringLiteral("-30"), QStringLiteral("-15"), QStringLiteral("0"), QStringLiteral("15"),
                              QStringLiteral("30"), QStringLiteral("45")};
@@ -1372,7 +1424,7 @@ void MainWindow::culvertStudy()
             std::vector<QVariant> row;
             for (int c = 0; c < SCount; ++c) {
                 const QString t = text(r, c);
-                const bool numeric = c >= SOcc && c <= SInvOut && sheet::number(t);
+                const bool numeric = c != SRoad && c != SGround && c != SRoadSurf && c >= SOcc && c <= SInvOut && sheet::number(t);
                 row.push_back(numeric ? QVariant(*sheet::number(t)) : QVariant(t));
             }
             rows.push_back(row);
@@ -1446,7 +1498,14 @@ void MainWindow::culvertStudy()
     connect(goBtn, &QPushButton::clicked, dlg, [=, this] {
         calculate();
         int placed = 0;
+        QProgressDialog progress(Dr::tr("Placing the culverts..."), QString(), 0, int(study->rows.size()), dlg);
+        progress.setWindowTitle(Dr::tr("Culvert Study"));
+        progress.setWindowModality(Qt::WindowModal);
+        progress.setMinimumDuration(0);
         for (int r = 0; r < int(study->rows.size()); ++r) {
+            progress.setLabelText(Dr::tr("Drawing the culvert at station %1 (%2 of %3)...")
+                                      .arg(landxml::estaca(study->rows[size_t(r)].station)).arg(r + 1).arg(study->rows.size()));
+            progress.setValue(r);
             drainage::StudyRow& row = study->rows[size_t(r)];
             const Result res = solve(row);
             if (!res.ok)
@@ -1460,6 +1519,7 @@ void MainWindow::culvertStudy()
             row.culvertFile = drainage::fileName(c);
             ++placed;
         }
+        progress.setValue(int(study->rows.size()));
         // Guarda a tabela com os bueiros de cada linha (sem reler a tabela, que não sabe deles).
         auto civil = m_doc->civilData();
         civil[drainage::kStudyFile] = drainage::studyToXml(*study);

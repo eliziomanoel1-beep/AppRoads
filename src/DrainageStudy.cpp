@@ -58,6 +58,12 @@ QByteArray studyToXml(const Study& s)
         setD(e, "lengthLeft", r.lengthLeft);
         setD(e, "lengthRight", r.lengthRight);
         e.setAttribute(QStringLiteral("occupation"), r.occupation);
+        if (r.roadClassWeight >= 0)
+            e.setAttribute(QStringLiteral("roadClassWeight"), r.roadClassWeight);
+        if (!r.surfaceFile.isEmpty())
+            e.setAttribute(QStringLiteral("surfaceFile"), r.surfaceFile);
+        if (!r.roadSurfaceFile.isEmpty())
+            e.setAttribute(QStringLiteral("roadSurfaceFile"), r.roadSurfaceFile);
         for (size_t i = 0; i < kStudyReturnPeriods.size(); ++i)
             setD(e, QStringLiteral("q%1").arg(kStudyReturnPeriods[i]).toLatin1().constData(), r.flows[i]);
         setD(e, "inletInvert", r.inletInvert);
@@ -97,6 +103,9 @@ bool studyFromXml(const QByteArray& xml, Study& s)
         r.lengthLeft = attr(e, "lengthLeft");
         r.lengthRight = attr(e, "lengthRight");
         r.occupation = std::clamp(e.attribute(QStringLiteral("occupation"), QStringLiteral("0")).toInt(), 0, 2);
+        r.roadClassWeight = std::clamp(e.attribute(QStringLiteral("roadClassWeight"), QStringLiteral("-1")).toInt(), -1, 3);
+        r.surfaceFile = e.attribute(QStringLiteral("surfaceFile"));
+        r.roadSurfaceFile = e.attribute(QStringLiteral("roadSurfaceFile"));
         for (size_t i = 0; i < kStudyReturnPeriods.size(); ++i)
             r.flows[i] = attr(e, QStringLiteral("q%1").arg(kStudyReturnPeriods[i]).toLatin1().constData());
         r.inletInvert = attr(e, "inletInvert");
@@ -143,31 +152,33 @@ bool siteOf(const Study& s, const StudyRow& r, const std::map<QString, QByteArra
     c.upstream = r.upstream;
     c.skew = r.skew;
     c.occupation = r.occupation;
-    c.roadClassWeight = s.roadClassWeight;
+    c.roadClassWeight = r.roadClassWeight >= 0 ? r.roadClassWeight : s.roadClassWeight;
     c.manningN = s.manningN;
     c.build = s.build;
-    c.surfaceFile = s.surfaceFile;
-    c.roadSurfaceFile = s.roadSurfaceFile;
+    c.surfaceFile = r.surfaceFile.isEmpty() ? s.surfaceFile : r.surfaceFile;
+    c.roadSurfaceFile = r.roadSurfaceFile.isEmpty() ? s.roadSurfaceFile : r.roadSurfaceFile;
     const QString head = std::abs(r.skew) > 1e-6 && s.heads != QLatin1String("") ? QStringLiteral("BEAA") : s.heads;
     c.inletHead = c.outletHead = head;
+    // Eixo e superfícies lidos uma vez para todas as linhas (cache).
     const auto it = civil.find(r.alignmentFile);
-    landxml::Path path;
-    if (it == civil.end() || !landxml::path(it->second, path)) {
+    const landxml::Path* pathp = it != civil.end() ? pathOf(it->first, it->second) : nullptr;
+    if (!pathp) {
         if (error)
             *error = QCoreApplication::translate("drainage", "The alignment could not be read.");
         return false;
     }
-    if (!locate(c, path, error))
+    if (!locate(c, *pathp, error))
         return false;
     if (!c.roadSurfaceFile.isEmpty()) {
-        landxml::Tin road;
         const auto rs = civil.find(c.roadSurfaceFile);
-        if (rs != civil.end() && landxml::tin(rs->second, road))
-            roadLevel(c, &road);
+        if (rs != civil.end())
+            roadLevel(c, tinOf(rs->first, rs->second));
     }
-    landxml::Tin tin;
-    const auto st = civil.find(s.surfaceFile);
-    const bool hasTin = st != civil.end() && landxml::tin(st->second, tin);
+    const auto st = civil.find(c.surfaceFile);
+    const landxml::Tin* tinp = st != civil.end() ? tinOf(st->first, st->second) : nullptr;
+    const bool hasTin = tinp != nullptr;
+    static const landxml::Tin kNoTin;
+    const landxml::Tin& tin = hasTin ? *tinp : kNoTin;
     // Comprimento: o informado, ou até o pé do aterro (meia plataforma + talude x altura).
     auto footLength = [&](double sideSign) {
         double L = s.halfWidth + 2.0;

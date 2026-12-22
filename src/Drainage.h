@@ -196,6 +196,9 @@ landxml::Node summary(const QString& file, const QByteArray& xml);
 bool locate(Culvert& c, const landxml::Path& path, QString* error = nullptr);
 // Com superfície da pista (datum ou topo do corredor): a cota dela no eixo do bueiro substitui o greide.
 bool roadLevel(Culvert& c, const landxml::Tin* road);
+// Eixo e superfície lidos uma vez e guardados (refeitos quando o conteúdo muda). Não guardar o ponteiro.
+const landxml::Path* pathOf(const QString& file, const QByteArray& xml);
+const landxml::Tin* tinOf(const QString& file, const QByteArray& xml);
 // Memorial de cálculo (HTML) de um bueiro.
 QString reportHtml(const Culvert& c);
 
@@ -216,6 +219,9 @@ struct StudyRow
     double lengthLeft = std::numeric_limits<double>::quiet_NaN();  // NaN: pelo aterro (pé do talude)
     double lengthRight = std::numeric_limits<double>::quiet_NaN();
     int occupation = 0;        // ocupação a jusante (IN 08/2026): 0 nenhuma, 1 esparsa (rural), 2 urbana
+    int roadClassWeight = -1;  // peso da classe da rodovia nesta estaca (0, 1 ou 3); -1: a do estudo
+    QString surfaceFile;       // terreno desta estaca (vários eixos/levantamentos); vazio: o do estudo
+    QString roadSurfaceFile;   // pista desta estaca; vazio: a do estudo
     // Vazões por TR da IN 08/2026 (25, 50, 100 e 200 anos), m³/s; NaN: não informada. O programa
     // escolhe o par (projeto / verificação) pelos pesos da estaca.
     std::array<double, 4> flows{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN(),

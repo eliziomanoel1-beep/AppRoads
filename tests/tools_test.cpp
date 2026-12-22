@@ -3900,8 +3900,10 @@ int main(int argc, char* argv[])
         const auto surfObjs = landxml::entities(byKind["Surface"]->file, byKind["Surface"]->xml);
         CHECK(surfObjs.size() == 1 && static_cast<const CivilEntity&>(*surfObjs[0]).kind == CivilEntity::Kind::Surface);
         // Estilo Standard: triângulos escondidos na planta, a malha fica no modelo 3D.
-        const auto& surf = static_cast<const CivilEntity&>(*surfObjs[0]).model3d();
+        const auto& surf = static_cast<const CivilEntity&>(*surfObjs[0]).items;
         int meshes = 0, contours = 0, border = 0;
+        for (const EntityPtr& e : static_cast<const CivilEntity&>(*surfObjs[0]).model3d())
+            meshes += e->type() == EntityType::Modeler;
         for (const EntityPtr& e : surf) {
             meshes += e->type() == EntityType::Modeler;
             contours += e->type() == EntityType::Polyline;
@@ -4644,6 +4646,29 @@ int main(int argc, char* argv[])
             for (const EntityPtr& e : cse2.items)
                 meshShown = meshShown || e->type() == EntityType::Modeler;
             CHECK(meshShown && cse2.items.size() < cse.items.size() + 1);
+            // Direção Model: com os triângulos e as curvas de nível no 3D (estilo), e sem nada.
+            cs::Style m3 = cs::standard(QStringLiteral("Surface"));
+            m3.name = QStringLiteral("3D");
+            m3.component(QStringLiteral("model.majorContour"))->visible = true;
+            m3.component(QStringLiteral("model.triangles"))->props.color = Color::fromIndex(3);
+            cs::Style none = cs::standard(QStringLiteral("Surface"));
+            none.name = QStringLiteral("Sem 3D");
+            for (const char* k : {"model.triangles", "model.border", "model.majorContour", "model.minorContour"})
+                none.component(QString::fromLatin1(k))->visible = false;
+            const std::map<QString, QByteArray> sc6 = {{cs::kFile, cs::save({m3, none})}};
+            const auto s3 = landxml::entities(QStringLiteral("Surface - S.xml"), cs::withObjectStyle(sfx, {m3.name, {}}), &sc6);
+            const auto& c3 = static_cast<const CivilEntity&>(*s3[0]);
+            int m3mesh = 0, m3cont = 0;
+            for (const EntityPtr& e : c3.model3d()) {
+                m3mesh += e->type() == EntityType::Modeler && e->props.color == Color::fromIndex(3);
+                m3cont += e->type() == EntityType::Polyline;
+            }
+            CHECK(m3mesh == 1 && m3cont > 0);
+            const auto s0 = landxml::entities(QStringLiteral("Surface - S.xml"), cs::withObjectStyle(sfx, {none.name, {}}), &sc6);
+            CHECK(static_cast<const CivilEntity&>(*s0[0]).model3d().empty() && !static_cast<const CivilEntity&>(*s0[0]).items.empty());
+            CHECK(cs::viewsOf(QStringLiteral("Surface")).size() == 4 && cs::viewsOf(QStringLiteral("ProfileView")).size() == 1);
+            // Leitura rápida do estilo (só o trecho do Feature).
+            CHECK(cs::objectStyle(cs::withObjectStyle(sfx, {m3.name, {}})).style == m3.name && cs::objectStyle(sfx).style.isEmpty());
             // Pontos: marca em círculo, só o número no rótulo.
             cs::Style pst = cs::standard(QStringLiteral("Point"));
             pst.name = QStringLiteral("Círculo");

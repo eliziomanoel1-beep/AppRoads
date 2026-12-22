@@ -146,6 +146,7 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
     showDrawing();
     auto civil = m_doc->civilData();
     std::set<QString> files;
+    std::set<QString> layersOn; // layers a ligar (componentes que o estilo passou a mostrar)
     for (const auto& [file, xml] : changes) {
         if (xml.isEmpty()) {
             civil.erase(file);
@@ -154,7 +155,22 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
             const auto old = civil.find(file);
             const bool keep = old != civil.end() && !civilstyle::isStylesFile(file) && !xml.contains("InfoModelStyle")
                               && old->second.contains("InfoModelStyle");
+            const QByteArray previous = old != civil.end() ? old->second : QByteArray();
             civil[file] = keep ? civilstyle::carry(old->second, xml) : xml;
+            // Objeto que trocou de estilo: liga os layers do que o estilo novo mostra.
+            if (!previous.isEmpty() && !civilstyle::isStylesFile(file)) {
+                const QString was = civilstyle::objectStyle(previous).style, now = civilstyle::objectStyle(civil[file]).style;
+                if (was.compare(now, Qt::CaseInsensitive) != 0) {
+                    const auto stylesIt = changes.find(civilstyle::kFile);
+                    const auto all = stylesIt != changes.end() ? civilstyle::load(stylesIt->second) : civilstyle::load(&m_doc->civilData());
+                    const QString kind = civilstyle::kindOfItem(civil[file]);
+                    for (const civilstyle::Style& st : all)
+                        if (st.kind == kind && st.name.compare(now, Qt::CaseInsensitive) == 0)
+                            for (const civilstyle::Component& c : st.components)
+                                if (c.visible)
+                                    layersOn.insert(c.props.layer.toUpper());
+                }
+            }
         }
         files.insert(file);
     }
@@ -169,11 +185,31 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         for (const auto& [file, xml] : civil)
             if (!civilstyle::isStylesFile(file) && kinds.count(civilstyle::kindOfItem(xml)))
                 files.insert(file);
+        // Componente que passou a aparecer: liga o layer dele (senão o estilo "não muda nada").
+        std::set<QString> turnOn;
+        // (de cada estilo editado: os componentes visíveis)
+        for (const civilstyle::Style& a : after) {
+            bool edited = true;
+            for (const civilstyle::Style& b : before)
+                if (b.kind == a.kind && b.name == a.name)
+                    edited = civilstyle::save({a}) != civilstyle::save({b});
+            if (edited)
+                for (const civilstyle::Component& c : a.components)
+                    if (c.visible)
+                        turnOn.insert(c.props.layer.toUpper());
+        }
+        layersOn = turnOn;
     }
-    // Vistas de perfil do alinhamento que mudou: refeitas também.
+    // Vistas de perfil do alinhamento que mudou (ou de uma superfície: a linha do terreno segue o
+    // estilo dela): refeitas também.
+    bool surfaceChanged = false;
+    for (const QString& f : files) {
+        const auto it = civil.find(f);
+        surfaceChanged = surfaceChanged || (it != civil.end() && civilstyle::kindOfItem(it->second) == QLatin1String("Surface"));
+    }
     for (const auto& [file, xml] : civil) {
         ProfileView v;
-        if (isProfileView(xml) && profileViewOf(xml, v) && files.count(v.alignmentFile))
+        if (isProfileView(xml) && profileViewOf(xml, v) && (surfaceChanged || files.count(v.alignmentFile)))
             files.insert(file);
     }
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
@@ -217,6 +253,12 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         layers.push_back(l);
         newLayers = true;
     }
+    for (Layer& l : layers)
+        if (layersOn.count(l.name.toUpper()) && (!l.on || l.frozen)) {
+            l.on = true;
+            l.frozen = false;
+            newLayers = true;
+        }
     m_doc->beginUndoGroup();
     if (newLayers)
         m_doc->setLayers(layers, m_doc->currentLayer(), {}, what);

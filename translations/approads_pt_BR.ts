@@ -482,6 +482,14 @@
 <context>
     <name>CivilStyleDialog</name>
     <message>
+        <source>View direction:</source>
+        <translation>Direção de vista:</translation>
+    </message>
+    <message>
+        <source>Component display:</source>
+        <translation>Exibição dos componentes:</translation>
+    </message>
+    <message>
         <source>%1 Style - %2</source>
         <translation>Estilo de %1 - %2</translation>
     </message>
@@ -18969,6 +18977,46 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>3D axis (along the design profile)</source>
+        <translation>Eixo 3D (pelo greide)</translation>
+    </message>
+    <message>
+        <source>Triangles (faces)</source>
+        <translation>Triângulos (faces)</translation>
+    </message>
+    <message>
+        <source>Surface profile line</source>
+        <translation>Linha do perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Ground line</source>
+        <translation>Linha do terreno</translation>
+    </message>
+    <message>
+        <source>Pipe (solid)</source>
+        <translation>Tubo (sólido)</translation>
+    </message>
+    <message>
+        <source>Structure (solid)</source>
+        <translation>Estrutura (sólido)</translation>
+    </message>
+    <message>
+        <source>Model (3D)</source>
+        <translation>Modelo (3D)</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>Section</source>
+        <translation>Seção</translation>
+    </message>
+    <message>
+        <source>Plan</source>
+        <translation>Planta</translation>
+    </message>
+    <message>
         <source>Alignment</source>
         <translation>Alinhamento</translation>
     </message>
@@ -20618,6 +20666,46 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>* No album culvert meets the cover or the freeboard here: the one indicated carries the flow; raise the grade or lower the culvert.</source>
         <translation>* Nenhum bueiro do álbum atende o recobrimento ou a borda livre aqui: o indicado dá a vazão; suba o greide ou rebaixe o bueiro.</translation>
+    </message>
+    <message>
+        <source>Road class</source>
+        <translation>Classe da rodovia</translation>
+    </message>
+    <message>
+        <source>Optional. Road class at this station (IN 08/2026): III/IV, II or 0/IA/IB (blank: the one of the study data).</source>
+        <translation>Opcional. Classe da rodovia nesta estaca (IN 08/2026): III/IV, II ou 0/IA/IB (em branco: a dos dados do estudo).</translation>
+    </message>
+    <message>
+        <source>Ground surface</source>
+        <translation>Superfície do terreno</translation>
+    </message>
+    <message>
+        <source>Road surface</source>
+        <translation>Superfície da pista</translation>
+    </message>
+    <message>
+        <source>Calculating the culverts...</source>
+        <translation>Calculando os bueiros...</translation>
+    </message>
+    <message>
+        <source>Calculating station %1 (%2 of %3)...</source>
+        <translation>Calculando a estaca %1 (%2 de %3)...</translation>
+    </message>
+    <message>
+        <source>Optional. Ground surface of this station, by name (several alignments or surveys); blank: the one of the study data.</source>
+        <translation>Opcional. Superfície do terreno desta estaca, pelo nome (vários eixos ou levantamentos); em branco: a dos dados do estudo.</translation>
+    </message>
+    <message>
+        <source>Optional. Road surface (datum or top) of this station, by name; blank: the one of the study data.</source>
+        <translation>Opcional. Superfície da pista (datum ou topo) desta estaca, pelo nome; em branco: a dos dados do estudo.</translation>
+    </message>
+    <message>
+        <source>Placing the culverts...</source>
+        <translation>Implantando os bueiros...</translation>
+    </message>
+    <message>
+        <source>Drawing the culvert at station %1 (%2 of %3)...</source>
+        <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
     </message>
 </context>
 <context>

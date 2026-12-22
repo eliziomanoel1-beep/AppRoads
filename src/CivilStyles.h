@@ -33,6 +33,7 @@ struct ComponentDef
     const char* label; // traduzido com QCoreApplication::translate("civilstyle", label)
     QString layer;     // layer padrão
     bool visible = true;
+    QString view = QStringLiteral("plan"); // direção de vista: plan, model, profile, section
 };
 
 struct ParamDef
@@ -55,6 +56,10 @@ struct KindDef
 };
 
 const std::vector<KindDef>& kinds();
+// Direções de vista (como no Civil 3D): Plan (planta), Model (3D: Object Viewer e viewports 3D),
+// Profile (vistas de perfil) e Section (vistas de seção). Cada tipo tem as que usa.
+QStringList viewsOf(const QString& kind);
+QString viewLabel(const QString& view);
 const KindDef* kindDef(const QString& kind);
 QString tr(const char* text);
 
@@ -65,7 +70,7 @@ QString alignmentTypeLabel(const QString& type);
 // ---- Um estilo.
 struct Component
 {
-    QString key;
+    QString key; // os das vistas que não são a planta começam pela vista: "model.triangles"
     bool visible = true;
     EntityProps props; // props.layer vazio = layer padrão do componente
 };

@@ -25,7 +25,9 @@ const std::vector<KindDef>& kinds()
           {QStringLiteral("minorTick"), QT_TRANSLATE_NOOP("civilstyle", "Minor station tick"), QStringLiteral("C-ROAD")},
           {QStringLiteral("majorLabel"), QT_TRANSLATE_NOOP("civilstyle", "Major station label"), QStringLiteral("C-ROAD-TEXT")},
           {QStringLiteral("minorLabel"), QT_TRANSLATE_NOOP("civilstyle", "Minor station label"), QStringLiteral("C-ROAD-TEXT")},
-          {QStringLiteral("nameLabel"), QT_TRANSLATE_NOOP("civilstyle", "Alignment name"), QStringLiteral("C-ROAD-TEXT")}},
+          {QStringLiteral("nameLabel"), QT_TRANSLATE_NOOP("civilstyle", "Alignment name"), QStringLiteral("C-ROAD-TEXT")},
+          {QStringLiteral("model.axis"), QT_TRANSLATE_NOOP("civilstyle", "3D axis (along the design profile)"), QStringLiteral("C-ROAD"), true,
+           QStringLiteral("model")}},
          {{QStringLiteral("majorEvery"), QT_TRANSLATE_NOOP("civilstyle", "Major station every (stations)"), 5, 1, 100, 0, {}},
           {QStringLiteral("majorTickSize"), QT_TRANSLATE_NOOP("civilstyle", "Major tick half-length (m)"), 3.0, 0, 1000, 2, {}},
           {QStringLiteral("minorTickSize"), QT_TRANSLATE_NOOP("civilstyle", "Minor tick half-length (m)"), 1.5, 0, 1000, 2, {}},
@@ -38,13 +40,24 @@ const std::vector<KindDef>& kinds()
          {{QStringLiteral("border"), QT_TRANSLATE_NOOP("civilstyle", "Border"), QStringLiteral("C-TOPO")},
           {QStringLiteral("triangles"), QT_TRANSLATE_NOOP("civilstyle", "Triangles"), QStringLiteral("C-TOPO-TRI"), false},
           {QStringLiteral("majorContour"), QT_TRANSLATE_NOOP("civilstyle", "Major contour"), QStringLiteral("C-TOPO-MAJR")},
-          {QStringLiteral("minorContour"), QT_TRANSLATE_NOOP("civilstyle", "Minor contour"), QStringLiteral("C-TOPO-MINR")}},
+          {QStringLiteral("minorContour"), QT_TRANSLATE_NOOP("civilstyle", "Minor contour"), QStringLiteral("C-TOPO-MINR")},
+          {QStringLiteral("model.triangles"), QT_TRANSLATE_NOOP("civilstyle", "Triangles (faces)"), QStringLiteral("C-TOPO-TRI"), true, QStringLiteral("model")},
+          {QStringLiteral("model.border"), QT_TRANSLATE_NOOP("civilstyle", "Border"), QStringLiteral("C-TOPO"), true, QStringLiteral("model")},
+          {QStringLiteral("model.majorContour"), QT_TRANSLATE_NOOP("civilstyle", "Major contour"), QStringLiteral("C-TOPO-MAJR"), false,
+           QStringLiteral("model")},
+          {QStringLiteral("model.minorContour"), QT_TRANSLATE_NOOP("civilstyle", "Minor contour"), QStringLiteral("C-TOPO-MINR"), false,
+           QStringLiteral("model")},
+          {QStringLiteral("profile.line"), QT_TRANSLATE_NOOP("civilstyle", "Surface profile line"), QStringLiteral("C-ROAD-PROF-EG"), true,
+           QStringLiteral("profile")},
+          {QStringLiteral("section.line"), QT_TRANSLATE_NOOP("civilstyle", "Ground line"), QStringLiteral("C-DRAI-SECT-EG"), true,
+           QStringLiteral("section")}},
          {}},
         {QStringLiteral("Point"),
          QT_TRANSLATE_NOOP("civilstyle", "Point"),
          "civ_points",
          {{QStringLiteral("marker"), QT_TRANSLATE_NOOP("civilstyle", "Marker"), QStringLiteral("V-NODE")},
-          {QStringLiteral("label"), QT_TRANSLATE_NOOP("civilstyle", "Label"), QStringLiteral("V-NODE-TEXT")}},
+          {QStringLiteral("label"), QT_TRANSLATE_NOOP("civilstyle", "Label"), QStringLiteral("V-NODE-TEXT")},
+          {QStringLiteral("model.marker"), QT_TRANSLATE_NOOP("civilstyle", "Marker"), QStringLiteral("V-NODE"), true, QStringLiteral("model")}},
          {{QStringLiteral("markerType"),
            QT_TRANSLATE_NOOP("civilstyle", "Marker type"),
            0,
@@ -66,7 +79,6 @@ const std::vector<KindDef>& kinds()
           {QStringLiteral("grid"), QT_TRANSLATE_NOOP("civilstyle", "Grid"), QStringLiteral("C-ROAD-PROF-GRID")},
           {QStringLiteral("axisText"), QT_TRANSLATE_NOOP("civilstyle", "Station and elevation text"), QStringLiteral("C-ROAD-PROF-TEXT")},
           {QStringLiteral("title"), QT_TRANSLATE_NOOP("civilstyle", "Title"), QStringLiteral("C-ROAD-PROF-TEXT")},
-          {QStringLiteral("eg"), QT_TRANSLATE_NOOP("civilstyle", "Surface profile"), QStringLiteral("C-ROAD-PROF-EG")},
           {QStringLiteral("egLabel"), QT_TRANSLATE_NOOP("civilstyle", "Surface profile name"), QStringLiteral("C-ROAD-PROF-EG")},
           {QStringLiteral("fg"), QT_TRANSLATE_NOOP("civilstyle", "Design profile"), QStringLiteral("C-ROAD-PROF-FG")},
           {QStringLiteral("tangents"), QT_TRANSLATE_NOOP("civilstyle", "Vertical curve tangents"), QStringLiteral("C-ROAD-PROF-GRID")},
@@ -88,10 +100,37 @@ const std::vector<KindDef>& kinds()
          {{QStringLiteral("pipeWalls"), QT_TRANSLATE_NOOP("civilstyle", "Pipe walls"), QStringLiteral("C-UTIL-PIPE")},
           {QStringLiteral("pipeAxis"), QT_TRANSLATE_NOOP("civilstyle", "Pipe centerline"), QStringLiteral("C-UTIL-PIPE")},
           {QStringLiteral("structure"), QT_TRANSLATE_NOOP("civilstyle", "Structure outline"), QStringLiteral("C-UTIL-STRC")},
-          {QStringLiteral("structureLabel"), QT_TRANSLATE_NOOP("civilstyle", "Structure name"), QStringLiteral("C-UTIL-STRC")}},
+          {QStringLiteral("structureLabel"), QT_TRANSLATE_NOOP("civilstyle", "Structure name"), QStringLiteral("C-UTIL-STRC")},
+          {QStringLiteral("model.pipe"), QT_TRANSLATE_NOOP("civilstyle", "Pipe (solid)"), QStringLiteral("C-UTIL-PIPE"), true, QStringLiteral("model")},
+          {QStringLiteral("model.structure"), QT_TRANSLATE_NOOP("civilstyle", "Structure (solid)"), QStringLiteral("C-UTIL-STRC"), true,
+           QStringLiteral("model")}},
          {{QStringLiteral("textHeight"), QT_TRANSLATE_NOOP("civilstyle", "Label text height (m)"), 1.0, 0.01, 100, 2, {}}}},
     };
     return list;
+}
+
+QStringList viewsOf(const QString& kind)
+{
+    QStringList out;
+    if (const KindDef* k = kindDef(kind))
+        for (const QString v : {QStringLiteral("plan"), QStringLiteral("model"), QStringLiteral("profile"), QStringLiteral("section")})
+            for (const ComponentDef& c : k->components)
+                if (c.view == v) {
+                    out << v;
+                    break;
+                }
+    return out;
+}
+
+QString viewLabel(const QString& view)
+{
+    if (view == QLatin1String("model"))
+        return tr("Model (3D)");
+    if (view == QLatin1String("profile"))
+        return tr("Profile");
+    if (view == QLatin1String("section"))
+        return tr("Section");
+    return tr("Plan");
 }
 
 const KindDef* kindDef(const QString& kind)
@@ -349,6 +388,8 @@ std::shared_ptr<Entity> apply(std::shared_ptr<Entity> part, const Style& style, 
 
 // ---------------------------------------------------------------- estilo gravado no objeto
 
+ObjectStyle featureValues(const QDomElement& f); // Property style/type de um Feature InfoModelStyle
+
 namespace {
 const QString kFeature = QStringLiteral("InfoModelStyle");
 
@@ -384,16 +425,23 @@ QDomElement featureOf(const QDomElement& e)
 
 ObjectStyle objectStyle(const QByteArray& xml)
 {
-    QDomDocument doc;
-    if (!doc.setContent(xml))
+    // Só o trecho do Feature (superfícies têm megabytes: sem ler o arquivo todo).
+    const qsizetype at = xml.indexOf("\"InfoModelStyle\"");
+    if (at < 0)
         return {};
-    return objectStyleOf(target(doc));
+    const qsizetype from = xml.lastIndexOf("<Feature", at);
+    const qsizetype to = xml.indexOf("</Feature>", at);
+    QDomDocument doc;
+    if (from < 0 || to < 0 || !doc.setContent(xml.mid(from, to + 10 - from)))
+        return {};
+    return featureValues(doc.documentElement());
 }
 
-ObjectStyle objectStyleOf(const QDomElement& item)
+ObjectStyle objectStyleOf(const QDomElement& item) { return featureValues(featureOf(item)); }
+
+ObjectStyle featureValues(const QDomElement& f)
 {
     ObjectStyle s;
-    const QDomElement f = featureOf(item);
     for (QDomElement p = f.firstChildElement(QStringLiteral("Property")); !p.isNull(); p = p.nextSiblingElement(QStringLiteral("Property"))) {
         if (p.attribute(QStringLiteral("label")) == QLatin1String("style"))
             s.style = p.attribute(QStringLiteral("value"));
