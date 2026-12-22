@@ -1166,6 +1166,7 @@ void MainWindow::createStatusBar()
 
 void MainWindow::updateCursorLabel(double east, double north)
 {
+    updateStationTracker(east, north);
     const QLocale locale;
     if (m_doc->currentSpace() != 0 && !m_doc->activeViewport()) {
         m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));

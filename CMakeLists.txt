@@ -122,6 +122,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowDrainage.cpp
     src/MainWindowCivilTools.cpp
     src/MainWindowCivilStyles.cpp
+    src/MainWindowStationTracker.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp

@@ -1093,6 +1093,9 @@ void MainWindow::createCivilRibbon()
     hydro->addSmall(ic("civ_hydrology"), tr("Catchment"), tr("Catchment area (CREATECATCHMENT)"), run("CREATECATCHMENT"));
     RibbonPanel* inquiry = m_ribbon->addPanel(analyze, tr("Inquiry"));
     inquiry->addLarge(ic("civ_inquiry"), tr("Inquiry Tool"), tr("Station, offset, elevation, angles (INQUIRYTOOL)"), run("INQUIRYTOOL"));
+    inquiry->addLarge(ic("civ_alignment"), tr("Station Tracker"),
+                      tr("Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)"),
+                      run("STATIONTRACKER"));
     inquiry->addSmall(ic("measure"), tr("Distance"), tr("Measure distance (DIST)"), run("DIST"));
     inquiry->addSmall(ic("measure"), tr("Area"), tr("Measure area (AREA)"), run("AREA"));
     inquiry->addSmall(ic("measure"), tr("List"), tr("Object information (LIST)"), run("LIST"));
