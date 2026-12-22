@@ -842,6 +842,23 @@ bool needsConversion(const QString& imagePath)
     return ext.contains(QFileInfo(imagePath).suffix().toLower());
 }
 
+namespace {
+// Imagem grande sem versões reduzidas dentro do arquivo: abrir exige ler todos os pixels.
+bool needsPyramid(const QString& tiff)
+{
+    TiffFile t;
+    return t.open(tiff, nullptr) && t.ifds.size() == 1 && std::max(t.ifds[0].width(), t.ifds[0].height()) > 8192;
+}
+
+// Grava as versões reduzidas (1/2, 1/4, 1/8...) dentro do TIFF.
+bool addPyramid(const QString& tool, const QString& tiff, const Tick& tick, QString* error)
+{
+    return runGdal(tool, {QStringLiteral("-q"), QStringLiteral("-r"), QStringLiteral("average"), QStringLiteral("--config"), QStringLiteral("GDAL_NUM_THREADS"),
+                          QStringLiteral("ALL_CPUS"), tiff, QStringLiteral("2"), QStringLiteral("4"), QStringLiteral("8"), QStringLiteral("16")},
+                   tick, error);
+}
+} // namespace
+
 QString convertRaster(const QString& path, const Tick& tick, QString* error)
 {
     const QFileInfo info(path);
@@ -864,19 +881,30 @@ QString convertRaster(const QString& path, const Tick& tick, QString* error)
     const QString id = info.absoluteFilePath() + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') + QString::number(info.lastModified().toMSecsSinceEpoch());
     const QString hash = QString::fromLatin1(QCryptographicHash::hash(id.toUtf8(), QCryptographicHash::Sha1).toHex().left(8));
     const QString out = folder.filePath(base + QLatin1Char('_') + hash + QStringLiteral(".tif"));
-    if (QFileInfo::exists(out))
-        return out;
+    const QString temp = out + QStringLiteral(".tmp.tif");
+    const QString pyramid = gdalTool(QStringLiteral("gdaladdo"));
+    if (QFileInfo::exists(out)) {
+        // Cópia feita antes das versões reduzidas: completa numa cópia, e se não der usa como está.
+        if (!pyramid.isEmpty() && needsPyramid(out)) {
+            QFile::remove(temp);
+            if (!QFile::copy(out, temp) || !addPyramid(pyramid, temp, tick, nullptr) || !QFile::remove(out) || !QFile::rename(temp, out))
+                QFile::remove(temp);
+        }
+        if (QFileInfo::exists(out))
+            return out;
+    }
     const QString tool = gdalTool(QStringLiteral("gdal_translate"));
     if (tool.isEmpty()) {
         fail(error, tr("%1 images are converted through QGIS, which was not found on this computer. Install QGIS (free) or save the image as GeoTIFF")
                         .arg(info.suffix().toUpper()));
         return {};
     }
-    const QString temp = out + QStringLiteral(".tmp.tif");
-    const bool ok = runGdal(tool, {QStringLiteral("-q"), QStringLiteral("-of"), QStringLiteral("GTiff"), QStringLiteral("-co"), QStringLiteral("COMPRESS=DEFLATE"),
+    bool ok = runGdal(tool, {QStringLiteral("-q"), QStringLiteral("-of"), QStringLiteral("GTiff"), QStringLiteral("-co"), QStringLiteral("COMPRESS=DEFLATE"),
                                    QStringLiteral("-co"), QStringLiteral("PREDICTOR=2"), QStringLiteral("-co"), QStringLiteral("TILED=YES"), QStringLiteral("-co"),
-                                   QStringLiteral("BIGTIFF=IF_SAFER"), info.absoluteFilePath(), temp},
+                                   QStringLiteral("BIGTIFF=IF_SAFER"), QStringLiteral("-co"), QStringLiteral("NUM_THREADS=ALL_CPUS"), info.absoluteFilePath(), temp},
                             tick, error);
+    if (ok && !pyramid.isEmpty() && needsPyramid(temp))
+        ok = addPyramid(pyramid, temp, tick, error);
     if (!ok) {
         QFile::remove(temp);
         return {};
