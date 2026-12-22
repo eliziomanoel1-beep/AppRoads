@@ -1214,6 +1214,71 @@ std::vector<double> albumSkews() { return {-45, -30, -15, 0, 15, 30, 45}; }
 
 QString autoName(const Culvert& c) { return QStringLiteral("%1 Est %2").arg(c.code(), landxml::estaca(c.station)); }
 
+QByteArray civil3dNetwork(const QByteArray& culvertXml, double perMeter)
+{
+    Culvert c;
+    if (!fromXml(culvertXml, c) || c.length() <= 0)
+        return {};
+    QDomDocument doc;
+    QDomElement net = doc.createElement(QStringLiteral("PipeNetwork"));
+    net.setAttribute(QStringLiteral("name"), c.name);
+    net.setAttribute(QStringLiteral("pipeNetType"), QStringLiteral("storm"));
+    net.setAttribute(QStringLiteral("desc"), QStringLiteral("%1 - %2").arg(c.code(), c.alignment));
+    doc.appendChild(net);
+    QDomElement structs = doc.createElement(QStringLiteral("Structs")), pipes = doc.createElement(QStringLiteral("Pipes"));
+    net.appendChild(structs);
+    net.appendChild(pipes);
+    const Dir u = Dir::of(c.direction()), nv = u.left();
+    const WorldPoint L = c.leftEnd(), R = c.rightEnd();
+    const double wall = c.isBox() ? std::max(0.15, (c.outerRise() - c.rise()) / 2) : wallThickness(c.dn);
+    const double step = c.isBox() ? c.span() + 2 * wall + 0.10 : lineSpacing(c.dn);
+    auto n = [](double v, int d = 3) { return QString::number(v, 'f', d); };
+    for (int k = 0; k < c.lines; ++k) {
+        const double off = (k - (c.lines - 1) / 2.0) * step;
+        const WorldPoint a{L.x + nv.x * off, L.y + nv.y * off}, b{R.x + nv.x * off, R.y + nv.y * off};
+        const bool leftIn = c.leftIsInlet();
+        const WorldPoint in = leftIn ? a : b, out = leftIn ? b : a;
+        const QString pipe = c.lines > 1 ? QStringLiteral("%1 - %2").arg(c.name).arg(k + 1) : c.name;
+        const QString sIn = pipe + QStringLiteral(" - M"), sOut = pipe + QStringLiteral(" - J");
+        auto addStruct = [&](const QString& name, const WorldPoint& p, double inv, const char* dir) {
+            QDomElement s = doc.createElement(QStringLiteral("Struct"));
+            const double rim = inv + c.outerRise();
+            s.setAttribute(QStringLiteral("name"), name);
+            s.setAttribute(QStringLiteral("elevRim"), n(rim));
+            s.setAttribute(QStringLiteral("elevSump"), n(inv));
+            QDomElement ctr = doc.createElement(QStringLiteral("Center"));
+            ctr.appendChild(doc.createTextNode(QStringLiteral("%1 %2 %3").arg(n(p.y, 4), n(p.x, 4), n(rim))));
+            s.appendChild(ctr);
+            QDomElement iv = doc.createElement(QStringLiteral("Invert"));
+            iv.setAttribute(QStringLiteral("elev"), n(inv));
+            iv.setAttribute(QStringLiteral("flowDir"), QLatin1String(dir));
+            iv.setAttribute(QStringLiteral("refPipe"), pipe);
+            s.appendChild(iv);
+            structs.appendChild(s);
+        };
+        addStruct(sIn, in, c.inletInvert(), "out");
+        addStruct(sOut, out, c.outletInvert(), "in");
+        QDomElement p = doc.createElement(QStringLiteral("Pipe"));
+        p.setAttribute(QStringLiteral("name"), pipe);
+        p.setAttribute(QStringLiteral("refStart"), sIn);
+        p.setAttribute(QStringLiteral("refEnd"), sOut);
+        p.setAttribute(QStringLiteral("length"), n(c.length()));
+        p.setAttribute(QStringLiteral("desc"), c.code());
+        QDomElement shape = doc.createElement(c.isBox() ? QStringLiteral("RectPipe") : QStringLiteral("CircPipe"));
+        if (c.isBox()) {
+            shape.setAttribute(QStringLiteral("height"), n(c.rise() * perMeter, 1));
+            shape.setAttribute(QStringLiteral("width"), n(c.span() * perMeter, 1));
+        } else {
+            shape.setAttribute(QStringLiteral("diameter"), n(c.rise() * perMeter, 1));
+        }
+        shape.setAttribute(QStringLiteral("thickness"), n(wall * perMeter, 1));
+        shape.setAttribute(QStringLiteral("material"), QStringLiteral("Reinforced Concrete"));
+        p.appendChild(shape);
+        pipes.appendChild(p);
+    }
+    return doc.toByteArray(1);
+}
+
 void gripShapes(const CivilEntity& e, std::vector<Entity::GripShape>& out)
 {
     Culvert c;

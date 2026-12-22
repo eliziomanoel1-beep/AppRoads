@@ -140,6 +140,10 @@ bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
         culvertSections();
         return true;
     }
+    if (name == QLatin1String("CULVERTEXCAVATION") || name == QLatin1String("ESCAVACAOBUEIRO")) {
+        culvertExcavation();
+        return true;
+    }
     if (name == QLatin1String("DRAINAGELANGUAGE") || name == QLatin1String("DRENAGEMIDIOMA")) {
         const bool on = !drainagePortuguese();
         QSettings().setValue(QStringLiteral("drainage/portuguese"), on);
@@ -1659,3 +1663,113 @@ void MainWindow::culvertSections()
     showDrawing();
     m_tools->startCivilPick(std::move(pick));
 }
+
+// Escavação do canal na seção do bueiro: o usuário clica o greide do canal dentro de uma vista; entre o
+// terreno natural (a superfície das seções) e esse greide sai a hachura marrom-clara, com a área.
+void MainWindow::culvertExcavation()
+{
+    struct State
+    {
+        QString file;        // arquivo das seções
+        drainage::SectionFrame frame;
+        std::vector<WorldPoint> pts;
+        bool remove = false;
+    };
+    auto st = std::make_shared<State>();
+    const QString what = Dr::tr("Channel Excavation");
+    bool any = false;
+    for (const auto& [f, x] : m_doc->civilData())
+        any = any || drainage::isSections(x);
+    if (!any) {
+        m_commandLine->print(Dr::tr("CULVERTEXCAVATION: there are no culvert section views. Create them first (CULVERTSECTIONS)."));
+        return;
+    }
+    // A vista (e o bueiro) sob o ponto.
+    auto viewAt = [this](const WorldPoint& p, QString& file, drainage::SectionFrame& frame) {
+        const auto& civil = m_doc->civilData();
+        for (const auto& [f, x] : civil) {
+            if (!drainage::isSections(x))
+                continue;
+            std::vector<drainage::SectionFrame> frames;
+            drainage::sectionEntities(f, x, &civil, &frames);
+            for (const auto& fr : frames)
+                if (fr.contains(p)) {
+                    file = f;
+                    frame = fr;
+                    return true;
+                }
+        }
+        return false;
+    };
+    auto save = [this, st, what](bool clear) {
+        auto civil = m_doc->civilData();
+        drainage::SectionSet set;
+        if (!drainage::sectionsFromXml(civil[st->file], set))
+            return;
+        if (clear) {
+            set.channels.erase(st->frame.culvert);
+        } else {
+            std::vector<std::pair<double, double>> pts;
+            for (const WorldPoint& p : st->pts)
+                pts.push_back({st->frame.uOf(p), st->frame.zOf(p)});
+            std::sort(pts.begin(), pts.end());
+            set.channels[st->frame.culvert] = pts;
+        }
+        applyCivil({{st->file, drainage::sectionsToXml(set)}}, what, false);
+    };
+    ToolManager::CivilPick pick;
+    pick.prompt = [st] {
+        if (st->remove)
+            return Dr::tr("Click inside the section view whose channel you want to remove:");
+        if (st->pts.empty())
+            return Dr::tr("Click the first point of the channel grade inside a culvert section view, or [Remove]:");
+        return Dr::tr("Next point of the channel grade (Enter to finish, %1 point(s)):").arg(st->pts.size());
+    };
+    pick.point = [this, st, viewAt, save](const WorldPoint& p, double) {
+        if (st->pts.empty() || st->remove) {
+            QString file;
+            drainage::SectionFrame frame;
+            if (!viewAt(p, file, frame)) {
+                m_commandLine->print(Dr::tr("That point is not inside a culvert section view."));
+                return;
+            }
+            st->file = file;
+            st->frame = frame;
+            if (st->remove) {
+                save(true);
+                m_tools->endCivilPick();
+                return;
+            }
+        }
+        st->pts.push_back(p);
+    };
+    pick.text = [st](const QString& t) {
+        if (st->pts.empty() && QStringLiteral("REMOVE").startsWith(t.trimmed().toUpper()) && !t.trimmed().isEmpty()) {
+            st->remove = true;
+            return true;
+        }
+        if (st->pts.empty() && QStringLiteral("REMOVER").startsWith(t.trimmed().toUpper()) && !t.trimmed().isEmpty()) {
+            st->remove = true;
+            return true;
+        }
+        return false;
+    };
+    pick.enter = [this, st, save] {
+        if (st->pts.size() >= 2) {
+            save(false);
+            m_commandLine->print(Dr::tr("Channel grade saved for %1: the excavation follows the ground and the culvert.").arg(st->frame.culvert));
+        }
+        m_tools->endCivilPick();
+    };
+    pick.preview = [st](const WorldPoint& cursor, std::vector<EntityPtr>& out) {
+        if (st->pts.empty() || st->remove)
+            return;
+        std::vector<WorldPoint> pts = st->pts;
+        pts.push_back(cursor);
+        auto pl = std::make_shared<PolylineEntity>(pts, false);
+        pl->props.layer = drainage::kLayerSectionExc;
+        out.push_back(pl);
+    };
+    m_tools->startCivilPick(std::move(pick));
+}
+

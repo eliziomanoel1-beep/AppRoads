@@ -71,6 +71,17 @@ QByteArray sectionsToXml(const SectionSet& s)
     root.setAttribute(QStringLiteral("scale"), QString::number(s.scale, 'g', 10));
     root.setAttribute(QStringLiteral("extra"), QString::number(s.extra, 'g', 10));
     root.setAttribute(QStringLiteral("rows"), s.rows);
+    for (const auto& [name, pts] : s.channels) {
+        if (pts.size() < 2)
+            continue;
+        QDomElement ch = doc.createElement(QStringLiteral("Channel"));
+        ch.setAttribute(QStringLiteral("culvert"), name);
+        QStringList t;
+        for (const auto& [u, z] : pts)
+            t << QStringLiteral("%1 %2").arg(QString::number(u, 'f', 3), QString::number(z, 'f', 3));
+        ch.appendChild(doc.createTextNode(t.join(QLatin1Char(','))));
+        root.appendChild(ch);
+    }
     doc.appendChild(root);
     return doc.toByteArray(1);
 }
@@ -90,6 +101,16 @@ bool sectionsFromXml(const QByteArray& xml, SectionSet& s)
     s.scale = attr(r, "scale", 200);
     s.extra = attr(r, "extra", 10);
     s.rows = std::max(1, r.attribute(QStringLiteral("rows"), QStringLiteral("6")).toInt());
+    for (QDomElement ch = r.firstChildElement(QStringLiteral("Channel")); !ch.isNull(); ch = ch.nextSiblingElement(QStringLiteral("Channel"))) {
+        std::vector<std::pair<double, double>> pts;
+        for (const QString& p : ch.text().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            const QStringList v = p.simplified().split(QLatin1Char(' '));
+            if (v.size() >= 2)
+                pts.push_back({v[0].toDouble(), v[1].toDouble()});
+        }
+        if (pts.size() >= 2)
+            s.channels[ch.attribute(QStringLiteral("culvert"))] = std::move(pts);
+    }
     return true;
 }
 
@@ -118,7 +139,56 @@ bool sampleLine(const Culvert& c, double extra, WorldPoint& a, WorldPoint& b)
     return true;
 }
 
-std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
+double excavationArea(const std::vector<std::pair<double, double>>& ground, const std::vector<std::pair<double, double>>& channel,
+                      std::vector<std::vector<std::pair<double, double>>>* loops)
+{
+    // Lê as duas linhas em u (interpolação linear) e soma onde o terreno fica acima do canal, em passos curtos.
+    auto at = [](const std::vector<std::pair<double, double>>& l, double u, double& z) {
+        for (size_t i = 1; i < l.size(); ++i) {
+            const double a = std::min(l[i - 1].first, l[i].first), b = std::max(l[i - 1].first, l[i].first);
+            if (u >= a - 1e-9 && u <= b + 1e-9) {
+                const double t = b - a > 1e-12 ? (u - l[i - 1].first) / (l[i].first - l[i - 1].first) : 0.0;
+                z = l[i - 1].second + t * (l[i].second - l[i - 1].second);
+                return true;
+            }
+        }
+        return false;
+    };
+    if (ground.size() < 2 || channel.size() < 2)
+        return 0.0;
+    double u0 = channel.front().first, u1 = channel.front().first;
+    for (const auto& [u, z] : channel) {
+        u0 = std::min(u0, u);
+        u1 = std::max(u1, u);
+    }
+    const double step = 0.05;
+    double area = 0;
+    std::vector<std::pair<double, double>> top, bottom;
+    auto close = [&] {
+        if (loops && top.size() >= 2) {
+            std::vector<std::pair<double, double>> loop = top;
+            loop.insert(loop.end(), bottom.rbegin(), bottom.rend());
+            loops->push_back(std::move(loop));
+        }
+        top.clear();
+        bottom.clear();
+    };
+    for (double u = u0; u <= u1 + 1e-9; u += step) {
+        double zg = 0, zc = 0;
+        if (at(ground, u, zg) && at(channel, u, zc) && zg > zc + 1e-6) {
+            area += (zg - zc) * step;
+            top.push_back({u, zg});
+            bottom.push_back({u, zc});
+        } else {
+            close();
+        }
+    }
+    close();
+    return area;
+}
+
+std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil,
+                                       std::vector<SectionFrame>* frames)
 {
     std::vector<EntityPtr> out;
     SectionSet s;
@@ -206,6 +276,8 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
         const double top = y0 - 4 * hTitle;           // espaço do título
         const double bx = x0 + 6 * hAxis;             // espaço das cotas à esquerda
         auto P = [&](double u, double z) { return WorldPoint{bx + (u - uMin), top - (zHi - z)}; };
+        if (frames)
+            frames->push_back({c.name, uMin, uMax, zLo, zHi, bx, top});
 
         auto view = std::make_shared<CivilEntity>();
         view->kind = CivilEntity::Kind::Other;
@@ -253,6 +325,28 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
                 t->props.linetypeScale *= 0.5 * k;
                 add(t);
             }
+        }
+        // Escavação do canal: entre o terreno (em cima) e o greide desenhado pelo usuário, hachura marrom-clara.
+        if (const auto ch = s.channels.find(c.name); ch != s.channels.end() && ch->second.size() >= 2) {
+            std::vector<std::vector<std::pair<double, double>>> loops;
+            const double area = excavationArea(eg, ch->second, &loops);
+            for (const auto& loop : loops) {
+                std::vector<WorldPoint> pts;
+                for (const auto& [u, z] : loop)
+                    pts.push_back(P(u, z));
+                auto h = std::make_shared<HatchEntity>(std::vector<std::vector<WorldPoint>>{pts}, QStringLiteral("SOLID"), 1.0, 0.0);
+                h->props.layer = kLayerSectionExc;
+                h->props.color = Color::fromRgb(QColor(222, 184, 135)); // marrom-claro (burlywood)
+                h->props.transparency = 40;
+                add(h);
+            }
+            std::vector<WorldPoint> pts;
+            for (const auto& [u, z] : ch->second)
+                pts.push_back(P(u, z));
+            auto gl = poly(pts, false, kLayerSectionExc);
+            gl->props.color = Color::fromRgb(QColor(150, 100, 50));
+            add(gl);
+            view->info.push_back({trs("Section View"), trs("Excavation area (m²)"), fmt(area, 2)});
         }
         // Plataforma (greide) e saia do aterro até o terreno, ao longo do bueiro (esconso: mais longa).
         if (std::isfinite(c.gradeZ)) {

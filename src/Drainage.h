@@ -32,6 +32,7 @@ inline const QString kLayerSample = QStringLiteral("IM-DRAI-SAMP");         // s
 inline const QString kLayerSection = QStringLiteral("IM-DRAI-SECT");          // vistas das seções
 inline const QString kLayerSectionGrid = QStringLiteral("IM-DRAI-SECT-GRID");
 inline const QString kLayerSectionGround = QStringLiteral("IM-DRAI-SECT-EG"); // terreno (tracejado)
+inline const QString kLayerSectionExc = QStringLiteral("IM-DRAI-SECT-EXC"); // escavação do canal
 inline const QString kLayerSectionRoad = QStringLiteral("IM-DRAI-SECT-ROAD"); // plataforma e saia do aterro
 
 // Catálogo DNIT (lido uma vez do recurso :/drainage/dnit_ipr736_oac.json).
@@ -269,14 +270,34 @@ struct SectionSet
     double scale = 200;        // 1:200 (altura dos textos no papel)
     double extra = 10;         // a sample line passa das pontas do bueiro (m)
     int rows = 6;              // vistas por coluna
+    // Greide do canal de cada bueiro (nome do bueiro -> pontos (distância ao longo do bueiro, cota)),
+    // desenhado pelo usuário na vista: entre o terreno e ele sai a escavação (hachura marrom-clara).
+    std::map<QString, std::vector<std::pair<double, double>>> channels;
 };
+// Onde fica a vista de cada bueiro no desenho: ponto do desenho <-> (u ao longo do bueiro, cota).
+struct SectionFrame
+{
+    QString culvert;           // nome do bueiro
+    double uMin = 0, uMax = 0, zLo = 0, zHi = 0, bx = 0, top = 0;
+    WorldPoint toWorld(double u, double z) const { return {bx + (u - uMin), top - (zHi - z)}; }
+    double uOf(const WorldPoint& p) const { return p.x - bx + uMin; }
+    double zOf(const WorldPoint& p) const { return zHi - (top - p.y); }
+    bool contains(const WorldPoint& p) const
+    {
+        return p.x >= bx - 1e-6 && p.x <= bx + (uMax - uMin) + 1e-6 && p.y <= top + 1e-6 && p.y >= top - (zHi - zLo) - 1e-6;
+    }
+};
+// Área de escavação (m²) entre o terreno (em cima) e o greide do canal (embaixo), e os contornos.
+double excavationArea(const std::vector<std::pair<double, double>>& ground, const std::vector<std::pair<double, double>>& channel,
+                      std::vector<std::vector<std::pair<double, double>>>* loops = nullptr);
 bool isSections(const QByteArray& xml);
 QString sectionsFile(const SectionSet& s);
 QByteArray sectionsToXml(const SectionSet& s);
 bool sectionsFromXml(const QByteArray& xml, SectionSet& s);
 std::vector<Culvert> culvertsOn(const QString& alignmentFile, const std::map<QString, QByteArray>& civil);
 bool sampleLine(const Culvert& c, double extra, WorldPoint& a, WorldPoint& b);
-std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil);
+std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil,
+                                       std::vector<SectionFrame>* frames = nullptr);
 
 // ---------------------------------------------------------------- Alças (grips) do bueiro
 // 0 ponta esquerda e 1 ponta direita (comprimento, na mesma direção), 2 meio (arrasta ao longo da
@@ -288,6 +309,9 @@ void setCivilProvider(CivilProvider provider);
 void grips(const CivilEntity& e, std::vector<WorldPoint>& out);
 // Forma das alças: setas nas pontas (comprimento), seta dupla no meio (mover pela rodovia), girar.
 void gripShapes(const CivilEntity& e, std::vector<Entity::GripShape>& out);
+// Para o Civil 3D: o bueiro como rede de tubulação LandXML (<PipeNetwork>: uma tubulação por linha,
+// com estruturas nulas nas pontas e as cotas de fundo), diâmetros na unidade "perMeter" (1000 = mm).
+QByteArray civil3dNetwork(const QByteArray& culvertXml, double perMeter);
 bool moveGrip(CivilEntity& e, int index, const WorldPoint& p);
 std::vector<double> albumSkews();
 // Nome automático ("BSTC 100 Est 12 + 5.00"): segue a estaca quando o bueiro muda.

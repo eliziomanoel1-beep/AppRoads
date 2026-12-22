@@ -1517,7 +1517,40 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
+            if (c.tagName() == drainage::kCollection) {
+                // Bueiro: vai como rede de tubulação (uma tubulação por linha), na unidade de diâmetro do arquivo.
+                QDomElement metric = root.firstChildElement(QStringLiteral("Units")).firstChildElement(QStringLiteral("Metric"));
+                if (metric.isNull()) {
+                    QDomElement units = root.firstChildElement(QStringLiteral("Units"));
+                    if (units.isNull()) {
+                        units = out.createElement(QStringLiteral("Units"));
+                        root.insertBefore(units, root.firstChild());
+                    }
+                    metric = out.createElement(QStringLiteral("Metric"));
+                    metric.setAttribute(QStringLiteral("linearUnit"), QStringLiteral("meter"));
+                    units.appendChild(metric);
+                }
+                QString du = metric.attribute(QStringLiteral("diameterUnit")).toLower();
+                if (du.isEmpty()) {
+                    du = QStringLiteral("millimeter");
+                    metric.setAttribute(QStringLiteral("diameterUnit"), du);
+                }
+                const double perMeter = du == QLatin1String("millimeter") ? 1000.0 : du == QLatin1String("centimeter") ? 100.0
+                                        : du == QLatin1String("inch") ? 1 / 0.0254 : du == QLatin1String("foot") ? 1 / 0.3048 : 1.0;
+                QDomDocument nd;
+                if (!nd.setContent(drainage::civil3dNetwork(xml, perMeter)))
+                    continue;
+                QDomElement nets;
+                for (const QDomElement& o : children(root, QStringLiteral("PipeNetworks")))
+                    nets = o;
+                if (nets.isNull()) {
+                    nets = out.createElement(QStringLiteral("PipeNetworks"));
+                    root.appendChild(nets);
+                }
+                nets.appendChild(out.importNode(nd.documentElement(), true));
+                continue;
+            }
+            if (kHeader.contains(c.tagName()) || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
                 || c.tagName() == QLatin1String("InfoModelSampleLines") || c.tagName() == QLatin1String("InfoModelLabels")
                 || c.tagName() == QLatin1String("InfoModelTable"))
                 continue; // bueiros e vistas de perfil do InfoModel: o Civil 3D não conhece

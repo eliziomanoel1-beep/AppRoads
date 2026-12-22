@@ -907,7 +907,10 @@ void MainWindow::exportDrawing(const QString& format, QString path)
         if (!path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive))
             path = QFileInfo(path).absolutePath() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".dxf");
         const QString xml = QFileInfo(path).absolutePath() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".xml");
-        if (!writeDxfFile(path, *m_doc, &error, DxfVersion::R2018)) {
+        setDxfCulvertSolids(true); // bocas e berços dos bueiros como MESH; os tubos vão no LandXML
+        const bool dxfOk = writeDxfFile(path, *m_doc, &error, DxfVersion::R2018);
+        setDxfCulvertSolids(false);
+        if (!dxfOk) {
             m_commandLine->print(tr("Could not export %1: %2").arg(QDir::toNativeSeparators(path), error));
         } else {
             m_commandLine->print(tr("Exported %1 (AutoCAD 2018 DXF).").arg(QDir::toNativeSeparators(path)));
@@ -1166,6 +1169,10 @@ void MainWindow::createCivilRibbon()
                      DrainageText::tr("Sample line group \"<alignment> - Culverts\": one sample line per culvert along its axis and skew, and the "
                                       "section views at a picked point (1:200). They follow the culverts (CULVERTSECTIONS)"),
                      run("CULVERTSECTIONS"));
+    drSect->addLarge(ic("civ_sectionview"), DrainageText::tr("Channel Excavation"),
+                     DrainageText::tr("Draw the grade of the inlet/outlet channel in a culvert section view: the excavation between the "
+                                      "ground and that grade is hatched light brown, with its area (CULVERTEXCAVATION)"),
+                     run("CULVERTEXCAVATION"));
     RibbonPanel* drLang = m_ribbon->addPanel(drainage, DrainageText::tr("Language"));
     drLang->addLarge(ic("civ_drainlib"), QStringLiteral("Português"),
                      QStringLiteral("Drainage in Portuguese with the program in English, and back (DRAINAGELANGUAGE). "

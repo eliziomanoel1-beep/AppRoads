@@ -1,6 +1,7 @@
 // Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
+#include <QDomDocument>
 #include "../src/CivilSections.h"
 #include "../src/SurfaceAnalysis.h"
 #include "../src/CivilAnnotations.h"
@@ -4383,7 +4384,30 @@ int main(int argc, char* argv[])
         const landxml::Node n = landxml::summary(file, xml);
         CHECK(n.text == QStringLiteral("BSTC-1") && n.detail.contains(QStringLiteral("BSTC 100")));
         // Exportar para o Civil 3D: o bueiro fica de fora do LandXML juntado.
-        CHECK(!landxml::merge({axisXml, xml}).contains("InfoModelDrainage"));
+        // ... e entra como rede de tubulação (uma tubulação com as duas estruturas nas pontas, cotas de fundo).
+        {
+            const QByteArray merged = landxml::merge({axisXml, xml});
+            CHECK(!merged.contains("InfoModelDrainage") && merged.contains("<PipeNetwork ") && merged.contains("<CircPipe"));
+            QDomDocument md;
+            CHECK(md.setContent(merged));
+            const QDomElement pipe = md.documentElement().firstChildElement("PipeNetworks").firstChildElement("PipeNetwork")
+                                         .firstChildElement("Pipes").firstChildElement("Pipe");
+            const QString du = md.documentElement().firstChildElement("Units").firstChildElement("Metric").attribute("diameterUnit");
+            const double dia = pipe.firstChildElement("CircPipe").attribute("diameter").toDouble();
+            CHECK(!pipe.isNull() && ((du == "millimeter" && near(dia, 1000)) || (du == "centimeter" && near(dia, 100)) || (du == "meter" && near(dia, 1))));
+            // Só a rede (o merge tem o alinhamento antes): lida pelo próprio leitor de redes do InfoModel.
+            const QDomElement nets = md.documentElement().firstChildElement("PipeNetworks");
+            QDomDocument only;
+            QDomElement lx = only.createElement("LandXML");
+            only.appendChild(lx);
+            lx.appendChild(only.importNode(md.documentElement().firstChildElement("Units"), true));
+            lx.appendChild(only.importNode(nets, true));
+            const auto net = landxml::entities(QStringLiteral("merged.xml"), only.toByteArray());
+            bool hasNet = false;
+            for (const auto& e : net)
+                hasNet = hasNet || (e->type() == EntityType::Civil && static_cast<const CivilEntity&>(*e).kind == CivilEntity::Kind::Pipe);
+            CHECK(hasNet && nets.firstChildElement("PipeNetwork").firstChildElement("Structs").elementsByTagName("Struct").size() == 2);
+        }
         // Ao abrir o desenho, o bueiro é refeito do item guardado.
         std::vector<EntityPtr> loaded;
         landxml::regroup(loaded, {{file, xml}});
@@ -4645,7 +4669,39 @@ int main(int argc, char* argv[])
                     if (it->type() == EntityType::Text && static_cast<const TextEntity&>(*it).text.startsWith(QStringLiteral("CM= 102.500")))
                         hasCm = true;
                 CHECK(hasCm);
+                // Escavação do canal: o greide desenhado na vista vira hachura entre o terreno e ele, com a área.
+                std::vector<drainage::SectionFrame> frames;
+                drainage::sectionEntities(sfile, sc[sfile], &sc, &frames);
+                CHECK(frames.size() == 2);
+                if (frames.size() == 2) {
+                    const drainage::SectionFrame& fr = frames[0];
+                    const WorldPoint w = fr.toWorld(3.0, 101.0);
+                    CHECK(fr.contains(w) && near(fr.uOf(w), 3.0) && near(fr.zOf(w), 101.0));
+                    drainage::SectionSet withCh = set;
+                    withCh.channels[fr.culvert] = {{12, 100.0}, {20, 99.0}};
+                    drainage::SectionSet back;
+                    CHECK(drainage::sectionsFromXml(drainage::sectionsToXml(withCh), back) && back.channels.count(fr.culvert)
+                          && back.channels[fr.culvert].size() == 2 && near(back.channels[fr.culvert][1].second, 99.0));
+                    sc[sfile] = drainage::sectionsToXml(withCh);
+                    const auto ex = drainage::sectionEntities(sfile, sc[sfile], &sc);
+                    bool hatch = false, areaInfo = false;
+                    if (ex.size() == 3) {
+                        const auto& v = static_cast<const CivilEntity&>(*ex[1]);
+                        for (const EntityPtr& it : v.items)
+                            hatch = hatch || (it->type() == EntityType::Hatch && it->props.layer == drainage::kLayerSectionExc);
+                        for (const CivilEntity::Info& i : v.info)
+                            areaInfo = areaInfo || i.value.toDouble() > 0.5;
+                    }
+                    CHECK(hatch && areaInfo);
+                }
             }
+        }
+        // Área entre o terreno (cota 102) e um canal de 100 a 101 em 10 m: 1,5 m de média -> 15 m².
+        {
+            std::vector<std::vector<std::pair<double, double>>> loops;
+            const double a = drainage::excavationArea({{-50, 102}, {50, 102}}, {{0, 100}, {10, 101}}, &loops);
+            CHECK(near(a, 15.0, 0.2) && loops.size() == 1);
+            CHECK(near(drainage::excavationArea({{-50, 102}, {50, 102}}, {{0, 103}, {10, 103}}), 0.0)); // canal acima do terreno: nada
         }
     }
 

@@ -402,6 +402,7 @@ private:
     bool culvertGripCommit(quint64 id, const EntityPtr& result);
     void culvertStudy();
     void culvertSections();
+    void culvertExcavation();
     std::vector<quint64> selectedCulverts() const;
     std::vector<std::pair<quint64, drainage::Culvert>> culverts(bool selectedOnly) const;
     void culvertCheck();

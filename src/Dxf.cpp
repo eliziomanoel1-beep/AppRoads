@@ -2,6 +2,7 @@
 #include "Dimension.h"
 #include "LandXml.h"
 #include "Dxf.h"
+#include "Drainage.h"
 #include "Modeler.h"
 #include "Solid3D.h"
 #include "Xref.h"
@@ -21,6 +22,10 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+
+namespace {
+thread_local bool t_culvertSolids = false;
+}
 #include <map>
 #include <set>
 
@@ -3904,6 +3909,14 @@ private:
         if (e.type() == EntityType::Civil) {
             // Objeto de civil: as partes, cada uma no seu layer, com a marca do objeto (volta a ser um só ao abrir).
             const auto& c = static_cast<const CivilEntity&>(e);
+            if (t_culvertSolids && c.kind == CivilEntity::Kind::Culvert)
+                for (const EntityPtr& part : c.model)
+                    if (part->type() == EntityType::Modeler && part->props.layer != drainage::kLayer) {
+                        std::shared_ptr<Entity> copy = part->clone();
+                        copy->xinfo.clear();
+                        copy->space = c.space;
+                        writeEntity(*copy, owner);
+                    }
             for (const EntityPtr& part : c.items) {
                 std::shared_ptr<Entity> copy = part->clone();
                 copy->xinfo = c.xinfo;
@@ -5310,6 +5323,8 @@ QByteArray writeDxfData(const Document& doc, DxfVersion version)
     DxfWriter writer(doc, version);
     return writer.run();
 }
+
+void setDxfCulvertSolids(bool on) { t_culvertSolids = on; }
 
 bool writeDxfFile(const QString& path, const Document& doc, QString* error)
 {

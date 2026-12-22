@@ -71,6 +71,7 @@ const Spec kSpecs[] = {
     {"IM-DRAI-SECT-GRID", 8, 13, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: grid")},
     {"IM-DRAI-SECT-EG", 92, 25, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: existing ground")},
     {"IM-DRAI-SECT-ROAD", 10, 35, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: road platform and fill")},
+    {"IM-DRAI-SECT-EXC", 33, 25, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: channel excavation")},
     {"IM-DRAI-DTCH", 130, 25, QT_TRANSLATE_NOOP("layerstd", "Ditches, gutters and downdrains")},
     {"IM-DRAI-DTCH-FLOW", 5, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: flow line and arrows")},
     {"IM-DRAI-DTCH-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: labels")},

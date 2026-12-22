@@ -34,6 +34,9 @@ QByteArray writeDxfData(const Document& doc, DxfVersion version = DxfVersion::R2
 QByteArray writeDxfR12(const Document& doc); // DxfR12.cpp
 bool writeDxfFile(const QString& path, const Document& doc, QString* error);
 bool writeDxfFile(const QString& path, const Document& doc, QString* error, DxfVersion version);
+// Para o Civil 3D: grava também as bocas e berços dos bueiros como MESH (os tubos vão no LandXML,
+// como rede de tubulação). Vale até ser desligado.
+void setDxfCulvertSolids(bool on);
 // WBLOCK: grava só estes objetos (já no lugar certo, base em 0,0) num DXF novo,
 // com os layers, tipos de linha e blocos que eles usam.
 bool writeEntitiesDxfFile(const QString& path, const Document& source, const std::vector<EntityPtr>& entities,
