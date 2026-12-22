@@ -1822,6 +1822,8 @@ void MainWindow::runCommand(const QString& text)
         // Estilos visuais: MainWindow3D.cpp
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
+    } else if (linkedCommand(name, args)) {
+        // Linked Data: MainWindowLinkedData.cpp
     } else if (civilCommand(name, args)) {
         // InfoModel 3D: pontos, superfícies, alinhamentos, perfis (MainWindowCivilTools.cpp)
     } else if (isCivilPending(name)) {
@@ -3719,6 +3721,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
     StartPage::addRecent(path);
     saveThumbnail();
     m_commandLine->print(tr("Saved %1 (%2).").arg(QDir::toNativeSeparators(path), native ? tr("InfoModel 3D drawing") : dxfVersionLabel(saveVersion)));
+    linkedPublish();
     if (saveVersion == DxfVersion::R12)
         m_commandLine->print(tr("R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts."));
     return true;

@@ -641,7 +641,8 @@ void MainWindow::civAlignmentProperties()
         v.staEnd += delta;
         changes[file] = civilstyle::carry(vx, profileViewXml(v));
     }
-    applyCivil(changes, tr("Alignment Properties"), false);
+    if (!applyCivil(changes, tr("Alignment Properties"), false))
+        return;
     m_commandLine->print(tr("Alignment \"%1\": style \"%2\", start station %3.").arg(newName, style->currentText(), stationText(start)));
     if (openGeometry)
         civEditAlignment();
