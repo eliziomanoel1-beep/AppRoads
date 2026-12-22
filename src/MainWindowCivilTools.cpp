@@ -346,6 +346,12 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civCreateSectionViews(true);
     else if (is({"EDITSECTIONVIEW", "EDITARVISTASECAO"}))
         civEditSectionView();
+    else if (is({"CREATEPARCELFROMOBJECTS", "LOTEDEOBJETOS"}))
+        civParcelsFromObjects();
+    else if (is({"CREATEPARCELBYLAYOUT", "CRIARLOTE"}))
+        civParcelByLayout();
+    else if (is({"EDITPARCEL", "EDITARLOTE"}))
+        civEditParcel();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

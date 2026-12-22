@@ -4558,6 +4558,19 @@ int main(int argc, char* argv[])
             CHECK(se.size() == 5); // as linhas + 4 vistas
             QString kind;
             CHECK(landxml::kindOf(sections::toXml(sgp), &kind) == QStringLiteral("SampleLines") && kind == QStringLiteral("SL"));
+            // Lotes: ida e volta com arco; área do retângulo com meio círculo.
+            landxml::ParcelDef pd;
+            pd.name = QStringLiteral("Lote 1");
+            pd.pts = {{0, 0}, {20, 0}, {20, 10}, {0, 10}};
+            pd.bulges = {0, 1, 0, 0}; // lado direito vira meio círculo de raio 5
+            QString site;
+            const auto back = landxml::parcelsOf(landxml::parcelsXml(QStringLiteral("Site 1"), {pd}), &site);
+            CHECK(back.size() == 1 && site == QStringLiteral("Site 1") && back[0].pts.size() == 4 && near(back[0].area(), 200 + kPi * 25 / 2, 1e-3)
+                  && near(pd.area(), back[0].area(), 1e-6));
+            {
+                const auto pe = landxml::entities(QStringLiteral("Parcels - Site 1.xml"), landxml::parcelsXml(QStringLiteral("Site 1"), {pd}));
+                CHECK(pe.size() == 1);
+            }
         }
         std::vector<WorldPoint> pis;
         std::vector<double> radii;

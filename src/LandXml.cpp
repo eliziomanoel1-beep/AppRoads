@@ -1097,6 +1097,76 @@ bool Path::stationOf(const WorldPoint& p, double& station, double& offset) const
     return best < 1e299;
 }
 
+double ParcelDef::area() const
+{
+    PolylineEntity pl(pts, true);
+    pl.bulges = bulges;
+    pl.bulges.resize(pts.size(), 0.0);
+    return pl.area();
+}
+
+double ParcelDef::perimeter() const
+{
+    PolylineEntity pl(pts, true);
+    pl.bulges = bulges;
+    pl.bulges.resize(pts.size(), 0.0);
+    return pl.length();
+}
+
+std::vector<ParcelDef> parcelsOf(const QByteArray& xml, QString* site)
+{
+    std::vector<ParcelDef> out;
+    QDomDocument doc;
+    if (!doc.setContent(xml))
+        return out;
+    QString t;
+    const QDomElement col = itemOf(doc, &t);
+    if (t != QLatin1String("Parcels"))
+        return out;
+    if (site)
+        *site = col.attribute(QStringLiteral("name"));
+    for (const QDomElement& pc : children(col, QStringLiteral("Parcel"))) {
+        const Geom g = coordGeom(pc.firstChildElement(QStringLiteral("CoordGeom")));
+        if (g.pts.size() < 3)
+            continue;
+        ParcelDef p;
+        p.name = pc.attribute(QStringLiteral("name"));
+        p.desc = pc.attribute(QStringLiteral("desc"));
+        p.pts = g.pts;
+        p.bulges = g.bulges;
+        if (dist(p.pts.front(), p.pts.back()) < 1e-6)
+            p.pts.pop_back();
+        p.bulges.resize(p.pts.size(), 0.0);
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
+QByteArray parcelsXml(const QString& site, const std::vector<ParcelDef>& parcels)
+{
+    QDomDocument doc;
+    doc.setContent(civildesign::emptyItem(QStringLiteral("Parcels"), site));
+    QDomElement col = doc.documentElement().firstChildElement(QStringLiteral("Parcels"));
+    for (const ParcelDef& p : parcels) {
+        if (p.pts.size() < 3)
+            continue;
+        QDomElement pc = doc.createElement(QStringLiteral("Parcel"));
+        pc.setAttribute(QStringLiteral("name"), p.name);
+        if (!p.desc.isEmpty())
+            pc.setAttribute(QStringLiteral("desc"), p.desc);
+        pc.setAttribute(QStringLiteral("area"), QString::number(p.area(), 'f', 4));
+        col.appendChild(pc);
+        std::vector<WorldPoint> pts = p.pts;
+        std::vector<double> b = p.bulges;
+        b.resize(pts.size(), 0.0);
+        pts.push_back(pts.front());
+        QDomElement cg = doc.createElement(QStringLiteral("CoordGeom"));
+        pc.appendChild(cg);
+        civildesign::writeCoordGeom(doc, cg, civildesign::fromPolyline(pts, b));
+    }
+    return doc.toByteArray(1);
+}
+
 bool tin(const QByteArray& xml, Tin& out)
 {
     QDomDocument doc;
