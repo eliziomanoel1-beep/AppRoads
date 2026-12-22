@@ -41,11 +41,20 @@ qt_add_executable(AppRoads WIN32
     src/CivilEntity.cpp
     src/CivilDesign.h
     src/CivilDesign.cpp
+    src/LayerStandard.h
+    src/LayerStandard.cpp
     src/CivilStyles.h
     src/CivilStyles.cpp
     src/CivilStyleDialog.h
     src/CivilStyleDialog.cpp
     src/CivilViews.cpp
+    src/LinkedData.h
+    src/LinkedData.cpp
+    src/CivilSections.h
+    src/CivilSections.cpp
+    src/SurfaceAnalysis.h
+    src/SurfaceAnalysis.cpp
+    src/CivilAnnotations.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -125,6 +134,12 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowSurfaceDrainage.cpp
     src/MainWindowCivilTools.cpp
     src/MainWindowCivilStyles.cpp
+    src/MainWindowStationTracker.cpp
+    src/MainWindowLinkedData.cpp
+    src/MainWindowSections.cpp
+    src/MainWindowParcels.cpp
+    src/MainWindowSurfaceAnalysis.cpp
+    src/MainWindowAnnotations.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -198,6 +213,7 @@ qt_add_resources(AppRoads "brand"
         resources/brand/arrow-down.png
         resources/brand/arrow-up-off.png
         resources/brand/arrow-down-off.png
+        resources/brand/ifc.png
         resources/brand/fonts/Inter-opsz-wght.ttf
         resources/brand/fonts/SpaceGrotesk-wght.ttf
         resources/brand/fonts/JetBrainsMono-wght.ttf
@@ -253,8 +269,16 @@ qt_add_executable(tools_test
     src/CivilEntity.h
     src/CivilEntity.cpp
     src/CivilDesign.cpp
+    src/LayerStandard.cpp
     src/CivilStyles.cpp
     src/CivilViews.cpp
+    src/LinkedData.h
+    src/LinkedData.cpp
+    src/CivilSections.h
+    src/CivilSections.cpp
+    src/SurfaceAnalysis.h
+    src/SurfaceAnalysis.cpp
+    src/CivilAnnotations.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

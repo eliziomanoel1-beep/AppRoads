@@ -483,7 +483,7 @@
     <name>CivilStyleDialog</name>
     <message>
         <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out. Click inside a field to change its format.</source>
-        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece. Clique dentro de um campo para mudar o formato dele.</translation>
+        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece. Clique dentro de um campo para mudar o formato dele.</translation>
     </message>
     <message>
         <source>Field library</source>
@@ -527,7 +527,7 @@
     </message>
     <message>
         <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
-        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
+        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
     </message>
     <message>
         <source>Field:</source>
@@ -547,7 +547,7 @@
     </message>
     <message>
         <source>Label style of each label of the object (&lt;none&gt; = no label):</source>
-        <translation>Estilo de label de cada label do objeto (&lt;nenhum&gt; = sem label):</translation>
+        <translation>Estilo de rótulo de cada rótulo do objeto (&lt;nenhum&gt; = sem rótulo):</translation>
     </message>
     <message>
         <source>&lt;none&gt;</source>
@@ -555,7 +555,7 @@
     </message>
     <message>
         <source>Labels</source>
-        <translation>Labels</translation>
+        <translation>Rótulos</translation>
     </message>
     <message>
         <source>View direction:</source>
@@ -666,7 +666,7 @@
     <name>CivilStylesDialog</name>
     <message>
         <source>Label Styles</source>
-        <translation>Estilos de label</translation>
+        <translation>Estilos de rótulo</translation>
     </message>
     <message numerus="yes">
         <source>%n style(s)</source>
@@ -1625,6 +1625,10 @@
 <message>
         <source>DNIT library of surface drainage: gutters, ditches, curbs, chutes, inlets and boxes, drawn point by point</source>
         <translation>Biblioteca DNIT de drenagem superficial: sarjetas, valetas, meios-fios, descidas, entradas e caixas, desenhados ponto a ponto</translation>
+    </message>
+    <message>
+        <source>Stream collector box (CCT) with concrete or steel grate</source>
+        <translation>Caixa coletora de talvegue (CCT) com grelha de concreto ou de aço</translation>
     </message>
     <message>
         <source>Edits the selected surface drainage device</source>
@@ -3136,6 +3140,25 @@
 <context>
     <name>LayerDialog</name>
     <message>
+        <source>Standard Layers</source>
+        <translation>Layers padrão</translation>
+    </message>
+    <message>
+        <source>Adds the InfoModel 3D standard layers (IM-...) that are missing in this drawing. The layers already here do not change.</source>
+        <translation>Acrescenta os layers padrão do InfoModel 3D (IM-...) que faltam neste desenho. Os que já existem não mudam.</translation>
+    </message>
+    <message>
+        <source>All the standard layers are already in this drawing.</source>
+        <translation>Todos os layers padrão já estão neste desenho.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n standard layer(s) added.</source>
+        <translation>
+            <numerusform>%n layer padrão acrescentado.</numerusform>
+            <numerusform>%n layers padrão acrescentados.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Layer Properties Manager</source>
         <translation>Gerenciador de propriedades de layers</translation>
     </message>
@@ -4086,12 +4109,581 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Label type:</source>
+        <translation>Tipo de rótulo:</translation>
+    </message>
+    <message>
+        <source>Label style:</source>
+        <translation>Estilo de rótulo:</translation>
+    </message>
+    <message>
+        <source>ADDLABELS: the drawing has no object of this kind.</source>
+        <translation>ADDLABELS: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>%1: pick the label location (Enter to finish):</source>
+        <translation>%1: indique o local do rótulo (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>No label here: the point is outside the object.</source>
+        <translation>Sem rótulo aqui: o ponto está fora do objeto.</translation>
+    </message>
+    <message>
+        <source>Table type:</source>
+        <translation>Tipo de tabela:</translation>
+    </message>
+    <message>
+        <source>Table name:</source>
+        <translation>Nome da tabela:</translation>
+    </message>
+    <message>
+        <source>Table style:</source>
+        <translation>Estilo de tabela:</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: the drawing has no object of this kind.</source>
+        <translation>ADDTABLES: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: there is already a table named "%1".</source>
+        <translation>ADDTABLES: já existe uma tabela chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Table: pick the upper left corner:</source>
+        <translation>Tabela: indique o canto superior esquerdo:</translation>
+    </message>
+    <message>
+        <source>Point: surface elevation and slope</source>
+        <translation>Ponto: cota e declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point: station and offset from the alignments</source>
+        <translation>Ponto: estaca e afastamento em relação aos alinhamentos</translation>
+    </message>
+    <message>
+        <source>Two points: distance, azimuth and grade on a surface</source>
+        <translation>Dois pontos: distância, azimute e declividade sobre uma superfície</translation>
+    </message>
+    <message>
+        <source>Three points: angle between two directions</source>
+        <translation>Três pontos: ângulo entre duas direções</translation>
+    </message>
+    <message>
+        <source>Inquiry:</source>
+        <translation>Consulta:</translation>
+    </message>
+    <message>
+        <source>Surface (elevations):</source>
+        <translation>Superfície (cotas):</translation>
+    </message>
+    <message>
+        <source>outside the surface</source>
+        <translation>fora da superfície</translation>
+    </message>
+    <message>
+        <source>Angle: vertex point (Enter to finish):</source>
+        <translation>Ângulo: ponto do vértice (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Angle: first direction:</source>
+        <translation>Ângulo: primeira direção:</translation>
+    </message>
+    <message>
+        <source>Angle: second direction:</source>
+        <translation>Ângulo: segunda direção:</translation>
+    </message>
+    <message>
+        <source>Inquiry: first point (Enter to finish):</source>
+        <translation>Consulta: primeiro ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Inquiry: second point:</source>
+        <translation>Consulta: segundo ponto:</translation>
+    </message>
+    <message>
+        <source>Inquiry: pick a point (Enter to finish):</source>
+        <translation>Consulta: indique um ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>E %1  N %2</source>
+        <translation>E %1  N %2</translation>
+    </message>
+    <message>
+        <source>  elevation %1  slope %2%  falls toward azimuth %3</source>
+        <translation>  cota %1  declividade %2%  cai para o azimute %3</translation>
+    </message>
+    <message>
+        <source>  (outside the surface)</source>
+        <translation>  (fora da superfície)</translation>
+    </message>
+    <message>
+        <source>  (no surface chosen)</source>
+        <translation>  (nenhuma superfície escolhida)</translation>
+    </message>
+    <message>
+        <source>The drawing has no alignments.</source>
+        <translation>O desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>%1: station %2  offset %3 %4</source>
+        <translation>%1: estaca %2  afastamento %3 %4</translation>
+    </message>
+    <message>
+        <source>  (beyond the ends)</source>
+        <translation>  (além das pontas)</translation>
+    </message>
+    <message>
+        <source>  grade elevation %1</source>
+        <translation>  cota do greide %1</translation>
+    </message>
+    <message>
+        <source>  surface %1</source>
+        <translation>  superfície %1</translation>
+    </message>
+    <message>
+        <source>Distance %1 m  azimuth %2  ΔE %3  ΔN %4</source>
+        <translation>Distância %1 m  azimute %2  ΔE %3  ΔN %4</translation>
+    </message>
+    <message>
+        <source>  elevations %1 → %2  Δz %3  grade %4%  3D distance %5 m</source>
+        <translation>  cotas %1 → %2  Δz %3  declividade %4%  distância 3D %5 m</translation>
+    </message>
+    <message>
+        <source>Angle %1°%2'%3" (%4°), deflection %5°</source>
+        <translation>Ângulo %1°%2'%3" (%4°), deflexão %5°</translation>
+    </message>
+    <message>
+        <source>ANALYZESURFACE: the drawing has no surfaces.</source>
+        <translation>ANALYZESURFACE: o desenho não tem superfícies.</translation>
+    </message>
+    <message>
+        <source>Number of ranges:</source>
+        <translation>Número de faixas:</translation>
+    </message>
+    <message>
+        <source>Default Ranges</source>
+        <translation>Faixas padrão</translation>
+    </message>
+    <message>
+        <source>Equal Intervals</source>
+        <translation>Intervalos iguais</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>Show the slope bands (surface style)</source>
+        <translation>Mostrar as faixas de declividade (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Show the elevation bands (surface style)</source>
+        <translation>Mostrar as faixas de cota (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Elevations</source>
+        <translation>Cotas</translation>
+    </message>
+    <message>
+        <source>Slopes</source>
+        <translation>Declividades</translation>
+    </message>
+    <message>
+        <source>Show slope arrows (surface style)</source>
+        <translation>Mostrar setas de declividade (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Elevations %1 to %2. The bands are shown by the surface style "%3" (every surface with this style shows them).</source>
+        <translation>Cotas de %1 a %2. As faixas aparecem pelo estilo de superfície "%3" (todas as superfícies com esse estilo as mostram).</translation>
+    </message>
+    <message>
+        <source>Surface analysis updated: %1 elevation and %2 slope range(s).</source>
+        <translation>Análise da superfície atualizada: %1 faixa(s) de cota e %2 de declividade.</translation>
+    </message>
+    <message>
+        <source>WATERDROP: the drawing has no surfaces.</source>
+        <translation>WATERDROP: o desenho não tem superfícies.</translation>
+    </message>
+    <message>
+        <source>WATERDROP: could not read the surface.</source>
+        <translation>WATERDROP: não foi possível ler a superfície.</translation>
+    </message>
+    <message>
+        <source>Water drop: select a start point on the surface (Enter to finish):</source>
+        <translation>Gota d'água: selecione um ponto de partida na superfície (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>The point is outside the surface.</source>
+        <translation>O ponto está fora da superfície.</translation>
+    </message>
+    <message>
+        <source>The point is already a low point (no slope).</source>
+        <translation>O ponto já é um ponto baixo (sem declividade).</translation>
+    </message>
+    <message>
+        <source>Water drop: length %1 m, from elevation %2 to %3 (drop %4 m).</source>
+        <translation>Gota d'água: comprimento %1 m, da cota %2 até %3 (desnível %4 m).</translation>
+    </message>
+    <message>
+        <source>Site:</source>
+        <translation>Site:</translation>
+    </message>
+    <message>
+        <source>Name prefix:</source>
+        <translation>Prefixo do nome:</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Número inicial:</translation>
+    </message>
+    <message>
+        <source>Erase the source objects</source>
+        <translation>Apagar os objetos de origem</translation>
+    </message>
+    <message>
+        <source>CREATEPARCELFROMOBJECTS: no closed polyline selected.</source>
+        <translation>CREATEPARCELFROMOBJECTS: nenhuma polilinha fechada selecionada.</translation>
+    </message>
+    <message>
+        <source>Lot</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Create Parcels from Objects</source>
+        <translation>Criar lotes de objetos</translation>
+    </message>
+    <message>
+        <source>Create Parcels</source>
+        <translation>Criar lotes</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n parcel(s) created in site "%1".</source>
+        <translation>
+            <numerusform>%n lote criado no site "%1".</numerusform>
+            <numerusform>%n lotes criados no site "%1".</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Select closed polylines for the parcels (%1 selected), Enter to finish:</source>
+        <translation>Selecione polilinhas fechadas para os lotes (%1 selecionadas), Enter para terminar:</translation>
+    </message>
+    <message>
+        <source>Not a closed polyline.</source>
+        <translation>Não é uma polilinha fechada.</translation>
+    </message>
+    <message>
+        <source>Parcel: first vertex:</source>
+        <translation>Lote: primeiro vértice:</translation>
+    </message>
+    <message>
+        <source>Parcel: next vertex (%1 so far), U to undo, Enter to close the parcel:</source>
+        <translation>Lote: próximo vértice (%1 até agora), U desfaz, Enter fecha o lote:</translation>
+    </message>
+    <message>
+        <source>A parcel needs at least 3 vertices.</source>
+        <translation>Um lote precisa de pelo menos 3 vértices.</translation>
+    </message>
+    <message>
+        <source>Create Parcel</source>
+        <translation>Criar lote</translation>
+    </message>
+    <message>
+        <source>Parcel "%1" created: area %2 m².</source>
+        <translation>Lote "%1" criado: área %2 m².</translation>
+    </message>
+    <message>
+        <source>EDITPARCEL: the drawing has no parcels (CREATEPARCELFROMOBJECTS or CREATEPARCELBYLAYOUT).</source>
+        <translation>EDITPARCEL: o desenho não tem lotes (CREATEPARCELFROMOBJECTS ou CREATEPARCELBYLAYOUT).</translation>
+    </message>
+    <message>
+        <source>Edit Parcels</source>
+        <translation>Editar lotes</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Delete Parcel</source>
+        <translation>Apagar lote</translation>
+    </message>
+    <message>
+        <source>Renumber...</source>
+        <translation>Renumerar...</translation>
+    </message>
+    <message>
+        <source>Vertices of the selected parcel (bulge: 0 = straight, tan(angle/4) = arc):</source>
+        <translation>Vértices do lote selecionado (bulge: 0 = reto, tan(ângulo/4) = arco):</translation>
+    </message>
+    <message>
+        <source>Bulge</source>
+        <translation>Bulge</translation>
+    </message>
+    <message>
+        <source>Insert Vertex</source>
+        <translation>Inserir vértice</translation>
+    </message>
+    <message>
+        <source>Remove Vertex</source>
+        <translation>Remover vértice</translation>
+    </message>
+    <message>
+        <source>Renumber Parcels</source>
+        <translation>Renumerar lotes</translation>
+    </message>
+    <message>
+        <source>Parcels updated.</source>
+        <translation>Lotes atualizados.</translation>
+    </message>
+    <message>
+        <source>Station as 200+10.00 or in meters</source>
+        <translation>Estaca como 200+10.00 ou em metros</translation>
+    </message>
+    <message>
+        <source>%1: the drawing has no sample line groups (CREATESAMPLELINES).</source>
+        <translation>%1: o desenho não tem grupos de sample lines (CREATESAMPLELINES).</translation>
+    </message>
+    <message>
+        <source>Sample Line Group</source>
+        <translation>Grupo de sample lines</translation>
+    </message>
+    <message>
+        <source>Sample line group:</source>
+        <translation>Grupo de sample lines:</translation>
+    </message>
+    <message>
+        <source>Create Sample Lines</source>
+        <translation>Criar sample lines</translation>
+    </message>
+    <message>
+        <source>Edit Sample Lines</source>
+        <translation>Editar sample lines</translation>
+    </message>
+    <message>
+        <source>Group name:</source>
+        <translation>Nome do grupo:</translation>
+    </message>
+    <message>
+        <source>Sampled surfaces:</source>
+        <translation>Superfícies amostradas:</translation>
+    </message>
+    <message>
+        <source>Stations</source>
+        <translation>Estacas</translation>
+    </message>
+    <message>
+        <source>Add or replace lines by station range</source>
+        <translation>Acrescentar ou trocar linhas por intervalo de estacas</translation>
+    </message>
+    <message>
+        <source>20 m = every station; 0 = only the range ends</source>
+        <translation>20 m = toda estaca; 0 = só as pontas do intervalo</translation>
+    </message>
+    <message>
+        <source>Lines at the start and end of the range</source>
+        <translation>Linhas no início e no fim do intervalo</translation>
+    </message>
+    <message>
+        <source>From station:</source>
+        <translation>Da estaca:</translation>
+    </message>
+    <message>
+        <source>To station:</source>
+        <translation>Até a estaca:</translation>
+    </message>
+    <message>
+        <source>Increment:</source>
+        <translation>Incremento:</translation>
+    </message>
+    <message>
+        <source>Swath width left:</source>
+        <translation>Largura à esquerda:</translation>
+    </message>
+    <message>
+        <source>Swath width right:</source>
+        <translation>Largura à direita:</translation>
+    </message>
+    <message>
+        <source>Sample lines</source>
+        <translation>Sample lines</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Left (m)</source>
+        <translation>Esquerda (m)</translation>
+    </message>
+    <message>
+        <source>Right (m)</source>
+        <translation>Direita (m)</translation>
+    </message>
+    <message>
+        <source>Add Range</source>
+        <translation>Acrescentar intervalo</translation>
+    </message>
+    <message>
+        <source>Replace by Range</source>
+        <translation>Trocar pelo intervalo</translation>
+    </message>
+    <message>
+        <source>CREATESAMPLELINES: the drawing has no alignments.</source>
+        <translation>CREATESAMPLELINES: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sample line group "%1" created: %n line(s). Section views: CREATEMULTIPLESECTIONVIEW.</source>
+        <translation>
+            <numerusform>Grupo de sample lines "%1" criado: %n linha. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+            <numerusform>Grupo de sample lines "%1" criado: %n linhas. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Sample line group "%1": %n line(s).</source>
+        <translation>
+            <numerusform>Grupo de sample lines "%1": %n linha.</numerusform>
+            <numerusform>Grupo de sample lines "%1": %n linhas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: the group has no sample lines.</source>
+        <translation>%1: o grupo não tem sample lines.</translation>
+    </message>
+    <message>
+        <source>Create Multiple Section Views</source>
+        <translation>Criar várias vistas de seção</translation>
+    </message>
+    <message>
+        <source>Sample line:</source>
+        <translation>Sample line:</translation>
+    </message>
+    <message>
+        <source>Views per row:</source>
+        <translation>Vistas por linha:</translation>
+    </message>
+    <message>
+        <source>Space between views:</source>
+        <translation>Espaço entre as vistas:</translation>
+    </message>
+    <message>
+        <source>Elevation margin above and below:</source>
+        <translation>Folga de cota acima e abaixo:</translation>
+    </message>
+    <message>
+        <source>Section view style:</source>
+        <translation>Estilo da vista de seção:</translation>
+    </message>
+    <message>
+        <source>Select the upper left corner of the section views:</source>
+        <translation>Indique o canto de cima à esquerda das vistas de seção:</translation>
+    </message>
+    <message>
+        <source>Select the section view origin (lower left corner):</source>
+        <translation>Indique a origem da vista de seção (canto de baixo à esquerda):</translation>
+    </message>
+    <message>
+        <source>Section views of "%1" placed.</source>
+        <translation>Vistas de seção de "%1" colocadas.</translation>
+    </message>
+    <message>
+        <source>Section View Properties</source>
+        <translation>Propriedades da vista de seção</translation>
+    </message>
+    <message>
+        <source>Show the section views</source>
+        <translation>Mostrar as vistas de seção</translation>
+    </message>
+    <message>
+        <source>Put views moved one by one back in the grid</source>
+        <translation>Voltar para a grade as vistas colocadas uma a uma</translation>
+    </message>
+    <message>
+        <source>EDITSECTIONVIEW: the views were not placed yet. Use CREATEMULTIPLESECTIONVIEW.</source>
+        <translation>EDITSECTIONVIEW: as vistas ainda não foram colocadas. Use CREATEMULTIPLESECTIONVIEW.</translation>
+    </message>
+    <message>
+        <source>Station Tracker</source>
+        <translation>Station Tracker</translation>
+    </message>
+    <message>
+        <source>Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)</source>
+        <translation>Mostra estaca, afastamento e cota do cursor nos alinhamentos, superfícies e vistas de perfil (STATIONTRACKER)</translation>
+    </message>
+    <message>
+        <source>STATIONTRACKER: select an alignment first, or use the option All.</source>
+        <translation>STATIONTRACKER: selecione um alinhamento antes, ou use a opção All.</translation>
+    </message>
+    <message>
+        <source>Station Tracker off.</source>
+        <translation>Station Tracker desligado.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: all alignments. STATIONTRACKER again turns it off; options All, Selected, Off.</source>
+        <translation>Station Tracker ligado: todos os alinhamentos. STATIONTRACKER de novo desliga; opções All, Selected, Off.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: selected alignment only.</source>
+        <translation>Station Tracker ligado: só o alinhamento selecionado.</translation>
+    </message>
+    <message>
+        <source>Station %1   Elevation %2</source>
+        <translation>Estaca %1   Cota %2</translation>
+    </message>
+    <message>
+        <source>Grade %1   (%2 %3)</source>
+        <translation>Greide %1   (%2 %3)</translation>
+    </message>
+    <message>
+        <source>above</source>
+        <translation>acima</translation>
+    </message>
+    <message>
+        <source>below</source>
+        <translation>abaixo</translation>
+    </message>
+    <message>
+        <source>Station %1   Offset %2 %3</source>
+        <translation>Estaca %1   Afastamento %2 %3</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>   Grade %1</source>
+        <translation>   Greide %1</translation>
+    </message>
+    <message>
+        <source>%1: elevation %2</source>
+        <translation>%1: cota %2</translation>
+    </message>
+    <message>
         <source>"%1" has no labels.</source>
-        <translation>"%1" não tem labels.</translation>
+        <translation>"%1" não tem rótulos.</translation>
     </message>
     <message>
         <source>Label style of each label of this object. "By object style" follows the object style; another choice applies only to this object.</source>
-        <translation>Estilo de label de cada label deste objeto. "Pelo estilo do objeto" segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
+        <translation>Estilo de rótulo de cada rótulo deste objeto. "Pelo estilo do objeto" segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
     </message>
     <message>
         <source>Label</source>
@@ -4099,7 +4691,7 @@
     </message>
     <message>
         <source>Label style</source>
-        <translation>Estilo de label</translation>
+        <translation>Estilo de rótulo</translation>
     </message>
     <message>
         <source>By object style (%1)</source>
@@ -4111,35 +4703,35 @@
     </message>
     <message>
         <source>Edit the label style (text, fields, format, height, color...)</source>
-        <translation>Editar o estilo de label (texto, campos, formato, altura, cor...)</translation>
+        <translation>Editar o estilo de rótulo (texto, campos, formato, altura, cor...)</translation>
     </message>
     <message>
         <source>Create a new label style from this one and use it on this object</source>
-        <translation>Criar um estilo de label a partir deste e usar neste objeto</translation>
+        <translation>Criar um estilo de rótulo a partir deste e usar neste objeto</translation>
     </message>
     <message>
         <source>Edit the object style, including its label styles for every object that uses it</source>
-        <translation>Editar o estilo do objeto, inclusive os estilos de label, para todos os objetos que o usam</translation>
+        <translation>Editar o estilo do objeto, inclusive os estilos de rótulo, para todos os objetos que o usam</translation>
     </message>
     <message>
         <source>Labels of "%1" updated.</source>
-        <translation>Labels de "%1" atualizados.</translation>
+        <translation>Rótulos de "%1" atualizados.</translation>
     </message>
     <message>
         <source>Edit Labels</source>
-        <translation>Editar labels</translation>
+        <translation>Editar rótulos</translation>
     </message>
     <message>
         <source>Label styles of the selected civil object: change, copy, edit (EDITLABELS)</source>
-        <translation>Estilos de label do objeto civil selecionado: trocar, copiar, editar (EDITLABELS)</translation>
+        <translation>Estilos de rótulo do objeto civil selecionado: trocar, copiar, editar (EDITLABELS)</translation>
     </message>
     <message>
         <source>Edit Labels...</source>
-        <translation>Editar labels...</translation>
+        <translation>Editar rótulos...</translation>
     </message>
     <message>
         <source>Label Styles</source>
-        <translation>Estilos de label</translation>
+        <translation>Estilos de rótulo</translation>
     </message>
     <message numerus="yes">
         <source>%n style(s)</source>
@@ -10771,11 +11363,11 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Linked Data</source>
-        <translation>Dados vinculados</translation>
+        <translation>Linked Data</translation>
     </message>
     <message>
         <source>Create Linked Data</source>
-        <translation>Criar dados vinculados</translation>
+        <translation>Criar Linked Data</translation>
     </message>
     <message>
         <source>Share objects with other drawings (CREATELINKEDDATA)</source>
@@ -12402,7 +12994,39 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>Enter an option [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</source>
         <translation>Digite uma opção [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</translation>
     </message>
-<message>
+    <message>
+        <source>Bring shared objects to this drawing (CREATEREFERENCE)</source>
+        <translation>Trazer objetos compartilhados para este desenho (CREATEREFERENCE)</translation>
+    </message>
+    <message>
+        <source>Create Reference</source>
+        <translation>Criar Referência</translation>
+    </message>
+    <message>
+        <source>Update the referenced objects (SYNCLINKEDDATA)</source>
+        <translation>Atualizar os objetos referenciados (SYNCLINKEDDATA)</translation>
+    </message>
+    <message>
+        <source>Project Folder</source>
+        <translation>Pasta do Projeto</translation>
+    </message>
+    <message>
+        <source>Folder shared by the team (SETPROJECTFOLDER)</source>
+        <translation>Pasta comum à equipe (SETPROJECTFOLDER)</translation>
+    </message>
+    <message>
+        <source>%1: not changed. %2 is a Linked Data reference: edit it in the original drawing, or use Promote to make it part of this one.</source>
+        <translation>%1: não alterado. %2 é uma referência do Linked Data: edite no desenho original, ou use Tornar local para que passe a ser deste desenho.</translation>
+    </message>
+    <message>
+        <source>%1 not imported: it is a Linked Data reference in this drawing.</source>
+        <translation>%1 não importado: é uma referência do Linked Data neste desenho.</translation>
+    </message>
+<message numerus="yes">
+        <source>Table "%1" created: %n row(s). It updates when the object changes.</source>
+        <translation><numerusform>Tabela "%1" criada: %n linha. Ela se atualiza quando o objeto muda.</numerusform><numerusform>Tabela "%1" criada: %n linhas. Ela se atualiza quando o objeto muda.</numerusform></translation>
+    </message>
+    <message>
         <source>Surface Drainage Schedule</source>
         <translation>Nota de serviço da drenagem superficial</translation>
     </message>
@@ -19583,8 +20207,128 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Text height (m)</source>
+        <translation>Altura do texto (m)</translation>
+    </message>
+    <message>
+        <source>Maximum rows per block (long tables split side by side)</source>
+        <translation>Máximo de linhas por bloco (tabelas longas se dividem lado a lado)</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>{Station}
+Offset {Offset} {Side}</source>
+        <translation>{Station}
+Afast. {Offset} {Side}</translation>
+    </message>
+    <message>
+        <source>Alignment: segment</source>
+        <translation>Alinhamento: trecho</translation>
+    </message>
+    <message>
+        <source>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</source>
+        <translation>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</translation>
+    </message>
+    <message>
+        <source>Side (L/R)</source>
+        <translation>Lado (E/D)</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Deflection angle</source>
+        <translation>Ângulo central (AC)</translation>
+    </message>
+    <message>
+        <source>Azimuth</source>
+        <translation>Azimute</translation>
+    </message>
+    <message>
+        <source>Segment type</source>
+        <translation>Tipo de trecho</translation>
+    </message>
+    <message>
+        <source>Elevation bands (analysis)</source>
+        <translation>Faixas de cota (análise)</translation>
+    </message>
+    <message>
+        <source>Slope bands (analysis)</source>
+        <translation>Faixas de declividade (análise)</translation>
+    </message>
+    <message>
+        <source>Slope arrows (analysis)</source>
+        <translation>Setas de declividade (análise)</translation>
+    </message>
+    <message>
+        <source>Slope arrow length (m, 0 = automatic)</source>
+        <translation>Comprimento da seta de declividade (m, 0 = automático)</translation>
+    </message>
+    <message>
+        <source>Sample Line</source>
+        <translation>Linha de amostra</translation>
+    </message>
+    <message>
+        <source>Sample line</source>
+        <translation>Sample line</translation>
+    </message>
+    <message>
+        <source>Sample line label</source>
+        <translation>Rótulo da sample line</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Design grade marker</source>
+        <translation>Marca do greide</translation>
+    </message>
+    <message>
+        <source>Offset label (axis)</source>
+        <translation>Rótulo do afastamento (eixo)</translation>
+    </message>
+    <message>
+        <source>Sample line: name</source>
+        <translation>Sample line: nome</translation>
+    </message>
+    <message>
+        <source>Section view: offset (axis)</source>
+        <translation>Vista de seção: afastamento (eixo)</translation>
+    </message>
+    <message>
+        <source>Section view: elevation (axis)</source>
+        <translation>Vista de seção: cota (eixo)</translation>
+    </message>
+    <message>
+        <source>Section view: title</source>
+        <translation>Vista de seção: título</translation>
+    </message>
+    <message>
+        <source>Section view: grade</source>
+        <translation>Vista de seção: greide</translation>
+    </message>
+    <message>
         <source>Pipe label</source>
-        <translation>Label do tubo</translation>
+        <translation>Rótulo do tubo</translation>
     </message>
     <message>
         <source>Pipe network: pipe</source>
@@ -19712,7 +20456,7 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
     <message>
         <source>Structure label</source>
-        <translation>Label da estrutura</translation>
+        <translation>Rótulo da estrutura</translation>
     </message>
     <message>
         <source>Alignment: major station</source>
@@ -19894,11 +20638,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Alignment name label</source>
-        <translation>Label do nome do alinhamento</translation>
+        <translation>Rótulo do nome do alinhamento</translation>
     </message>
     <message>
         <source>Point label</source>
-        <translation>Label do ponto</translation>
+        <translation>Rótulo do ponto</translation>
     </message>
     <message>
         <source>Automatic text height base (m, 0 = by view size)</source>
@@ -19906,11 +20650,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Station label (axis)</source>
-        <translation>Label da estaca (eixo)</translation>
+        <translation>Rótulo da estaca (eixo)</translation>
     </message>
     <message>
         <source>Elevation label (axis)</source>
-        <translation>Label da cota (eixo)</translation>
+        <translation>Rótulo da cota (eixo)</translation>
     </message>
     <message>
         <source>3D axis (along the design profile)</source>
@@ -19978,11 +20722,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Major station label</source>
-        <translation>Label da estaca principal</translation>
+        <translation>Rótulo da estaca principal</translation>
     </message>
     <message>
         <source>Minor station label</source>
-        <translation>Label da estaca intermediária</translation>
+        <translation>Rótulo da estaca intermediária</translation>
     </message>
     <message>
         <source>Alignment name</source>
@@ -20002,11 +20746,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Major label text height (m)</source>
-        <translation>Altura do texto do label principal (m)</translation>
+        <translation>Altura do texto do rótulo principal (m)</translation>
     </message>
     <message>
         <source>Minor label text height (m)</source>
-        <translation>Altura do texto do label intermediário (m)</translation>
+        <translation>Altura do texto do rótulo intermediário (m)</translation>
     </message>
     <message>
         <source>Name text height (m)</source>
@@ -20070,11 +20814,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Label text height (m)</source>
-        <translation>Altura do texto do label (m)</translation>
+        <translation>Altura do texto do rótulo (m)</translation>
     </message>
     <message>
         <source>Label shows</source>
-        <translation>O label mostra</translation>
+        <translation>O rótulo mostra</translation>
     </message>
     <message>
         <source>Number, elevation and description</source>
@@ -20130,11 +20874,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>PVI label</source>
-        <translation>Label do PIV</translation>
+        <translation>Rótulo do PIV</translation>
     </message>
     <message>
         <source>Grade label</source>
-        <translation>Label da rampa</translation>
+        <translation>Rótulo da rampa</translation>
     </message>
     <message>
         <source>Text height (m, 0 = automatic)</source>
@@ -20158,7 +20902,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Area label</source>
-        <translation>Label de área</translation>
+        <translation>Rótulo de área</translation>
     </message>
     <message>
         <source>Pipe Network</source>
@@ -20241,8 +20985,12 @@ Area: {Area} m²</source>
         <translation>Concreto (sólido)</translation>
     </message>
     <message>
-        <source>Lining: grass, soil, stone (solid)</source>
-        <translation>Revestimento: grama, solo, pedra (sólido)</translation>
+        <source>Riprap stones (solid)</source>
+        <translation>Pedra de mão (sólido)</translation>
+    </message>
+    <message>
+        <source>Lining: grass, soil (solid)</source>
+        <translation>Revestimento: grama, solo (sólido)</translation>
     </message>
     <message>
         <source>Device label</source>
@@ -20252,15 +21000,7 @@ Area: {Area} m²</source>
         <source>Surface drainage: device</source>
         <translation>Drenagem superficial: dispositivo</translation>
     </message>
-<message>
-        <source>Riprap stones (solid)</source>
-        <translation>Pedra de mão (sólido)</translation>
-    </message>
-    <message>
-        <source>Lining: grass, soil (solid)</source>
-        <translation>Revestimento: grama, solo (sólido)</translation>
-    </message>
-    </context>
+</context>
 <context>
     <name>drainage</name>
     <message>
@@ -21740,6 +22480,10 @@ Area: {Area} m²</source>
         <translation>Planta (cm)</translation>
     </message>
     <message>
+        <source>-SURFACEDRAINAGE: type the device code after the command, for example STC 100-20.</source>
+        <translation>-SURFACEDRAINAGE: digite o código do dispositivo depois do comando, por exemplo STC 100-20.</translation>
+    </message>
+    <message>
         <source>EDITSURFACEDRAIN: select a surface drainage device first.</source>
         <translation>EDITSURFACEDRAIN: selecione antes um dispositivo de drenagem superficial.</translation>
     </message>
@@ -21890,10 +22634,6 @@ Area: {Area} m²</source>
     <message>
         <source>Select the line, polyline or alignment of the %1:</source>
         <translation>Selecione a linha, polilinha ou alinhamento do %1:</translation>
-    </message>
-<message>
-        <source>-SURFACEDRAINAGE: type the device code after the command, for example STC 100-20.</source>
-        <translation>-SURFACEDRAINAGE: digite o código do dispositivo depois do comando, por exemplo STC 100-20.</translation>
     </message>
     <message>
         <source>Against the drawing direction</source>
@@ -22504,6 +23244,305 @@ Area: {Area} m²</source>
     </message>
 </context>
 <context>
+    <name>layerstd</name>
+    <message>
+        <source>Annotation: civil object tables</source>
+        <translation>Anotação: tabelas dos objetos de civil</translation>
+    </message>
+    <message>
+        <source>Surface analysis: elevation bands</source>
+        <translation>Análise de superfície: faixas de cota</translation>
+    </message>
+    <message>
+        <source>Surface analysis: slope bands</source>
+        <translation>Análise de superfície: faixas de declividade</translation>
+    </message>
+    <message>
+        <source>Surface analysis: slope arrows</source>
+        <translation>Análise de superfície: setas de declividade</translation>
+    </message>
+    <message>
+        <source>Surface analysis: legend tables</source>
+        <translation>Análise de superfície: tabelas de legenda</translation>
+    </message>
+    <message>
+        <source>Surface analysis: water drop paths</source>
+        <translation>Análise de superfície: caminhos da gota d'água</translation>
+    </message>
+    <message>
+        <source>Surface: border</source>
+        <translation>Superfície: borda</translation>
+    </message>
+    <message>
+        <source>Surface: major contours</source>
+        <translation>Superfície: curvas de nível mestras</translation>
+    </message>
+    <message>
+        <source>Surface: minor contours</source>
+        <translation>Superfície: curvas de nível intermediárias</translation>
+    </message>
+    <message>
+        <source>Surface: triangles</source>
+        <translation>Superfície: triângulos</translation>
+    </message>
+    <message>
+        <source>Surface: contour labels</source>
+        <translation>Superfície: cotas das curvas de nível</translation>
+    </message>
+    <message>
+        <source>Surface: breaklines</source>
+        <translation>Superfície: linhas de quebra (breaklines)</translation>
+    </message>
+    <message>
+        <source>Survey points</source>
+        <translation>Pontos topográficos</translation>
+    </message>
+    <message>
+        <source>Survey points: number, elevation and description</source>
+        <translation>Pontos topográficos: número, cota e descrição</translation>
+    </message>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos (eixos)</translation>
+    </message>
+    <message>
+        <source>Alignments: stations and labels</source>
+        <translation>Alinhamentos: estacas e rótulos</translation>
+    </message>
+    <message>
+        <source>Edge of pavement</source>
+        <translation>Bordo da pista</translation>
+    </message>
+    <message>
+        <source>Shoulders</source>
+        <translation>Acostamentos</translation>
+    </message>
+    <message>
+        <source>Curbs and gutters</source>
+        <translation>Meio-fio e sarjeta</translation>
+    </message>
+    <message>
+        <source>Sidewalks and islands</source>
+        <translation>Calçadas e ilhas</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Profile: existing ground</source>
+        <translation>Perfil: terreno natural</translation>
+    </message>
+    <message>
+        <source>Profile: design grade</source>
+        <translation>Perfil: greide de projeto</translation>
+    </message>
+    <message>
+        <source>Profile view: frame and grid</source>
+        <translation>Vista de perfil: moldura e grade</translation>
+    </message>
+    <message>
+        <source>Profile view: texts</source>
+        <translation>Vista de perfil: textos</translation>
+    </message>
+    <message>
+        <source>Cross sections: sample lines</source>
+        <translation>Seções transversais: linhas de seção</translation>
+    </message>
+    <message>
+        <source>Cross sections: sample line labels</source>
+        <translation>Seções transversais: rótulos das linhas de seção</translation>
+    </message>
+    <message>
+        <source>Cross sections: design</source>
+        <translation>Seções transversais: projeto</translation>
+    </message>
+    <message>
+        <source>Cross sections: existing ground</source>
+        <translation>Seções transversais: terreno natural</translation>
+    </message>
+    <message>
+        <source>Cross sections: frame and grid</source>
+        <translation>Seções transversais: moldura e grade</translation>
+    </message>
+    <message>
+        <source>Cross sections: texts</source>
+        <translation>Seções transversais: textos</translation>
+    </message>
+    <message>
+        <source>Feature lines</source>
+        <translation>Linhas de feição (feature lines)</translation>
+    </message>
+    <message>
+        <source>Earthwork: cut slopes</source>
+        <translation>Terraplenagem: taludes de corte</translation>
+    </message>
+    <message>
+        <source>Earthwork: fill slopes</source>
+        <translation>Terraplenagem: taludes de aterro</translation>
+    </message>
+    <message>
+        <source>Earthwork: daylight lines (offsets)</source>
+        <translation>Terraplenagem: offsets</translation>
+    </message>
+    <message>
+        <source>Culverts</source>
+        <translation>Bueiros</translation>
+    </message>
+    <message>
+        <source>Culverts: headwalls and wings</source>
+        <translation>Bueiros: bocas e alas</translation>
+    </message>
+    <message>
+        <source>Culverts: labels</source>
+        <translation>Bueiros: rótulos</translation>
+    </message>
+    <message>
+        <source>Culverts: sample lines</source>
+        <translation>Bueiros: linhas de seção</translation>
+    </message>
+    <message>
+        <source>Culvert sections: frame and titles</source>
+        <translation>Seções dos bueiros: moldura e títulos</translation>
+    </message>
+    <message>
+        <source>Culvert sections: grid</source>
+        <translation>Seções dos bueiros: grade</translation>
+    </message>
+    <message>
+        <source>Culvert sections: existing ground</source>
+        <translation>Seções dos bueiros: terreno natural</translation>
+    </message>
+    <message>
+        <source>Culvert sections: road platform and fill</source>
+        <translation>Seções dos bueiros: plataforma e aterro</translation>
+    </message>
+    <message>
+        <source>Ditches, gutters and downdrains</source>
+        <translation>Valetas, sarjetas e descidas d'água</translation>
+    </message>
+    <message>
+        <source>Inlets and catch boxes</source>
+        <translation>Bocas de lobo e caixas coletoras</translation>
+    </message>
+    <message>
+        <source>Catchment areas</source>
+        <translation>Bacias de contribuição</translation>
+    </message>
+    <message>
+        <source>Pipe networks: pipes</source>
+        <translation>Redes: tubos</translation>
+    </message>
+    <message>
+        <source>Pipe networks: pipe labels</source>
+        <translation>Redes: rótulos dos tubos</translation>
+    </message>
+    <message>
+        <source>Pipe networks: manholes and structures</source>
+        <translation>Redes: poços de visita e estruturas</translation>
+    </message>
+    <message>
+        <source>Utilities: water supply</source>
+        <translation>Interferências: água</translation>
+    </message>
+    <message>
+        <source>Utilities: sanitary sewer</source>
+        <translation>Interferências: esgoto</translation>
+    </message>
+    <message>
+        <source>Utilities: power and lighting</source>
+        <translation>Interferências: energia e iluminação</translation>
+    </message>
+    <message>
+        <source>Utilities: telecommunications</source>
+        <translation>Interferências: telecomunicações</translation>
+    </message>
+    <message>
+        <source>Parcels</source>
+        <translation>Lotes</translation>
+    </message>
+    <message>
+        <source>Parcels: labels</source>
+        <translation>Lotes: rótulos</translation>
+    </message>
+    <message>
+        <source>Right of way</source>
+        <translation>Faixa de domínio</translation>
+    </message>
+    <message>
+        <source>Road signs</source>
+        <translation>Sinalização vertical (placas)</translation>
+    </message>
+    <message>
+        <source>Pavement markings</source>
+        <translation>Sinalização horizontal (pintura)</translation>
+    </message>
+    <message>
+        <source>Guardrails and barriers</source>
+        <translation>Defensas e barreiras</translation>
+    </message>
+    <message>
+        <source>Bridges and overpasses</source>
+        <translation>Pontes e viadutos</translation>
+    </message>
+    <message>
+        <source>Retaining walls</source>
+        <translation>Muros de contenção</translation>
+    </message>
+    <message>
+        <source>Existing: buildings</source>
+        <translation>Cadastro: edificações</translation>
+    </message>
+    <message>
+        <source>Existing: fences</source>
+        <translation>Cadastro: cercas</translation>
+    </message>
+    <message>
+        <source>Existing: vegetation</source>
+        <translation>Cadastro: vegetação</translation>
+    </message>
+    <message>
+        <source>Existing: rivers, streams and lakes</source>
+        <translation>Cadastro: rios, córregos e lagos</translation>
+    </message>
+    <message>
+        <source>Annotation: texts and notes</source>
+        <translation>Anotação: textos e notas</translation>
+    </message>
+    <message>
+        <source>Annotation: dimensions</source>
+        <translation>Anotação: cotas</translation>
+    </message>
+    <message>
+        <source>Annotation: sheet border and title block</source>
+        <translation>Anotação: moldura da folha e carimbo</translation>
+    </message>
+    <message>
+        <source>Annotation: viewports (not plotted)</source>
+        <translation>Anotação: viewports (não imprime)</translation>
+    </message>
+<message>
+        <source>Surface drainage: flow line and arrows</source>
+        <translation>Drenagem superficial: linha de fluxo e setas</translation>
+    </message>
+    <message>
+        <source>Surface drainage: labels</source>
+        <translation>Drenagem superficial: rótulos</translation>
+    </message>
+    <message>
+        <source>Surface drainage: concrete (3D)</source>
+        <translation>Drenagem superficial: concreto (3D)</translation>
+    </message>
+    <message>
+        <source>Surface drainage: grass and soil (3D)</source>
+        <translation>Drenagem superficial: grama e solo (3D)</translation>
+    </message>
+    <message>
+        <source>Surface drainage: stones (3D)</source>
+        <translation>Drenagem superficial: pedras (3D)</translation>
+    </message>
+    </context>
+<context>
     <name>modify</name>
     <message>
         <source>The lines are parallel.</source>
@@ -22624,6 +23663,621 @@ Area: {Area} m²</source>
     <message>
         <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
         <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+</context>
+<context>
+    <name>sections</name>
+    <message>
+        <source>Sample Line Group</source>
+        <translation>Grupo de sample lines</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source> (not found)</source>
+        <translation> (não encontrado)</translation>
+    </message>
+    <message>
+        <source>Sample lines</source>
+        <translation>Sample lines</translation>
+    </message>
+    <message>
+        <source>Sampled surfaces</source>
+        <translation>Superfícies amostradas</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Width left</source>
+        <translation>Largura à esquerda</translation>
+    </message>
+    <message>
+        <source>Width right</source>
+        <translation>Largura à direita</translation>
+    </message>
+    <message>
+        <source>Minimum elevation</source>
+        <translation>Cota mínima</translation>
+    </message>
+    <message>
+        <source>Maximum elevation</source>
+        <translation>Cota máxima</translation>
+    </message>
+    <message>
+        <source>Grade elevation</source>
+        <translation>Cota do greide</translation>
+    </message>
+    <message>
+        <source>Elevation on the centerline: %1</source>
+        <translation>Cota no eixo: %1</translation>
+    </message>
+</context>
+<context>
+    <name>linkeddata</name>
+    <message>
+        <source>Surfaces</source>
+        <translation>Superfícies</translation>
+    </message>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos</translation>
+    </message>
+    <message>
+        <source>Pipe Networks</source>
+        <translation>Redes de Tubos</translation>
+    </message>
+    <message>
+        <source>Pressure Networks</source>
+        <translation>Redes de Pressão</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Sample Line Groups</source>
+        <translation>Grupos de Sample Lines</translation>
+    </message>
+    <message>
+        <source>View Frame Groups</source>
+        <translation>Grupos de View Frames</translation>
+    </message>
+    <message>
+        <source>the folder does not exist</source>
+        <translation>a pasta não existe</translation>
+    </message>
+    <message>
+        <source>no permission to write in the folder</source>
+        <translation>sem permissão para gravar na pasta</translation>
+    </message>
+    <message>
+        <source>this is not a Linked Data file</source>
+        <translation>este não é um arquivo do Linked Data</translation>
+    </message>
+    <message>
+        <source>the file is damaged</source>
+        <translation>o arquivo está danificado</translation>
+    </message>
+    <message>
+        <source>%1: the project already has one with this name, from %2 (%3)</source>
+        <translation>%1: o projeto já tem um com este nome, de %2 (%3)</translation>
+    </message>
+    <message>
+        <source>rev %1, %2, %3</source>
+        <translation>rev %1, %2, %3</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informação</translation>
+    </message>
+    <message>
+        <source>Project folder shared by the team</source>
+        <translation>Pasta do projeto, comum à equipe</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not use %1: %2.</source>
+        <translation>Linked Data: não foi possível usar %1: %2.</translation>
+    </message>
+    <message>
+        <source>Could not use this folder:
+%1
+
+%2</source>
+        <translation>Não foi possível usar esta pasta:
+%1
+
+%2</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder %1.</source>
+        <translation>Linked Data: pasta do projeto %1.</translation>
+    </message>
+    <message>
+        <source>Set Project Folder</source>
+        <translation>Definir Pasta do Projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing shares or references objects of the project, so it stays associated.</source>
+        <translation>Linked Data: este desenho compartilha ou referencia objetos do projeto, por isso continua associado.</translation>
+    </message>
+    <message>
+        <source>Associate Project</source>
+        <translation>Associar Projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing is associated to %1.</source>
+        <translation>Linked Data: este desenho está associado a %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing is no longer associated to a project.</source>
+        <translation>Linked Data: este desenho não está mais associado a um projeto.</translation>
+    </message>
+    <message>
+        <source>Already shared (%1)</source>
+        <translation>Já compartilhado (%1)</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing has no surfaces, alignments or pipe networks of its own to share.</source>
+        <translation>Linked Data: este desenho não tem superfícies, alinhamentos ou redes de tubos próprios para compartilhar.</translation>
+    </message>
+    <message>
+        <source>Create Linked Data</source>
+        <translation>Criar Linked Data</translation>
+    </message>
+    <message>
+        <source>Choose the objects to share in %1. The drawing is saved now, and each time you save it the team gets the new version. Profiles go along with their alignment.</source>
+        <translation>Escolha os objetos para compartilhar em %1. O desenho é salvo agora e, cada vez que você salvar, a equipe recebe a versão nova. Os perfis vão junto com o alinhamento.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Compartilhar</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing to share.</source>
+        <translation>Linked Data: nada para compartilhar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: save the drawing as .im3d first.</source>
+        <translation>Linked Data: salve antes o desenho como .im3d.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" was not shared: the project already has one with this name, from %2 (%3). Rename yours first.</source>
+        <translation>Linked Data: "%1" não foi compartilhado: o projeto já tem um com este nome, de %2 (%3). Mude antes o nome do seu.</translation>
+    </message>
+    <message>
+        <source>"%1" is shared from another drawing:
+%2
+
+Share it from this drawing from now on?</source>
+        <translation>"%1" é compartilhado por outro desenho:
+%2
+
+Compartilhar a partir deste desenho de agora em diante?</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder not found (%1). The team did not get this version; save again when the folder is available.</source>
+        <translation>Linked Data: pasta do projeto não encontrada (%1). A equipe não recebeu esta versão; salve de novo quando a pasta estiver disponível.</translation>
+    </message>
+    <message>
+        <source>Linked Data: shared %1.</source>
+        <translation>Linked Data: compartilhado %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: new version for the team: %1.</source>
+        <translation>Linked Data: versão nova para a equipe: %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: no longer in this drawing: %1. Who references them keeps the last version.</source>
+        <translation>Linked Data: não está mais neste desenho: %1. Quem usa a referência fica com a última versão.</translation>
+    </message>
+    <message>
+        <source>Linked Data: %1 still come from the original drawing, not from this copy. To share them from here, use Create Linked Data.</source>
+        <translation>Linked Data: %1 continua vindo do desenho original, não desta cópia. Para compartilhar a partir daqui, use Criar Linked Data.</translation>
+    </message>
+    <message>
+        <source>Linked Data: not shared: %1.</source>
+        <translation>Linked Data: não compartilhado: %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: go to the Model tab first.</source>
+        <translation>Linked Data: vá antes para a aba Model.</translation>
+    </message>
+    <message>
+        <source>From this drawing</source>
+        <translation>Deste desenho</translation>
+    </message>
+    <message>
+        <source>Already referenced</source>
+        <translation>Já referenciado</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing was shared in %1 yet.</source>
+        <translation>Linked Data: nada foi compartilhado em %1 ainda.</translation>
+    </message>
+    <message>
+        <source>Create Reference</source>
+        <translation>Criar Referência</translation>
+    </message>
+    <message>
+        <source>Choose the objects to bring to this drawing. They are updated when the person who made them saves.</source>
+        <translation>Escolha os objetos para trazer a este desenho. Eles são atualizados quando a pessoa que os fez salvar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing to reference.</source>
+        <translation>Linked Data: nada para referenciar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" comes from this drawing.</source>
+        <translation>Linked Data: "%1" vem deste desenho.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" was not referenced: this drawing already has an object with this name.</source>
+        <translation>Linked Data: "%1" não foi referenciado: este desenho já tem um objeto com este nome.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" is in %2 and this drawing is in %3.</source>
+        <translation>Linked Data: "%1" está em %2 e este desenho está em %3.</translation>
+    </message>
+    <message>
+        <source>"%1" is in %2 and this drawing is in %3.
+The object keeps its own coordinates and may appear in the wrong place. Reference it anyway?</source>
+        <translation>"%1" está em %2 e este desenho está em %3.
+O objeto mantém as coordenadas dele e pode aparecer no lugar errado. Referenciar mesmo assim?</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not read "%1": %2.</source>
+        <translation>Linked Data: não foi possível ler "%1": %2.</translation>
+    </message>
+    <message>
+        <source>Linked Data: referenced %1. They are updated when the person who made them saves.</source>
+        <translation>Linked Data: referenciado %1. Atualiza quando a pessoa que fez salvar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder not found.</source>
+        <translation>Linked Data: pasta do projeto não encontrada.</translation>
+    </message>
+    <message>
+        <source>Linked Data: everything is up to date.</source>
+        <translation>Linked Data: tudo está atualizado.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" now has a profile with the same name as yours; yours is "%2".</source>
+        <translation>Linked Data: "%1" agora tem um perfil com o mesmo nome do seu; o seu é "%2".</translation>
+    </message>
+    <message>
+        <source>Synchronize Linked Data</source>
+        <translation>Sincronizar Linked Data</translation>
+    </message>
+    <message>
+        <source>Linked Data updated: %1.</source>
+        <translation>Linked Data atualizado: %1.</translation>
+    </message>
+    <message>
+        <source>Promote Reference</source>
+        <translation>Tornar Local</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" now belongs to this drawing and no longer follows the original.</source>
+        <translation>Linked Data: "%1" agora é deste desenho e não acompanha mais o original.</translation>
+    </message>
+    <message>
+        <source>Linked Data</source>
+        <translation>Linked Data</translation>
+    </message>
+    <message>
+        <source>%1 (associated)</source>
+        <translation>%1 (associado)</translation>
+    </message>
+    <message>
+        <source>Right-click to set the project folder</source>
+        <translation>Clique com o botão direito para definir a pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Folder not found: %1</source>
+        <translation>Pasta não encontrada: %1</translation>
+    </message>
+    <message>
+        <source>Deleted in the original drawing</source>
+        <translation>Apagado no desenho original</translation>
+    </message>
+    <message>
+        <source>Referenced, update available</source>
+        <translation>Referenciado, há atualização</translation>
+    </message>
+    <message>
+        <source>Referenced, up to date</source>
+        <translation>Referenciado, atualizado</translation>
+    </message>
+    <message>
+        <source>Not referenced</source>
+        <translation>Não referenciado</translation>
+    </message>
+    <message>
+        <source>Original drawing: %1</source>
+        <translation>Desenho original: %1</translation>
+    </message>
+    <message>
+        <source>Not found in the project folder</source>
+        <translation>Não encontrado na pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data reference: edited only in the original drawing</source>
+        <translation>Referência do Linked Data: só é editada no desenho original</translation>
+    </message>
+    <message>
+        <source>Set Project Folder...</source>
+        <translation>Definir Pasta do Projeto...</translation>
+    </message>
+    <message>
+        <source>Associate Project to Current Drawing</source>
+        <translation>Associar Projeto ao Desenho Atual</translation>
+    </message>
+    <message>
+        <source>Create Linked Data...</source>
+        <translation>Criar Linked Data...</translation>
+    </message>
+    <message>
+        <source>Create Reference...</source>
+        <translation>Criar Referência...</translation>
+    </message>
+    <message>
+        <source>Synchronize</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Synchronize Automatically</source>
+        <translation>Sincronizar Automaticamente</translation>
+    </message>
+    <message>
+        <source>Open Project Folder</source>
+        <translation>Abrir Pasta do Projeto</translation>
+    </message>
+    <message>
+        <source>Zoom to</source>
+        <translation>Zoom até</translation>
+    </message>
+    <message>
+        <source>Promote (stop following the original)</source>
+        <translation>Tornar local (deixa de acompanhar o original)</translation>
+    </message>
+    <message>
+        <source>Open Original Drawing</source>
+        <translation>Abrir Desenho Original</translation>
+    </message>
+    <message>
+        <source>Remove from Linked Data...</source>
+        <translation>Tirar do Linked Data...</translation>
+    </message>
+    <message>
+        <source>Stop sharing "%1" (shared by %2) with the whole team?
+
+The object stays in the original drawing and in the drawings that reference it, but these no longer get new versions.</source>
+        <translation>Parar de compartilhar "%1" (compartilhado por %2) com toda a equipe?
+
+O objeto continua no desenho original e nos desenhos que o referenciam, mas estes não recebem mais versões novas.</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not remove "%1".</source>
+        <translation>Linked Data: não foi possível tirar "%1".</translation>
+    </message>
+    <message>
+        <source>Share in Linked Data</source>
+        <translation>Compartilhar no Linked Data</translation>
+    </message>
+</context>
+<context>
+    <name>annotations</name>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>Alignment: segment (tangent or curve)</source>
+        <translation>Alinhamento: trecho (tangente ou curva)</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>Parcel areas</source>
+        <translation>Áreas dos lotes</translation>
+    </message>
+    <message>
+        <source>Alignment segments (tangents and curves)</source>
+        <translation>Trechos do alinhamento (tangentes e curvas)</translation>
+    </message>
+    <message>
+        <source>Surface elevation ranges</source>
+        <translation>Faixas de cota da superfície</translation>
+    </message>
+    <message>
+        <source>Surface slope ranges</source>
+        <translation>Faixas de declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Cota</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nº</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fim</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Azimuth / Delta</source>
+        <translation>Azimute / AC</translation>
+    </message>
+    <message>
+        <source> R</source>
+        <translation> D</translation>
+    </message>
+    <message>
+        <source> L</source>
+        <translation> E</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>% of area</source>
+        <translation>% da área</translation>
+    </message>
+    <message>
+        <source>Slopes - %1</source>
+        <translation>Declividades - %1</translation>
+    </message>
+    <message>
+        <source>Elevations - %1</source>
+        <translation>Cotas - %1</translation>
     </message>
 </context>
 </TS>

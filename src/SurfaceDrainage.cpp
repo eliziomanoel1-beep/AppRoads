@@ -573,6 +573,7 @@ std::vector<Device> parseCatalog(const QByteArray& json, QString* source)
             d.linear = f.value(QStringLiteral("tipo")).toString() != QLatin1String("ponto");
             d.dims = pairsOf(o.value(QStringLiteral("medidas")));
             d.quantities = pairsOf(o.value(QStringLiteral("consumos")));
+            d.outletAhead = f.value(QStringLiteral("saida")).toString() == QLatin1String("sentido");
             d.normal = o.value(QStringLiteral("normal")).toBool();
             const QJsonArray inv = o.value(QStringLiteral("fundo")).toArray();
             d.invertX = inv.at(0).toDouble();
@@ -769,12 +770,6 @@ Measure measure(const Drain& d, const landxml::Tin* tin)
     return m;
 }
 
-const std::vector<landxml::LayerSpec>& layers()
-{
-    static const std::vector<landxml::LayerSpec> list = {{kLayer, 9, true}, {kLayerFlow, 5, true}, {kLayerText, 7, true}, {kLayerLining, 3, true}, {kLayerStone, 252, true}};
-    return list;
-}
-
 void registerStyles()
 {
     using namespace civilstyle;
@@ -791,7 +786,7 @@ void registerStyles()
     k.components = {{QStringLiteral("outline"), QT_TRANSLATE_NOOP("civilstyle", "Outline"), kLayer, true, QStringLiteral("plan")},
                     {QStringLiteral("invert"), QT_TRANSLATE_NOOP("civilstyle", "Flow line"), kLayerFlow, true, QStringLiteral("plan")},
                     {QStringLiteral("arrows"), QT_TRANSLATE_NOOP("civilstyle", "Flow arrows"), kLayerFlow, true, QStringLiteral("plan")},
-                    {QStringLiteral("model.concrete"), QT_TRANSLATE_NOOP("civilstyle", "Concrete (solid)"), kLayer, true, QStringLiteral("model")},
+                    {QStringLiteral("model.concrete"), QT_TRANSLATE_NOOP("civilstyle", "Concrete (solid)"), kLayerConcrete, true, QStringLiteral("model")},
                     {QStringLiteral("model.stone"), QT_TRANSLATE_NOOP("civilstyle", "Riprap stones (solid)"), kLayerStone, true, QStringLiteral("model")},
                     {QStringLiteral("model.lining"), QT_TRANSLATE_NOOP("civilstyle", "Lining: grass, soil (solid)"), kLayerLining, true, QStringLiteral("model")}};
     k.labelSlots = {{QStringLiteral("device"), QT_TRANSLATE_NOOP("civilstyle", "Device label"), kLabelKind}};
@@ -832,10 +827,14 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     obj->source = xml;
     obj->ownModel = true;
     obj->useSnapItems = true;
-    obj->props.layer = kLayer;
+    // Entradas e caixas coletoras têm layer próprio; quem trocou o layer no estilo fica com o do estilo.
+    const bool inlet = dev && (dev->family.startsWith(QLatin1String("EDA")) || dev->family.startsWith(QLatin1String("CC")));
+    obj->props.layer = inlet ? kLayerInlet : kLayer;
     obj->xinfo = landxml::tag(file) + QLatin1Char('|') + d.name;
     auto plan = [&](std::shared_ptr<Entity> e, const char* key, bool snap = false) {
         if (auto p = civilstyle::apply(std::move(e), style, QString::fromLatin1(key))) {
+            if (inlet && p->props.layer == kLayer)
+                p->props.layer = kLayerInlet;
             if (snap)
                 obj->snapItems.push_back(obj->items.size());
             obj->items.push_back(p);
@@ -943,6 +942,11 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
         const V3 o = path.front();
         const double c = std::cos(d.direction), s = std::sin(d.direction), side = d.flip ? -1.0 : 1.0;
         auto at = [&](double x, double y, double z) {
+            if (dev->outletAhead) {
+                const double t = x;
+                x = y;
+                y = -t;
+            }
             x /= 100;
             y *= side / 100;
             return V3{o.x + c * x - s * y, o.y + s * x + c * y, o.z + z / 100};

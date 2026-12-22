@@ -22,11 +22,14 @@
 namespace surfdrain {
 
 inline const QString kCollection = QStringLiteral("InfoModelSurfaceDrainage");
-inline const QString kLayer = QStringLiteral("C-DRAI-SURF");         // contorno e corpo
-inline const QString kLayerFlow = QStringLiteral("C-DRAI-SURF-FLOW"); // linha de fundo e setas
-inline const QString kLayerText = QStringLiteral("C-DRAI-SURF-TEXT");
-inline const QString kLayerLining = QStringLiteral("C-DRAI-SURF-LINI"); // grama, solo
-inline const QString kLayerStone = QStringLiteral("C-DRAI-SURF-STON");  // pedra de mão
+// Nomes, cores e espessuras: padrão de layers (LayerStandard.cpp).
+inline const QString kLayer = QStringLiteral("IM-DRAI-DTCH");              // contorno: valetas, sarjetas, descidas
+inline const QString kLayerInlet = QStringLiteral("IM-DRAI-INLT");         // contorno: entradas e caixas coletoras
+inline const QString kLayerFlow = QStringLiteral("IM-DRAI-DTCH-FLOW");     // linha de fundo e setas
+inline const QString kLayerText = QStringLiteral("IM-DRAI-DTCH-TEXT");
+inline const QString kLayerConcrete = QStringLiteral("IM-DRAI-DTCH-CONC"); // corpo 3D de concreto
+inline const QString kLayerLining = QStringLiteral("IM-DRAI-DTCH-LINI");   // corpo 3D de grama e solo
+inline const QString kLayerStone = QStringLiteral("IM-DRAI-DTCH-STON");    // corpo 3D de pedra de mão
 inline const QString kStyleKind = QStringLiteral("SurfaceDrain");
 inline const QString kLabelKind = QStringLiteral("Label.SurfaceDrain");
 
@@ -71,6 +74,7 @@ struct Device
     std::vector<std::pair<QString, double>> quantities; // "Concreto fck 20 MPa (m³)": por metro ou por unidade
     std::vector<Part> parts;
     bool normal = false;         // linear: alturas medidas na perpendicular ao talude (descidas rápidas)
+    bool outletAhead = false;    // ponto: o eixo y da peça (saída do bueiro) fica no sentido do fluxo
     double invertX = 0.0, invertZ = 0.0; // fundo (cm), para a linha de fluxo e as cotas
 };
 std::vector<Device> parseCatalog(const QByteArray& json, QString* source = nullptr);
@@ -116,7 +120,6 @@ Measure measure(const Drain& d, const landxml::Tin* tin);
 
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil, bool solids = true);
 landxml::Node summary(const QString& file, const QByteArray& xml);
-const std::vector<landxml::LayerSpec>& layers();
 void registerStyles(); // tipo de objeto e de label no editor de estilos (uma vez, na partida)
 
 // Alças: linear, um por vértice e um no meio de cada trecho (cria um vértice); point, posição e giro.

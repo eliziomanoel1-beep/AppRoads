@@ -3,6 +3,7 @@
 #include <set>
 
 #include "Boundary.h"
+#include "LayerStandard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -708,16 +709,10 @@ bool Document::setLayers(const std::vector<Layer>& layers, const QString& curren
     if (!renames.empty()) {
         rewriteAll(tables,
                    [&renames](const Entity& e) -> std::shared_ptr<Entity> {
-                       for (const auto& [from, to] : renames) {
-                           if (sameName(e.props.layer, from)) {
-                               std::shared_ptr<Entity> copy = e.clone();
-                               copy->props.layer = to;
-                               return copy;
-                           }
-                       }
-                       return nullptr;
+                       return layerstd::renamed(e, renames);
                    },
                    changes);
+        layerstd::noteRenames(tables.civil, renames);
     }
     commit(std::move(changes), tables, description);
     return true;
@@ -959,14 +954,17 @@ QString Document::matchingLayerState() const
 
 bool Document::isLayerUsed(const QString& name) const
 {
-    for (const auto& [id, e] : m_entities)
-        if (sameName(e->props.layer, name))
+    bool used = false;
+    const auto check = [&](const QString& layer) { used = used || sameName(layer, name); };
+    for (const auto& [id, e] : m_entities) {
+        layerstd::forEachLayer(*e, check);
+        if (used)
             return true;
+    }
     for (const auto& [key, def] : m_tables.blocks)
         for (const EntityPtr& e : def->entities)
-            if (sameName(e->props.layer, name))
-                return true;
-    return false;
+            layerstd::forEachLayer(*e, check);
+    return used;
 }
 
 void Document::setTempHidden(const std::vector<EntityPtr>& hidden)
@@ -1882,14 +1880,15 @@ std::pair<int, int> Document::purge()
 
     int layersRemoved = 0;
     std::vector<Layer> kept;
+    std::set<QString> inUse; // também os das partes dos objetos de civil
+    const auto note = [&](const QString& layer) { inUse.insert(layer.toUpper()); };
+    for (const auto& [id, e] : m_entities)
+        layerstd::forEachLayer(*e, note);
+    for (const auto& [key, def] : tables.blocks)
+        for (const EntityPtr& e : def->entities)
+            layerstd::forEachLayer(*e, note);
     for (const Layer& l : tables.layers) {
-        bool used = l.name == QLatin1String("0") || sameName(l.name, tables.currentLayer);
-        for (const auto& [id, e] : m_entities)
-            used = used || sameName(e->props.layer, l.name);
-        for (const auto& [key, def] : tables.blocks)
-            for (const EntityPtr& e : def->entities)
-                used = used || sameName(e->props.layer, l.name);
-        if (used)
+        if (l.name == QLatin1String("0") || sameName(l.name, tables.currentLayer) || inUse.count(l.name.toUpper()))
             kept.push_back(l);
         else
             ++layersRemoved;

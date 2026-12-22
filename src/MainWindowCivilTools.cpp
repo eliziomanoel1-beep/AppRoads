@@ -6,13 +6,17 @@
 
 #include "CivilDesign.h"
 #include "CivilEntity.h"
+#include "CivilSections.h"
 #include "CivilStyles.h"
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
 #include "SurfaceDrainage.h"
 #include "DrawingView.h"
+#include "CivilAnnotations.h"
 #include "LandXml.h"
+#include "LayerStandard.h"
+#include "LinkedData.h"
 #include "ToolManager.h"
 
 #include <QApplication>
@@ -142,8 +146,15 @@ QString MainWindow::selectedCivilFile(const QString& kind) const
     return QString();
 }
 
-void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const QString& what, bool zoom)
+bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const QString& what, bool zoom)
 {
+    // Linked Data: o que é referência só muda no desenho de origem.
+    std::map<QString, QByteArray> changes = wanted;
+    if (const QStringList linked = linkeddata::guard(m_doc->civilData(), changes); !linked.isEmpty()) {
+        m_commandLine->print(tr("%1: not changed. %2 is a Linked Data reference: edit it in the original drawing, or use Promote to make it part of this one.")
+                                 .arg(what, linked.join(QStringLiteral(", "))));
+        return false;
+    }
     showDrawing();
     auto civil = m_doc->civilData();
     std::set<QString> files;
@@ -218,6 +229,21 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         if (isProfileView(xml) && profileViewOf(xml, v) && (surfaceChanged || files.count(v.alignmentFile)))
             files.insert(file);
     }
+    // Sample lines e vistas de seção: refeitas quando o alinhamento ou uma superfície amostrada mudam.
+    for (const auto& [file, xml] : civil) {
+        sections::Group sg;
+        if (sections::isGroup(xml) && sections::fromXml(xml, sg)) {
+            bool dep = files.count(sg.alignmentFile) > 0;
+            for (const QString& s : sg.surfaceFiles)
+                dep = dep || files.count(s) > 0;
+            if (dep)
+                files.insert(file);
+        }
+    }
+    // Rótulos avulsos e tabelas: refeitos quando o objeto a que se referem muda.
+    for (const auto& [file, xml] : civil)
+        if (annotations::dependsOn(xml, files))
+            files.insert(file);
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
     for (const QString& f : files) {
@@ -252,21 +278,15 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
             add.push_back(std::move(e));
         }
     }
-    // Layers do civil, se ainda não existem.
+    // Layers que os objetos usam e que não existem (os apagados pelo usuário não voltam à toa).
     std::vector<Layer> layers = m_doc->layers();
-    bool newLayers = false;
-    for (const landxml::LayerSpec& s : landxml::layers()) {
-        if (std::any_of(layers.begin(), layers.end(), [&](const Layer& l) { return l.name.compare(s.name, Qt::CaseInsensitive) == 0; }))
-            continue;
-        Layer l;
-        l.name = s.name;
-        l.color = Color::fromIndex(s.color);
-        l.on = s.on;
-        layers.push_back(l);
-        newLayers = true;
-    }
+    bool newLayers = layerstd::addMissing(layers, add, &civil) > 0;
+    const auto layerNames = layerstd::names(&civil);
+    std::set<QString> on;
+    for (const QString& n : layersOn)
+        on.insert(layerstd::mapped(n, layerNames).toUpper());
     for (Layer& l : layers)
-        if (layersOn.count(l.name.toUpper()) && (!l.on || l.frozen)) {
+        if (on.count(l.name.toUpper()) && (!l.on || l.frozen)) {
             l.on = true;
             l.frozen = false;
             newLayers = true;
@@ -279,6 +299,7 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
     m_doc->endUndoGroup();
     if (zoom && box.minX <= box.maxX)
         m_view->zoomToBox(box);
+    return true;
 }
 
 bool MainWindow::civilCommand(const QString& name, const QString& args)
@@ -331,6 +352,34 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civObjectStyle(QString(), false);
     else if (is({"EDITOBJECTSTYLE", "EDITARESTILOOBJETO"}))
         civObjectStyle(QString(), true);
+    else if (is({"CREATESAMPLELINES", "CRIARSAMPLELINES"}))
+        civCreateSampleLines();
+    else if (is({"EDITSAMPLELINES", "EDITARSAMPLELINES"}))
+        civEditSampleLines();
+    else if (is({"CREATESECTIONVIEW", "CRIARVISTASECAO"}))
+        civCreateSectionViews(false);
+    else if (is({"CREATEMULTIPLESECTIONVIEW", "CRIARVISTASSECAO"}))
+        civCreateSectionViews(true);
+    else if (is({"EDITSECTIONVIEW", "EDITARVISTASECAO"}))
+        civEditSectionView();
+    else if (is({"CREATEPARCELFROMOBJECTS", "LOTEDEOBJETOS"}))
+        civParcelsFromObjects();
+    else if (is({"CREATEPARCELBYLAYOUT", "CRIARLOTE"}))
+        civParcelByLayout();
+    else if (is({"EDITPARCEL", "EDITARLOTE"}))
+        civEditParcel();
+    else if (is({"ANALYZESURFACE", "ANALISARSUPERFICIE"}))
+        civAnalyzeSurface();
+    else if (is({"WATERDROP", "GOTADAGUA"}))
+        civWaterDrop();
+    else if (is({"ADDLABELS", "ADICIONARROTULOS"}))
+        civAddLabels();
+    else if (is({"ADDTABLES", "ADICIONARTABELAS"}))
+        civAddTables();
+    else if (is({"INQUIRYTOOL", "CONSULTAR"}))
+        civInquiry();
+    else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
+        civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))
         civEditLabels(QString());
     else
@@ -729,7 +778,8 @@ void MainWindow::civEditPoints()
             ++it;
     }
     if (!changes.empty())
-        applyCivil(changes, tr("Edit Points"), false);
+        if (!applyCivil(changes, tr("Edit Points"), false))
+            return;
     m_commandLine->print(tr("Points updated."));
 }
 
@@ -1003,8 +1053,10 @@ void MainWindow::civEditSurface()
             changes[oldFile] = QByteArray();
         changes[newFile] = civilstyle::carry(m_doc->civilData().at(oldFile), surfaceXml(m));
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        applyCivil(changes, tr("Edit Surface"), false);
+        const bool done = applyCivil(changes, tr("Edit Surface"), false);
         QApplication::restoreOverrideCursor();
+        if (!done)
+            return;
         m_commandLine->print(tr("Surface \"%1\": %2 points, %3 triangles.").arg(m.name).arg(m.pts.size()).arg(m.tris.size()));
     };
     if (!removeWindow->isChecked()) {
@@ -1385,7 +1437,8 @@ void MainWindow::civEditAlignment()
         }
     }
     changes[newFile] = xml;
-    applyCivil(changes, tr("Edit Alignment"), false);
+    if (!applyCivil(changes, tr("Edit Alignment"), false))
+        return;
     m_commandLine->print(tr("Alignment \"%1\" updated: length %2 m.").arg(a.name, QString::number(a.length(), 'f', 3)));
 }
 
@@ -1452,7 +1505,8 @@ void MainWindow::civSurfaceProfile()
     QApplication::restoreOverrideCursor();
     if (made.isEmpty())
         return;
-    applyCivil({{file, xml}}, tr("Create Surface Profile"), false);
+    if (!applyCivil({{file, xml}}, tr("Create Surface Profile"), false))
+        return;
     m_commandLine->print(tr("Profile(s) created: %1.").arg(made.join(QStringLiteral(", "))));
     // Já existe vista para este alinhamento? Ela foi refeita. Senão, coloca uma nova.
     bool hasView = false;
@@ -1675,7 +1729,8 @@ void MainWindow::civProfileLayout()
         }
         st->pvis.front().len = st->pvis.back().len = 0;
         const QByteArray xml = withDesignProfile(m_doc->civilData().at(st->view.alignmentFile), st->name, st->pvis);
-        applyCivil({{st->view.alignmentFile, xml}}, tr("Create Design Profile"), false);
+        if (!applyCivil({{st->view.alignmentFile, xml}}, tr("Create Design Profile"), false))
+            return;
         m_commandLine->print(tr("Design profile \"%1\" created with %n PVI(s).", nullptr, int(st->pvis.size())).arg(st->name));
     };
     pick.preview = [st](const WorldPoint& cursor, std::vector<EntityPtr>& out) {
@@ -1788,7 +1843,8 @@ void MainWindow::civEditProfile()
     }
     pv.front().len = pv.back().len = 0;
     const QStringList d = which->currentData().toStringList();
-    applyCivil({{d.value(0), withDesignProfile(m_doc->civilData().at(d.value(0)), d.value(1), pv)}}, tr("Edit Profile"), false);
+    if (!applyCivil({{d.value(0), withDesignProfile(m_doc->civilData().at(d.value(0)), d.value(1), pv)}}, tr("Edit Profile"), false))
+        return;
     m_commandLine->print(tr("Profile \"%1\" updated.").arg(d.value(1)));
 }
 

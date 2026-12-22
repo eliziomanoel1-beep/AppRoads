@@ -180,6 +180,8 @@ bool MainWindow::runSurfaceDrainageCommand(const QString& name, const QString& a
 {
     if (name == QLatin1String("SURFACEDRAINAGE") || name == QLatin1String("DRENAGEMSUPERFICIAL")) {
         surfaceDrainLibrary(args.trimmed(), 0); // args: grupo, família ou dispositivo
+    } else if (name == QLatin1String("CREATECOLLECTORBOX") || name == QLatin1String("CAIXATALVEGUE")) {
+        surfaceDrainLibrary(QStringLiteral("CCT A"), 0);
     } else if (name == QLatin1String("-SURFACEDRAINAGE") || name == QLatin1String("-DRENAGEMSUPERFICIAL")) {
         // Direto na linha de comando, sem a janela: -SURFACEDRAINAGE STC 100-20
         const surfdrain::Device* dev = surfdrain::device(args.trimmed());

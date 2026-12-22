@@ -34,6 +34,7 @@
 #include "OsnapDialog.h"
 #include "OptionsDialog.h"
 #include "AppOptions.h"
+#include "LayerStandard.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
 #include "TextEditor.h"
@@ -702,7 +703,7 @@ void MainWindow::createMenus()
     exportAll->addAction(tr("DXF..."), this, [this] { runFromMenu(QStringLiteral("DXFOUT")); });
     exportAll->addAction(tr("STEP (3D solids)..."), this, [this] { runFromMenu(QStringLiteral("STEPOUT")); });
     exportAll->addAction(tr("STL (3D solids and surfaces)..."), this, [this] { runFromMenu(QStringLiteral("STLOUT")); });
-    exportAll->addAction(tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
+    exportAll->addAction(Icons::get(QStringLiteral("ifc")), tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
     exportAll->addAction(tr("LandXML (civil data)..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLOUT")); });
     exportAll->addAction(tr("GIS: Shapefile, GeoPackage, KML, GeoJSON..."), this, [this] { runFromMenu(QStringLiteral("MAPEXPORT")); });
     exportAll->addSeparator();
@@ -1169,6 +1170,7 @@ void MainWindow::createStatusBar()
 
 void MainWindow::updateCursorLabel(double east, double north)
 {
+    updateStationTracker(east, north);
     const QLocale locale;
     if (m_doc->currentSpace() != 0 && !m_doc->activeViewport()) {
         m_coordLabel->setText(tr("X: %1   Y: %2 mm (sheet)").arg(locale.toString(east, 'f', 1), locale.toString(north, 'f', 1)));
@@ -1825,6 +1827,8 @@ void MainWindow::runCommand(const QString& text)
         // Estilos visuais: MainWindow3D.cpp
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
+    } else if (linkedCommand(name, args)) {
+        // Linked Data: MainWindowLinkedData.cpp
     } else if (civilCommand(name, args)) {
         // InfoModel 3D: pontos, superfícies, alinhamentos, perfis (MainWindowCivilTools.cpp)
     } else if (isCivilPending(name)) {
@@ -3450,6 +3454,17 @@ void MainWindow::closeEvent(QCloseEvent* event)
     event->accept();
 }
 
+namespace {
+// Desenho vazio com o padrão de layers do programa (layers comuns: dá para apagar e mudar).
+void loadBlank(Document& doc)
+{
+    DocTables tables;
+    layerstd::addAll(tables.layers);
+    doc.load(std::move(tables), {}, 1.0);
+    doc.undoStack()->setClean();
+}
+} // namespace
+
 void MainWindow::newDrawing()
 {
     if (m_tools->isActive())
@@ -3464,8 +3479,11 @@ void MainWindow::newDrawing()
             m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
             m_doc->undoStack()->setClean();
             m_view->zoomExtents();
+            m_commandLine->print(tr("New drawing."));
+            return;
         }
     }
+    loadBlank(*m_doc);
     m_commandLine->print(tr("New drawing."));
 }
 
@@ -3708,6 +3726,7 @@ bool MainWindow::saveDrawingAsVersion(QString path, std::optional<DxfVersion> ve
     StartPage::addRecent(path);
     saveThumbnail();
     m_commandLine->print(tr("Saved %1 (%2).").arg(QDir::toNativeSeparators(path), native ? tr("InfoModel 3D drawing") : dxfVersionLabel(saveVersion)));
+    linkedPublish();
     if (saveVersion == DxfVersion::R12)
         m_commandLine->print(tr("R12 keeps only the Model: what R12 does not have (MText, dimensions, hatches, splines, tables...) was saved as lines, polylines and texts."));
     return true;
@@ -5733,6 +5752,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
     });
 
     m_docTabs.push_back(DocTab{std::make_unique<Document>(), QString(), tr("Drawing1.dxf"), {}});
+    loadBlank(*m_doc);
     connect(m_fileTabs, &QTabBar::currentChanged, this, [this](int index) {
         if (m_updatingFileTabs || index < 0)
             return;
@@ -5922,7 +5942,7 @@ bool MainWindow::closeDocTab(int index)
     saveThumbnail();
     if (m_docTabs.size() == 1) {
         // Última aba: fica um desenho novo vazio, e mostra a tela Start.
-        m_doc->clear();
+        loadBlank(*m_doc);
         m_doc->drawingUndoStack()->clear();
         m_filePath.clear();
         m_docTabs[0].untitled = tr("Drawing1.dxf");

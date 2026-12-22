@@ -657,14 +657,6 @@ bool locate(Culvert& c, const landxml::Path& path, QString* error)
     return true;
 }
 
-const std::vector<landxml::LayerSpec>& layers()
-{
-    static const std::vector<landxml::LayerSpec> list = {{kLayer, 4, true}, {kLayerHead, 8, true}, {kLayerText, 7, true}, {kLayerSample, 6, true},
-                                                                {kLayerSection, 7, true}, {kLayerSectionGrid, 8, true}, {kLayerSectionGround, 1, true},
-                                                                {kLayerSectionRoad, 7, true}};
-    return list;
-}
-
 // ---------------------------------------------------------------- Objeto (planta, sólidos, propriedades)
 
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids)

@@ -523,7 +523,55 @@ for tipo in "AB":
         disp(f, "CCS %d-%d %s" % (P, D, tipo), [("Profundidade", P), ("A", A), ("Diâmetro do bueiro de saída", D), ("h", h), ("Espessura", 20)], [(ESC, esc), ("Concreto magro (m³)", magro), (FORMA, fo), (ACO, aco), (C20, conc)] + q,
              con + [parede] + lastro + gre, (0, zf + h), vol, conc)
 
-doc = {"fonte": {"publicacao": "DNIT IPR-736, Emenda 2 (cap. 1), republicada em 04/03/2024",
+# ------------------------------------------------------------------ Caixas coletoras de talvegue (Emenda 3, desenhos 6.9 a-f)
+# Eixo y da peça = sentido do bueiro de saída. z = 0 na soleira das aberturas (terreno); o topo fica 60 cm acima.
+CCT = {(250, 100): (0.3938, 23.1327, 159.6985, 2.5479), (250, 120): (0.4935, 25.7312, 179.1550, 2.8778),
+       (300, 100): (0.3938, 28.4327, 184.7669, 3.0779), (300, 120): (0.4935, 31.7312, 207.1046, 3.4778),
+       (350, 100): (0.3938, 33.7327, 205.8957, 3.6079), (350, 120): (0.4935, 37.7312, 230.7618, 4.0778),
+       (400, 100): (0.3938, 39.0327, 230.9641, 4.1379), (400, 120): (0.4935, 43.7312, 258.7114, 4.6778)}
+for tipo in "AB":
+    f = familia("CCT " + tipo, "Caixa coletora de talvegue com grelha de " + ("concreto" if tipo == "A" else "aço"), "Caixas coletoras", "6.9 (a) a (c)" if tipo == "A" else "6.9 (d) a (f)", "ponto",
+                "Emenda 3 (28/11/2024). Origem no centro da caixa, na soleira das aberturas (terreno); o topo fica 60 cm acima e o bueiro sai no sentido do fluxo. "
+                + ("A nervura do álbum tem 127 cm e o encaixe 124 cm: foi desenhada com 124. " if tipo == "A" else "A articulação da grelha não é desenhada. ") + "A escada marinheiro não é desenhada.")
+    f["saida"] = "sentido"
+    for (P, D), (magro, fo, aco, conc) in CCT.items():
+        A = 160 if D == 120 else 125
+        X, enc = A / 2, 10 if tipo == "A" else 15  # encaixe da grelha
+        zb, topo = 60 - P, 60
+        zf = zb + 20
+        lados = [(-X - 20, -X), (X, X + 20)]
+        con = [plano(ret(-X - 20, X + 20, -70, 70), zb, zf), plano(ret(-X, X, -70, -50), zf, 0)]
+        for a, b in lados:
+            con += [plano(ret(a, b, -70, 70), zf, 0), plano(ret(a, b, -70, -50), 0, 30), plano(ret(a, b, 50, 70), 0, 30), plano(ret(a, b, -70, 70), 30, topo)]
+        con += [plano(ret(-X, X, -70, -50), 30, topo - enc), plano(ret(-X, X, -70, -62), topo - enc, topo), plano(ret(-X, X, 62, 70), topo - enc, topo)]
+        zc = zf + 20 + D / 2
+        furo = [(D / 2 * math.cos(math.pi * k / 16), zc + D / 2 * math.sin(math.pi * k / 16)) for k in range(32)]
+        parede = {"material": "concrete", "perfil": rr([(-X, zf), (X, zf), (X, topo - enc), (-X, topo - enc)]), "furos": [rr(furo)], "y": [50, 70]}
+        lastro = [plano(ret(-X - 25, X + 25, -75, 75), zb - 5, zb), plano(ret(-X, X, -50, 50), zf, lambda x, y: zf + 20 + 0.02 * (50 - y))]
+        gre = []
+        if tipo == "A":
+            n = 4 if A == 125 else 5
+            for i in range(n):
+                x = (i - (n - 1) / 2) * A / n
+                t = [(-15, -62), (15, -62), (15, -50), (7.5, -50), (7.5, 50), (15, 50), (15, 62), (-15, 62), (-15, 50), (-7.5, 50), (-7.5, -50), (-15, -50)]
+                gre.append(plano([(x + a, b) for a, b in t], topo - enc, topo))
+            q = [("Grelha: fôrma (m²)", 2.3 if A == 125 else 2.8375), ("Grelha: aço CA-50 (kg)", 15.7152 if A == 125 else 19.6442), ("Grelha: concreto fck ≥ 20 MPa (m³)", 0.0924 if A == 125 else 0.1155)]
+        else:  # quadro de cantoneira 2.1/2" x 3/8" e 10 vergalhões de 12,5 mm (11,2710 kg nas duas larguras)
+            y, w, t, zg = 62, 6.35, 0.95, topo - enc + 6.35
+            for sg in (1, -1):
+                gre.append(plano(ret(-X, X, *sorted((sg * y, sg * (y - w)))), zg - t, zg, "steel"))
+                gre.append(plano(ret(-X, X, *sorted((sg * y, sg * (y - t)))), zg - w, zg - t, "steel"))
+                gre.append(plano(ret(*sorted((sg * X, sg * (X - w))), w - y, y - w), zg - t, zg, "steel"))
+            for i in range(10):
+                x = (i - 4.5) * (A - 2 * w) / 10
+                gre.append(plano(ret(x - 0.625, x + 0.625, w - y, y - w), zg - t - 1.25, zg - t, "steel"))
+            q = [("Grelha: aço CA-50 12,5 mm (kg)", 11.2710), ("Grelha: aço CA-50 16 mm (kg)", 1.294 if A == 125 else 1.515), ("Grelha: tubo de aço DN 1\" (m)", 0.256 if A == 125 else 0.3072),
+                 ("Grelha: cantoneira de aço 2 1/2 x 2 1/2 x 3/8 (kg)", 42.411 if A == 125 else 48.544), ("Grelha: chapa de aço 3/8\" (kg)", 0.374), ("Grelha: solda (cm³)", 95.9153 if A == 125 else 99.2753)]
+        vol = sum(map(volume, con)) + (area(parede["perfil"]) - math.pi * D * D / 4) * 20 / 1e6
+        disp(f, "CCT %d-%d %s" % (P, D, tipo), [("Profundidade", P), ("Comprimento", 140), ("Largura", A + 40), ("A", A), ("Diâmetro do bueiro de saída", D), ("Abertura: altura", 30), ("Espessura", 20)],
+             [("Concreto magro (m³)", magro), (FORMA, fo), (ACO, aco), (C20, conc)] + q, con + [parede] + lastro + gre, (0, zf + 20), vol, conc)
+
+doc = {"fonte": {"publicacao": "DNIT IPR-736, Emenda 2 (cap. 1), republicada em 04/03/2024, e Emenda 3 (cap. 6), de 28/11/2024",
                  "observacao": "Gerado por tools/gerar_drenagem_superficial.py. Substitui os desenhos do capítulo 1 da edição de 2018."}, "familias": familias}
 with open(SAIDA, "w", encoding="utf-8", newline="\n") as fh:
     json.dump(doc, fh, ensure_ascii=False, separators=(",", ":"))

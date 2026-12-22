@@ -91,7 +91,7 @@ QString ifcText(QString s)
     s.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('\''), QStringLiteral("''"));
     QString out;
     for (const QChar c : s)
-        out += c.unicode() < 128 ? QString(c) : QStringLiteral("\\X2\\%1\\X0\\").arg(c.unicode(), 4, 16, QLatin1Char('0')).toUpper();
+        out += c.unicode() < 128 ? QString(c) : QStringLiteral("\\X2\\%1\\X0\\").arg(int(c.unicode()), 4, 16, QLatin1Char('0')).toUpper();
     return out;
 }
 

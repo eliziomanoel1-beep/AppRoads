@@ -5,6 +5,10 @@
 #include "SurfaceDrainage.h"
 #include "CivilDesign.h"
 #include "CivilStyles.h"
+#include "CivilAnnotations.h"
+#include "CivilSections.h"
+#include "SurfaceAnalysis.h"
+#include "LayerStandard.h"
 #include "Modeler.h"
 
 #include <QCoreApplication>
@@ -27,22 +31,22 @@ namespace {
 
 QString tr(const char* s, const char* c = nullptr, int n = -1) { return QCoreApplication::translate("landxml", s, c, n); }
 
-const QString kAlignLayer = QStringLiteral("C-ROAD");
-const QString kAlignText = QStringLiteral("C-ROAD-TEXT");
-const QString kTopoTri = QStringLiteral("C-TOPO-TRI");
-const QString kTopoBorder = QStringLiteral("C-TOPO");
-const QString kTopoMajor = QStringLiteral("C-TOPO-MAJR");
-const QString kTopoMinor = QStringLiteral("C-TOPO-MINR");
-const QString kPoints = QStringLiteral("V-NODE");
-const QString kPointsText = QStringLiteral("V-NODE-TEXT");
-const QString kParcels = QStringLiteral("C-PROP");
-const QString kParcelsText = QStringLiteral("C-PROP-TEXT");
-const QString kPipes = QStringLiteral("C-UTIL-PIPE");
-const QString kStructs = QStringLiteral("C-UTIL-STRC");
-const QString kProfView = QStringLiteral("C-ROAD-PROF-GRID");
-const QString kProfViewText = QStringLiteral("C-ROAD-PROF-TEXT");
-const QString kProfEG = QStringLiteral("C-ROAD-PROF-EG");
-const QString kProfFG = QStringLiteral("C-ROAD-PROF-FG");
+const QString kAlignLayer = QStringLiteral("IM-ROAD");
+const QString kAlignText = QStringLiteral("IM-ROAD-TEXT");
+const QString kTopoTri = QStringLiteral("IM-TOPO-TRI");
+const QString kTopoBorder = QStringLiteral("IM-TOPO");
+const QString kTopoMajor = QStringLiteral("IM-TOPO-MAJR");
+const QString kTopoMinor = QStringLiteral("IM-TOPO-MINR");
+const QString kPoints = QStringLiteral("IM-NODE");
+const QString kPointsText = QStringLiteral("IM-NODE-TEXT");
+const QString kParcels = QStringLiteral("IM-PROP");
+const QString kParcelsText = QStringLiteral("IM-PROP-TEXT");
+const QString kPipes = QStringLiteral("IM-UTIL-PIPE");
+const QString kStructs = QStringLiteral("IM-UTIL-STRC");
+const QString kProfView = QStringLiteral("IM-ROAD-PROF-GRID");
+const QString kProfViewText = QStringLiteral("IM-ROAD-PROF-TEXT");
+const QString kProfEG = QStringLiteral("IM-ROAD-PROF-EG");
+const QString kProfFG = QStringLiteral("IM-ROAD-PROF-FG");
 
 const QStringList kHeader = {QStringLiteral("Units"), QStringLiteral("CoordinateSystem"), QStringLiteral("Project"),
                              QStringLiteral("Application"), QStringLiteral("FeatureDictionary")};
@@ -635,6 +639,70 @@ std::shared_ptr<CivilEntity> surfaceEntity(const QString& file, const QDomElemen
             styled(e, isMajor ? QStringLiteral("majorContour") : QStringLiteral("minorContour"), out);
             styled(e, isMajor ? QStringLiteral("model.majorContour") : QStringLiteral("model.minorContour"), c->model);
         }
+    // Análise (faixas de cota e de declividade, setas): só se o estilo mostra.
+    const bool showElev = st.visible(QStringLiteral("elevations")), showSlope = st.visible(QStringLiteral("slopes")),
+               showArrows = st.visible(QStringLiteral("slopeArrows"));
+    const surfanalysis::Analysis analysis = surfanalysis::read(sf);
+    if (showElev || showSlope || showArrows) {
+        std::vector<surfanalysis::V3> vs;
+        vs.reserve(mesh->verts.size());
+        for (const auto& v : mesh->verts)
+            vs.push_back({v.x, v.y, v.z});
+        auto bands = [&](const std::vector<surfanalysis::Range>& ranges, bool bySlope, const QString& key) {
+            const std::vector<int> cls = surfanalysis::classify(vs, mesh->tris, ranges, bySlope);
+            std::vector<std::vector<std::vector<WorldPoint>>> loops(ranges.size());
+            for (size_t i = 0; i < cls.size(); ++i)
+                if (cls[i] >= 0) {
+                    const auto& t = mesh->tris[i];
+                    loops[size_t(cls[i])].push_back({{vs[size_t(t[0])].x, vs[size_t(t[0])].y},
+                                                     {vs[size_t(t[1])].x, vs[size_t(t[1])].y},
+                                                     {vs[size_t(t[2])].x, vs[size_t(t[2])].y}});
+                }
+            for (size_t r = 0; r < ranges.size(); ++r) {
+                if (loops[r].empty())
+                    continue;
+                auto h = std::make_shared<HatchEntity>(std::move(loops[r]), QStringLiteral("SOLID"), 1.0, 0.0);
+                if (auto e = civilstyle::apply(h, st, key)) {
+                    e->props.color = Color::fromIndex(ranges[r].color);
+                    out.push_back(e);
+                }
+            }
+        };
+        const std::vector<surfanalysis::Range> elevRanges = analysis.elevations.empty() ? surfanalysis::equalRanges(lo, hi, 8, false) : analysis.elevations;
+        const std::vector<surfanalysis::Range> slopeRanges = analysis.slopes.empty() ? surfanalysis::defaultSlopeRanges() : analysis.slopes;
+        if (showElev)
+            bands(elevRanges, false, QStringLiteral("elevations"));
+        if (showSlope)
+            bands(slopeRanges, true, QStringLiteral("slopes"));
+        if (showArrows) {
+            // Uma seta por triângulo (no máximo ~20000), no centro, para o lado que desce.
+            const size_t stride = std::max<size_t>(1, mesh->tris.size() / 20000);
+            const double wanted = st.param(QStringLiteral("arrowLength"));
+            const std::vector<int> cls = surfanalysis::classify(vs, mesh->tris, slopeRanges, true);
+            for (size_t i = 0; i < mesh->tris.size(); i += stride) {
+                const auto& t = mesh->tris[i];
+                const auto &a = vs[size_t(t[0])], &b = vs[size_t(t[1])], &cc = vs[size_t(t[2])];
+                WorldPoint d;
+                if (surfanalysis::slopePercent(a, b, cc, &d) < 1e-6)
+                    continue;
+                const double area = std::abs((b.x - a.x) * (cc.y - a.y) - (b.y - a.y) * (cc.x - a.x)) / 2;
+                const double L = wanted > 0 ? wanted : 0.6 * std::sqrt(area);
+                const WorldPoint m{(a.x + b.x + cc.x) / 3, (a.y + b.y + cc.y) / 3};
+                const WorldPoint tail{m.x - d.x * L / 2, m.y - d.y * L / 2}, tip{m.x + d.x * L / 2, m.y + d.y * L / 2};
+                const WorldPoint n{-d.y, d.x};
+                const double hs = L * 0.3;
+                auto arrow = std::make_shared<PolylineEntity>(
+                    std::vector<WorldPoint>{tail, tip, {tip.x - d.x * hs + n.x * hs * 0.5, tip.y - d.y * hs + n.y * hs * 0.5}, tip,
+                                            {tip.x - d.x * hs - n.x * hs * 0.5, tip.y - d.y * hs - n.y * hs * 0.5}},
+                    false);
+                if (auto e = civilstyle::apply(arrow, st, QStringLiteral("slopeArrows"))) {
+                    if (cls[i] >= 0)
+                        e->props.color = Color::fromIndex(slopeRanges[size_t(cls[i])].color);
+                    out.push_back(e);
+                }
+            }
+        }
+    }
     // Áreas 2D e 3D e cota média (pela área).
     double a2 = 0, a3 = 0, zsum = 0;
     for (const auto& t : mesh->tris) {
@@ -1097,6 +1165,76 @@ bool Path::stationOf(const WorldPoint& p, double& station, double& offset) const
     return best < 1e299;
 }
 
+double ParcelDef::area() const
+{
+    PolylineEntity pl(pts, true);
+    pl.bulges = bulges;
+    pl.bulges.resize(pts.size(), 0.0);
+    return pl.area();
+}
+
+double ParcelDef::perimeter() const
+{
+    PolylineEntity pl(pts, true);
+    pl.bulges = bulges;
+    pl.bulges.resize(pts.size(), 0.0);
+    return pl.length();
+}
+
+std::vector<ParcelDef> parcelsOf(const QByteArray& xml, QString* site)
+{
+    std::vector<ParcelDef> out;
+    QDomDocument doc;
+    if (!doc.setContent(xml))
+        return out;
+    QString t;
+    const QDomElement col = itemOf(doc, &t);
+    if (t != QLatin1String("Parcels"))
+        return out;
+    if (site)
+        *site = col.attribute(QStringLiteral("name"));
+    for (const QDomElement& pc : children(col, QStringLiteral("Parcel"))) {
+        const Geom g = coordGeom(pc.firstChildElement(QStringLiteral("CoordGeom")));
+        if (g.pts.size() < 3)
+            continue;
+        ParcelDef p;
+        p.name = pc.attribute(QStringLiteral("name"));
+        p.desc = pc.attribute(QStringLiteral("desc"));
+        p.pts = g.pts;
+        p.bulges = g.bulges;
+        if (dist(p.pts.front(), p.pts.back()) < 1e-6)
+            p.pts.pop_back();
+        p.bulges.resize(p.pts.size(), 0.0);
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
+QByteArray parcelsXml(const QString& site, const std::vector<ParcelDef>& parcels)
+{
+    QDomDocument doc;
+    doc.setContent(civildesign::emptyItem(QStringLiteral("Parcels"), site));
+    QDomElement col = doc.documentElement().firstChildElement(QStringLiteral("Parcels"));
+    for (const ParcelDef& p : parcels) {
+        if (p.pts.size() < 3)
+            continue;
+        QDomElement pc = doc.createElement(QStringLiteral("Parcel"));
+        pc.setAttribute(QStringLiteral("name"), p.name);
+        if (!p.desc.isEmpty())
+            pc.setAttribute(QStringLiteral("desc"), p.desc);
+        pc.setAttribute(QStringLiteral("area"), QString::number(p.area(), 'f', 4));
+        col.appendChild(pc);
+        std::vector<WorldPoint> pts = p.pts;
+        std::vector<double> b = p.bulges;
+        b.resize(pts.size(), 0.0);
+        pts.push_back(pts.front());
+        QDomElement cg = doc.createElement(QStringLiteral("CoordGeom"));
+        pc.appendChild(cg);
+        civildesign::writeCoordGeom(doc, cg, civildesign::fromPolyline(pts, b));
+    }
+    return doc.toByteArray(1);
+}
+
 bool tin(const QByteArray& xml, Tin& out)
 {
     QDomDocument doc;
@@ -1244,14 +1382,18 @@ void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArra
             c->props.layer = e->props.layer;
             c->space = e->space;
             using K = CivilEntity::Kind;
+            // O nome de agora ou o de antes do padrão de layers (DXF antigo).
+            const auto is = [&](const QString& now, const char* before) {
+                return e->props.layer == now || e->props.layer == QLatin1String(before);
+            };
             c->kind = file.startsWith(QLatin1String("Culvert"))     ? K::Culvert
                       : file.startsWith(QLatin1String("SurfaceDrain")) ? K::SurfaceDrain
                       : file.startsWith(QLatin1String("Alignment")) ? K::Alignment
                       : file.startsWith(QLatin1String("Surface")) ? K::Surface
                       : file.startsWith(QLatin1String("Parcels")) ? K::Parcel
                       : file.startsWith(QLatin1String("Points"))  ? K::Point
-                      : e->props.layer == kStructs                ? K::Structure
-                      : e->props.layer == kPipes                  ? K::Pipe
+                      : is(kStructs, "C-UTIL-STRC")               ? K::Structure
+                      : is(kPipes, "C-UTIL-PIPE")                 ? K::Pipe
                                                                   : K::Other;
             order.push_back(e->xinfo);
         }
@@ -1273,25 +1415,6 @@ QString fileOfTag(const QString& xinfo)
         return QString();
     const int bar = xinfo.indexOf(QLatin1Char('|'), 3);
     return bar < 0 ? xinfo.mid(3) : xinfo.mid(3, bar - 3);
-}
-
-const std::vector<LayerSpec>& layers()
-{
-    static const std::vector<LayerSpec> list = {
-        {kAlignLayer, 1, true},  {kAlignText, 7, true},  {kTopoBorder, 8, true}, {kTopoTri, 8, true},
-        {kTopoMajor, 30, true}, {kTopoMinor, 9, true},  {kPoints, 7, true},     {kPointsText, 7, true},
-        {kParcels, 4, true},    {kParcelsText, 4, true}, {kPipes, 5, true},      {kStructs, 5, true},
-        {kProfView, 8, true},   {kProfViewText, 7, true}, {kProfEG, 3, true},    {kProfFG, 1, true}};
-    // E os da drenagem (bueiros, sample lines e seções).
-    static const std::vector<LayerSpec> all = [] {
-        std::vector<LayerSpec> v = list;
-        for (const LayerSpec& d : drainage::layers())
-            v.push_back(d);
-        for (const LayerSpec& d : surfdrain::layers())
-            v.push_back(d);
-        return v;
-    }();
-    return all;
 }
 
 bool split(const QByteArray& data, std::vector<Item>& out, QString* error)
@@ -1394,7 +1517,9 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews"))
+            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
+                || c.tagName() == QLatin1String("InfoModelSampleLines") || c.tagName() == QLatin1String("InfoModelLabels")
+                || c.tagName() == QLatin1String("InfoModelTable"))
                 continue; // bueiros e vistas de perfil do InfoModel: o Civil 3D não conhece
             static const QStringList joinable = {QStringLiteral("Alignments"), QStringLiteral("Surfaces"), QStringLiteral("PipeNetworks")};
             QDomElement target;
@@ -1417,7 +1542,7 @@ QString kindOf(const QByteArray& xml, QString* name)
     QDomDocument doc;
     if (!doc.setContent(xml))
         return QString();
-    if (doc.documentElement().tagName() == QLatin1String("InfoModelStyles"))
+    if (doc.documentElement().tagName() == QLatin1String("InfoModelStyles") || doc.documentElement().tagName() == layerstd::kRoot)
         return QStringLiteral("Styles");
     QString t;
     const QDomElement col = itemOf(doc, &t);
@@ -1428,11 +1553,15 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("CgPoints"), QStringLiteral("Points")},
                                                      {QStringLiteral("Parcels"), QStringLiteral("Parcels")},
                                                      {drainage::kCollection, QStringLiteral("Culvert")},
-                                                     {surfdrain::kCollection, QStringLiteral("SurfaceDrain")}};
+                                                     {surfdrain::kCollection, QStringLiteral("SurfaceDrain")},
+                                                     {QStringLiteral("InfoModelSampleLines"), QStringLiteral("SampleLines")},
+                                                     {QStringLiteral("InfoModelLabels"), QStringLiteral("Labels")},
+                                                     {QStringLiteral("InfoModelTable"), QStringLiteral("Table")}};
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
-        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert") || kind == QLatin1String("SurfaceDrain"))
+        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert") || kind == QLatin1String("SurfaceDrain")
+                 || kind == QLatin1String("SampleLines") || kind == QLatin1String("Labels") || kind == QLatin1String("Table"))
                     ? col.attribute(QStringLiteral("name"), t)
                     : first.attribute(QStringLiteral("name"));
     return kind;
@@ -1440,7 +1569,7 @@ QString kindOf(const QByteArray& xml, QString* name)
 
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml) { return entities(file, xml, nullptr); }
 
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
+static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
 {
     std::vector<EntityPtr> out;
     if (civildesign::isProfileView(xml)) {
@@ -1450,6 +1579,10 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     }
     if (drainage::isSections(xml))
         return drainage::sectionEntities(file, xml, civil);
+    if (sections::isGroup(xml))
+        return sections::entities(file, xml, civil);
+    if (annotations::isLabels(xml) || annotations::isTable(xml))
+        return annotations::entities(file, xml, civil);
     QDomDocument doc;
     if (!doc.setContent(xml))
         return out;
@@ -1480,6 +1613,13 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
         return drainage::entities(file, xml);
     else if (t == surfdrain::kCollection)
         return surfdrain::entities(file, xml, civil);
+    return out;
+}
+
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
+{
+    std::vector<EntityPtr> out = build(file, xml, civil);
+    layerstd::applyNames(out, civil); // layers que o usuário renomeou
     return out;
 }
 

@@ -3,6 +3,8 @@
 #include "Geometry.h"
 
 #include <QByteArray>
+#include <QDomDocument>
+#include <QDomElement>
 #include <QString>
 #include <QStringList>
 
@@ -105,6 +107,8 @@ struct Alignment
     bool stationOffset(const WorldPoint& p, double& sta, double& off) const;
 };
 
+// Escreve os elementos como <Line>/<Curve> do LandXML dentro de cg.
+void writeCoordGeom(QDomDocument& doc, QDomElement cg, const std::vector<Element>& elems);
 // Polilinha (retas e arcos) para elementos.
 std::vector<Element> fromPolyline(const std::vector<WorldPoint>& pts, const std::vector<double>& bulges);
 // PIs com o raio de cada curva (radii[i] vale para o PI i; o primeiro e o último são ignorados).

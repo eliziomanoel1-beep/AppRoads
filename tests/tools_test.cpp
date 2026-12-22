@@ -1,6 +1,9 @@
 // Teste automÃ¡tico dos comandos de desenho e ediÃ§Ã£o (sem janela).
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
+#include "../src/CivilSections.h"
+#include "../src/SurfaceAnalysis.h"
+#include "../src/CivilAnnotations.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -25,6 +28,8 @@
 #include "../src/Im3d.h"
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
+#include "../src/LayerStandard.h"
+#include "../src/LinkedData.h"
 #include "../src/CivilDesign.h"
 #include "../src/CivilStyles.h"
 #include "../src/Export3D.h"
@@ -4295,7 +4300,7 @@ int main(int argc, char* argv[])
                         CHECK(std::abs(each / q - 1) <= 0.06);
                     }
         }
-        CHECK(surfdrain::catalog().size() == 190);
+        CHECK(surfdrain::catalog().size() == 206);
     }
 
     // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.
@@ -4662,6 +4667,38 @@ int main(int argc, char* argv[])
         CHECK(m2.elevation(45, 45, z) && near(z, 4.5));
         const auto sobj = landxml::entities(QStringLiteral("Surface - EG.xml"), sx);
         CHECK(sobj.size() == 1 && static_cast<const CivilEntity&>(*sobj[0]).kind == CivilEntity::Kind::Surface);
+        {
+            // Análise: faixas gravadas na superfície; declividade do plano z = x/10 (10 %); gota d'água desce em -x.
+            surfanalysis::Analysis an;
+            an.elevations = surfanalysis::equalRanges(0, 9, 3, false);
+            an.slopes = surfanalysis::defaultSlopeRanges();
+            const QByteArray sxa = surfanalysis::withAnalysis(sx, an);
+            const auto back = surfanalysis::read(sxa);
+            CHECK(back.elevations.size() == 3 && near(back.elevations[1].from, 3) && back.slopes.size() == 8);
+            WorldPoint dn;
+            CHECK(near(surfanalysis::slopePercent({0, 0, 0}, {10, 0, 1}, {0, 10, 0}, &dn), 10) && near(dn.x, -1) && near(dn.y, 0));
+            landxml::Tin tn;
+            CHECK(landxml::tin(sxa, tn));
+            std::vector<WorldPoint> wp;
+            std::vector<double> wz;
+            surfanalysis::waterDrop(tn, {55, 45}, wp, wz);
+            CHECK(wp.size() >= 2 && wp.back().x < 2 && std::abs(wp.back().y - 45) < 1 && wz.back() < wz.front());
+            // Estilo com as faixas de cota e as setas ligadas: 3 hachuras (uma por faixa) e setas.
+            std::vector<civilstyle::Style> sts = civilstyle::load(static_cast<const std::map<QString, QByteArray>*>(nullptr));
+            for (auto& s : sts)
+                if (s.kind == QLatin1String("Surface"))
+                    for (const char* k : {"elevations", "slopeArrows"})
+                        if (civilstyle::Component* cp = s.component(QString::fromLatin1(k)))
+                            cp->visible = true;
+            const std::map<QString, QByteArray> sciv = {{QStringLiteral("Surface - EG.xml"), sxa}, {civilstyle::kFile, civilstyle::save(sts)}};
+            const auto sent = landxml::entities(QStringLiteral("Surface - EG.xml"), sxa, &sciv);
+            int hatches = 0, arrowsN = 0;
+            for (const auto& it : static_cast<const CivilEntity&>(*sent[0]).items) {
+                hatches += it->props.layer == QLatin1String("IM-TOPO-ELEV") && dynamic_cast<const HatchEntity*>(it.get());
+                arrowsN += it->props.layer == QLatin1String("IM-TOPO-ARRW");
+            }
+            CHECK(hatches == 3 && arrowsN > 0);
+        }
         // Limite de lado: tira os triângulos compridos.
         std::vector<P3> far = sp;
         far.push_back({500, 500, 0});
@@ -4678,6 +4715,81 @@ int main(int argc, char* argv[])
         Alignment a2;
         const QByteArray ax = alignmentXml(a);
         CHECK(alignmentOf(ax, a2) && near(a2.length(), L, 1e-3) && landxml::kindOf(ax) == QStringLiteral("Alignment"));
+        {
+            // Sample lines: estacas de 20 m com as pontas; ida e volta; seção do terreno; vistas.
+            const auto lines = sections::stationLines(0, 50, 20, 5, 5, true);
+            CHECK(lines.size() == 4 && near(lines[3].station, 50) && lines[1].name == QStringLiteral("1+0.00"));
+            sections::Group sgp;
+            sgp.name = QStringLiteral("SL");
+            sgp.alignmentFile = QStringLiteral("Alignment - Eixo 1.xml");
+            sgp.surfaceFiles = {QStringLiteral("Surface - EG.xml")};
+            sgp.lines = lines;
+            sgp.placed = true;
+            sgp.origin = {0, -200};
+            sections::Group sgp2;
+            CHECK(sections::fromXml(sections::toXml(sgp), sgp2) && sgp2.lines.size() == 4 && sgp2.placed && sgp2.surfaceFiles.size() == 1
+                  && sections::isGroup(sections::toXml(sgp)) && civilstyle::kindOfItem(sections::toXml(sgp)) == QStringLiteral("SampleLine"));
+            const auto sec = sections::sample({40, 5}, {40, -5}, -5, {{QStringLiteral("EG"), sx}});
+            CHECK(sec.size() == 1 && !sec[0].pts.empty() && near(sec[0].pts.front().first, -5) && near(sec[0].pts.front().second, 4.0, 1e-6));
+            const std::map<QString, QByteArray> civ = {{sgp.alignmentFile, ax}, {QStringLiteral("Surface - EG.xml"), sx}, {sections::groupFile(sgp.name), sections::toXml(sgp)}};
+            const auto se = landxml::entities(sections::groupFile(sgp.name), sections::toXml(sgp), &civ);
+            CHECK(se.size() == 5); // as linhas + 4 vistas
+            QString kind;
+            CHECK(landxml::kindOf(sections::toXml(sgp), &kind) == QStringLiteral("SampleLines") && kind == QStringLiteral("SL"));
+            // Lotes: ida e volta com arco; área do retângulo com meio círculo.
+            landxml::ParcelDef pd;
+            pd.name = QStringLiteral("Lote 1");
+            pd.pts = {{0, 0}, {20, 0}, {20, 10}, {0, 10}};
+            pd.bulges = {0, 1, 0, 0}; // lado direito vira meio círculo de raio 5
+            QString site;
+            const auto back = landxml::parcelsOf(landxml::parcelsXml(QStringLiteral("Site 1"), {pd}), &site);
+            CHECK(back.size() == 1 && site == QStringLiteral("Site 1") && back[0].pts.size() == 4 && near(back[0].area(), 200 + kPi * 25 / 2, 1e-3)
+                  && near(pd.area(), back[0].area(), 1e-6));
+            {
+                const auto pe = landxml::entities(QStringLiteral("Parcels - Site 1.xml"), landxml::parcelsXml(QStringLiteral("Site 1"), {pd}));
+                CHECK(pe.size() == 1);
+            }
+            {
+                // Rótulos avulsos e tabelas: ida e volta, refeitos pelo objeto, conteúdo das tabelas.
+                namespace an = annotations;
+                const std::map<QString, QByteArray> civ = {{QStringLiteral("Surface - EG.xml"), sx},
+                                                           {QStringLiteral("Alignment - Eixo 1.xml"), ax},
+                                                           {QStringLiteral("Parcels - Site 1.xml"), landxml::parcelsXml(QStringLiteral("Site 1"), {pd})}};
+                std::vector<an::Label> ls = {{QStringLiteral("SurfaceSpot"), QStringLiteral("Surface - EG.xml"), QString(), {55, 45}},
+                                             {QStringLiteral("SurfaceSlope"), QStringLiteral("Surface - EG.xml"), QString(), {55, 45}},
+                                             {QStringLiteral("StationOffset"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {50, 5}},
+                                             {QStringLiteral("AlignmentSegment"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {50, -3}},
+                                             {QStringLiteral("SurfaceSpot"), QStringLiteral("Surface - EG.xml"), QString(), {9999, 9999}}};
+                const QByteArray lx = an::labelsXml(ls);
+                CHECK(an::isLabels(lx) && an::labelsOf(lx).size() == 5 && near(an::labelsOf(lx)[2].at.x, 50));
+                CHECK(landxml::kindOf(lx) == QStringLiteral("Labels") && an::dependsOn(lx, {QStringLiteral("Surface - EG.xml")}));
+                const auto le = an::entities(an::kLabelsFile, lx, &civ);
+                CHECK(le.size() == 4); // o de fora da superfície não aparece
+                bool spot = false, so = false, seg = false;
+                for (const auto& e : le)
+                    for (const auto& inf : static_cast<const CivilEntity&>(*e).info) {
+                        spot = spot || inf.value == QStringLiteral("5.500");
+                        so = so || inf.value.contains(QStringLiteral("2 + 10.00")) || inf.value.contains(QStringLiteral("2+10.00"));
+                        seg = seg || inf.value.contains(QStringLiteral("L = 70.00"));
+                    }
+                CHECK(spot && so && seg);
+                CHECK(an::azimuthText(1, 0) == QStringLiteral("90°00'00\"") && an::azimuthText(-1, -1) == QStringLiteral("225°00'00\""));
+                an::Table tb{QStringLiteral("Lotes"), QStringLiteral("Parcels"), QStringLiteral("Parcels - Site 1.xml"), QString(), {0, 0}};
+                an::Table tb2;
+                CHECK(an::tableOf(an::tableXml(tb), tb2) && tb2.type == tb.type && tb2.ref == tb.ref && an::isTable(an::tableXml(tb)));
+                const auto td = an::tableData(tb, civ);
+                CHECK(td.rows.size() == 2 && td.rows[0][0] == QStringLiteral("Lote 1") && td.header.size() == 4);
+                const auto ts = an::tableData({QStringLiteral("S"), QStringLiteral("AlignmentSegments"), QStringLiteral("Alignment - Eixo 1.xml"), QString(), {0, 0}}, civ);
+                CHECK(ts.rows.size() == 3 && ts.rows[1][5] == QStringLiteral("30.000") && ts.rows[0][6] == QStringLiteral("90°00'00\""));
+                const auto te = an::tableData({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}, civ);
+                double pct = 0;
+                for (const auto& r : te.rows)
+                    pct += r[4].toDouble();
+                CHECK(te.rows.size() == 8 && te.colors.size() == 8 && std::abs(pct - 100) < 0.1);
+                const auto tent = an::entities(an::tableFile(QStringLiteral("E")), an::tableXml({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}), &civ);
+                CHECK(tent.size() == 1 && static_cast<const CivilEntity&>(*tent[0]).items.size() == 9); // tabela + 8 cores
+            }
+        }
         std::vector<WorldPoint> pis;
         std::vector<double> radii;
         alignmentPIs(a2, pis, radii);
@@ -5085,6 +5197,218 @@ int main(int argc, char* argv[])
         const QColor redLine = printed.pixelColor(95, 50), beside = printed.pixelColor(115, 50);
         CHECK(redLine.red() > 240 && redLine.green() < 40);
         CHECK(beside.green() > 240);
+        QDir(dir).removeRecursively();
+    }
+
+    // ---- Padrão de layers (IM-...)
+    {
+        namespace ls = layerstd;
+        std::set<QString> unique;
+        for (const Layer& l : ls::layers()) {
+            CHECK(l.name.startsWith(ls::kPrefix) && !l.description.isEmpty() && l.color.kind == Color::Kind::Index);
+            const std::vector<int>& lw = standardLineweights();
+            CHECK(std::find(lw.begin(), lw.end(), l.lineweight) != lw.end());
+            unique.insert(l.name.toUpper());
+        }
+        CHECK(unique.size() == ls::layers().size());
+        // Todo layer que os estilos Standard usam está no padrão.
+        for (const civilstyle::KindDef& k : civilstyle::kinds())
+            for (const civilstyle::ComponentDef& c : k.components)
+                CHECK(ls::find(c.layer));
+        civildesign::Alignment a;
+        a.name = QStringLiteral("Eixo L");
+        a.elems = civildesign::fromPIs({{0, 0}, {100, 0}, {200, 80}}, {0, 50, 0});
+        const QString file = QStringLiteral("Alignment - Eixo L.xml");
+        const QByteArray ax = civildesign::alignmentXml(a);
+        auto uses = [](const std::vector<EntityPtr>& list, const QString& name) {
+            bool found = false;
+            for (const EntityPtr& e : list)
+                ls::forEachLayer(*e, [&](const QString& n) { found = found || n == name; });
+            return found;
+        };
+        auto all = [](const Document& d) {
+            std::vector<EntityPtr> v;
+            for (const auto& [id, e] : d.entities())
+                v.push_back(e);
+            return v;
+        };
+        QUndoStack us;
+        Document d(&us);
+        DocTables t = d.tables();
+        CHECK(ls::addAll(t.layers) == int(ls::layers().size()) && ls::addAll(t.layers) == 0);
+        t.civil[file] = ax;
+        d.load(t, landxml::entities(file, ax, &t.civil), 1.0);
+        CHECK(uses(all(d), QStringLiteral("IM-ROAD")) && uses(all(d), QStringLiteral("IM-ROAD-TEXT")));
+        // Em uso (mesmo só por uma parte do objeto): não é apagado. Livre: pode apagar, e não volta à toa.
+        CHECK(d.isLayerUsed(QStringLiteral("IM-ROAD-TEXT")) && !d.isLayerUsed(QStringLiteral("IM-SIGN-VERT")));
+        d.purge();
+        CHECK(d.layer(QStringLiteral("IM-ROAD")) && d.layer(QStringLiteral("IM-ROAD-TEXT")) && !d.layer(QStringLiteral("IM-SIGN-VERT")));
+        std::vector<Layer> left = d.layers();
+        CHECK(ls::addMissing(left, landxml::entities(file, ax, &d.civilData()), &d.civilData()) == 0);
+        std::vector<Layer> none = {Layer{}};
+        none[0].name = QStringLiteral("0");
+        const int added = ls::addMissing(none, landxml::entities(file, ax));
+        CHECK(added > 0 && added < 5);
+        // Renomear: o objeto e o que for refeito depois seguem o nome novo; desfazer volta.
+        QString error;
+        CHECK(d.renameNamed(Document::NamedKind::Layer, QStringLiteral("IM-ROAD"), QStringLiteral("EIXO"), QStringLiteral("x"), &error));
+        CHECK(uses(all(d), QStringLiteral("EIXO")) && !uses(all(d), QStringLiteral("IM-ROAD")));
+        CHECK(!uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("IM-ROAD")));
+        CHECK(civilstyle::find(&d.civilData(), QStringLiteral("Alignment"), civilstyle::kStandard).component(QStringLiteral("line"))->props.layer == QStringLiteral("EIXO"));
+        CHECK(d.renameNamed(Document::NamedKind::Layer, QStringLiteral("EIXO"), QStringLiteral("Eixo 2"), QStringLiteral("x"), &error));
+        CHECK(uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("Eixo 2")));
+        // Salvar e abrir mantém o nome escolhido.
+        const QString path = QDir::temp().filePath(QStringLiteral("infomodel_layers.im3d"));
+        CHECK(im3d::writeFile(path, d, QString(), &error));
+        DxfDrawing back;
+        CHECK(im3d::readFile(path, back, nullptr, &error) && uses(back.entities, QStringLiteral("Eixo 2")) && !uses(back.entities, QStringLiteral("IM-ROAD")));
+        CHECK(back.tables.layers.size() == d.layers().size());
+        d.undoStack()->undo();
+        d.undoStack()->undo();
+        CHECK(!d.civilData().count(ls::kFile) && uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("IM-ROAD")) && uses(all(d), QStringLiteral("IM-ROAD")));
+        // Desenho de antes do padrão: continua nos layers C- dele, sem ganhar os novos.
+        std::vector<Layer> old = {none[0]};
+        for (const char* n : {"C-ROAD", "C-ROAD-TEXT"}) {
+            Layer l;
+            l.name = QString::fromLatin1(n);
+            old.push_back(l);
+        }
+        std::map<QString, QByteArray> civil = {{file, ax}};
+        ls::keepOldNames(old, civil);
+        const auto oldEnts = landxml::entities(file, ax, &civil);
+        CHECK(uses(oldEnts, QStringLiteral("C-ROAD")) && uses(oldEnts, QStringLiteral("C-ROAD-TEXT")) && !uses(oldEnts, QStringLiteral("IM-ROAD")));
+        CHECK(ls::addMissing(old, oldEnts, &civil) == 0);
+        // Sem dados de civil, a tabela de nomes não conta como civil.
+        CHECK(ls::hasCivil(civil) && !ls::hasCivil({{ls::kFile, QByteArray()}}));
+        CHECK(!landxml::merge({ax, civil[ls::kFile]}).contains("InfoModelLayers"));
+    }
+
+    // ---- Linked Data: publicar, referenciar, proteger e sincronizar pela pasta do projeto.
+    {
+        using namespace linkeddata;
+        const QString dir = QDir::tempPath() + QStringLiteral("/linkeddata_teste");
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir + QStringLiteral("/desenhos"));
+        QString err;
+        CHECK(!isProject(dir));
+        CHECK(createProject(dir, &err) && isProject(dir));
+        CHECK(QFileInfo(dir + QStringLiteral("/_LinkedData/Pressure Networks")).isDir() && QFileInfo(dir + QStringLiteral("/_LinkedData/View Frame Groups")).isDir());
+        CHECK(projectRoot(dir + QStringLiteral("/_LinkedData/")) == dir);
+        CHECK(!createProject(dir + QStringLiteral("/nada"), &err));
+
+        // Ana faz a superfície e o alinhamento com o greide.
+        const QString surfFile = QStringLiteral("Surface - TN.xml"), alFile = QStringLiteral("Alignment - Eixo.xml");
+        auto surface = [](double z) {
+            return civildesign::surfaceXml(civildesign::buildSurface(QStringLiteral("TN"), {{0, 0, z}, {100, 0, z}, {100, 100, z + 5}, {0, 100, z}}, 0));
+        };
+        civildesign::Alignment axis;
+        axis.name = QStringLiteral("Eixo");
+        axis.elems = civildesign::fromPIs({{0, 0}, {100, 50}}, {0, 0});
+        const QByteArray plain = civildesign::alignmentXml(axis);
+        const QByteArray graded = civildesign::withDesignProfile(plain, QStringLiteral("Greide"), {{0, 10, 0}, {100, 12, 0}});
+        Civil ana{{surfFile, surface(10)}, {alFile, graded}};
+        for (auto& [f, x] : ana)
+            CHECK(!landxml::entities(f, x).empty());
+        Index ia = load(ana);
+        ia.project = dir;
+        ia.publications = {{QStringLiteral("id-s"), surfFile}, {QStringLiteral("id-a"), alFile}};
+        ana[kFile] = save(ia);
+        CHECK(landxml::entities(kFile, ana[kFile], &ana).empty());
+        CHECK(load(ana).drawingId == ia.drawingId && load(ana).publications.size() == 2 && load(ana).project == dir);
+        const QString anaPath = dir + QStringLiteral("/desenhos/ana.im3d");
+        QFile af(anaPath);
+        CHECK(af.open(QIODevice::WriteOnly));
+        af.close();
+        PublishContext ctx{dir, anaPath, QStringLiteral("Ana > QA?>"), QString(), {}, {}};
+        CHECK(publish(ana, ia, ctx).created.isEmpty()); // só cria com Create Linked Data
+        ctx.create = {QStringLiteral("id-s"), QStringLiteral("id-a")};
+        CHECK(publish(ana, ia, ctx).created.size() == 2);
+        ctx.create.clear();
+        const PublishReport idle = publish(ana, ia, ctx); // salvou sem mudar
+        CHECK(idle.updated.isEmpty() && idle.created.isEmpty() && idle.errors.isEmpty());
+        std::vector<Shortcut> list = scan(dir);
+        CHECK(list.size() == 2 && find(list, QStringLiteral("id-s"))->rev == 1 && find(list, QStringLiteral("id-s"))->user == QStringLiteral("Ana > QA?>"));
+        CHECK(isSource(list[0], dir, anaPath) && !isSource(list[0], dir, dir + QStringLiteral("/desenhos/bia.im3d")));
+
+        // Bia referencia os dois, troca o estilo e faz um greide dela.
+        Shortcut sc;
+        QByteArray xml;
+        CHECK(read(find(list, QStringLiteral("id-a"))->path, sc, &xml, &err) && sc.name == QStringLiteral("Eixo"));
+        CHECK(fingerprint(xml) == fingerprint(graded) && fingerprint(xml) == sc.hash);
+        Index ib = load({});
+        ib.references = {{sc.id, sc.item, sc.rev, sc.hash, profileNames(xml)}};
+        Civil bia{{sc.item, xml}, {kFile, save(ib)}};
+        CHECK(load(bia).references[0].profiles == QStringList{QStringLiteral("Greide")});
+        civilstyle::ObjectStyle os;
+        os.style = QStringLiteral("Meu estilo");
+        Civil ch{{alFile, civilstyle::withObjectStyle(xml, os)}};
+        CHECK(guard(bia, ch).isEmpty());
+        ch = {{alFile, civildesign::withDesignProfile(ch[alFile], QStringLiteral("Greide Bia"), {{0, 11, 0}, {100, 11, 0}})}};
+        CHECK(guard(bia, ch).isEmpty());
+        bia[alFile] = ch[alFile];
+        ch = {{alFile, civildesign::withDesignProfile(bia[alFile], QStringLiteral("Greide"), {{0, 99, 0}, {100, 99, 0}})}};
+        CHECK(guard(bia, ch) == QStringList{QStringLiteral("Eixo")}); // o greide da Ana não
+        civildesign::Alignment other = axis;
+        other.staStart = 500;
+        ch = {{alFile, civildesign::alignmentXml(other, bia[alFile])}};
+        CHECK(guard(bia, ch).size() == 1);
+        other.name = QStringLiteral("Outro");
+        ch = {{alFile, QByteArray()}, {QStringLiteral("Alignment - Outro.xml"), civildesign::alignmentXml(other)}};
+        CHECK(guard(bia, ch).size() == 1); // nem mudar o nome
+        ch = {{alFile, QByteArray()}};
+        CHECK(guard(bia, ch).isEmpty() && load(ch).references.empty()); // tirar do desenho pode
+
+        // Ana muda o eixo e o greide e salva; Bia sincroniza e fica com o estilo e o greide dela.
+        axis.elems = civildesign::fromPIs({{0, 0}, {200, 50}}, {0, 0});
+        ana[alFile] = civildesign::withDesignProfile(civildesign::alignmentXml(axis), QStringLiteral("Greide"), {{0, 20, 0}, {200, 22, 0}});
+        CHECK(publish(ana, ia, ctx).updated == QStringList{QStringLiteral("Eixo")});
+        list = scan(dir, list);
+        const Shortcut* a2 = find(list, QStringLiteral("id-a"));
+        CHECK(a2 && a2->rev == 2 && a2->hash != ib.references[0].hash);
+        CHECK(read(a2->path, sc, &xml, &err));
+        const QByteArray synced = merged(bia[alFile], xml, ib.references[0]);
+        civildesign::Alignment got;
+        CHECK(civildesign::alignmentOf(synced, got) && near(got.length(), axis.length(), 1e-3));
+        const civildesign::Profiles pr = civildesign::profilesOf(synced);
+        CHECK(pr.design.size() == 2 && near(pr.design.at(QStringLiteral("Greide"))[0].z, 20) && near(pr.design.at(QStringLiteral("Greide Bia"))[0].z, 11));
+        CHECK(civilstyle::objectStyle(synced).style == QStringLiteral("Meu estilo"));
+        // Perfil com o mesmo nome nos dois lados: o da Bia ganha outro nome.
+        Reference bare = ib.references[0];
+        bare.profiles.clear();
+        QStringList renamed;
+        CHECK(civildesign::profilesOf(merged(graded, xml, bare, &renamed)).design.size() == 2 && renamed.size() == 1);
+
+        // Uma cópia do desenho não publica por cima do original; se o original sumiu, assume.
+        ana[surfFile] = surface(30);
+        PublishContext copy = ctx;
+        copy.drawingPath = dir + QStringLiteral("/desenhos/ana rev02.im3d");
+        CHECK(publish(ana, ia, copy).foreign.size() == 2);
+        CHECK(find(scan(dir), QStringLiteral("id-s"))->rev == 1);
+        QFile::rename(anaPath, dir + QStringLiteral("/desenhos/mudou.im3d"));
+        CHECK(publish(ana, ia, copy).updated.size() == 2);
+        CHECK(isSource(*find(scan(dir), QStringLiteral("id-s")), dir, copy.drawingPath));
+
+        // Mudou de nome no desenho: continua o mesmo objeto, com o arquivo novo.
+        const QString newFile = QStringLiteral("Surface - Terreno.xml");
+        ch = {{surfFile, QByteArray()}, {newFile, surface(30).replace("\"TN\"", "\"Terreno\"")}};
+        CHECK(guard(ana, ch).isEmpty() && ch.count(kFile));
+        ana.erase(surfFile);
+        for (const auto& [f, x] : ch)
+            if (!x.isEmpty())
+                ana[f] = x;
+        CHECK(publish(ana, load(ana), copy).updated == QStringList{QStringLiteral("Terreno")});
+        list = scan(dir);
+        CHECK(list.size() == 2 && find(list, QStringLiteral("id-s"))->item == newFile);
+        // Outro desenho com um objeto de mesmo nome não passa por cima.
+        CHECK(conflict(list, QStringLiteral("Surface"), newFile, QStringLiteral("x")) != nullptr);
+        Index ic = load({});
+        ic.publications = {{QStringLiteral("id-c"), newFile}};
+        PublishContext cc{dir, dir + QStringLiteral("/desenhos/c.im3d"), QStringLiteral("C"), QString(), {QStringLiteral("id-c")}, {}};
+        CHECK(publish({{newFile, surface(1)}}, ic, cc).errors.size() == 1);
+        // Apagado no original: marcado, mas o arquivo continua para quem usa.
+        ana.erase(newFile);
+        CHECK(publish(ana, load(ana), copy).missing.size() == 1);
+        CHECK(find(scan(dir), QStringLiteral("id-s"))->missing && read(find(scan(dir), QStringLiteral("id-s"))->path, sc, &xml, &err));
         QDir(dir).removeRecursively();
     }
 

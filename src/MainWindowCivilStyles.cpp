@@ -11,6 +11,7 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "LandXml.h"
+#include "LayerStandard.h"
 
 #include <QComboBox>
 #include <QDialog>
@@ -86,9 +87,10 @@ QStringList MainWindow::civLayerNames() const
     QStringList out;
     for (const Layer& l : m_doc->layers())
         out << l.name;
-    for (const landxml::LayerSpec& s : landxml::layers())
-        if (!out.contains(s.name, Qt::CaseInsensitive))
-            out << s.name;
+    const auto renames = layerstd::names(&m_doc->civilData());
+    for (const Layer& s : layerstd::layers())
+        if (const QString n = layerstd::mapped(s.name, renames); !out.contains(n, Qt::CaseInsensitive))
+            out << n;
     out.sort(Qt::CaseInsensitive);
     return out;
 }
@@ -639,7 +641,8 @@ void MainWindow::civAlignmentProperties()
         v.staEnd += delta;
         changes[file] = civilstyle::carry(vx, profileViewXml(v));
     }
-    applyCivil(changes, tr("Alignment Properties"), false);
+    if (!applyCivil(changes, tr("Alignment Properties"), false))
+        return;
     m_commandLine->print(tr("Alignment \"%1\": style \"%2\", start station %3.").arg(newName, style->currentText(), stationText(start)));
     if (openGeometry)
         civEditAlignment();

@@ -17,6 +17,8 @@
 #include "Ribbon.h"
 #include "LandXml.h"
 #include "SurfaceDrainage.h"
+#include "LayerStandard.h"
+#include "LinkedData.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -91,31 +93,28 @@ void MainWindow::importLandXml(QString path)
     }
     showDrawing();
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    // Layers do Civil (como no modelo do Civil 3D), se ainda não existem.
     std::vector<Layer> layers = m_doc->layers();
     bool newLayers = false;
-    for (const landxml::LayerSpec& s : landxml::layers()) {
-        if (std::any_of(layers.begin(), layers.end(), [&](const Layer& l) { return l.name.compare(s.name, Qt::CaseInsensitive) == 0; }))
-            continue;
-        Layer l;
-        l.name = s.name;
-        l.color = Color::fromIndex(s.color);
-        l.on = s.on;
-        layers.push_back(l);
-        newLayers = true;
-    }
     // Importar de novo o mesmo item troca o que já estava.
     auto civil = m_doc->civilData();
     std::set<QString> files;
     std::vector<EntityPtr> add;
     std::map<QString, int> count;
+    const linkeddata::Index links = linkeddata::load(civil);
     for (const landxml::Item& it : items) {
+        if (links.reference(it.file) && civil.count(it.file)) {
+            m_commandLine->print(tr("%1 not imported: it is a Linked Data reference in this drawing.").arg(it.name));
+            continue;
+        }
         civil[it.file] = it.xml;
         files.insert(it.file);
         ++count[it.kind];
         for (EntityPtr& e : landxml::entities(it.file, it.xml, &civil))
             add.push_back(std::move(e));
     }
+    // Só os layers que estes objetos usam: os que o usuário apagou não voltam à toa.
+    if (layerstd::addMissing(layers, add, &civil))
+        newLayers = true;
     std::vector<std::pair<quint64, EntityPtr>> gone;
     for (const auto& [id, e] : m_doc->entities())
         if (files.count(landxml::fileOfTag(e->xinfo)))
@@ -340,6 +339,8 @@ void MainWindow::createCivil()
     });
     connect(m_prospector, &QWidget::customContextMenuRequested, this, [this](const QPoint& at) {
         QTreeWidgetItem* item = m_prospector->itemAt(at);
+        if (linkedMenu(item, m_prospector->viewport()->mapToGlobal(at)))
+            return;
         const QString key = item ? item->data(0, kKeyRole).toString() : QString();
         const QString file = item ? item->data(0, kFileRole).toString() : QString();
         if (key.isEmpty() && file.isEmpty())
@@ -368,6 +369,7 @@ void MainWindow::createCivil()
                 menu.addAction(tr("Edit Object Style..."), this, [this, file] { civObjectStyle(file, true); });
                 menu.addAction(tr("Edit Labels..."), this, [this, file] { civEditLabels(file); });
             }
+            linkedObjectMenu(menu, file);
             menu.addSeparator();
         }
         if (!file.isEmpty()) {
@@ -395,6 +397,7 @@ void MainWindow::createCivil()
     };
     connect(m_doc, &Document::changed, this, later);
     connect(m_doc, &Document::tablesChanged, this, later);
+    createLinkedData();
     refreshCivil();
 }
 
@@ -790,14 +793,9 @@ void MainWindow::refreshCivil()
                                            + miscAl->childCount()));
     pipeNets->setText(1, QString::number(networks->childCount()));
 
-    // Dados vinculados (Linked Data): objetos compartilhados com outros desenhos (ainda em construção).
-    auto* linked = new QTreeWidgetItem(m_prospector, {tr("Linked Data")});
-    linked->setIcon(0, Icons::get(QStringLiteral("civ_shortcut")));
-    linked->setFont(0, bold);
-    for (QTreeWidgetItem* c : {node(linked, tr("Surfaces"), "civ_surface"), node(linked, tr("Alignments"), "civ_alignment"),
-                               node(linked, tr("Pipe Networks"), "civ_pipes"), node(linked, tr("Pressure Networks"), "civ_pipes"),
-                               node(linked, tr("View Frame Groups"), "civ_profileview")})
-        finishCollection(c);
+    // Linked Data: objetos compartilhados com outros desenhos (MainWindowLinkedData.cpp).
+    fillLinkedTree();
+    QTreeWidgetItem* linked = m_prospector->topLevelItem(m_prospector->topLevelItemCount() - 1);
 
     // Volta o que estava aberto (na primeira vez: o desenho e os grupos com objetos).
     std::function<void(QTreeWidgetItem*, const QString&)> restore = [&](QTreeWidgetItem* it, const QString& path) {
@@ -898,7 +896,7 @@ void MainWindow::exportDrawing(const QString& format, QString path)
         m_commandLine->print(n > 0 ? tr("Exported %1: %n solid(s) (STEP AP214, exact shape).", nullptr, n).arg(shown)
                                    : tr("Could not export %1: %2").arg(shown, error));
     } else if (key == QLatin1String("LANDXML")) {
-        if (m_doc->civilData().empty())
+        if (!layerstd::hasCivil(m_doc->civilData()))
             m_commandLine->print(tr("There is no civil data (LandXML) in this drawing."));
         else if (writeBytes(path, landXml()))
             m_commandLine->print(tr("Exported %1 (LandXML).").arg(shown));
@@ -913,7 +911,7 @@ void MainWindow::exportDrawing(const QString& format, QString path)
             m_commandLine->print(tr("Could not export %1: %2").arg(QDir::toNativeSeparators(path), error));
         } else {
             m_commandLine->print(tr("Exported %1 (AutoCAD 2018 DXF).").arg(QDir::toNativeSeparators(path)));
-            if (!m_doc->civilData().empty() && writeBytes(xml, landXml()))
+            if (layerstd::hasCivil(m_doc->civilData()) && writeBytes(xml, landXml()))
                 m_commandLine->print(tr("Exported %1 (LandXML). In Civil 3D: open the DXF, then Insert > LandXML and choose this file "
                                         "to bring the alignments, profiles and surfaces as Civil 3D objects.")
                                          .arg(QDir::toNativeSeparators(xml)));
@@ -930,14 +928,13 @@ bool MainWindow::isCivilPending(const QString& name) const
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATEFEATURELINES", "GRADINGTOOLS", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
-        "CREATEPARCELBYLAYOUT", "CREATEPARCELFROMOBJECTS", "CREATESAMPLELINES", "CREATESECTIONVIEW", "CREATEMULTIPLESECTIONVIEW",
-        "SURVEYTOOLS", "CREATELINKEDDATA", "ADDLABELS", "ADDTABLES",
-        "EDITFEATURELINE", "EDITGRADING", "EDITPARCEL", "EDITNETWORK",
-        "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "EDITSAMPLELINES", "EDITSECTIONVIEW", "ANALYZESURFACE",
-        "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
+        "SURVEYTOOLS",
+        "EDITFEATURELINE", "EDITGRADING", "EDITNETWORK",
+        "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION",
+        "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",
         // Drenagem (DNIT IPR-736)
-        "CULVERTHEADWALL", "CULVERTBEDDING", "CREATECOLLECTORBOX"};
+        "CULVERTHEADWALL", "CULVERTBEDDING"};
     return pending.contains(name);
 }
 
@@ -1029,6 +1026,9 @@ void MainWindow::createCivilRibbon()
     import->addLarge(Icons::get(QStringLiteral("mapiinsert")), tr("Map Image"), tr("Insert georeferenced images at their coordinates: GeoTIFF, world file, ECW (MAPIINSERT)"), run("MAPIINSERT"));
     RibbonPanel* data = m_ribbon->addPanel(insert, tr("Linked Data"));
     data->addSmall(ic("civ_shortcut"), tr("Create Linked Data"), tr("Share objects with other drawings (CREATELINKEDDATA)"), run("CREATELINKEDDATA"));
+    data->addSmall(ic("civ_landxmlin"), tr("Create Reference"), tr("Bring shared objects to this drawing (CREATEREFERENCE)"), run("CREATEREFERENCE"));
+    data->addSmall(ic("civ_toolspace"), tr("Synchronize"), tr("Update the referenced objects (SYNCLINKEDDATA)"), run("SYNCLINKEDDATA"));
+    data->addSmall(ic("civ_folder"), tr("Project Folder"), tr("Folder shared by the team (SETPROJECTFOLDER)"), run("SETPROJECTFOLDER"));
     RibbonPanel* location = m_ribbon->addPanel(insert, tr("Location"));
     location->addLarge(ic("civ_geolocation"), tr("Set Location"), tr("Geographic location and map (GEOGRAPHICLOCATION)"), run("GEOGRAPHICLOCATION"));
     location->addSmall(ic("coordsys"), tr("Coordinate System"), tr("Drawing coordinate system (COORDSYS)"), run("COORDSYS"));
@@ -1104,6 +1104,9 @@ void MainWindow::createCivilRibbon()
     hydro->addSmall(ic("civ_hydrology"), tr("Catchment"), tr("Catchment area (CREATECATCHMENT)"), run("CREATECATCHMENT"));
     RibbonPanel* inquiry = m_ribbon->addPanel(analyze, tr("Inquiry"));
     inquiry->addLarge(ic("civ_inquiry"), tr("Inquiry Tool"), tr("Station, offset, elevation, angles (INQUIRYTOOL)"), run("INQUIRYTOOL"));
+    inquiry->addLarge(ic("civ_alignment"), tr("Station Tracker"),
+                      tr("Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)"),
+                      run("STATIONTRACKER"));
     inquiry->addSmall(ic("measure"), tr("Distance"), tr("Measure distance (DIST)"), run("DIST"));
     inquiry->addSmall(ic("measure"), tr("Area"), tr("Measure area (AREA)"), run("AREA"));
     inquiry->addSmall(ic("measure"), tr("List"), tr("Object information (LIST)"), run("LIST"));
@@ -1174,7 +1177,7 @@ void MainWindow::createCivilRibbon()
     RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
     exportPanel->addLarge(ic("civ_civil3d"), tr("Export to Civil 3D"), tr("DXF + LandXML side by side (EXPORTCIVIL3D)"), run("EXPORTCIVIL3D"));
     exportPanel->addSmall(ic("civ_landxmlout"), tr("LandXML"), tr("Export civil data as LandXML (LANDXMLOUT)"), run("LANDXMLOUT"));
-    exportPanel->addSmall(ic("s3_box"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
+    exportPanel->addSmall(ic("ifc"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
     exportPanel->addSmall(ic("s3_extrude"), tr("STEP / STL"), tr("Export 3D solids (STEPOUT / STLOUT)"), run("EXPORT"));
 
     m_ribbon->setTabLabel(home, tr("Home"));
