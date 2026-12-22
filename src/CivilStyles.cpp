@@ -186,6 +186,55 @@ std::deque<KindDef>& kindList()
                          {L("grade"), QT_TRANSLATE_NOOP("civilstyle", "Grade label"), L("Label.SectionGrade")}};
         v.push_back(sv);
 
+        // Feature lines e gradings.
+        KindDef fl;
+        fl.kind = L("FeatureLine");
+        fl.label = QT_TRANSLATE_NOOP("civilstyle", "Feature Line");
+        fl.icon = "civ_featureline";
+        fl.components = {comp("line", QT_TRANSLATE_NOOP("civilstyle", "Feature line"), "IM-GRAD-FEAT"),
+                         comp("vertices", QT_TRANSLATE_NOOP("civilstyle", "Vertices"), "IM-GRAD-FEAT", false)};
+        v.push_back(fl);
+        KindDef gd;
+        gd.kind = L("Grading");
+        gd.label = QT_TRANSLATE_NOOP("civilstyle", "Grading");
+        gd.icon = "civ_grading";
+        gd.components = {comp("target", QT_TRANSLATE_NOOP("civilstyle", "Daylight (target) line"), "IM-GRAD-DAYL"),
+                         comp("cut", QT_TRANSLATE_NOOP("civilstyle", "Cut slope projection lines"), "IM-GRAD-CUT"),
+                         comp("fill", QT_TRANSLATE_NOOP("civilstyle", "Fill slope projection lines"), "IM-GRAD-FILL")};
+        v.push_back(gd);
+
+        KindDef sy;
+        sy.kind = L("Survey");
+        sy.label = QT_TRANSLATE_NOOP("civilstyle", "Survey Traverse");
+        sy.icon = "civ_survey";
+        sy.components = {comp("traverse", QT_TRANSLATE_NOOP("civilstyle", "Traverse lines"), "IM-SURV-TRAV"),
+                         comp("stations", QT_TRANSLATE_NOOP("civilstyle", "Station markers"), "IM-SURV-STA")};
+        v.push_back(sy);
+
+        // Seção-tipo, corredor e interseção.
+        KindDef asy;
+        asy.kind = L("Assembly");
+        asy.label = QT_TRANSLATE_NOOP("civilstyle", "Assembly");
+        asy.icon = "civ_assembly";
+        asy.components = {comp("links", QT_TRANSLATE_NOOP("civilstyle", "Top links"), "IM-ROAD-ASSY"),
+                          comp("pavement", QT_TRANSLATE_NOOP("civilstyle", "Pavement bottom"), "IM-ROAD-ASSY"),
+                          comp("baseline", QT_TRANSLATE_NOOP("civilstyle", "Baseline marker"), "IM-ROAD-ASSY")};
+        v.push_back(asy);
+        KindDef cor;
+        cor.kind = L("Corridor");
+        cor.label = QT_TRANSLATE_NOOP("civilstyle", "Corridor");
+        cor.icon = "civ_corridor";
+        cor.components = {comp("lines", QT_TRANSLATE_NOOP("civilstyle", "Feature lines (edges)"), "IM-ROAD-CORR"),
+                          comp("daylight", QT_TRANSLATE_NOOP("civilstyle", "Daylight lines (slope stakes)"), "IM-GRAD-DAYL"),
+                          comp("sections", QT_TRANSLATE_NOOP("civilstyle", "Section lines"), "IM-ROAD-CORR", false)};
+        v.push_back(cor);
+        KindDef its;
+        its.kind = L("Intersection");
+        its.label = QT_TRANSLATE_NOOP("civilstyle", "Intersection");
+        its.icon = "civ_intersection";
+        its.components = {comp("marker", QT_TRANSLATE_NOOP("civilstyle", "Intersection marker"), "IM-ROAD-INTS")};
+        v.push_back(its);
+
         // Tabelas (ADDTABLES): pontos, lotes, trechos do alinhamento, faixas da análise de superfície.
         KindDef tb;
         tb.kind = L("Table");
@@ -1022,6 +1071,20 @@ QString kindOfItem(const QByteArray& xml)
         return QStringLiteral("ProfileView");
     if (head.contains("<InfoModelSampleLines"))
         return QStringLiteral("SampleLine");
+    if (head.contains("<InfoModelAssembly"))
+        return QStringLiteral("Assembly");
+    if (head.contains("<InfoModelCorridor"))
+        return QStringLiteral("Corridor");
+    if (head.contains("<InfoModelIntersection"))
+        return QStringLiteral("Intersection");
+    if (head.contains("<InfoModelSuperelevation"))
+        return QString();
+    if (head.contains("<InfoModelSurvey"))
+        return QStringLiteral("Survey");
+    if (head.contains("<InfoModelGrading"))
+        return QStringLiteral("Grading");
+    if (head.contains("<PlanFeatures"))
+        return QStringLiteral("FeatureLine");
     if (head.contains("<InfoModelTable"))
         return QStringLiteral("Table");
     if (head.contains("<InfoModelLabels"))

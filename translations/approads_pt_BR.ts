@@ -526,6 +526,10 @@
         <translation>Atualizar campo</translation>
     </message>
     <message>
+        <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
+        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
+    </message>
+    <message>
         <source>Field:</source>
         <translation>Campo:</translation>
     </message>
@@ -1618,7 +1622,7 @@
         <source>Hidden lines visual style</source>
         <translation>Estilo visual de linhas ocultas</translation>
     </message>
-    <message>
+<message>
         <source>DNIT library of surface drainage: gutters, ditches, curbs, chutes, inlets and boxes, drawn point by point</source>
         <translation>Biblioteca DNIT de drenagem superficial: sarjetas, valetas, meios-fios, descidas, entradas e caixas, desenhados ponto a ponto</translation>
     </message>
@@ -1634,7 +1638,11 @@
         <source>List of the surface drainage devices with lengths and quantities</source>
         <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades</translation>
     </message>
-</context>
+    <message>
+        <source>Replaces the surface drainage devices that do not meet their flow by the smallest one that does</source>
+        <translation>Troca os dispositivos de drenagem superficial que não atendem à vazão pelo menor que atende</translation>
+    </message>
+    </context>
 <context>
     <name>CommandLine</name>
     <message>
@@ -2438,13 +2446,6 @@
     </message>
 </context>
 <context>
-    <name>Dr</name>
-    <message>
-        <source>%1, %2 m</source>
-        <translation>%1, %2 m</translation>
-    </message>
-</context>
-<context>
     <name>DrawingView</name>
     <message>
         <source>N</source>
@@ -2957,11 +2958,11 @@
         <source>Culvert</source>
         <translation>Bueiro</translation>
     </message>
-    <message>
+<message>
         <source>Surface Drainage</source>
         <translation>Drenagem superficial</translation>
     </message>
-</context>
+    </context>
 <context>
     <name>FindReplaceDialog</name>
     <message>
@@ -9641,6 +9642,42 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>Orbitar (3DORBIT)</translation>
     </message>
     <message>
+        <source>2D Wireframe</source>
+        <translation>Estrutura de arame 2D</translation>
+    </message>
+    <message>
+        <source>Wireframe</source>
+        <translation>Estrutura de arame</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <source>Realistic</source>
+        <translation>Realista</translation>
+    </message>
+    <message>
+        <source>Conceptual</source>
+        <translation>Conceitual</translation>
+    </message>
+    <message>
+        <source>Shaded</source>
+        <translation>Sombreado</translation>
+    </message>
+    <message>
+        <source>Shaded with edges</source>
+        <translation>Sombreado com arestas</translation>
+    </message>
+    <message>
+        <source>Shades of Gray</source>
+        <translation>Tons de cinza</translation>
+    </message>
+    <message>
+        <source>Sketchy</source>
+        <translation>Esboço</translation>
+    </message>
+    <message>
         <source>X-Ray</source>
         <translation>Raio X</translation>
     </message>
@@ -11198,7 +11235,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Assembly</source>
-        <translation>Montagem</translation>
+        <translation>Seção-tipo</translation>
     </message>
     <message>
         <source>Create an assembly (CREATEASSEMBLY)</source>
@@ -11770,7 +11807,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Assemblies</source>
-        <translation>Montagens</translation>
+        <translation>Seções-tipo</translation>
     </message>
     <message>
         <source>Subassemblies</source>
@@ -12989,7 +13026,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>%1 not imported: it is a Linked Data reference in this drawing.</source>
         <translation>%1 não importado: é uma referência do Linked Data neste desenho.</translation>
     </message>
-    <message numerus="yes">
+<message numerus="yes">
         <source>Table "%1" created: %n row(s). It updates when the object changes.</source>
         <translation><numerusform>Tabela "%1" criada: %n linha. Ela se atualiza quando o objeto muda.</numerusform><numerusform>Tabela "%1" criada: %n linhas. Ela se atualiza quando o objeto muda.</numerusform></translation>
     </message>
@@ -13005,7 +13042,710 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>style %1</source>
         <translation type="unfinished">estilo %1</translation>
     </message>
-</context>
+<message>
+        <source>%1 stations</source>
+        <translation>%1 estações</translation>
+    </message>
+    <message>
+        <source>Survey Tools - Traverse and Shots</source>
+        <translation>Topografia - Poligonal e irradiações</translation>
+    </message>
+    <message>
+        <source>&lt;new traverse&gt;</source>
+        <translation>&lt;nova poligonal&gt;</translation>
+    </message>
+    <message>
+        <source>Survey:</source>
+        <translation>Levantamento:</translation>
+    </message>
+    <message>
+        <source>Known data</source>
+        <translation>Dados conhecidos</translation>
+    </message>
+    <message>
+        <source>Closed loop (returns to the first station)</source>
+        <translation>Fechada (volta à primeira estação)</translation>
+    </message>
+    <message>
+        <source>Open (optionally ending on a known point)</source>
+        <translation>Aberta (ou enquadrada num ponto conhecido)</translation>
+    </message>
+    <message>
+        <source>Known end point (E, N, Z):</source>
+        <translation>Ponto final conhecido (E, N, Z):</translation>
+    </message>
+    <message>
+        <source>Adjust (angles evenly, coordinates by the compass rule)</source>
+        <translation>Ajustar (ângulos por igual, coordenadas por Bowditch)</translation>
+    </message>
+    <message>
+        <source>Traverse:</source>
+        <translation>Poligonal:</translation>
+    </message>
+    <message>
+        <source>First station (E, N, Z):</source>
+        <translation>Primeira estação (E, N, Z):</translation>
+    </message>
+    <message>
+        <source>Azimuth first → second station:</source>
+        <translation>Azimute da primeira para a segunda estação:</translation>
+    </message>
+    <message>
+        <source>Horizontal angle</source>
+        <translation>Ângulo horizontal</translation>
+    </message>
+    <message>
+        <source>Distance to next (m)</source>
+        <translation>Distância à vante (m)</translation>
+    </message>
+    <message>
+        <source>Zenith angle</source>
+        <translation>Ângulo zenital</translation>
+    </message>
+    <message>
+        <source>Instr. height</source>
+        <translation>Alt. instrumento</translation>
+    </message>
+    <message>
+        <source>Target height</source>
+        <translation>Alt. alvo</translation>
+    </message>
+    <message>
+        <source>Backsight</source>
+        <translation>Ré</translation>
+    </message>
+    <message>
+        <source>Distance (m)</source>
+        <translation>Distância (m)</translation>
+    </message>
+    <message>
+        <source>Traverse stations</source>
+        <translation>Estações da poligonal</translation>
+    </message>
+    <message>
+        <source>Shots (radiations)</source>
+        <translation>Irradiações</translation>
+    </message>
+    <message>
+        <source>Angles clockwise from the backsight (the previous station; at the first station of a closed loop, from the last one). Distance is horizontal, or slope when a zenith angle is given. Angles as 123°45'30" or decimal degrees.</source>
+        <translation>Ângulos horários a partir da ré (a estação anterior; na primeira estação da poligonal fechada, a última). Distância horizontal, ou inclinada quando há ângulo zenital. Ângulos como 123°45'30" ou em graus decimais.</translation>
+    </message>
+    <message>
+        <source>Add Row</source>
+        <translation>Inserir linha</translation>
+    </message>
+    <message>
+        <source>Paste from Spreadsheet</source>
+        <translation>Colar da planilha</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation>Calcular</translation>
+    </message>
+    <message>
+        <source>Traverse</source>
+        <translation>Poligonal</translation>
+    </message>
+    <message>
+        <source>SURVEYTOOLS: %1</source>
+        <translation>SURVEYTOOLS: %1</translation>
+    </message>
+    <message>
+        <source>There is already a survey named "%1".</source>
+        <translation>Já existe um levantamento chamado "%1".</translation>
+    </message>
+    <message>
+        <source>Survey Tools</source>
+        <translation>Topografia</translation>
+    </message>
+    <message>
+        <source>Point group "%1": %2 point(s).</source>
+        <translation>Grupo de pontos "%1": %2 ponto(s).</translation>
+    </message>
+    <message>
+        <source>Create Feature Lines</source>
+        <translation>Criar linhas características</translation>
+    </message>
+    <message>
+        <source>From the picked points (OSNAP elevation)</source>
+        <translation>Dos pontos indicados (cota do OSNAP)</translation>
+    </message>
+    <message>
+        <source>From the objects</source>
+        <translation>Dos objetos</translation>
+    </message>
+    <message>
+        <source>From the surface:</source>
+        <translation>Da superfície:</translation>
+    </message>
+    <message>
+        <source>Constant elevation:</source>
+        <translation>Cota constante:</translation>
+    </message>
+    <message>
+        <source>No objects selected: the feature line is drawn by picking its vertices.</source>
+        <translation>Nenhum objeto selecionado: a linha característica é desenhada indicando os vértices.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n object(s) selected (lines, arcs, polylines, 3D polylines).</source>
+        <translation>
+            <numerusform>%n objeto selecionado (linhas, arcos, polilinhas, polilinhas 3D).</numerusform>
+            <numerusform>%n objetos selecionados (linhas, arcos, polilinhas, polilinhas 3D).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Elevations:</source>
+        <translation>Cotas:</translation>
+    </message>
+    <message>
+        <source>Could not read the surface.</source>
+        <translation>Não foi possível ler a superfície.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n feature line(s) created in site "%1".</source>
+        <translation>
+            <numerusform>%n linha característica criada no site "%1".</numerusform>
+            <numerusform>%n linhas características criadas no site "%1".</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n vertex(es) outside the surface kept their elevation.</source>
+        <translation>
+            <numerusform>%n vértice fora da superfície manteve a cota.</numerusform>
+            <numerusform>%n vértices fora da superfície mantiveram a cota.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Feature line: first vertex:</source>
+        <translation>Linha característica: primeiro vértice:</translation>
+    </message>
+    <message>
+        <source>Feature line: next vertex (%1 so far), U to undo, Enter to finish:</source>
+        <translation>Linha característica: próximo vértice (%1 até agora), U para desfazer, Enter para terminar:</translation>
+    </message>
+    <message>
+        <source>A feature line needs at least 2 vertices.</source>
+        <translation>Uma linha característica precisa de pelo menos 2 vértices.</translation>
+    </message>
+    <message>
+        <source>EDITFEATURELINE: the drawing has no feature lines (CREATEFEATURELINES).</source>
+        <translation>EDITFEATURELINE: o desenho não tem linhas características (CREATEFEATURELINES).</translation>
+    </message>
+    <message>
+        <source>Select the feature line:</source>
+        <translation>Selecione a linha característica:</translation>
+    </message>
+    <message>
+        <source>That is not a feature line.</source>
+        <translation>Isso não é uma linha característica.</translation>
+    </message>
+    <message>
+        <source>Feature Line Elevations - %1</source>
+        <translation>Cotas da linha característica - %1</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Grade ahead (%)</source>
+        <translation>Declividade à frente (%)</translation>
+    </message>
+    <message>
+        <source>Grade back (%)</source>
+        <translation>Declividade atrás (%)</translation>
+    </message>
+    <message>
+        <source>%1 vertices, 2D length %2 m, 3D length %3 m. Edit the elevation or the grade ahead (it moves the next vertex).</source>
+        <translation>%1 vértices, comprimento 2D %2 m, comprimento 3D %3 m. Edite a cota ou a declividade à frente (ela move o próximo vértice).</translation>
+    </message>
+    <message>
+        <source>From Surface...</source>
+        <translation>Da superfície...</translation>
+    </message>
+    <message>
+        <source>Elevations from Surface</source>
+        <translation>Cotas da superfície</translation>
+    </message>
+    <message>
+        <source>Raise/Lower...</source>
+        <translation>Subir/descer...</translation>
+    </message>
+    <message>
+        <source>Raise/Lower</source>
+        <translation>Subir/descer</translation>
+    </message>
+    <message>
+        <source>Change in elevation (m, selected rows or all):</source>
+        <translation>Variação de cota (m, linhas selecionadas ou todas):</translation>
+    </message>
+    <message>
+        <source>Grade Between</source>
+        <translation>Rampa entre</translation>
+    </message>
+    <message>
+        <source>Delete Vertex</source>
+        <translation>Apagar vértice</translation>
+    </message>
+    <message>
+        <source>Densify...</source>
+        <translation>Adensar...</translation>
+    </message>
+    <message>
+        <source>Densify</source>
+        <translation>Adensar</translation>
+    </message>
+    <message>
+        <source>Maximum distance between vertices (m):</source>
+        <translation>Distância máxima entre vértices (m):</translation>
+    </message>
+    <message>
+        <source>There is already a feature line named "%1" in this site.</source>
+        <translation>Já existe uma linha característica chamada "%1" neste site.</translation>
+    </message>
+    <message>
+        <source>Edit Feature Line</source>
+        <translation>Editar linha característica</translation>
+    </message>
+    <message>
+        <source>Feature line "%1" updated: %2 vertices.</source>
+        <translation>Linha característica "%1" atualizada: %2 vértices.</translation>
+    </message>
+    <message>
+        <source>Grading needs a feature line as the base (CREATEFEATURELINES).</source>
+        <translation>A terraplenagem precisa de uma linha característica como base (CREATEFEATURELINES).</translation>
+    </message>
+    <message>
+        <source>Both sides</source>
+        <translation>Os dois lados</translation>
+    </message>
+    <message>
+        <source>Surface (daylight)</source>
+        <translation>Superfície (offset no terreno)</translation>
+    </message>
+    <message>
+        <source>Distance at grade</source>
+        <translation>Distância com declividade</translation>
+    </message>
+    <message>
+        <source>Elevation at slope</source>
+        <translation>Cota com talude</translation>
+    </message>
+    <message>
+        <source>Closed base: surface also inside the base (pad)</source>
+        <translation>Base fechada: superfície também dentro da base (plataforma)</translation>
+    </message>
+    <message>
+        <source>Create/update the grading surface (for volumes and profiles)</source>
+        <translation>Criar/atualizar a superfície da terraplenagem (para volumes e perfis)</translation>
+    </message>
+    <message>
+        <source>Base feature line:</source>
+        <translation>Linha característica de base:</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Lado:</translation>
+    </message>
+    <message>
+        <source>Criteria:</source>
+        <translation>Critério:</translation>
+    </message>
+    <message>
+        <source>Existing ground surface:</source>
+        <translation>Superfície do terreno natural:</translation>
+    </message>
+    <message>
+        <source>Cut slope (H:V):</source>
+        <translation>Talude de corte (H:V):</translation>
+    </message>
+    <message>
+        <source>Fill slope (H:V):</source>
+        <translation>Talude de aterro (H:V):</translation>
+    </message>
+    <message>
+        <source>Distance:</source>
+        <translation>Distância:</translation>
+    </message>
+    <message>
+        <source>Grade:</source>
+        <translation>Declividade:</translation>
+    </message>
+    <message>
+        <source>Target elevation:</source>
+        <translation>Cota alvo:</translation>
+    </message>
+    <message>
+        <source>Daylight search up to:</source>
+        <translation>Procurar o offset até:</translation>
+    </message>
+    <message>
+        <source>Projection line spacing:</source>
+        <translation>Espaçamento das linhas de projeção:</translation>
+    </message>
+    <message>
+        <source>Daylight to surface needs the existing ground surface.</source>
+        <translation>O offset até a superfície precisa da superfície do terreno natural.</translation>
+    </message>
+    <message>
+        <source>The base feature line was not found.</source>
+        <translation>A linha característica de base não foi encontrada.</translation>
+    </message>
+    <message>
+        <source>Grading "%1": %2 projection line(s).</source>
+        <translation>Terraplenagem "%1": %2 linha(s) de projeção.</translation>
+    </message>
+    <message>
+        <source> Cut %1 m³, fill %2 m³ (net %3 m³).</source>
+        <translation> Corte %1 m³, aterro %2 m³ (líquido %3 m³).</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n line(s) did not reach the ground within the search distance.</source>
+        <translation>
+            <numerusform> %n linha não encontrou o terreno dentro da distância de procura.</numerusform>
+            <numerusform> %n linhas não encontraram o terreno dentro da distância de procura.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Grading Creation Tools</source>
+        <translation>Ferramentas de terraplenagem</translation>
+    </message>
+    <message>
+        <source>There is already a grading named "%1".</source>
+        <translation>Já existe uma terraplenagem chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Create Grading</source>
+        <translation>Criar terraplenagem</translation>
+    </message>
+    <message>
+        <source>EDITGRADING: the drawing has no gradings (GRADINGTOOLS).</source>
+        <translation>EDITGRADING: o desenho não tem terraplenagens (GRADINGTOOLS).</translation>
+    </message>
+    <message>
+        <source>Edit Grading</source>
+        <translation>Editar terraplenagem</translation>
+    </message>
+    <message>
+        <source>Grading:</source>
+        <translation>Terraplenagem:</translation>
+    </message>
+    <message>
+        <source>Edit Grading - %1</source>
+        <translation>Editar terraplenagem - %1</translation>
+    </message>
+    <message>
+        <source>Length %1</source>
+        <translation>Comprimento %1</translation>
+    </message>
+    <message>
+        <source>Symmetric (the left side mirrors the right side)</source>
+        <translation>Simétrica (o lado esquerdo espelha o direito)</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation>Componente</translation>
+    </message>
+    <message>
+        <source>Width (m)</source>
+        <translation>Largura (m)</translation>
+    </message>
+    <message>
+        <source>Slope (%)</source>
+        <translation>Declividade (%)</translation>
+    </message>
+    <message>
+        <source>Depth (m)</source>
+        <translation>Espessura/prof. (m)</translation>
+    </message>
+    <message>
+        <source>Curb height (m)</source>
+        <translation>Altura do meio-fio (m)</translation>
+    </message>
+    <message>
+        <source>Ditch fore (H:V)</source>
+        <translation>Sarjeta interna (H:V)</translation>
+    </message>
+    <message>
+        <source>Ditch back (H:V)</source>
+        <translation>Sarjeta externa (H:V)</translation>
+    </message>
+    <message>
+        <source>Cut slope (H:V)</source>
+        <translation>Talude de corte (H:V)</translation>
+    </message>
+    <message>
+        <source>Fill slope (H:V)</source>
+        <translation>Talude de aterro (H:V)</translation>
+    </message>
+    <message>
+        <source>Max. width (m)</source>
+        <translation>Largura máx. (m)</translation>
+    </message>
+    <message>
+        <source>Right side (from the centerline out)</source>
+        <translation>Lado direito (do eixo para fora)</translation>
+    </message>
+    <message>
+        <source>Left side</source>
+        <translation>Lado esquerdo</translation>
+    </message>
+    <message>
+        <source>Slopes in % (negative falls away from the centerline). Lane slopes follow the superelevation when the corridor uses it. Depth: pavement thickness (lanes, shoulders) or ditch depth. Daylight goes last: cut or fill slope to the target surface.</source>
+        <translation>Declividades em % (negativa desce para fora do eixo). A declividade das faixas segue a superelevação quando o corredor a usa. Espessura: do pavimento (faixas, acostamentos) ou profundidade da sarjeta. O talude até o terreno vai por último: corte ou aterro até a superfície alvo.</translation>
+    </message>
+    <message>
+        <source>Add Component</source>
+        <translation>Inserir componente</translation>
+    </message>
+    <message>
+        <source>Remove Component</source>
+        <translation>Remover componente</translation>
+    </message>
+    <message>
+        <source>Create Assembly</source>
+        <translation>Criar seção-tipo</translation>
+    </message>
+    <message>
+        <source>There is already an assembly named "%1".</source>
+        <translation>Já existe uma seção-tipo chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Assembly: pick the baseline location:</source>
+        <translation>Seção-tipo: indique onde desenhá-la (eixo):</translation>
+    </message>
+    <message>
+        <source>Assembly "%1" created. Use it in CREATECORRIDOR.</source>
+        <translation>Seção-tipo "%1" criada. Use-a no CREATECORRIDOR.</translation>
+    </message>
+    <message>
+        <source>Edit Assembly</source>
+        <translation>Editar seção-tipo</translation>
+    </message>
+    <message>
+        <source>EDITASSEMBLY: the drawing has no assemblies (CREATEASSEMBLY).</source>
+        <translation>EDITASSEMBLY: o desenho não tem seções-tipo (CREATEASSEMBLY).</translation>
+    </message>
+    <message>
+        <source>Edit Assembly - %1</source>
+        <translation>Editar seção-tipo - %1</translation>
+    </message>
+    <message>
+        <source>Assembly "%1" updated; the corridors that use it were rebuilt.</source>
+        <translation>Seção-tipo "%1" atualizada; os corredores que a usam foram refeitos.</translation>
+    </message>
+    <message>
+        <source>SUPERELEVATION: the drawing has no alignments.</source>
+        <translation>SUPERELEVATION: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>Design speed:</source>
+        <translation>Velocidade de projeto:</translation>
+    </message>
+    <message>
+        <source>Maximum superelevation:</source>
+        <translation>Superelevação máxima:</translation>
+    </message>
+    <message>
+        <source>Normal crown slope:</source>
+        <translation>Abaulamento normal:</translation>
+    </message>
+    <message>
+        <source>Rotated width (lane):</source>
+        <translation>Largura girada (faixa):</translation>
+    </message>
+    <message>
+        <source>Transition on the tangent:</source>
+        <translation>Transição na tangente:</translation>
+    </message>
+    <message>
+        <source>PC</source>
+        <translation>PC</translation>
+    </message>
+    <message>
+        <source>PT</source>
+        <translation>PT</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Lado</translation>
+    </message>
+    <message>
+        <source>e (%)</source>
+        <translation>e (%)</translation>
+    </message>
+    <message>
+        <source>Runoff (m)</source>
+        <translation>Transição da superelevação (m)</translation>
+    </message>
+    <message>
+        <source>Runout (m)</source>
+        <translation>Transição do abaulamento (m)</translation>
+    </message>
+    <message>
+        <source>Calculate (DNIT)</source>
+        <translation>Calcular (DNIT)</translation>
+    </message>
+    <message>
+        <source>Minimum radius for %1 km/h with e max %2%: %3 m (f max %4). %5 curve(s) with superelevation; e = e max (2 Rmin / R - Rmin² / R²).</source>
+        <translation>Raio mínimo para %1 km/h com e máx. %2%: %3 m (f máx. %4). %5 curva(s) com superelevação; e = e máx. (2 Rmin / R - Rmin² / R²).</translation>
+    </message>
+    <message>
+        <source>Superelevation of "%1": %2 curve(s). Corridors on this alignment were rebuilt.</source>
+        <translation>Superelevação de "%1": %2 curva(s). Os corredores deste alinhamento foram refeitos.</translation>
+    </message>
+    <message>
+        <source>A corridor needs an alignment with a design profile and an assembly (CREATEASSEMBLY).</source>
+        <translation>Um corredor precisa de um alinhamento com greide e de uma seção-tipo (CREATEASSEMBLY).</translation>
+    </message>
+    <message>
+        <source>start of the alignment</source>
+        <translation>início do alinhamento</translation>
+    </message>
+    <message>
+        <source>end of the alignment</source>
+        <translation>fim do alinhamento</translation>
+    </message>
+    <message>
+        <source>Apply the alignment superelevation (SUPERELEVATION)</source>
+        <translation>Aplicar a superelevação do alinhamento (SUPERELEVATION)</translation>
+    </message>
+    <message>
+        <source>Create/update the corridor top surface</source>
+        <translation>Criar/atualizar a superfície do topo do corredor</translation>
+    </message>
+    <message>
+        <source>Design profile:</source>
+        <translation>Greide:</translation>
+    </message>
+    <message>
+        <source>Assembly:</source>
+        <translation>Seção-tipo:</translation>
+    </message>
+    <message>
+        <source>Target surface (daylight):</source>
+        <translation>Superfície alvo (taludes):</translation>
+    </message>
+    <message>
+        <source>Frequency on tangents:</source>
+        <translation>Espaçamento nas tangentes:</translation>
+    </message>
+    <message>
+        <source>Frequency on curves:</source>
+        <translation>Espaçamento nas curvas:</translation>
+    </message>
+    <message>
+        <source>The alignment has no design profile (CREATEPROFILELAYOUT).</source>
+        <translation>O alinhamento não tem greide (CREATEPROFILELAYOUT).</translation>
+    </message>
+    <message>
+        <source>Corridor: %1</source>
+        <translation>Corredor: %1</translation>
+    </message>
+    <message>
+        <source>Corridor "%1": %2 sections over %3 m; pavement %4 m³.</source>
+        <translation>Corredor "%1": %2 seções em %3 m; pavimento %4 m³.</translation>
+    </message>
+    <message>
+        <source> Cut %1 m³, fill %2 m³.</source>
+        <translation> Corte %1 m³, aterro %2 m³.</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n section(s) without daylight (outside the surface or beyond the maximum width).</source>
+        <translation>
+            <numerusform> %n seção sem encontro com o terreno (fora da superfície ou além da largura máxima).</numerusform>
+            <numerusform> %n seções sem encontro com o terreno (fora da superfície ou além da largura máxima).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Create Corridor</source>
+        <translation>Criar corredor</translation>
+    </message>
+    <message>
+        <source>There is already a corridor named "%1".</source>
+        <translation>Já existe um corredor chamado "%1".</translation>
+    </message>
+    <message>
+        <source>Edit Corridor</source>
+        <translation>Editar corredor</translation>
+    </message>
+    <message>
+        <source>EDITCORRIDOR: the drawing has no corridors (CREATECORRIDOR).</source>
+        <translation>EDITCORRIDOR: o desenho não tem corredores (CREATECORRIDOR).</translation>
+    </message>
+    <message>
+        <source>Edit Corridor - %1</source>
+        <translation>Editar corredor - %1</translation>
+    </message>
+    <message>
+        <source>An intersection needs two alignments that cross.</source>
+        <translation>Uma interseção precisa de dois alinhamentos que se cruzam.</translation>
+    </message>
+    <message>
+        <source>Primary road:</source>
+        <translation>Via principal:</translation>
+    </message>
+    <message>
+        <source>Secondary road:</source>
+        <translation>Via secundária:</translation>
+    </message>
+    <message>
+        <source>Primary half width (to the edge):</source>
+        <translation>Meia largura da via principal (até o bordo):</translation>
+    </message>
+    <message>
+        <source>Secondary half width (to the edge):</source>
+        <translation>Meia largura da via secundária (até o bordo):</translation>
+    </message>
+    <message>
+        <source>Curb return radius:</source>
+        <translation>Raio de concordância dos bordos:</translation>
+    </message>
+    <message>
+        <source>Tangent before and after:</source>
+        <translation>Tangente antes e depois:</translation>
+    </message>
+    <message>
+        <source>Choose two different alignments.</source>
+        <translation>Escolha dois alinhamentos diferentes.</translation>
+    </message>
+    <message>
+        <source>Intersection: %1</source>
+        <translation>Interseção: %1</translation>
+    </message>
+    <message>
+        <source>no curb returns could be made.</source>
+        <translation>nenhuma curva de concordância pôde ser feita.</translation>
+    </message>
+    <message>
+        <source>Intersection "%1": %2 curb return alignment(s) of radius %3 m.</source>
+        <translation>Interseção "%1": %2 alinhamento(s) de concordância de raio %3 m.</translation>
+    </message>
+    <message>
+        <source>Create Intersection</source>
+        <translation>Criar interseção</translation>
+    </message>
+    <message>
+        <source>There is already an intersection named "%1".</source>
+        <translation>Já existe uma interseção chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Edit Intersection</source>
+        <translation>Editar interseção</translation>
+    </message>
+    <message>
+        <source>EDITINTERSECTION: the drawing has no intersections (CREATEINTERSECTION).</source>
+        <translation>EDITINTERSECTION: o desenho não tem interseções (CREATEINTERSECTION).</translation>
+    </message>
+    <message>
+        <source>Edit Intersection - %1</source>
+        <translation>Editar interseção - %1</translation>
+    </message>
+    </context>
 <context>
     <name>ObjectViewer</name>
     <message>
@@ -20176,193 +20916,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
 </context>
 <context>
-    <name>annotations</name>
-    <message>
-        <source>Label</source>
-        <translation>Rótulo</translation>
-    </message>
-    <message>
-        <source>Text</source>
-        <translation>Texto</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Object</source>
-        <translation>Objeto</translation>
-    </message>
-    <message>
-        <source>R</source>
-        <translation>D</translation>
-    </message>
-    <message>
-        <source>L</source>
-        <translation>E</translation>
-    </message>
-    <message>
-        <source>Curve</source>
-        <translation>Curva</translation>
-    </message>
-    <message>
-        <source>Tangent</source>
-        <translation>Tangente</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation>Tabela</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <source>Rows</source>
-        <translation>Linhas</translation>
-    </message>
-    <message>
-        <source>Color</source>
-        <translation>Cor</translation>
-    </message>
-    <message>
-        <source>Surface: spot elevation</source>
-        <translation>Superfície: cota no ponto</translation>
-    </message>
-    <message>
-        <source>Surface: slope</source>
-        <translation>Superfície: declividade</translation>
-    </message>
-    <message>
-        <source>Alignment: station and offset</source>
-        <translation>Alinhamento: estaca e afastamento</translation>
-    </message>
-    <message>
-        <source>Alignment: segment (tangent or curve)</source>
-        <translation>Alinhamento: trecho (tangente ou curva)</translation>
-    </message>
-    <message>
-        <source>Points</source>
-        <translation>Pontos</translation>
-    </message>
-    <message>
-        <source>Parcel areas</source>
-        <translation>Áreas dos lotes</translation>
-    </message>
-    <message>
-        <source>Alignment segments (tangents and curves)</source>
-        <translation>Trechos do alinhamento (tangentes e curvas)</translation>
-    </message>
-    <message>
-        <source>Surface elevation ranges</source>
-        <translation>Faixas de cota da superfície</translation>
-    </message>
-    <message>
-        <source>Surface slope ranges</source>
-        <translation>Faixas de declividade da superfície</translation>
-    </message>
-    <message>
-        <source>Point</source>
-        <translation>Ponto</translation>
-    </message>
-    <message>
-        <source>Northing</source>
-        <translation>Norte (N)</translation>
-    </message>
-    <message>
-        <source>Easting</source>
-        <translation>Leste (E)</translation>
-    </message>
-    <message>
-        <source>Elevation</source>
-        <translation>Elevação</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Descrição</translation>
-    </message>
-    <message>
-        <source>Parcel</source>
-        <translation>Lote</translation>
-    </message>
-    <message>
-        <source>Area (m²)</source>
-        <translation>Área (m²)</translation>
-    </message>
-    <message>
-        <source>Area (ha)</source>
-        <translation>Área (ha)</translation>
-    </message>
-    <message>
-        <source>Perimeter (m)</source>
-        <translation>Perímetro (m)</translation>
-    </message>
-    <message>
-        <source>Total</source>
-        <translation>Total</translation>
-    </message>
-    <message>
-        <source>No.</source>
-        <translation>Nº</translation>
-    </message>
-    <message>
-        <source>Start</source>
-        <translation>Início</translation>
-    </message>
-    <message>
-        <source>End</source>
-        <translation>Fim</translation>
-    </message>
-    <message>
-        <source>Length (m)</source>
-        <translation>Comprimento (m)</translation>
-    </message>
-    <message>
-        <source>Radius (m)</source>
-        <translation>Raio (m)</translation>
-    </message>
-    <message>
-        <source>Azimuth / Delta</source>
-        <translation>Azimute / AC</translation>
-    </message>
-    <message>
-        <source> R</source>
-        <translation> D</translation>
-    </message>
-    <message>
-        <source> L</source>
-        <translation> E</translation>
-    </message>
-    <message>
-        <source>From (%)</source>
-        <translation>De (%)</translation>
-    </message>
-    <message>
-        <source>From (m)</source>
-        <translation>De (m)</translation>
-    </message>
-    <message>
-        <source>To (%)</source>
-        <translation>Até (%)</translation>
-    </message>
-    <message>
-        <source>To (m)</source>
-        <translation>Até (m)</translation>
-    </message>
-    <message>
-        <source>% of area</source>
-        <translation>% da área</translation>
-    </message>
-    <message>
-        <source>Slopes - %1</source>
-        <translation>Declividades - %1</translation>
-    </message>
-    <message>
-        <source>Elevations - %1</source>
-        <translation>Cotas - %1</translation>
-    </message>
-</context>
-<context>
     <name>civilstyle</name>
     <message>
         <source>Table</source>
@@ -20609,6 +21162,10 @@ L = {Length}  {Bearing}</translation>
         <translation>Não</translation>
     </message>
     <message>
+        <source>style %1</source>
+        <translation>estilo %1</translation>
+    </message>
+    <message>
         <source>Structure label</source>
         <translation>Rótulo da estrutura</translation>
     </message>
@@ -20729,6 +21286,14 @@ Area: {Area} m²</source>
     <message>
         <source>Profile name</source>
         <translation>Nome do perfil</translation>
+    </message>
+    <message>
+        <source>Grade (%)</source>
+        <translation>Rampa (%)</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
     </message>
     <message>
         <source>Area (ha)</source>
@@ -20891,6 +21456,18 @@ Area: {Area} m²</source>
         <translation>Meio comprimento do traço intermediário (m)</translation>
     </message>
     <message>
+        <source>Major label text height (m)</source>
+        <translation>Altura do texto do rótulo principal (m)</translation>
+    </message>
+    <message>
+        <source>Minor label text height (m)</source>
+        <translation>Altura do texto do rótulo intermediário (m)</translation>
+    </message>
+    <message>
+        <source>Name text height (m)</source>
+        <translation>Altura do texto do nome (m)</translation>
+    </message>
+    <message>
         <source>Surface</source>
         <translation>Superfície</translation>
     </message>
@@ -20919,6 +21496,10 @@ Area: {Area} m²</source>
         <translation>Marcador</translation>
     </message>
     <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
         <source>Marker type</source>
         <translation>Tipo de marcador</translation>
     </message>
@@ -20943,6 +21524,30 @@ Area: {Area} m²</source>
         <translation>Tamanho do marcador (m)</translation>
     </message>
     <message>
+        <source>Label text height (m)</source>
+        <translation>Altura do texto do rótulo (m)</translation>
+    </message>
+    <message>
+        <source>Label shows</source>
+        <translation>O rótulo mostra</translation>
+    </message>
+    <message>
+        <source>Number, elevation and description</source>
+        <translation>Número, cota e descrição</translation>
+    </message>
+    <message>
+        <source>Number and elevation</source>
+        <translation>Número e cota</translation>
+    </message>
+    <message>
+        <source>Number only</source>
+        <translation>Só o número</translation>
+    </message>
+    <message>
+        <source>Elevation only</source>
+        <translation>Só a cota</translation>
+    </message>
+    <message>
         <source>Profile View</source>
         <translation>Vista de perfil</translation>
     </message>
@@ -20953,6 +21558,10 @@ Area: {Area} m²</source>
     <message>
         <source>Grid</source>
         <translation>Grade</translation>
+    </message>
+    <message>
+        <source>Station and elevation text</source>
+        <translation>Textos de estacas e cotas</translation>
     </message>
     <message>
         <source>Title</source>
@@ -21023,6 +21632,10 @@ Area: {Area} m²</source>
         <translation>Contorno da estrutura</translation>
     </message>
     <message>
+        <source>Structure name</source>
+        <translation>Nome da estrutura</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Paralela</translation>
     </message>
@@ -21046,7 +21659,7 @@ Area: {Area} m²</source>
         <source>Default style of the program</source>
         <translation>Estilo padrão do programa</translation>
     </message>
-    <message>
+<message>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -21098,7 +21711,7 @@ Area: {Area} m²</source>
         <source>Surface drainage: device</source>
         <translation>Drenagem superficial: dispositivo</translation>
     </message>
-    <message>
+<message>
         <source>Culvert</source>
         <translation>Bueiro</translation>
     </message>
@@ -21182,7 +21795,87 @@ Area: {Area} m²</source>
         <source>Check (meets / does not meet)</source>
         <translation>Verificação (atende / não atende)</translation>
     </message>
-</context>
+<message>
+        <source>Survey Traverse</source>
+        <translation>Poligonal topográfica</translation>
+    </message>
+    <message>
+        <source>Traverse lines</source>
+        <translation>Lados da poligonal</translation>
+    </message>
+    <message>
+        <source>Station markers</source>
+        <translation>Marcos das estações</translation>
+    </message>
+    <message>
+        <source>Feature Line</source>
+        <translation>Linha característica</translation>
+    </message>
+    <message>
+        <source>Feature line</source>
+        <translation>Linha característica</translation>
+    </message>
+    <message>
+        <source>Vertices</source>
+        <translation>Vértices</translation>
+    </message>
+    <message>
+        <source>Grading</source>
+        <translation>Terraplenagem</translation>
+    </message>
+    <message>
+        <source>Daylight (target) line</source>
+        <translation>Linha de offset (encontro com o terreno)</translation>
+    </message>
+    <message>
+        <source>Cut slope projection lines</source>
+        <translation>Linhas de projeção do talude de corte</translation>
+    </message>
+    <message>
+        <source>Fill slope projection lines</source>
+        <translation>Linhas de projeção do talude de aterro</translation>
+    </message>
+    <message>
+        <source>Assembly</source>
+        <translation>Seção-tipo</translation>
+    </message>
+    <message>
+        <source>Top links</source>
+        <translation>Linhas do topo</translation>
+    </message>
+    <message>
+        <source>Pavement bottom</source>
+        <translation>Fundo do pavimento</translation>
+    </message>
+    <message>
+        <source>Baseline marker</source>
+        <translation>Marca do eixo</translation>
+    </message>
+    <message>
+        <source>Corridor</source>
+        <translation>Corredor</translation>
+    </message>
+    <message>
+        <source>Feature lines (edges)</source>
+        <translation>Linhas longitudinais (bordos)</translation>
+    </message>
+    <message>
+        <source>Daylight lines (slope stakes)</source>
+        <translation>Linhas de offset (pés e cristas de talude)</translation>
+    </message>
+    <message>
+        <source>Section lines</source>
+        <translation>Linhas das seções</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Intersection marker</source>
+        <translation>Marca da interseção</translation>
+    </message>
+    </context>
 <context>
     <name>drainage</name>
     <message>
@@ -22617,7 +23310,7 @@ Area: {Area} m²</source>
         <source>Drawing the culvert at station %1 (%2 of %3)...</source>
         <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
     </message>
-    <message>
+<message>
         <source>Description</source>
         <translation>Descrição</translation>
     </message>
@@ -22886,6 +23579,126 @@ Area: {Area} m²</source>
         <translation>Direção (°)</translation>
     </message>
     <message>
+        <source>%1, %2 m</source>
+        <translation>%1, %2 m</translation>
+    </message>
+<message>
+        <source>Size Devices</source>
+        <translation>Dimensionar</translation>
+    </message>
+    <message>
+        <source>Replace the devices that do not meet their flow by the smallest one that does: the selected ones, or all (SURFACEDRAINSIZE)</source>
+        <translation>Troca os dispositivos que não atendem à vazão pelo menor que atende: os selecionados, ou todos (SURFACEDRAINSIZE)</translation>
+    </message>
+    <message>
+        <source>%1: no device of the library meets this flow. Shorten it with an outlet along the way.</source>
+        <translation>%1: nenhum dispositivo da biblioteca atende a esta vazão. Encurte o trecho com uma saída no caminho.</translation>
+    </message>
+    <message>
+        <source>%1 replaced by %2.</source>
+        <translation>%1 trocado por %2.</translation>
+    </message>
+    <message>
+        <source>Size Surface Drainage Devices</source>
+        <translation>Dimensionar dispositivos de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINSIZE: every device with a given flow already meets it.</source>
+        <translation>SURFACEDRAINSIZE: todos os dispositivos com vazão informada já atendem.</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINSIZE: the selected devices need no change. Clear the selection to check all of them.</source>
+        <translation>SURFACEDRAINSIZE: os dispositivos selecionados não precisam de troca. Limpe a seleção para verificar todos.</translation>
+    </message>
+    <message>
+        <source>not given</source>
+        <translation>não informado</translation>
+    </message>
+    <message>
+        <source>Contributing width:</source>
+        <translation>Largura do implúvio:</translation>
+    </message>
+    <message>
+        <source>Runoff coefficient:</source>
+        <translation>Coef. de escoamento:</translation>
+    </message>
+    <message>
+        <source>Rainfall intensity:</source>
+        <translation>Intensidade da chuva:</translation>
+    </message>
+    <message>
+        <source>Extra flow:</source>
+        <translation>Vazão extra:</translation>
+    </message>
+    <message>
+        <source>Erase Surface Drainage Device</source>
+        <translation>Apagar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Connected to %1: position and direction follow its flow.</source>
+        <translation>Ligado a %1: a posição e a direção seguem a água que sai dele.</translation>
+    </message>
+    <message>
+        <source>Connected to %1.</source>
+        <translation>Ligado a %1.</translation>
+    </message>
+    <message>
+        <source>Water</source>
+        <translation>Água</translation>
+    </message>
+    <message>
+        <source>Receives from</source>
+        <translation>Recebe de</translation>
+    </message>
+    <message>
+        <source>Discharges into</source>
+        <translation>Deságua em</translation>
+    </message>
+    <message>
+        <source>nothing (free end)</source>
+        <translation>nada (ponta livre)</translation>
+    </message>
+    <message>
+        <source>Velocity / limit (m/s)</source>
+        <translation>Velocidade / limite (m/s)</translation>
+    </message>
+    <message>
+        <source>Water depth (cm)</source>
+        <translation>Lâmina d'água (cm)</translation>
+    </message>
+    <message>
+        <source>Critical length (m)</source>
+        <translation>Comprimento crítico (m)</translation>
+    </message>
+    <message>
+        <source>overflows</source>
+        <translation>transborda</translation>
+    </message>
+    <message>
+        <source>velocity above the limit</source>
+        <translation>velocidade acima do limite</translation>
+    </message>
+    <message>
+        <source>low point along the way</source>
+        <translation>ponto baixo no caminho</translation>
+    </message>
+    <message>
+        <source>use %1</source>
+        <translation>use %1</translation>
+    </message>
+    <message>
+        <source>Does not meet: %1</source>
+        <translation>Não atende: %1</translation>
+    </message>
+    <message>
+        <source>flow not given</source>
+        <translation>vazão não informada</translation>
+    </message>
+    <message>
+        <source>no channel of its own: the water runs on the pavement</source>
+        <translation>sem canal próprio: a água corre no pavimento</translation>
+    </message>
+    <message>
         <source>Road axis from the inlet (m)</source>
         <translation>Eixo da rodovia a partir da entrada (m)</translation>
     </message>
@@ -23083,6 +23896,10 @@ Area: {Area} m²</source>
     <message>
         <source>Style</source>
         <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Area: %1 m²</source>
+        <translation>Área: %1 m²</translation>
     </message>
     <message>
         <source>invalid XML (line %1): %2</source>
@@ -23448,6 +24265,10 @@ Area: {Area} m²</source>
         <translation>Análise de superfície: setas de declividade</translation>
     </message>
     <message>
+        <source>Surface analysis: legend tables</source>
+        <translation>Análise de superfície: tabelas de legenda</translation>
+    </message>
+    <message>
         <source>Surface analysis: water drop paths</source>
         <translation>Análise de superfície: caminhos da gota d'água</translation>
     </message>
@@ -23703,7 +24524,7 @@ Area: {Area} m²</source>
         <source>Annotation: viewports (not plotted)</source>
         <translation>Anotação: viewports (não imprime)</translation>
     </message>
-    <message>
+<message>
         <source>Surface drainage: flow line and arrows</source>
         <translation>Drenagem superficial: linha de fluxo e setas</translation>
     </message>
@@ -23722,6 +24543,216 @@ Area: {Area} m²</source>
     <message>
         <source>Surface drainage: stones (3D)</source>
         <translation>Drenagem superficial: pedras (3D)</translation>
+    </message>
+    <message>
+        <source>Survey: traverse lines</source>
+        <translation>Topografia: lados da poligonal</translation>
+    </message>
+    <message>
+        <source>Survey: traverse stations</source>
+        <translation>Topografia: estações da poligonal</translation>
+    </message>
+    <message>
+        <source>Assemblies (typical sections)</source>
+        <translation>Seções-tipo</translation>
+    </message>
+    <message>
+        <source>Intersections</source>
+        <translation>Interseções</translation>
+    </message>
+    </context>
+<context>
+    <name>modify</name>
+    <message>
+        <source>The lines are parallel.</source>
+        <translation>As linhas são paralelas.</translation>
+    </message>
+    <message>
+        <source>Select two different segments.</source>
+        <translation>Selecione dois segmentos diferentes.</translation>
+    </message>
+    <message>
+        <source>The two segments must be next to each other.</source>
+        <translation>Os dois segmentos têm que ser vizinhos.</translation>
+    </message>
+    <message>
+        <source>A circle needs two cutting edges to be trimmed.</source>
+        <translation>Para aparar um círculo, ele precisa ser cortado em dois pontos.</translation>
+    </message>
+    <message>
+        <source>A closed polyline needs two cutting edges to be trimmed.</source>
+        <translation>Para aparar uma polilinha fechada, ela precisa ser cortada em dois pontos.</translation>
+    </message>
+    <message>
+        <source>This object cannot be trimmed (use lines, polylines, circles or arcs).</source>
+        <translation>Esse objeto não pode ser aparado (use linhas, polilinhas, círculos ou arcos).</translation>
+    </message>
+    <message>
+        <source>The break point is at the end of the object.</source>
+        <translation>O ponto de quebra está na ponta do objeto.</translation>
+    </message>
+    <message>
+        <source>Arc cannot be full 360 degrees.</source>
+        <translation>O arco não pode ter 360 graus.</translation>
+    </message>
+    <message>
+        <source>A closed object needs two different break points.</source>
+        <translation>Um objeto fechado precisa de dois pontos de quebra diferentes.</translation>
+    </message>
+    <message>
+        <source>This object cannot be broken (use lines, polylines, circles, arcs, ellipses or splines).</source>
+        <translation>Este objeto não pode ser quebrado (use linhas, polilinhas, círculos, arcos, elipses ou splines).</translation>
+    </message>
+    <message>
+        <source>The source object cannot be joined (closed objects cannot be joined).</source>
+        <translation>O objeto de origem não pode ser unido (objetos fechados não podem ser unidos).</translation>
+    </message>
+    <message>
+        <source>No objects were joined (the ends must touch).</source>
+        <translation>Nenhum objeto foi unido (as pontas precisam se tocar).</translation>
+    </message>
+    <message>
+        <source>The new length must be greater than zero.</source>
+        <translation>O novo comprimento precisa ser maior que zero.</translation>
+    </message>
+    <message>
+        <source>A closed polyline cannot be lengthened.</source>
+        <translation>Uma polilinha fechada não pode ser alongada.</translation>
+    </message>
+    <message>
+        <source>The arc would be longer than a full circle.</source>
+        <translation>O arco ficaria maior que um círculo inteiro.</translation>
+    </message>
+    <message>
+        <source>This object cannot be lengthened (use lines, arcs or open polylines).</source>
+        <translation>Este objeto não pode ser alongado (use linhas, arcos ou polilinhas abertas).</translation>
+    </message>
+    <message>
+        <source>The Angle option works only on arcs.</source>
+        <translation>A opção Ângulo só funciona em arcos.</translation>
+    </message>
+    <message>
+        <source>The arc angle must stay between 0 and 360 degrees.</source>
+        <translation>O ângulo do arco precisa ficar entre 0 e 360 graus.</translation>
+    </message>
+    <message>
+        <source>3D polylines cannot be filleted or chamfered.</source>
+        <translation>Polilinha 3D não pode ter FILLET nem CHAMFER.</translation>
+    </message>
+    <message>
+        <source>Select lines, arcs, circles or polylines.</source>
+        <translation>Selecione linhas, arcos, círculos ou polilinhas.</translation>
+    </message>
+    <message>
+        <source>The objects do not meet, even extended.</source>
+        <translation>Os objetos não se encontram, nem prolongados.</translation>
+    </message>
+    <message>
+        <source>The lines are on top of each other.</source>
+        <translation>As linhas estão uma em cima da outra.</translation>
+    </message>
+    <message>
+        <source>The second line does not reach the arc.</source>
+        <translation>A segunda linha não chega até o arco.</translation>
+    </message>
+    <message>
+        <source>Radius is too large.</source>
+        <translation>Raio grande demais.</translation>
+    </message>
+    <message>
+        <source>CHAMFER works on lines and straight polyline segments.</source>
+        <translation>O CHAMFER funciona em linhas e trechos retos de polilinha.</translation>
+    </message>
+    <message>
+        <source>Invalid chamfer angle for these lines.</source>
+        <translation>Ângulo de chanfro inválido para essas linhas.</translation>
+    </message>
+    <message>
+        <source>Distance is too large.</source>
+        <translation>Distância grande demais.</translation>
+    </message>
+    <message>
+        <source>Nothing to do: the objects already meet there.</source>
+        <translation>Nada a fazer: os objetos já se encontram aí.</translation>
+    </message>
+    <message>
+        <source>Only an end segment of an open polyline can be joined. Pick the polyline near one of its ends.</source>
+        <translation>Só o trecho da ponta de uma polilinha aberta pode ser unido. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+    <message>
+        <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
+        <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+</context>
+<context>
+    <name>sections</name>
+    <message>
+        <source>Sample Line Group</source>
+        <translation>Grupo de sample lines</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source> (not found)</source>
+        <translation> (não encontrado)</translation>
+    </message>
+    <message>
+        <source>Sample lines</source>
+        <translation>Sample lines</translation>
+    </message>
+    <message>
+        <source>Sampled surfaces</source>
+        <translation>Superfícies amostradas</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Width left</source>
+        <translation>Largura à esquerda</translation>
+    </message>
+    <message>
+        <source>Width right</source>
+        <translation>Largura à direita</translation>
+    </message>
+    <message>
+        <source>Minimum elevation</source>
+        <translation>Cota mínima</translation>
+    </message>
+    <message>
+        <source>Maximum elevation</source>
+        <translation>Cota máxima</translation>
+    </message>
+    <message>
+        <source>Grade elevation</source>
+        <translation>Cota do greide</translation>
+    </message>
+    <message>
+        <source>Elevation on the centerline: %1</source>
+        <translation>Cota no eixo: %1</translation>
     </message>
 </context>
 <context>
@@ -24082,181 +25113,223 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     </message>
 </context>
 <context>
-    <name>modify</name>
+    <name>annotations</name>
     <message>
-        <source>The lines are parallel.</source>
-        <translation>As linhas são paralelas.</translation>
+        <source>Label</source>
+        <translation>Rótulo</translation>
     </message>
     <message>
-        <source>Select two different segments.</source>
-        <translation>Selecione dois segmentos diferentes.</translation>
+        <source>Text</source>
+        <translation>Texto</translation>
     </message>
     <message>
-        <source>The two segments must be next to each other.</source>
-        <translation>Os dois segmentos têm que ser vizinhos.</translation>
+        <source>Type</source>
+        <translation>Tipo</translation>
     </message>
     <message>
-        <source>A circle needs two cutting edges to be trimmed.</source>
-        <translation>Para aparar um círculo, ele precisa ser cortado em dois pontos.</translation>
+        <source>Object</source>
+        <translation>Objeto</translation>
     </message>
     <message>
-        <source>A closed polyline needs two cutting edges to be trimmed.</source>
-        <translation>Para aparar uma polilinha fechada, ela precisa ser cortada em dois pontos.</translation>
+        <source>R</source>
+        <translation>D</translation>
     </message>
     <message>
-        <source>This object cannot be trimmed (use lines, polylines, circles or arcs).</source>
-        <translation>Esse objeto não pode ser aparado (use linhas, polilinhas, círculos ou arcos).</translation>
+        <source>L</source>
+        <translation>E</translation>
     </message>
     <message>
-        <source>The break point is at the end of the object.</source>
-        <translation>O ponto de quebra está na ponta do objeto.</translation>
+        <source>Curve</source>
+        <translation>Curva</translation>
     </message>
     <message>
-        <source>Arc cannot be full 360 degrees.</source>
-        <translation>O arco não pode ter 360 graus.</translation>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
     </message>
     <message>
-        <source>A closed object needs two different break points.</source>
-        <translation>Um objeto fechado precisa de dois pontos de quebra diferentes.</translation>
-    </message>
-    <message>
-        <source>This object cannot be broken (use lines, polylines, circles, arcs, ellipses or splines).</source>
-        <translation>Este objeto não pode ser quebrado (use linhas, polilinhas, círculos, arcos, elipses ou splines).</translation>
-    </message>
-    <message>
-        <source>The source object cannot be joined (closed objects cannot be joined).</source>
-        <translation>O objeto de origem não pode ser unido (objetos fechados não podem ser unidos).</translation>
-    </message>
-    <message>
-        <source>No objects were joined (the ends must touch).</source>
-        <translation>Nenhum objeto foi unido (as pontas precisam se tocar).</translation>
-    </message>
-    <message>
-        <source>The new length must be greater than zero.</source>
-        <translation>O novo comprimento precisa ser maior que zero.</translation>
-    </message>
-    <message>
-        <source>A closed polyline cannot be lengthened.</source>
-        <translation>Uma polilinha fechada não pode ser alongada.</translation>
-    </message>
-    <message>
-        <source>The arc would be longer than a full circle.</source>
-        <translation>O arco ficaria maior que um círculo inteiro.</translation>
-    </message>
-    <message>
-        <source>This object cannot be lengthened (use lines, arcs or open polylines).</source>
-        <translation>Este objeto não pode ser alongado (use linhas, arcos ou polilinhas abertas).</translation>
-    </message>
-    <message>
-        <source>The Angle option works only on arcs.</source>
-        <translation>A opção Ângulo só funciona em arcos.</translation>
-    </message>
-    <message>
-        <source>The arc angle must stay between 0 and 360 degrees.</source>
-        <translation>O ângulo do arco precisa ficar entre 0 e 360 graus.</translation>
-    </message>
-    <message>
-        <source>3D polylines cannot be filleted or chamfered.</source>
-        <translation>Polilinha 3D não pode ter FILLET nem CHAMFER.</translation>
-    </message>
-    <message>
-        <source>Select lines, arcs, circles or polylines.</source>
-        <translation>Selecione linhas, arcos, círculos ou polilinhas.</translation>
-    </message>
-    <message>
-        <source>The objects do not meet, even extended.</source>
-        <translation>Os objetos não se encontram, nem prolongados.</translation>
-    </message>
-    <message>
-        <source>The lines are on top of each other.</source>
-        <translation>As linhas estão uma em cima da outra.</translation>
-    </message>
-    <message>
-        <source>The second line does not reach the arc.</source>
-        <translation>A segunda linha não chega até o arco.</translation>
-    </message>
-    <message>
-        <source>Radius is too large.</source>
-        <translation>Raio grande demais.</translation>
-    </message>
-    <message>
-        <source>CHAMFER works on lines and straight polyline segments.</source>
-        <translation>O CHAMFER funciona em linhas e trechos retos de polilinha.</translation>
-    </message>
-    <message>
-        <source>Invalid chamfer angle for these lines.</source>
-        <translation>Ângulo de chanfro inválido para essas linhas.</translation>
-    </message>
-    <message>
-        <source>Distance is too large.</source>
-        <translation>Distância grande demais.</translation>
-    </message>
-    <message>
-        <source>Nothing to do: the objects already meet there.</source>
-        <translation>Nada a fazer: os objetos já se encontram aí.</translation>
-    </message>
-    <message>
-        <source>Only an end segment of an open polyline can be joined. Pick the polyline near one of its ends.</source>
-        <translation>Só o trecho da ponta de uma polilinha aberta pode ser unido. Clique a polilinha perto de uma das pontas.</translation>
-    </message>
-    <message>
-        <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
-        <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
-    </message>
-</context>
-<context>
-    <name>sections</name>
-    <message>
-        <source>Sample Line Group</source>
-        <translation>Grupo de sample lines</translation>
+        <source>Table</source>
+        <translation>Tabela</translation>
     </message>
     <message>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <source>Alignment</source>
-        <translation>Alinhamento</translation>
+        <source>Rows</source>
+        <translation>Linhas</translation>
     </message>
     <message>
-        <source> (not found)</source>
-        <translation> (não encontrado)</translation>
+        <source>Color</source>
+        <translation>Cor</translation>
     </message>
     <message>
-        <source>Sample lines</source>
-        <translation>Sample lines</translation>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
     </message>
     <message>
-        <source>Sampled surfaces</source>
-        <translation>Superfícies amostradas</translation>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
     </message>
     <message>
-        <source>Start station</source>
-        <translation>Estaca inicial</translation>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
     </message>
     <message>
-        <source>End station</source>
-        <translation>Estaca final</translation>
+        <source>Alignment: segment (tangent or curve)</source>
+        <translation>Alinhamento: trecho (tangente ou curva)</translation>
     </message>
     <message>
-        <source>Style</source>
-        <translation>Estilo</translation>
+        <source>Points</source>
+        <translation>Pontos</translation>
     </message>
     <message>
-        <source>Section View</source>
-        <translation>Vista de seção</translation>
+        <source>Parcel areas</source>
+        <translation>Áreas dos lotes</translation>
     </message>
     <message>
-        <source>Station</source>
-        <translation>Estaca</translation>
+        <source>Alignment segments (tangents and curves)</source>
+        <translation>Trechos do alinhamento (tangentes e curvas)</translation>
     </message>
     <message>
-        <source>Width left</source>
-        <translation>Largura à esquerda</translation>
+        <source>Surface elevation ranges</source>
+        <translation>Faixas de cota da superfície</translation>
     </message>
     <message>
-        <source>Width right</source>
-        <translation>Largura à direita</translation>
+        <source>Surface slope ranges</source>
+        <translation>Faixas de declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nº</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fim</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Azimuth / Delta</source>
+        <translation>Azimute / AC</translation>
+    </message>
+    <message>
+        <source> R</source>
+        <translation> D</translation>
+    </message>
+    <message>
+        <source> L</source>
+        <translation> E</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>% of area</source>
+        <translation>% da área</translation>
+    </message>
+    <message>
+        <source>Slopes - %1</source>
+        <translation>Declividades - %1</translation>
+    </message>
+    <message>
+        <source>Elevations - %1</source>
+        <translation>Cotas - %1</translation>
+    </message>
+</context>
+<context><name>Dr</name><message>
+        <source>%1, %2 m</source>
+        <translation>%1, %2 m</translation>
+    </message>
+</context><context><name>grading</name><message>
+        <source>Grading surface</source>
+        <translation>Superfície da terraplenagem</translation>
+    </message>
+    <message>
+        <source>Feature Line</source>
+        <translation>Linha característica</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Site</translation>
+    </message>
+    <message>
+        <source>Vertices</source>
+        <translation>Vértices</translation>
+    </message>
+    <message>
+        <source>2D length</source>
+        <translation>Comprimento 2D</translation>
+    </message>
+    <message>
+        <source>3D length</source>
+        <translation>Comprimento 3D</translation>
     </message>
     <message>
         <source>Minimum elevation</source>
@@ -24267,12 +25340,303 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
         <translation>Cota máxima</translation>
     </message>
     <message>
-        <source>Grade elevation</source>
-        <translation>Cota do greide</translation>
+        <source>Maximum grade (%)</source>
+        <translation>Declividade máxima (%)</translation>
     </message>
     <message>
-        <source>Elevation on the centerline: %1</source>
-        <translation>Cota no eixo: %1</translation>
+        <source>Grading</source>
+        <translation>Terraplenagem</translation>
     </message>
-</context>
-</TS>
+    <message>
+        <source>Surface (daylight)</source>
+        <translation>Superfície (offset no terreno)</translation>
+    </message>
+    <message>
+        <source>Distance at grade</source>
+        <translation>Distância com declividade</translation>
+    </message>
+    <message>
+        <source>Elevation at slope</source>
+        <translation>Cota com talude</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Esquerda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Direita</translation>
+    </message>
+    <message>
+        <source>Both</source>
+        <translation>Os dois lados</translation>
+    </message>
+    <message>
+        <source>Feature line</source>
+        <translation>Linha característica</translation>
+    </message>
+    <message>
+        <source>Criteria</source>
+        <translation>Critério</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Lado</translation>
+    </message>
+    <message>
+        <source>Cut slope (H:V)</source>
+        <translation>Talude de corte (H:V)</translation>
+    </message>
+    <message>
+        <source>Fill slope (H:V)</source>
+        <translation>Talude de aterro (H:V)</translation>
+    </message>
+    <message>
+        <source>Cut volume (m³)</source>
+        <translation>Volume de corte (m³)</translation>
+    </message>
+    <message>
+        <source>Fill volume (m³)</source>
+        <translation>Volume de aterro (m³)</translation>
+    </message>
+    <message>
+        <source>Net volume (m³, + fill)</source>
+        <translation>Volume líquido (m³, + aterro)</translation>
+    </message>
+    <message>
+        <source>Lines without daylight</source>
+        <translation>Linhas sem encontro com o terreno</translation>
+    </message>
+</context><context><name>survey</name><message>
+        <source>The traverse needs at least 2 stations.</source>
+        <translation>A poligonal precisa de pelo menos 2 estações.</translation>
+    </message>
+    <message>
+        <source>Invalid starting azimuth.</source>
+        <translation>Azimute de partida inválido.</translation>
+    </message>
+    <message>
+        <source>Invalid horizontal angle at station %1.</source>
+        <translation>Ângulo horizontal inválido na estação %1.</translation>
+    </message>
+    <message>
+        <source>Invalid zenith angle at station %1.</source>
+        <translation>Ângulo zenital inválido na estação %1.</translation>
+    </message>
+    <message>
+        <source>Missing distance at station %1.</source>
+        <translation>Falta a distância na estação %1.</translation>
+    </message>
+    <message>
+        <source>Traverse "%1": %2 stations, %3.</source>
+        <translation>Poligonal "%1": %2 estações, %3.</translation>
+    </message>
+    <message>
+        <source>closed loop</source>
+        <translation>fechada</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>aberta</translation>
+    </message>
+    <message>
+        <source>Angular closure error: %1 (%2 per angle).</source>
+        <translation>Erro de fechamento angular: %1 (%2 por ângulo).</translation>
+    </message>
+    <message>
+        <source>Linear closure error: %1 m (E %2, N %3), perimeter %4 m, precision 1:%5.</source>
+        <translation>Erro de fechamento linear: %1 m (E %2, N %3), perímetro %4 m, precisão 1:%5.</translation>
+    </message>
+    <message>
+        <source>Vertical closure error: %1 m.</source>
+        <translation>Erro de fechamento vertical: %1 m.</translation>
+    </message>
+    <message>
+        <source>No check: open traverse without a known end point.</source>
+        <translation>Sem verificação: poligonal aberta sem ponto final conhecido.</translation>
+    </message>
+    <message>
+        <source>Station coordinates:</source>
+        <translation>Coordenadas das estações:</translation>
+    </message>
+    <message>
+        <source>Shot %1: unknown station "%2".</source>
+        <translation>Irradiação %1: estação "%2" desconhecida.</translation>
+    </message>
+    <message>
+        <source>Shot %1: invalid angle.</source>
+        <translation>Irradiação %1: ângulo inválido.</translation>
+    </message>
+    <message>
+        <source>%1 shot point(s) computed.</source>
+        <translation>%1 ponto(s) irradiado(s) calculado(s).</translation>
+    </message>
+    <message>
+        <source>Survey</source>
+        <translation>Levantamento</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Stations</source>
+        <translation>Estações</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Irradiações</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Angular error</source>
+        <translation>Erro angular</translation>
+    </message>
+    <message>
+        <source>Linear error (m)</source>
+        <translation>Erro linear (m)</translation>
+    </message>
+    <message>
+        <source>Precision</source>
+        <translation>Precisão</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+</context><context><name>corridor</name><message>
+        <source>Lane</source>
+        <translation>Faixa</translation>
+    </message>
+    <message>
+        <source>Shoulder</source>
+        <translation>Acostamento</translation>
+    </message>
+    <message>
+        <source>Curb</source>
+        <translation>Meio-fio</translation>
+    </message>
+    <message>
+        <source>Sidewalk</source>
+        <translation>Calçada</translation>
+    </message>
+    <message>
+        <source>Ditch</source>
+        <translation>Sarjeta/valeta</translation>
+    </message>
+    <message>
+        <source>Daylight (slope to ground)</source>
+        <translation>Talude até o terreno</translation>
+    </message>
+    <message>
+        <source>The alignment was not found.</source>
+        <translation>O alinhamento não foi encontrado.</translation>
+    </message>
+    <message>
+        <source>The corridor needs a design profile (grade) on the alignment.</source>
+        <translation>O corredor precisa de um greide no alinhamento.</translation>
+    </message>
+    <message>
+        <source>The assembly was not found.</source>
+        <translation>A seção-tipo não foi encontrada.</translation>
+    </message>
+    <message>
+        <source>Invalid station range.</source>
+        <translation>Intervalo de estacas inválido.</translation>
+    </message>
+    <message>
+        <source>Corridor top surface</source>
+        <translation>Superfície do topo do corredor</translation>
+    </message>
+    <message>
+        <source>The alignments were not found.</source>
+        <translation>Os alinhamentos não foram encontrados.</translation>
+    </message>
+    <message>
+        <source>The alignments do not cross.</source>
+        <translation>Os alinhamentos não se cruzam.</translation>
+    </message>
+    <message>
+        <source>The alignments are parallel at the crossing.</source>
+        <translation>Os alinhamentos são paralelos no cruzamento.</translation>
+    </message>
+    <message>
+        <source>Assembly</source>
+        <translation>Seção-tipo</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Components (right)</source>
+        <translation>Componentes (direita)</translation>
+    </message>
+    <message>
+        <source>Symmetric</source>
+        <translation>Simétrica</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Intersection</source>
+        <translation>Interseção</translation>
+    </message>
+    <message>
+        <source>Primary road</source>
+        <translation>Via principal</translation>
+    </message>
+    <message>
+        <source>Secondary road</source>
+        <translation>Via secundária</translation>
+    </message>
+    <message>
+        <source>Curb return radius (m)</source>
+        <translation>Raio de concordância (m)</translation>
+    </message>
+    <message>
+        <source>Corridor</source>
+        <translation>Corredor</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Greide</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Sections</source>
+        <translation>Seções</translation>
+    </message>
+    <message>
+        <source>Cut volume (m³)</source>
+        <translation>Volume de corte (m³)</translation>
+    </message>
+    <message>
+        <source>Fill volume (m³)</source>
+        <translation>Volume de aterro (m³)</translation>
+    </message>
+    <message>
+        <source>Pavement volume (m³)</source>
+        <translation>Volume de pavimento (m³)</translation>
+    </message>
+</context></TS>

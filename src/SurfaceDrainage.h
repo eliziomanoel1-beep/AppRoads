@@ -99,6 +99,11 @@ struct Drain
     double sampling = 5.0;       // linear, com superfície: segue o terreno a cada tantos metros (0: só nos vértices)
     bool flip = false;           // espelha a seção (esquerda/direita)
     double direction = 0.0;      // point: rad
+    // Água que chega ao longo do canal (método racional) e a que entra num ponto. Zero: não informado.
+    double catchWidth = 0.0;     // largura do implúvio (m)
+    double runoff = 0.0;         // coeficiente de escoamento
+    double rainfall = 0.0;       // intensidade da chuva (mm/h)
+    double extraFlow = 0.0;      // m³/s
 };
 QByteArray toXml(const Drain& d);
 bool fromXml(const QByteArray& xml, Drain& d);

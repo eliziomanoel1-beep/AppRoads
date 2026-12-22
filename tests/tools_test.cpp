@@ -5,6 +5,10 @@
 #include "../src/CivilSections.h"
 #include "../src/SurfaceAnalysis.h"
 #include "../src/CivilAnnotations.h"
+#include "../src/CivilGrading.h"
+#include "../src/CivilSurvey.h"
+#include "../src/CivilCorridor.h"
+#include <limits>
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -36,6 +40,7 @@
 #include "../src/Export3D.h"
 #include "../src/Drainage.h"
 #include "../src/SurfaceDrainage.h"
+#include "../src/SurfaceFlow.h"
 #include "../src/CivilStyles.h"
 #include <QFileInfo>
 #include <QPainter>
@@ -4302,6 +4307,83 @@ int main(int argc, char* argv[])
                     }
         }
         CHECK(surfdrain::catalog().size() == 206);
+        // Hidráulica: seção triangular de concreto conferida à mão (Manning, n = 0,015).
+        {
+            const surfdrain::Device& stc = *surfdrain::device("STC 150-30");
+            const auto full = surfdrain::sectionAt(stc, surfdrain::channelOf(stc).full);
+            const double A = 1.5 * 0.3 / 2, P = std::hypot(1.2, 0.3) + std::hypot(0.3, 0.3);
+            CHECK(std::abs(full.area / A - 1) < 0.02 && std::abs(full.perimeter / P - 1) < 0.02);
+            const double q = A * std::pow(A / P, 2.0 / 3) * std::sqrt(0.01) / 0.015;
+            CHECK(std::abs(surfdrain::capacity(stc, 0.01) / q - 1) < 0.03);
+            const double h = surfdrain::normalDepth(stc, 0.01, q / 2);
+            CHECK(h > 0.2 && h < 0.3 && surfdrain::normalDepth(stc, 0.01, q * 1.1) < 0);
+            CHECK(std::abs(surfdrain::velocity(stc, 0.01, q / 2) * surfdrain::sectionAt(stc, h).area - q / 2) < 1e-6);
+            // Descida: Q = 2,07 L^0,9 H^1,6.
+            CHECK(std::abs(surfdrain::capacity(*surfdrain::device("DAD 60-36"), 0.6) - 2.07 * std::pow(0.6, 0.9) * std::pow(0.36, 1.6)) < 1e-9);
+            for (const surfdrain::Device& dev : surfdrain::catalog())
+                // MFC 05 a 08 são só o meio-fio (a água corre no pavimento); a TSS é uma laje.
+                CHECK(!dev.linear || dev.family == "TSS" || (dev.family == "MFC" && dev.code >= "MFC 05") || surfdrain::capacity(dev, 0.02) > 0);
+        }
+        // Rede: sarjeta -> entrada -> descida -> dissipador, encaixados.
+        {
+            std::map<QString, QByteArray> civil;
+            auto put = [&](const surfdrain::Drain& x) { civil[surfdrain::fileName(x)] = surfdrain::toXml(x); };
+            surfdrain::Drain s;
+            s.name = s.code = "STC 100-20";
+            s.points = {{{0, 0}, 11, false}, {{100, 0}, 10, false}};
+            s.catchWidth = 10;
+            s.runoff = 0.9;
+            s.rainfall = 150;
+            put(s);
+            const double own = 0.9 * 150 * 10 * 100 / 3.6e6;
+            surfdrain::Flow f = surfdrain::flowOf(surfdrain::fileName(s), s, &civil);
+            CHECK(std::abs(f.own - own) < 1e-9 && f.downstream.empty() && f.criticalLength > 0);
+            CHECK(f.overflow == (f.criticalLength < 100));
+            surfdrain::Drain e;
+            e.name = e.code = "EDA 10 A";
+            const auto end = surfdrain::nearestPort({100.1, 0}, 0.25, civil, true);
+            CHECK(end && end->name == s.name && near(end->port.direction, 0));
+            surfdrain::attach(e, end->port);
+            put(e);
+            CHECK(e.points[0].p.x > 100.5 && !e.flip);
+            // Desenhada ao contrário, a seção fica do outro lado da água: a entrada espelha.
+            surfdrain::Drain r = s, m;
+            std::reverse(r.points.begin(), r.points.end());
+            m.code = e.code;
+            surfdrain::attach(m, surfdrain::ports(r, nullptr).front());
+            CHECK(m.flip && near(m.points[0].p.x, e.points[0].p.x) && surfdrain::ports(m, nullptr).back().p.y > 1);
+            const auto out = surfdrain::ports(e, nullptr).back();
+            CHECK(out.out && out.invert && out.z < 9.5 && out.p.y < -1);
+            surfdrain::Drain c;
+            c.name = c.code = "DAD 60-36";
+            c.points = {{out.p, out.z, true}, {{out.p.x, out.p.y - 6}, out.z - 4, true}};
+            put(c);
+            surfdrain::Drain b;
+            b.name = b.code = "DED 03 A";
+            surfdrain::attach(b, surfdrain::nearestPort(c.points[1].p, 0.25, civil, true)->port);
+            put(b);
+            CHECK(near(b.points[0].p.y, c.points[1].p.y) && near(b.direction, -std::acos(0.0)));
+            f = surfdrain::flowOf(surfdrain::fileName(c), c, &civil);
+            CHECK(std::abs(f.in - own) < 1e-9 && f.upstream.size() == 1 && f.downstream.size() == 1);
+            CHECK(std::abs(surfdrain::flowOf(surfdrain::fileName(b), b, &civil).out - own) < 1e-9);
+            CHECK(surfdrain::connected({surfdrain::fileName(s)}, civil).size() == 4);
+            // A sarjeta muda de ponta: a entrada, a descida (só o começo) e nada mais vão junto.
+            surfdrain::Drain longer = s;
+            longer.points[1].p.x = 103;
+            const auto moved = surfdrain::follow(surfdrain::fileName(s), s, longer, civil);
+            CHECK(moved.size() == 2 && near(moved.at(surfdrain::fileName(e)).points[0].p.x, e.points[0].p.x + 3));
+            CHECK(near(moved.at(surfdrain::fileName(c)).points[0].p.x, out.p.x + 3) && near(moved.at(surfdrain::fileName(c)).points[1].p.x, out.p.x));
+            // Chuva forte: transborda, e a sugestão atende.
+            s.rainfall = 1000;
+            f = surfdrain::flowOf(surfdrain::fileName(s), s, &civil);
+            CHECK(f.overflow && !f.suggestion.isEmpty());
+            surfdrain::Drain bigger = s;
+            bigger.code = f.suggestion;
+            f = surfdrain::flowOf(surfdrain::fileName(s), bigger, &civil);
+            CHECK(!f.overflow && !f.erosion);
+            surfdrain::Drain back;
+            CHECK(surfdrain::fromXml(surfdrain::toXml(s), back) && near(back.catchWidth, 10) && near(back.rainfall, 1000) && near(back.runoff, 0.9));
+        }
     }
 
     // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.
@@ -4885,6 +4967,172 @@ int main(int argc, char* argv[])
                 CHECK(te.rows.size() == 8 && te.colors.size() == 8 && std::abs(pct - 100) < 0.1);
                 const auto tent = an::entities(an::tableFile(QStringLiteral("E")), an::tableXml({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}), &civ);
                 CHECK(tent.size() == 1 && static_cast<const CivilEntity&>(*tent[0]).items.size() == 9); // tabela + 8 cores
+            }
+            {
+                // Feature line e grading: base em z = 2 ao longo de x = 50 no plano z = x/10 (terreno 5 m acima):
+                // corte 1:1 dos dois lados; encontro a 3/0.9 m (direita, +x) e 3/1.1 m (esquerda).
+                grading::FeatureLine fl;
+                fl.name = QStringLiteral("FL1");
+                fl.pts = {{50, 20}, {50, 80}};
+                fl.zs = {2, 2};
+                const QByteArray fx = grading::featureLinesXml(QStringLiteral("Site 1"), {fl});
+                QString fsite;
+                const auto fb = grading::featureLinesOf(fx, &fsite);
+                CHECK(fb.size() == 1 && fsite == QStringLiteral("Site 1") && near(fb[0].zs[1], 2) && near(fb[0].pts[1].y, 80) && grading::isFeatureLines(fx));
+                CHECK(landxml::kindOf(fx) == QStringLiteral("FeatureLines") && civilstyle::kindOfItem(fx) == QStringLiteral("FeatureLine"));
+                grading::FeatureLine fd = fb[0];
+                grading::densify(fd, 10);
+                CHECK(fd.pts.size() == 7);
+                fd.zs[3] = 10;
+                grading::gradeBetween(fd, 0, 6);
+                CHECK(near(fd.zs[3], 2));
+                landxml::Tin gt;
+                CHECK(landxml::tin(sx, gt) && grading::elevationsFromSurface(fd, gt) == 7 && near(fd.zs[0], 5));
+                grading::Grading gg;
+                gg.name = QStringLiteral("G1");
+                gg.featureFile = grading::featureFile(QStringLiteral("Site 1"));
+                gg.featureName = QStringLiteral("FL1");
+                gg.side = grading::Side::Both;
+                gg.surfaceFile = QStringLiteral("Surface - EG.xml");
+                gg.cutSlope = 1;
+                gg.step = 5;
+                grading::Grading gb;
+                CHECK(grading::gradingOf(grading::gradingXml(gg), gb) && gb.side == grading::Side::Both && gb.featureName == QStringLiteral("FL1"));
+                const grading::Result gr = grading::compute(gg, fl, &gt);
+                CHECK(gr.base.size() == 26 && gr.missed == 0);
+                bool leftOk = false, rightOk = false;
+                for (size_t i = 0; i < gr.base.size(); ++i) {
+                    const double d = gr.target[i].x - gr.base[i].x;
+                    rightOk = rightOk || (gr.side[i] == 1 && near(d, 3 / 0.9, 1e-3) && gr.kind[i] == 1);
+                    leftOk = leftOk || (gr.side[i] == 0 && near(d, -3 / 1.1, 1e-3) && gr.kind[i] == 1);
+                }
+                CHECK(leftOk && rightOk);
+                CHECK(std::abs(gr.cut - 60 * (5 + 3 * 3 / 1.1 - 0.55 * (3 / 1.1) * (3 / 1.1))) < 6 && gr.fill < 1);
+                // Objetos: a feature line e o grading (linhas de projeção e do encontro).
+                std::map<QString, QByteArray> gciv = {{QStringLiteral("Surface - EG.xml"), sx}, {gg.featureFile, fx}};
+                CHECK(grading::entities(gg.featureFile, fx, &gciv).size() == 1);
+                gciv[grading::gradingFile(gg.name)] = grading::gradingXml(gg);
+                const auto ge = grading::entities(grading::gradingFile(gg.name), gciv[grading::gradingFile(gg.name)], &gciv);
+                CHECK(ge.size() == 1 && static_cast<const CivilEntity&>(*ge[0]).items.size() == 2 + 26);
+                CHECK(grading::dependsOn(gciv[grading::gradingFile(gg.name)], {gg.featureFile}));
+                Mesh gm;
+                CHECK(surfaceOf(grading::resultSurfaceXml(gg, gr), gm) && gm.tris.size() == 2 * 2 * 12);
+            }
+            {
+                // Poligonal fechada (quadrado de 100 m, sentido anti-horário, ângulos de 90°) e uma irradiação.
+                double deg = 0;
+                CHECK(survey::parseAngle(QStringLiteral("123°45'30\""), deg) && near(deg, 123.758333, 1e-6));
+                CHECK(survey::parseAngle(QStringLiteral("10 30 00"), deg) && near(deg, 10.5) && survey::parseAngle(QStringLiteral("45.25"), deg) && near(deg, 45.25));
+                CHECK(survey::dms(123.758333333, 0) == QStringLiteral("123°45'30\""));
+                survey::Survey sv;
+                sv.name = QStringLiteral("P1");
+                sv.startE = 1000;
+                sv.startN = 1000;
+                sv.startZ = 50;
+                sv.startAzimuth = QStringLiteral("90");
+                for (int i = 1; i <= 4; ++i)
+                    sv.stations.push_back({QStringLiteral("E%1").arg(i), {}, {}, QStringLiteral("90°00'00\""), 100, {}, 0, 0, {}});
+                sv.shots.push_back({QStringLiteral("100"), QStringLiteral("E1"), {}, QStringLiteral("90"), 50, QStringLiteral("80"), 1.5, 1.5, QStringLiteral("CERCA")});
+                survey::Result sr = survey::compute(sv);
+                CHECK(sr.ok && sr.points.size() == 5 && near(sr.points[2].e, 1100, 1e-6) && near(sr.points[2].n, 1100, 1e-6) && near(sr.linearError, 0, 1e-6)
+                      && near(sr.angularError, 0, 1e-9));
+                // Irradiação: ré em E4 (norte), 90° -> leste; zenital 80°: horizontal 50 sen 80, cota + 50 cos 80.
+                CHECK(near(sr.points[4].e, 1000 + 50 * std::sin(80 * kPi / 180), 1e-6) && near(sr.points[4].n, 1000, 1e-6) && sr.points[4].hasZ && near(sr.points[4].z, 50 + 50 * std::cos(80 * kPi / 180), 1e-6));
+                // Erro de 20" num ângulo e 0.10 m numa distância: distribuídos; o fechamento fica exato.
+                sv.stations[1].angle = QStringLiteral("90°00'20\"");
+                sv.stations[2].distance = 100.1;
+                sr = survey::compute(sv);
+                CHECK(sr.ok && near(sr.angularError * 3600, 20, 1e-6) && sr.linearError > 0.09 && sr.linearError < 0.12);
+                CHECK(near(sr.points[0].e, 1000) && std::abs(sr.points[3].e - 1000) < 0.05 && std::abs(sr.points[3].n - 1100) < 0.05);
+                survey::Survey sb;
+                CHECK(survey::surveyOf(survey::surveyXml(sv), sb) && sb.stations.size() == 4 && sb.shots.size() == 1 && sb.stations[1].angle == sv.stations[1].angle
+                      && near(sb.stations[2].distance, 100.1) && sb.closedLoop);
+                const auto sve = survey::entities(survey::surveyFile(QStringLiteral("P1")), survey::surveyXml(sv), nullptr);
+                CHECK(sve.size() == 1 && static_cast<const CivilEntity&>(*sve[0]).items.size() == 5 && landxml::kindOf(survey::surveyXml(sv)) == QStringLiteral("Survey"));
+            }
+            {
+                // Seção-tipo padrão (faixa 3.6 m -2 %, acostamento 2.5 m -5 %, pavimento 0.5 m, aterro 1.5:1)
+                // na estaca 20 (x = 20, terreno em 2) com greide em 3: aterro de 1 m.
+                namespace co = corridor;
+                const co::Assembly asy = co::defaultAssembly();
+                co::Assembly asb;
+                CHECK(co::assemblyOf(co::assemblyXml(asy), asb) && asb.right.size() == 3 && asb.symmetric && near(asb.right[1].slope, -5));
+                landxml::Tin ct;
+                CHECK(landxml::tin(sx, ct));
+                const double nan = std::numeric_limits<double>::quiet_NaN();
+                Alignment ta;
+                ta.elems = fromPIs({{0, 45}, {90, 45}}, {0, 0});
+                const co::Section cs = co::section(ta, 20, 3, asy, nan, nan, &ct);
+                CHECK(cs.pts.size() == 7 && near(cs.pts[3].offset, 0) && near(cs.pts[4].z, 2.928, 1e-9) && near(cs.pts[5].z, 2.803, 1e-9));
+                CHECK(near(cs.pts[6].offset, 6.1 + 0.803 * 1.5, 1e-3) && near(cs.pts[0].offset, -(6.1 + 0.803 * 1.5), 1e-3) && near(cs.pts[6].z, 2, 1e-3));
+                CHECK(near(cs.pavement, 6.1, 1e-9) && near(cs.fill, 2 * (1.6704 + 0.91375 + 0.803 * 0.803 * 1.5 / 2), 1e-2) && cs.cut < 1e-9);
+                // Superelevação DNIT: R = 30 m a 80 km/h -> e max (8 %); curva à esquerda: lado esquerdo interno.
+                CHECK(near(co::fmax(80), 0.14) && near(co::minRadius(80, 8), 6400 / (127 * 0.22), 1e-6) && near(co::superFor(1000, 80, 8), 8 * (2 * 229.05 / 1000 - 229.05 * 229.05 / 1e6), 0.01));
+                const co::Superelevation su = co::computeSuper(a, 80, 8, 2, 3.6);
+                CHECK(su.curves.size() == 1 && near(su.curves[0].e, 8) && !su.curves[0].right && near(su.curves[0].runoff, 60) && near(su.curves[0].runout, 15));
+                double sl = 0, srr = 0;
+                co::slopesAt(su, (su.curves[0].pc + su.curves[0].pt) / 2, sl, srr);
+                CHECK(near(sl, -8) && near(srr, 8));
+                co::slopesAt(su, 0, sl, srr);
+                CHECK(near(sl, -2) && near(srr, -2));
+                co::Superelevation sub;
+                CHECK(co::superOf(co::superXml(su), sub) && sub.curves.size() == 1 && near(sub.curves[0].runoff, 60));
+                // Corredor no alinhamento todo, greide plano em 3.
+                const QByteArray axp = withDesignProfile(ax, QStringLiteral("FG"), {{0, 3, 0}, {200, 3, 0}});
+                std::map<QString, QByteArray> cciv = {{QStringLiteral("Alignment - Eixo 1.xml"), axp},
+                                                      {co::assemblyFile(QStringLiteral("Assembly")), co::assemblyXml(asy)},
+                                                      {QStringLiteral("Surface - EG.xml"), sx}};
+                co::Corridor cr;
+                cr.name = QStringLiteral("C1");
+                cr.alignmentFile = QStringLiteral("Alignment - Eixo 1.xml");
+                cr.profile = QStringLiteral("FG");
+                cr.assemblyFile = co::assemblyFile(QStringLiteral("Assembly"));
+                co::Corridor crb;
+                CHECK(co::corridorOf(co::corridorXml(cr), crb) && crb.profile == QStringLiteral("FG") && crb.useSuper);
+                const co::Result cres = co::compute(cr, cciv);
+                CHECK(cres.ok && cres.sections.size() >= 10 && near(cres.pavement, 6.1 * L, 1));
+                const auto cent = co::entities(co::corridorFile(QStringLiteral("C1")), co::corridorXml(cr), &cciv);
+                CHECK(cent.size() == 1 && static_cast<const CivilEntity&>(*cent[0]).items.size() == 5 && !static_cast<const CivilEntity&>(*cent[0]).model.empty());
+                cr.surfaceFile = QStringLiteral("Surface - EG.xml");
+                CHECK(co::compute(cr, cciv).fill > 0);
+                CHECK(co::dependsOn(co::corridorXml(cr), {cr.assemblyFile}, cciv) && !co::dependsOn(co::corridorXml(cr), {QStringLiteral("x")}, cciv));
+                // Superelevação no corredor: na curva, a pista esquerda desce 8 %.
+                cciv[co::superFile(QStringLiteral("Eixo 1"))] = [&] {
+                    co::Superelevation s2 = su;
+                    s2.alignmentFile = cr.alignmentFile;
+                    return co::superXml(s2);
+                }();
+                const co::Result cres2 = co::compute(cr, cciv);
+                bool tilted = false;
+                for (const auto& s : cres2.sections)
+                    for (size_t k = 1; k < s.pts.size(); ++k)
+                        if (s.pts[k].code == QStringLiteral("CL"))
+                            tilted = tilted || (s.pts[k - 1].z - s.zAxis) / 3.6 * 100 < -4;
+                CHECK(tilted);
+                CHECK(!co::resultSurfaceXml(cr, cres).isEmpty());
+                // Interseção com uma rua em x = 50: quatro curvas de concordância de raio 10.
+                Alignment b2;
+                b2.name = QStringLiteral("Rua");
+                b2.elems = fromPIs({{50, -50}, {50, 50}}, {0, 0});
+                WorldPoint ip;
+                double ia = 0, ib = 0;
+                CHECK(co::intersectionPoint(a, b2, ip, ia, ib) && near(ip.x, 50, 1e-6) && near(ip.y, 0, 1e-6) && near(ia, 50, 1e-3) && near(ib, 50, 1e-3));
+                co::Intersection in;
+                in.name = QStringLiteral("I1");
+                in.primary = cr.alignmentFile;
+                in.secondary = QStringLiteral("Alignment - Rua.xml");
+                in.radius = 10;
+                cciv[in.secondary] = alignmentXml(b2);
+                const auto crs = co::curbReturns(in, cciv);
+                bool radii = crs.size() == 4;
+                for (const auto& [f, x] : crs) {
+                    Alignment ca;
+                    radii = radii && alignmentOf(x, ca) && ca.elems.size() == 3 && ca.elems[1].curve && near(ca.elems[1].r, 10, 1e-6)
+                            && civilstyle::objectStyle(x).type == QStringLiteral("Curb Return");
+                }
+                CHECK(radii);
+                co::Intersection inb;
+                CHECK(co::intersectionOf(co::intersectionXml(in), inb) && near(inb.radius, 10));
             }
         }
         std::vector<WorldPoint> pis;

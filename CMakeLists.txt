@@ -34,7 +34,7 @@ qt_add_executable(AppRoads WIN32
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
     src/SurfaceDrainage.h
-    src/SurfaceDrainage.cpp
+    src/SurfaceDrainage.cpp src/SurfaceFlow.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
@@ -55,6 +55,9 @@ qt_add_executable(AppRoads WIN32
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
     src/CivilAnnotations.cpp
+    src/CivilGrading.cpp
+    src/CivilSurvey.cpp
+    src/CivilCorridor.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -140,6 +143,9 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowParcels.cpp
     src/MainWindowSurfaceAnalysis.cpp
     src/MainWindowAnnotations.cpp
+    src/MainWindowGrading.cpp
+    src/MainWindowSurvey.cpp
+    src/MainWindowCorridor.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -263,7 +269,7 @@ qt_add_executable(tools_test
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
     src/SurfaceDrainage.h
-    src/SurfaceDrainage.cpp
+    src/SurfaceDrainage.cpp src/SurfaceFlow.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
@@ -279,6 +285,9 @@ qt_add_executable(tools_test
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
     src/CivilAnnotations.cpp
+    src/CivilGrading.cpp
+    src/CivilSurvey.cpp
+    src/CivilCorridor.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

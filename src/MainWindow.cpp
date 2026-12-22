@@ -524,6 +524,7 @@ MainWindow::MainWindow(QWidget* parent)
         if (!m_tools->isActive() && !m_doc->selection().empty())
             runCommand(QStringLiteral("ERASE"));
     });
+    m_tools->setErased([this](const std::vector<EntityPtr>& erased) { surfaceDrainsErased(erased); });
     connect(m_tools, &ToolManager::message, m_commandLine, &CommandLine::print);
     connect(m_tools, &ToolManager::constraintBars, this, [this](const std::vector<quint64>& ids, int mode) {
         for (DrawingView* v : m_views)

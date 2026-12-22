@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "CivilDesign.h"
 
 #include "BlockDialogs.h"
@@ -54,6 +56,15 @@ struct Culvert;
 }
 namespace linkeddata {
 struct Shortcut;
+}
+
+namespace grading {
+struct Grading;
+}
+namespace corridor {
+struct Assembly;
+struct Corridor;
+struct Intersection;
 }
 
 class MainWindow : public QMainWindow
@@ -411,8 +422,10 @@ private:
     // Drenagem superficial (MainWindowSurfaceDrainage.cpp): sarjetas, valetas, descidas, caixas... DNIT IPR-736.
     bool runSurfaceDrainageCommand(const QString& name, const QString& args);
     void surfaceDrainLibrary(const QString& start, quint64 editId);
+    void sizeSurfaceDrains();
     void saveSurfaceDrain(const surfdrain::Drain& drain, const QString& oldFile, const QString& what);
     bool surfaceDrainGripCommit(quint64 id, const EntityPtr& result);
+    void surfaceDrainsErased(const std::vector<EntityPtr>& erased);
     void drawSurfaceDrain(const surfdrain::Drain& start);
     void surfaceDrainFromObject(const surfdrain::Drain& start);
     std::vector<quint64> selectedSurfaceDrains() const;
@@ -489,6 +502,31 @@ private:
     void civAddTables();
     void civInquiry();
     int m_inquiryType = 0;
+    // Feature lines e gradings (MainWindowGrading.cpp).
+    void civCreateFeatureLines();
+    void civEditFeatureLine();
+    void civGradingTools();
+    void civEditGrading();
+    std::vector<std::pair<QString, QString>> civFeatureLines() const; // arquivo, nome
+    bool civSelectedFeatureLine(QString& file, QString& name) const;
+    bool civGradingDialog(grading::Grading& g, bool& makeSurface, const QString& title);
+    // Seção-tipo, superelevação, corredor e interseção (MainWindowCorridor.cpp).
+    QString civChooseItem(const QString& title, const std::function<bool(const QByteArray&)>& is);
+    bool civAssemblyDialog(corridor::Assembly& a, const QString& title);
+    void civCreateAssembly();
+    void civEditAssembly();
+    void civSuperelevation();
+    bool civCorridorDialog(corridor::Corridor& c, bool& makeSurface, const QString& title);
+    void civApplyCorridor(const corridor::Corridor& c, bool makeSurface, const QString& oldFile, const QString& what);
+    void civCreateCorridor();
+    void civEditCorridor();
+    bool civIntersectionDialog(corridor::Intersection& in, const QString& title);
+    void civApplyIntersection(corridor::Intersection in, const QString& oldFile, const QString& what);
+    void civCreateIntersection();
+    void civEditIntersection();
+    // Poligonal e irradiações (MainWindowSurvey.cpp).
+    void civSurveyTools();
+    void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;
