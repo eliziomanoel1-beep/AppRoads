@@ -3,6 +3,7 @@
 #include "CivilCorridor.h"
 #include "CivilDesign.h"
 #include "CivilPipes.h"
+#include "CivilStyles.h"
 #include "LandXml.h"
 
 #include <QCoreApplication>
@@ -192,9 +193,12 @@ std::vector<Issue> designChecks(const std::map<QString, QByteArray>& civil, cons
             const double v = sp != speedOf.end() ? sp->second.first : c.speed;
             const double emax = sp != speedOf.end() ? sp->second.second : c.emax;
             const double rmin = corridor::minRadius(v, emax);
+            // Curvas de concordância de interseção (e meio-fio) não seguem o raio mínimo da rodovia.
+            const QString type = civilstyle::objectStyle(xml).type;
+            const bool checkRadius = type != QLatin1String("Curb Return") && type != QLatin1String("Offset");
             double sta = a.staStart;
             for (const civildesign::Element& e : a.elems) {
-                if (e.curve && e.r < rmin - 1e-6)
+                if (checkRadius && e.curve && e.r < rmin - 1e-6)
                     out.push_back({a.name, civildesign::stationText(sta),
                                    tr("curve radius %1 m is below the minimum %2 m for %3 km/h (e max %4%).").arg(n2(e.r), n2(rmin)).arg(v).arg(emax)});
                 sta += e.length();

@@ -5077,6 +5077,12 @@ int main(int argc, char* argv[])
                             && civilstyle::objectStyle(x).type == QStringLiteral("Curb Return");
                 }
                 CHECK(radii);
+                {
+                    std::map<QString, QByteArray> chk;
+                    for (const auto& [f, x] : crs)
+                        chk[f] = x;
+                    CHECK(quantities::designChecks(chk, quantities::Criteria()).empty()); // concordâncias: sem raio mínimo
+                }
                 co::Intersection inb;
                 CHECK(co::intersectionOf(co::intersectionXml(in), inb) && near(inb.radius, 10));
                 // Rede de tubulação no plano z = x/10: tampas pela superfície, cotas pelas regras.
