@@ -25,7 +25,8 @@ inline const QString kCollection = QStringLiteral("InfoModelSurfaceDrainage");
 inline const QString kLayer = QStringLiteral("C-DRAI-SURF");         // contorno e corpo
 inline const QString kLayerFlow = QStringLiteral("C-DRAI-SURF-FLOW"); // linha de fundo e setas
 inline const QString kLayerText = QStringLiteral("C-DRAI-SURF-TEXT");
-inline const QString kLayerLining = QStringLiteral("C-DRAI-SURF-LINI"); // grama, solo, pedra...
+inline const QString kLayerLining = QStringLiteral("C-DRAI-SURF-LINI"); // grama, solo
+inline const QString kLayerStone = QStringLiteral("C-DRAI-SURF-STON");  // pedra de mão
 inline const QString kStyleKind = QStringLiteral("SurfaceDrain");
 inline const QString kLabelKind = QStringLiteral("Label.SurfaceDrain");
 

@@ -24,7 +24,10 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 using V3 = ModelerEntity::V3;
 
-QString trd(const char* s) { return QCoreApplication::translate("drainage", s); }
+struct Dr // mesmo contexto de tradução do módulo de drenagem
+{
+    Q_DECLARE_TR_FUNCTIONS(drainage)
+};
 QString num(double v, int decimals) { return QString::number(v, 'f', decimals); }
 
 double cross(const std::pair<double, double>& o, const std::pair<double, double>& a, const std::pair<double, double>& b)
@@ -544,7 +547,7 @@ std::vector<std::pair<QString, double>> pairsOf(const QJsonValue& v)
     return out;
 }
 
-QString labelOfFlow(const Measure& m) { return m.grade < 0 ? trd("Against the drawing direction") : trd("In the drawing direction"); }
+QString labelOfFlow(const Measure& m) { return m.grade < 0 ? Dr::tr("Against the drawing direction") : Dr::tr("In the drawing direction"); }
 
 } // namespace
 
@@ -630,14 +633,14 @@ const Device* device(const QString& code)
 QString materialLabel(const QString& m)
 {
     if (m == QLatin1String("grass"))
-        return trd("Grass");
+        return Dr::tr("Grass");
     if (m == QLatin1String("stone"))
-        return trd("Stone");
+        return Dr::tr("Stone");
     if (m == QLatin1String("soil"))
-        return trd("Compacted soil");
+        return Dr::tr("Compacted soil");
     if (m == QLatin1String("steel"))
-        return trd("Steel");
-    return trd("Concrete");
+        return Dr::tr("Steel");
+    return Dr::tr("Concrete");
 }
 
 // ---------------------------------------------------------------- Item no desenho
@@ -768,7 +771,7 @@ Measure measure(const Drain& d, const landxml::Tin* tin)
 
 const std::vector<landxml::LayerSpec>& layers()
 {
-    static const std::vector<landxml::LayerSpec> list = {{kLayer, 9, true}, {kLayerFlow, 5, true}, {kLayerText, 7, true}, {kLayerLining, 3, true}};
+    static const std::vector<landxml::LayerSpec> list = {{kLayer, 9, true}, {kLayerFlow, 5, true}, {kLayerText, 7, true}, {kLayerLining, 3, true}, {kLayerStone, 252, true}};
     return list;
 }
 
@@ -789,7 +792,8 @@ void registerStyles()
                     {QStringLiteral("invert"), QT_TRANSLATE_NOOP("civilstyle", "Flow line"), kLayerFlow, true, QStringLiteral("plan")},
                     {QStringLiteral("arrows"), QT_TRANSLATE_NOOP("civilstyle", "Flow arrows"), kLayerFlow, true, QStringLiteral("plan")},
                     {QStringLiteral("model.concrete"), QT_TRANSLATE_NOOP("civilstyle", "Concrete (solid)"), kLayer, true, QStringLiteral("model")},
-                    {QStringLiteral("model.lining"), QT_TRANSLATE_NOOP("civilstyle", "Lining: grass, soil, stone (solid)"), kLayerLining, true, QStringLiteral("model")}};
+                    {QStringLiteral("model.stone"), QT_TRANSLATE_NOOP("civilstyle", "Riprap stones (solid)"), kLayerStone, true, QStringLiteral("model")},
+                    {QStringLiteral("model.lining"), QT_TRANSLATE_NOOP("civilstyle", "Lining: grass, soil (solid)"), kLayerLining, true, QStringLiteral("model")}};
     k.labelSlots = {{QStringLiteral("device"), QT_TRANSLATE_NOOP("civilstyle", "Device label"), kLabelKind}};
     registerKind(k);
 
@@ -838,9 +842,9 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
         }
     };
     auto body = [&](std::shared_ptr<Entity> e, const QString& material) {
-        const bool lining = material != QLatin1String("concrete") && material != QLatin1String("steel");
+        const bool lining = material != QLatin1String("concrete") && material != QLatin1String("steel") && material != QLatin1String("stone");
         if (e)
-            if (auto p = civilstyle::apply(std::move(e), style, lining ? QStringLiteral("model.lining") : QStringLiteral("model.concrete")))
+            if (auto p = civilstyle::apply(std::move(e), style, lining ? QStringLiteral("model.lining") : material == QLatin1String("stone") ? QStringLiteral("model.stone") : QStringLiteral("model.concrete")))
                 obj->model.push_back(p);
     };
     const Measure m = measure(d, tin);
@@ -1028,34 +1032,34 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
         obj->items.push_back(t);
 
     auto info = [&](const QString& cat, const QString& l, const QString& v) { obj->info.push_back({cat, l, v}); };
-    const QString gcat = trd("Surface drainage"), dcat = trd("Dimensions (cm)"), qcat = trd("Quantities");
-    info(gcat, trd("Device"), d.code);
+    const QString gcat = Dr::tr("Surface drainage"), dcat = Dr::tr("Dimensions (cm)"), qcat = Dr::tr("Quantities");
+    info(gcat, Dr::tr("Device"), d.code);
     if (!dev) {
-        info(gcat, trd("Status"), trd("Device not found in the library"));
+        info(gcat, Dr::tr("Status"), Dr::tr("Device not found in the library"));
         out.push_back(obj);
         return out;
     }
-    info(gcat, trd("Description"), dev->familyName);
-    info(gcat, trd("Album drawing"), dev->drawing);
+    info(gcat, Dr::tr("Description"), dev->familyName);
+    info(gcat, Dr::tr("Album drawing"), dev->drawing);
     if (dev->linear) {
-        info(gcat, trd("Length (m)"), num(m.length, 2));
-        info(gcat, trd("Length in plan (m)"), num(m.planLength, 2));
-        info(gcat, trd("Start invert"), num(m.startInvert, 3));
-        info(gcat, trd("End invert"), num(m.endInvert, 3));
-        info(gcat, trd("Average slope (%)"), num(std::abs(m.grade), 2));
-        info(gcat, trd("Minimum slope (%)"), num(m.minGrade, 2));
-        info(gcat, trd("Flow"), labelOfFlow(m));
-        info(gcat, trd("Low points along the way"), QString::number(m.lowPoints));
+        info(gcat, Dr::tr("Length (m)"), num(m.length, 2));
+        info(gcat, Dr::tr("Length in plan (m)"), num(m.planLength, 2));
+        info(gcat, Dr::tr("Start invert"), num(m.startInvert, 3));
+        info(gcat, Dr::tr("End invert"), num(m.endInvert, 3));
+        info(gcat, Dr::tr("Average slope (%)"), num(std::abs(m.grade), 2));
+        info(gcat, Dr::tr("Minimum slope (%)"), num(m.minGrade, 2));
+        info(gcat, Dr::tr("Flow"), labelOfFlow(m));
+        info(gcat, Dr::tr("Low points along the way"), QString::number(m.lowPoints));
     } else {
-        info(gcat, trd("Elevation"), num(path.front().z, 3));
-        info(gcat, trd("Direction (°)"), num(d.direction * 180 / kPi, 2));
+        info(gcat, Dr::tr("Elevation"), num(path.front().z, 3));
+        info(gcat, Dr::tr("Direction (°)"), num(d.direction * 180 / kPi, 2));
     }
     for (const auto& [k, v] : dev->dims)
         info(dcat, k, num(v, std::abs(v - std::round(v)) > 1e-9 ? 1 : 0));
     for (const auto& [k, v] : dev->quantities)
         info(qcat, k, num(v * factor, 3));
     if (!dev->note.isEmpty())
-        info(gcat, trd("Notes"), dev->note);
+        info(gcat, Dr::tr("Notes"), dev->note);
     out.push_back(obj);
     return out;
 }
@@ -1068,7 +1072,7 @@ landxml::Node summary(const QString& file, const QByteArray& xml)
         return node;
     node.text = d.name;
     const Device* dev = device(d.code);
-    node.detail = dev && !dev->linear ? d.code : trd("%1, %2 m").arg(d.code, num(measure(d, nullptr).length, 2));
+    node.detail = dev && !dev->linear ? d.code : Dr::tr("%1, %2 m").arg(d.code, num(measure(d, nullptr).length, 2));
     return node;
 }
 

@@ -180,6 +180,21 @@ bool MainWindow::runSurfaceDrainageCommand(const QString& name, const QString& a
 {
     if (name == QLatin1String("SURFACEDRAINAGE") || name == QLatin1String("DRENAGEMSUPERFICIAL")) {
         surfaceDrainLibrary(args.trimmed(), 0); // args: grupo, família ou dispositivo
+    } else if (name == QLatin1String("-SURFACEDRAINAGE") || name == QLatin1String("-DRENAGEMSUPERFICIAL")) {
+        // Direto na linha de comando, sem a janela: -SURFACEDRAINAGE STC 100-20
+        const surfdrain::Device* dev = surfdrain::device(args.trimmed());
+        if (!dev) {
+            m_commandLine->print(Dr::tr("-SURFACEDRAINAGE: type the device code after the command, for example STC 100-20."));
+            return true;
+        }
+        const auto surfaces = civItemList(QStringLiteral("Surface"));
+        const QString last = QSettings().value(QStringLiteral("drainage/surfaceDrainSurface")).toString();
+        surfdrain::Drain d;
+        d.code = dev->code;
+        for (const auto& [f, n] : surfaces)
+            if (d.surfaceFile.isEmpty() || f == last)
+                d.surfaceFile = f;
+        drawSurfaceDrain(d);
     } else if (name == QLatin1String("EDITSURFACEDRAIN") || name == QLatin1String("EDITARDISPOSITIVO")) {
         const auto ids = selectedSurfaceDrains();
         if (ids.empty())
@@ -215,10 +230,13 @@ void MainWindow::surfaceDrainLibrary(const QString& start, quint64 editId)
     QSettings settings;
     QDialog dlg(this);
     dlg.setWindowTitle(editId ? Dr::tr("Edit Surface Drainage Device") : Dr::tr("Surface Drainage - DNIT IPR-736 Library"));
-    dlg.resize(1020, 680);
+    dlg.resize(1180, 720);
     auto* tree = new QTreeWidget;
+    tree->setMinimumWidth(520); // cabe o nome da família
     tree->setHeaderLabels({Dr::tr("Device"), Dr::tr("Drawing")});
+    tree->header()->setStretchLastSection(false);
     tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     auto* filter = new QLineEdit;
     filter->setPlaceholderText(Dr::tr("Search (code or name)"));
     filter->setClearButtonEnabled(true);
@@ -451,6 +469,7 @@ void MainWindow::saveSurfaceDrain(const surfdrain::Drain& drain, const QString& 
     for (const auto& [id, e] : m_doc->entities())
         if (landxml::fileOfTag(e->xinfo) == file)
             ids.push_back(id);
+    m_doc->clearSelection();
     m_doc->select(ids);
     const surfdrain::Device* dev = surfdrain::device(d.code);
     if (dev && !dev->linear) {

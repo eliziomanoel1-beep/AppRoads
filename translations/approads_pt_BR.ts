@@ -20252,7 +20252,15 @@ Area: {Area} m²</source>
         <source>Surface drainage: device</source>
         <translation>Drenagem superficial: dispositivo</translation>
     </message>
-</context>
+<message>
+        <source>Riprap stones (solid)</source>
+        <translation>Pedra de mão (sólido)</translation>
+    </message>
+    <message>
+        <source>Lining: grass, soil (solid)</source>
+        <translation>Revestimento: grama, solo (sólido)</translation>
+    </message>
+    </context>
 <context>
     <name>drainage</name>
     <message>
@@ -21882,6 +21890,82 @@ Area: {Area} m²</source>
     <message>
         <source>Select the line, polyline or alignment of the %1:</source>
         <translation>Selecione a linha, polilinha ou alinhamento do %1:</translation>
+    </message>
+<message>
+        <source>-SURFACEDRAINAGE: type the device code after the command, for example STC 100-20.</source>
+        <translation>-SURFACEDRAINAGE: digite o código do dispositivo depois do comando, por exemplo STC 100-20.</translation>
+    </message>
+    <message>
+        <source>Against the drawing direction</source>
+        <translation>Contra o sentido do desenho</translation>
+    </message>
+    <message>
+        <source>In the drawing direction</source>
+        <translation>No sentido do desenho</translation>
+    </message>
+    <message>
+        <source>Grass</source>
+        <translation>Grama</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <source>Compacted soil</source>
+        <translation>Solo compactado</translation>
+    </message>
+    <message>
+        <source>Steel</source>
+        <translation>Aço</translation>
+    </message>
+    <message>
+        <source>Surface drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Dimensions (cm)</source>
+        <translation>Dimensões (cm)</translation>
+    </message>
+    <message>
+        <source>Device not found in the library</source>
+        <translation>Dispositivo não encontrado na biblioteca</translation>
+    </message>
+    <message>
+        <source>Length in plan (m)</source>
+        <translation>Comprimento em planta (m)</translation>
+    </message>
+    <message>
+        <source>Start invert</source>
+        <translation>Cota de fundo inicial</translation>
+    </message>
+    <message>
+        <source>End invert</source>
+        <translation>Cota de fundo final</translation>
+    </message>
+    <message>
+        <source>Average slope (%)</source>
+        <translation>Declividade média (%)</translation>
+    </message>
+    <message>
+        <source>Minimum slope (%)</source>
+        <translation>Declividade mínima (%)</translation>
+    </message>
+    <message>
+        <source>Flow</source>
+        <translation>Fluxo</translation>
+    </message>
+    <message>
+        <source>Low points along the way</source>
+        <translation>Pontos baixos no caminho</translation>
+    </message>
+    <message>
+        <source>Direction (°)</source>
+        <translation>Direção (°)</translation>
+    </message>
+    <message>
+        <source>%1, %2 m</source>
+        <translation>%1, %2 m</translation>
     </message>
 </context>
 <context>
