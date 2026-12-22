@@ -1179,6 +1179,7 @@ Profiles profilesOf(const QByteArray& alignXml)
         for (QDomElement s = p.firstChildElement(QStringLiteral("ProfSurf")); !s.isNull(); s = s.nextSiblingElement(QStringLiteral("ProfSurf"))) {
             const std::vector<double> v = numbers(s.firstChildElement(QStringLiteral("PntList2D")).text());
             auto& list = out.surface[s.attribute(QStringLiteral("name"))];
+            out.surfaceName[s.attribute(QStringLiteral("name"))] = s.attribute(QStringLiteral("desc"));
             for (size_t i = 0; i + 1 < v.size(); i += 2)
                 list.push_back({v[i], v[i + 1]});
         }

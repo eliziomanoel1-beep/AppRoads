@@ -105,10 +105,18 @@ EntityPtr profileViewEntity(const QString& file, const QByteArray& xml, const st
     on(text(P(s0, z1) + WorldPoint{0, h * 1.2}, h * 1.4, alignName + QStringLiteral(" - ") + v.name), "title");
     auto clip = [&](double s, double z) { return P(std::clamp(s, s0, s1), std::clamp(z, z0, z1)); };
     for (const auto& [name, pts] : profs.surface) {
+        // A linha do terreno segue o estilo da superfície (direção Profile).
+        civilstyle::Style surfStyle = civilstyle::standard(QStringLiteral("Surface"));
+        if (civil && profs.surfaceName.count(name)) {
+            const auto sf = civil->find(civildesign::fileName(QStringLiteral("Surface"), profs.surfaceName.at(name)));
+            if (sf != civil->end())
+                surfStyle = civilstyle::find(civil, QStringLiteral("Surface"), civilstyle::objectStyle(sf->second).style);
+        }
         std::vector<WorldPoint> line;
         auto flush = [&] {
             if (line.size() >= 2)
-                on(std::make_shared<PolylineEntity>(line, false), "eg");
+                if (auto p = civilstyle::apply(std::make_shared<PolylineEntity>(line, false), surfStyle, QStringLiteral("profile.line")))
+                    c->items.push_back(p);
             line.clear();
         };
         // Falha na superfície: salto de estaca bem maior que o espaçamento normal dos pontos.

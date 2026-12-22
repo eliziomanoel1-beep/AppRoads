@@ -101,7 +101,15 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
     // ---- Display: um componente por linha.
     auto* display = new QWidget(tabs);
     auto* dl = new QVBoxLayout(display);
-    dl->addWidget(new QLabel(tr("Component display (plan view):"), display));
+    auto* viewRow = new QHBoxLayout;
+    viewRow->addWidget(new QLabel(tr("View direction:"), display));
+    auto* viewCombo = new QComboBox(display);
+    for (const QString& v : viewsOf(style.kind))
+        viewCombo->addItem(viewLabel(v), v);
+    viewRow->addWidget(viewCombo);
+    viewRow->addStretch();
+    dl->addLayout(viewRow);
+    dl->addWidget(new QLabel(tr("Component display:"), display));
     m_table = new QTableWidget(int(style.components.size()), ColCount, display);
     m_table->setHorizontalHeaderLabels({tr("Component"), tr("Visible"), tr("Layer"), tr("Color"), tr("Linetype"), tr("LT Scale"), tr("Lineweight")});
     m_table->verticalHeader()->hide();
@@ -110,14 +118,17 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
     m_table->horizontalHeader()->setStretchLastSection(true);
     for (int r = 0; r < int(style.components.size()); ++r) {
         const Component& c = style.components[size_t(r)];
-        QString label = c.key;
+        QString label = c.key, view = QStringLiteral("plan");
         if (kd)
             for (const ComponentDef& d : kd->components)
-                if (d.key == c.key)
+                if (d.key == c.key) {
                     label = civilstyle::tr(d.label);
+                    view = d.view;
+                }
         auto* nameItem = new QTableWidgetItem(label);
         nameItem->setFlags(Qt::ItemIsEnabled);
         nameItem->setData(Qt::UserRole, c.key);
+        nameItem->setData(Qt::UserRole + 1, view);
         m_table->setItem(r, ColName, nameItem);
         auto* holder = new QWidget(m_table);
         auto* hl = new QHBoxLayout(holder);
@@ -155,6 +166,13 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
     }
     m_table->setMinimumSize(760, 300);
     dl->addWidget(m_table);
+    auto showView = [this, viewCombo] {
+        const QString v = viewCombo->currentData().toString();
+        for (int r = 0; r < m_table->rowCount(); ++r)
+            m_table->setRowHidden(r, m_table->item(r, ColName)->data(Qt::UserRole + 1).toString() != v);
+    };
+    connect(viewCombo, &QComboBox::currentIndexChanged, this, showView);
+    showView();
     tabs->addTab(display, tr("Display"));
 
     // ---- Settings: parâmetros do tipo.
@@ -248,7 +266,7 @@ void CivilStyleDialog::fillSummary()
         if (kd)
             for (const ComponentDef& d : kd->components)
                 if (d.key == c.key)
-                    label = civilstyle::tr(d.label);
+                    label = viewLabel(d.view) + QStringLiteral(": ") + civilstyle::tr(d.label);
         auto* it = new QTreeWidgetItem(m_summary, {label, c.visible ? tr("Visible") : tr("Hidden")});
         new QTreeWidgetItem(it, {tr("Layer"), c.props.layer});
         new QTreeWidgetItem(it, {tr("Color"), c.props.color.displayName()});
