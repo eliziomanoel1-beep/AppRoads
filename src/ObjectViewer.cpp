@@ -17,6 +17,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <array>
+#include <QImage>
 
 namespace objectviewer {
 
@@ -130,7 +133,11 @@ protected:
         m_zoomed = true;
         update();
     }
-    void mouseReleaseEvent(QMouseEvent*) override { m_button = Qt::NoButton; }
+    void mouseReleaseEvent(QMouseEvent*) override
+    {
+        m_button = Qt::NoButton;
+        update(); // redesenha suavizado
+    }
     void mouseDoubleClickEvent(QMouseEvent* e) override
     {
         if (e->button() == Qt::MiddleButton)
@@ -171,39 +178,61 @@ protected:
             return QPointF(mid.x() + dot(r, right) * m_zoom, mid.y() - dot(r, up) * m_zoom);
         };
 
-        struct Item
+        // Z-buffer: cada pixel mostra a face mais próxima. Ordenar os triângulos pelo meio errava nas
+        // faces grandes ao lado das pequenas (caixas, grelhas, degraus). Suavizado em 2x com a vista parada.
+        const double scale = devicePixelRatioF() * (m_button == Qt::NoButton ? 2 : 1);
+        const int w = std::max(1, int(std::ceil(width() * scale))), h = std::max(1, int(std::ceil(height() * scale)));
+        QImage img(w, h, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QRgb* px = reinterpret_cast<QRgb*>(img.bits());
+        const size_t stride = size_t(img.bytesPerLine()) / sizeof(QRgb);
+        std::vector<float> zbuf(size_t(w) * size_t(h), -std::numeric_limits<float>::max());
+        struct Pixel
         {
-            double depth;
-            int kind; // 0 triângulo, 1 linha
-            size_t index;
+            double x, y, z; // z cresce para perto do olho
         };
-        std::vector<Item> items;
-        items.reserve(m_tris.size() + m_segs.size());
-        if (m_style != Wireframe)
-            for (size_t i = 0; i < m_tris.size(); ++i) {
-                double d0, d1, d2;
-                proj(m_tris[i].a, d0);
-                proj(m_tris[i].b, d1);
-                proj(m_tris[i].c, d2);
-                items.push_back({(d0 + d1 + d2) / 3, 0, i});
-            }
-        for (size_t i = 0; i < m_segs.size(); ++i) {
-            double d0, d1;
-            proj(m_segs[i].a, d0);
-            proj(m_segs[i].b, d1);
-            // Um pouco à frente: a linha que está sobre a superfície aparece.
-            items.push_back({std::max(d0, d1) + m_size * 1e-3, 1, i});
-        }
-        std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth < b.depth; });
-
+        auto pixel = [&](const P3& q) {
+            double depth = 0;
+            const QPointF at = proj(q, depth);
+            return Pixel{at.x() * scale, at.y() * scale, depth};
+        };
         const P3 light{eye.x * 0.6 + 0.3, eye.y * 0.6 + 0.2, eye.z * 0.6 + 0.7};
         const double ll = std::sqrt(dot(light, light));
-        QPen edgePen(QColor(0, 0, 0, 90), 0.6);
-        for (const Item& it : items) {
-            if (it.kind == 0) {
-                const Tri& t = m_tris[it.index];
-                double d;
-                const QPointF a = proj(t.a, d), b = proj(t.b, d), c = proj(t.c, d);
+        auto line = [&](const Pixel& a, const Pixel& b, QRgb color, double thick, double bias) {
+            // Recorta à imagem antes de andar: com muito zoom a linha pode ter milhões de pixels.
+            double t0 = 0, t1 = 1;
+            for (const auto& [p0, d, hi] : {std::array{a.x, b.x - a.x, double(w)}, std::array{a.y, b.y - a.y, double(h)}}) {
+                if (std::abs(d) < 1e-12) {
+                    if (p0 < 0 || p0 > hi)
+                        return;
+                    continue;
+                }
+                const double u = -p0 / d, v = (hi - p0) / d;
+                t0 = std::max(t0, std::min(u, v));
+                t1 = std::min(t1, std::max(u, v));
+            }
+            if (t0 > t1)
+                return;
+            const double len = std::max(std::abs(b.x - a.x), std::abs(b.y - a.y)) * (t1 - t0);
+            const int steps = std::max(1, int(std::ceil(len))), r = std::max(1, int(std::lround(thick * scale)));
+            for (int i = 0; i <= steps; ++i) {
+                const double t = t0 + (t1 - t0) * i / steps;
+                const float z = float(a.z + (b.z - a.z) * t + bias);
+                const int x = int(std::floor(a.x + (b.x - a.x) * t - (r - 1) / 2.0)), y = int(std::floor(a.y + (b.y - a.y) * t - (r - 1) / 2.0));
+                for (int yy = std::max(0, y); yy < std::min(h, y + r); ++yy)
+                    for (int xx = std::max(0, x); xx < std::min(w, x + r); ++xx)
+                        if (float& zb = zbuf[size_t(yy) * size_t(w) + size_t(xx)]; z >= zb) {
+                            zb = z;
+                            px[size_t(yy) * stride + size_t(xx)] = color;
+                        }
+            }
+        };
+        if (m_style != Wireframe)
+            for (const Tri& t : m_tris) {
+                const Pixel a = pixel(t.a), b = pixel(t.b), c = pixel(t.c);
+                const double area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                if (std::abs(area) < 1e-9)
+                    continue; // de perfil: a face vizinha cobre
                 const P3 ra = rel(t.a), rb = rel(t.b), rc = rel(t.c);
                 const P3 u{rb.x - ra.x, rb.y - ra.y, rb.z - ra.z}, v{rc.x - ra.x, rc.y - ra.y, rc.z - ra.z};
                 P3 n{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
@@ -213,19 +242,38 @@ protected:
                     n = {n.x / nl, n.y / nl, n.z / nl};
                     shade = 0.35 + 0.65 * std::abs(dot(n, light)) / ll; // as duas faces iluminadas
                 }
-                QColor col = t.color;
-                col.setRgbF(std::min(1.0, col.redF() * shade), std::min(1.0, col.greenF() * shade), std::min(1.0, col.blueF() * shade));
-                QPolygonF poly({a, b, c});
-                p.setBrush(col);
-                p.setPen(m_style == ShadedEdges ? edgePen : QPen(col, 0.8));
-                p.drawPolygon(poly);
-            } else {
-                const Seg& s = m_segs[it.index];
-                double d;
-                p.setPen(QPen(s.color, m_style == Wireframe ? 1.0 : 1.4));
-                p.drawLine(proj(s.a, d), proj(s.b, d));
+                const QRgb color = qRgb(std::min(255, int(t.color.red() * shade)), std::min(255, int(t.color.green() * shade)), std::min(255, int(t.color.blue() * shade)));
+                const int y0 = int(std::max(0.0, std::ceil(std::min({a.y, b.y, c.y}) - 0.5))), y1 = int(std::min(double(h - 1), std::floor(std::max({a.y, b.y, c.y}) - 0.5)));
+                const double zx = ((b.z - a.z) * (c.y - a.y) - (c.z - a.z) * (b.y - a.y)) / area, zy = ((c.z - a.z) * (b.x - a.x) - (b.z - a.z) * (c.x - a.x)) / area;
+                for (int y = y0; y <= y1; ++y) {
+                    const double yc = y + 0.5;
+                    double lo = 1e300, hi = -1e300;
+                    for (const auto& [p0, p1] : {std::pair{&a, &b}, std::pair{&b, &c}, std::pair{&c, &a}})
+                        if ((p0->y <= yc) != (p1->y <= yc)) {
+                            const double x = p0->x + (p1->x - p0->x) * (yc - p0->y) / (p1->y - p0->y);
+                            lo = std::min(lo, x);
+                            hi = std::max(hi, x);
+                        }
+                    const int x0 = int(std::max(0.0, std::ceil(std::min(lo, 1e9) - 0.5))), x1 = int(std::min(double(w), std::ceil(std::max(hi, -1.0) - 0.5)));
+                    double z = a.z + zx * (x0 + 0.5 - a.x) + zy * (yc - a.y);
+                    float* zb = &zbuf[size_t(y) * size_t(w)];
+                    QRgb* row = px + size_t(y) * stride;
+                    for (int x = x0; x < x1; ++x, z += zx)
+                        if (float(z) > zb[x]) {
+                            zb[x] = float(z);
+                            row[x] = color;
+                        }
+                }
+                if (m_style == ShadedEdges) {
+                    const QRgb dark = qRgb(qRed(color) * 2 / 3, qGreen(color) * 2 / 3, qBlue(color) * 2 / 3);
+                    for (const auto& [p0, p1] : {std::pair{&a, &b}, std::pair{&b, &c}, std::pair{&c, &a}})
+                        line(*p0, *p1, dark, 0.6, m_size * 5e-4);
+                }
             }
-        }
+        for (const Seg& s : m_segs) // um pouco à frente: a linha sobre a superfície aparece
+            line(pixel(s.a), pixel(s.b), s.color.rgb(), m_style == Wireframe ? 1.0 : 1.4, m_size * 1e-3);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawImage(QRectF(0, 0, width(), height()), img, QRectF(0, 0, width() * scale, height() * scale));
         // Eixos (canto de baixo à esquerda): X vermelho, Y verde, Z azul.
         const QPointF o(46, height() - 46);
         const struct

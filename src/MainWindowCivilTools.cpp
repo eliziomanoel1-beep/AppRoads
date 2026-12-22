@@ -11,7 +11,9 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 #include "DrawingView.h"
+#include "CivilAnnotations.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -238,6 +240,10 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
                 files.insert(file);
         }
     }
+    // Rótulos avulsos e tabelas: refeitos quando o objeto a que se referem muda.
+    for (const auto& [file, xml] : civil)
+        if (annotations::dependsOn(xml, files))
+            files.insert(file);
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
     for (const QString& f : files) {
@@ -248,6 +254,12 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
         drainage::SectionSet ss;
         if (drainage::isSections(xml) && drainage::sectionsFromXml(xml, ss)
             && (culvertChanged || files.count(ss.alignmentFile) || files.count(ss.surfaceFile)))
+            files.insert(file);
+    }
+    // Drenagem superficial: os dispositivos seguem a superfície deles.
+    for (const auto& [file, xml] : civil) {
+        surfdrain::Drain sd;
+        if (surfaceChanged && surfdrain::isSurfaceDrain(xml) && surfdrain::fromXml(xml, sd) && files.count(sd.surfaceFile))
             files.insert(file);
     }
     std::vector<std::pair<quint64, EntityPtr>> gone;
@@ -360,6 +372,12 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civAnalyzeSurface();
     else if (is({"WATERDROP", "GOTADAGUA"}))
         civWaterDrop();
+    else if (is({"ADDLABELS", "ADICIONARROTULOS"}))
+        civAddLabels();
+    else if (is({"ADDTABLES", "ADICIONARTABELAS"}))
+        civAddTables();
+    else if (is({"INQUIRYTOOL", "CONSULTAR"}))
+        civInquiry();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

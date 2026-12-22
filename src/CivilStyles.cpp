@@ -186,6 +186,16 @@ std::deque<KindDef>& kindList()
                          {L("grade"), QT_TRANSLATE_NOOP("civilstyle", "Grade label"), L("Label.SectionGrade")}};
         v.push_back(sv);
 
+        // Tabelas (ADDTABLES): pontos, lotes, trechos do alinhamento, faixas da análise de superfície.
+        KindDef tb;
+        tb.kind = L("Table");
+        tb.label = QT_TRANSLATE_NOOP("civilstyle", "Table");
+        tb.icon = "civ_tables";
+        tb.components = {comp("table", QT_TRANSLATE_NOOP("civilstyle", "Table"), "IM-ANNO-TABL")};
+        tb.params = {num("textHeight", QT_TRANSLATE_NOOP("civilstyle", "Text height (m)"), 2.0, 0.01, 1000, 2),
+                     num("maxRows", QT_TRANSLATE_NOOP("civilstyle", "Maximum rows per block (long tables split side by side)"), 40, 1, 100000, 0)};
+        v.push_back(tb);
+
         // ---- Estilos de label.
         const QStringList sta = {L("Station"), L("StationNumber"), L("StationMeters"), L("Alignment")};
         v.push_back(labelKind("Label.AlignmentMajorStation", QT_TRANSLATE_NOOP("civilstyle", "Alignment: major station"), "IM-ROAD-TEXT", 1.8, 2,
@@ -234,6 +244,18 @@ std::deque<KindDef>& kindList()
                               {L("Station"), L("Name")}, "{Station}"));
         v.push_back(labelKind("Label.SectionGrade", QT_TRANSLATE_NOOP("civilstyle", "Section view: grade"), "IM-ROAD-SECT-FG", 0, 3,
                               {L("Elevation")}, "FG {Elevation}"));
+        // Rótulos avulsos (ADDLABELS).
+        v.push_back(labelKind("Label.SurfaceSpot", QT_TRANSLATE_NOOP("civilstyle", "Surface: spot elevation"), "IM-TOPO-TEXT", 1.0, 3,
+                              {L("Elevation"), L("Surface"), L("Easting"), L("Northing")}, "{Elevation}"));
+        v.push_back(labelKind("Label.SurfaceSlope", QT_TRANSLATE_NOOP("civilstyle", "Surface: slope"), "IM-TOPO-TEXT", 1.0, 2,
+                              {L("Grade"), L("Elevation"), L("Surface")}, "{Grade}%"));
+        v.push_back(labelKind("Label.StationOffset", QT_TRANSLATE_NOOP("civilstyle", "Alignment: station and offset"), "IM-ROAD-TEXT", 1.2, 2,
+                              {L("Station"), L("StationMeters"), L("Offset"), L("Side"), L("Alignment"), L("Easting"), L("Northing")},
+                              QT_TRANSLATE_NOOP("civilstyle", "{Station}\nOffset {Offset} {Side}")));
+        v.push_back(labelKind("Label.AlignmentSegment", QT_TRANSLATE_NOOP("civilstyle", "Alignment: segment"), "IM-ROAD-TEXT", 1.2, 2,
+                              {L("SegmentType"), L("Number"), L("Length"), L("Radius"), L("Delta"), L("Bearing"), L("StartStation"),
+                               L("EndStation"), L("Alignment")},
+                              QT_TRANSLATE_NOOP("civilstyle", "R = {Radius}  AC = {Delta}\nL = {Length}  {Bearing}")));
         return v;
     }();
     return list;
@@ -308,6 +330,11 @@ std::map<QString, FieldDef>& fieldList()
         add("PipeClass", QT_TRANSLATE_NOOP("civilstyle", "Pipe class / fill type"), T::Text);
         add("Status", QT_TRANSLATE_NOOP("civilstyle", "Check (meets / does not meet)"), T::Text);
         add("Offset", QT_TRANSLATE_NOOP("civilstyle", "Offset"), T::Length);
+        add("Side", QT_TRANSLATE_NOOP("civilstyle", "Side (L/R)"), T::Text);
+        add("Radius", QT_TRANSLATE_NOOP("civilstyle", "Radius"), T::Length);
+        add("Delta", QT_TRANSLATE_NOOP("civilstyle", "Deflection angle"), T::Text);
+        add("Bearing", QT_TRANSLATE_NOOP("civilstyle", "Azimuth"), T::Text);
+        add("SegmentType", QT_TRANSLATE_NOOP("civilstyle", "Segment type"), T::Text);
         return m;
     }();
     return list;
@@ -995,11 +1022,16 @@ QString kindOfItem(const QByteArray& xml)
         return QStringLiteral("ProfileView");
     if (head.contains("<InfoModelSampleLines"))
         return QStringLiteral("SampleLine");
+    if (head.contains("<InfoModelTable"))
+        return QStringLiteral("Table");
+    if (head.contains("<InfoModelLabels"))
+        return QString();
     if (head.contains("<InfoModelStyles"))
         return QString();
     static const std::pair<const char*, const char*> tags[] = {{"<Alignments", "Alignment"}, {"<Surfaces", "Surface"},
                                                                {"<CgPoints", "Point"},       {"<Parcels", "Parcel"},
-                                                               {"<PipeNetworks", "PipeNetwork"}, {"<InfoModelDrainage ", "Culvert"}};
+                                                               {"<PipeNetworks", "PipeNetwork"}, {"<InfoModelDrainage ", "Culvert"},
+                                                               {"<InfoModelSurfaceDrainage", "SurfaceDrain"}};
     qsizetype best = -1;
     QString kind;
     for (const auto& [tag, k] : tags) {

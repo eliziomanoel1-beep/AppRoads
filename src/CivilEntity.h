@@ -19,7 +19,7 @@
 class CivilEntity : public Entity
 {
 public:
-    enum class Kind { Surface, Alignment, Point, Parcel, Pipe, Structure, Culvert, Other };
+    enum class Kind { Surface, Alignment, Point, Parcel, Pipe, Structure, Culvert, SurfaceDrain, Other };
 
     struct Info
     {

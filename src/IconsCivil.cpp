@@ -356,6 +356,13 @@ bool paintIconCivil(QPainter& p, const QString& name)
         p.setPen(Qt::NoPen);
         p.setBrush(kBlue);
         p.drawRect(QRectF(21, 46, 22, 6));
+    } else if (n == QLatin1String("gutter")) {
+        p.setPen(pen(kLine, 2)); // sarjeta triangular com agua
+        p.setBrush(QColor(0x94, 0xa3, 0xb8));
+        p.drawPolygon(QPolygonF({QPointF(4, 18), QPointF(14, 18), QPointF(30, 42), QPointF(50, 14), QPointF(60, 14), QPointF(32, 56)}));
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0x38, 0xbd, 0xf8));
+        p.drawPolygon(QPolygonF({QPointF(21, 28), QPointF(40, 28), QPointF(30, 42)}));
     } else if (n == QLatin1String("headwall"))
         headwall(p);
     else if (n == QLatin1String("bedding")) {

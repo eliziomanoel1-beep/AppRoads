@@ -1618,6 +1618,22 @@
         <source>Hidden lines visual style</source>
         <translation>Estilo visual de linhas ocultas</translation>
     </message>
+    <message>
+        <source>DNIT library of surface drainage: gutters, ditches, curbs, chutes, inlets and boxes, drawn point by point</source>
+        <translation>Biblioteca DNIT de drenagem superficial: sarjetas, valetas, meios-fios, descidas, entradas e caixas, desenhados ponto a ponto</translation>
+    </message>
+    <message>
+        <source>Stream collector box (CCT) with concrete or steel grate</source>
+        <translation>Caixa coletora de talvegue (CCT) com grelha de concreto ou de aço</translation>
+    </message>
+    <message>
+        <source>Edits the selected surface drainage device</source>
+        <translation>Edita o dispositivo de drenagem superficial selecionado</translation>
+    </message>
+    <message>
+        <source>List of the surface drainage devices with lengths and quantities</source>
+        <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades</translation>
+    </message>
 </context>
 <context>
     <name>CommandLine</name>
@@ -2422,6 +2438,13 @@
     </message>
 </context>
 <context>
+    <name>Dr</name>
+    <message>
+        <source>%1, %2 m</source>
+        <translation>%1, %2 m</translation>
+    </message>
+</context>
+<context>
     <name>DrawingView</name>
     <message>
         <source>N</source>
@@ -2933,6 +2956,10 @@
     <message>
         <source>Culvert</source>
         <translation>Bueiro</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
     </message>
 </context>
 <context>
@@ -4084,6 +4111,150 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Label type:</source>
+        <translation>Tipo de rótulo:</translation>
+    </message>
+    <message>
+        <source>Label style:</source>
+        <translation>Estilo de rótulo:</translation>
+    </message>
+    <message>
+        <source>ADDLABELS: the drawing has no object of this kind.</source>
+        <translation>ADDLABELS: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>%1: pick the label location (Enter to finish):</source>
+        <translation>%1: indique o local do rótulo (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>No label here: the point is outside the object.</source>
+        <translation>Sem rótulo aqui: o ponto está fora do objeto.</translation>
+    </message>
+    <message>
+        <source>Table type:</source>
+        <translation>Tipo de tabela:</translation>
+    </message>
+    <message>
+        <source>Table name:</source>
+        <translation>Nome da tabela:</translation>
+    </message>
+    <message>
+        <source>Table style:</source>
+        <translation>Estilo de tabela:</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: the drawing has no object of this kind.</source>
+        <translation>ADDTABLES: o desenho não tem objeto deste tipo.</translation>
+    </message>
+    <message>
+        <source>ADDTABLES: there is already a table named "%1".</source>
+        <translation>ADDTABLES: já existe uma tabela chamada "%1".</translation>
+    </message>
+    <message>
+        <source>Table: pick the upper left corner:</source>
+        <translation>Tabela: indique o canto superior esquerdo:</translation>
+    </message>
+    <message>
+        <source>Point: surface elevation and slope</source>
+        <translation>Ponto: cota e declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point: station and offset from the alignments</source>
+        <translation>Ponto: estaca e afastamento em relação aos alinhamentos</translation>
+    </message>
+    <message>
+        <source>Two points: distance, azimuth and grade on a surface</source>
+        <translation>Dois pontos: distância, azimute e declividade sobre uma superfície</translation>
+    </message>
+    <message>
+        <source>Three points: angle between two directions</source>
+        <translation>Três pontos: ângulo entre duas direções</translation>
+    </message>
+    <message>
+        <source>Inquiry:</source>
+        <translation>Consulta:</translation>
+    </message>
+    <message>
+        <source>Surface (elevations):</source>
+        <translation>Superfície (cotas):</translation>
+    </message>
+    <message>
+        <source>outside the surface</source>
+        <translation>fora da superfície</translation>
+    </message>
+    <message>
+        <source>Angle: vertex point (Enter to finish):</source>
+        <translation>Ângulo: ponto do vértice (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Angle: first direction:</source>
+        <translation>Ângulo: primeira direção:</translation>
+    </message>
+    <message>
+        <source>Angle: second direction:</source>
+        <translation>Ângulo: segunda direção:</translation>
+    </message>
+    <message>
+        <source>Inquiry: first point (Enter to finish):</source>
+        <translation>Consulta: primeiro ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>Inquiry: second point:</source>
+        <translation>Consulta: segundo ponto:</translation>
+    </message>
+    <message>
+        <source>Inquiry: pick a point (Enter to finish):</source>
+        <translation>Consulta: indique um ponto (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>E %1  N %2</source>
+        <translation>E %1  N %2</translation>
+    </message>
+    <message>
+        <source>  elevation %1  slope %2%  falls toward azimuth %3</source>
+        <translation>  cota %1  declividade %2%  cai para o azimute %3</translation>
+    </message>
+    <message>
+        <source>  (outside the surface)</source>
+        <translation>  (fora da superfície)</translation>
+    </message>
+    <message>
+        <source>  (no surface chosen)</source>
+        <translation>  (nenhuma superfície escolhida)</translation>
+    </message>
+    <message>
+        <source>The drawing has no alignments.</source>
+        <translation>O desenho não tem alinhamentos.</translation>
+    </message>
+    <message>
+        <source>%1: station %2  offset %3 %4</source>
+        <translation>%1: estaca %2  afastamento %3 %4</translation>
+    </message>
+    <message>
+        <source>  (beyond the ends)</source>
+        <translation>  (além das pontas)</translation>
+    </message>
+    <message>
+        <source>  grade elevation %1</source>
+        <translation>  cota do greide %1</translation>
+    </message>
+    <message>
+        <source>  surface %1</source>
+        <translation>  superfície %1</translation>
+    </message>
+    <message>
+        <source>Distance %1 m  azimuth %2  ΔE %3  ΔN %4</source>
+        <translation>Distância %1 m  azimute %2  ΔE %3  ΔN %4</translation>
+    </message>
+    <message>
+        <source>  elevations %1 → %2  Δz %3  grade %4%  3D distance %5 m</source>
+        <translation>  cotas %1 → %2  Δz %3  declividade %4%  distância 3D %5 m</translation>
+    </message>
+    <message>
+        <source>Angle %1°%2'%3" (%4°), deflection %5°</source>
+        <translation>Ângulo %1°%2'%3" (%4°), deflexão %5°</translation>
+    </message>
     <message>
         <source>ANALYZESURFACE: the drawing has no surfaces.</source>
         <translation>ANALYZESURFACE: o desenho não tem superfícies.</translation>
@@ -12818,6 +12989,18 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>%1 not imported: it is a Linked Data reference in this drawing.</source>
         <translation>%1 não importado: é uma referência do Linked Data neste desenho.</translation>
     </message>
+    <message numerus="yes">
+        <source>Table "%1" created: %n row(s). It updates when the object changes.</source>
+        <translation><numerusform>Tabela "%1" criada: %n linha. Ela se atualiza quando o objeto muda.</numerusform><numerusform>Tabela "%1" criada: %n linhas. Ela se atualiza quando o objeto muda.</numerusform></translation>
+    </message>
+    <message>
+        <source>Surface Drainage Schedule</source>
+        <translation>Nota de serviço da drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
     <message>
         <source>style %1</source>
         <translation type="unfinished">estilo %1</translation>
@@ -19993,7 +20176,254 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
 </context>
 <context>
+    <name>annotations</name>
+    <message>
+        <source>Label</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>Curve</source>
+        <translation>Curva</translation>
+    </message>
+    <message>
+        <source>Tangent</source>
+        <translation>Tangente</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Cor</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>Alignment: segment (tangent or curve)</source>
+        <translation>Alinhamento: trecho (tangente ou curva)</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>Parcel areas</source>
+        <translation>Áreas dos lotes</translation>
+    </message>
+    <message>
+        <source>Alignment segments (tangents and curves)</source>
+        <translation>Trechos do alinhamento (tangentes e curvas)</translation>
+    </message>
+    <message>
+        <source>Surface elevation ranges</source>
+        <translation>Faixas de cota da superfície</translation>
+    </message>
+    <message>
+        <source>Surface slope ranges</source>
+        <translation>Faixas de declividade da superfície</translation>
+    </message>
+    <message>
+        <source>Point</source>
+        <translation>Ponto</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Parcel</source>
+        <translation>Lote</translation>
+    </message>
+    <message>
+        <source>Area (m²)</source>
+        <translation>Área (m²)</translation>
+    </message>
+    <message>
+        <source>Area (ha)</source>
+        <translation>Área (ha)</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
+    </message>
+    <message>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nº</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Início</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fim</translation>
+    </message>
+    <message>
+        <source>Length (m)</source>
+        <translation>Comprimento (m)</translation>
+    </message>
+    <message>
+        <source>Radius (m)</source>
+        <translation>Raio (m)</translation>
+    </message>
+    <message>
+        <source>Azimuth / Delta</source>
+        <translation>Azimute / AC</translation>
+    </message>
+    <message>
+        <source> R</source>
+        <translation> D</translation>
+    </message>
+    <message>
+        <source> L</source>
+        <translation> E</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>% of area</source>
+        <translation>% da área</translation>
+    </message>
+    <message>
+        <source>Slopes - %1</source>
+        <translation>Declividades - %1</translation>
+    </message>
+    <message>
+        <source>Elevations - %1</source>
+        <translation>Cotas - %1</translation>
+    </message>
+</context>
+<context>
     <name>civilstyle</name>
+    <message>
+        <source>Table</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>Text height (m)</source>
+        <translation>Altura do texto (m)</translation>
+    </message>
+    <message>
+        <source>Maximum rows per block (long tables split side by side)</source>
+        <translation>Máximo de linhas por bloco (tabelas longas se dividem lado a lado)</translation>
+    </message>
+    <message>
+        <source>Surface: spot elevation</source>
+        <translation>Superfície: cota no ponto</translation>
+    </message>
+    <message>
+        <source>Surface: slope</source>
+        <translation>Superfície: declividade</translation>
+    </message>
+    <message>
+        <source>Alignment: station and offset</source>
+        <translation>Alinhamento: estaca e afastamento</translation>
+    </message>
+    <message>
+        <source>{Station}
+Offset {Offset} {Side}</source>
+        <translation>{Station}
+Afast. {Offset} {Side}</translation>
+    </message>
+    <message>
+        <source>Alignment: segment</source>
+        <translation>Alinhamento: trecho</translation>
+    </message>
+    <message>
+        <source>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</source>
+        <translation>R = {Radius}  AC = {Delta}
+L = {Length}  {Bearing}</translation>
+    </message>
+    <message>
+        <source>Side (L/R)</source>
+        <translation>Lado (E/D)</translation>
+    </message>
+    <message>
+        <source>Radius</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Deflection angle</source>
+        <translation>Ângulo central (AC)</translation>
+    </message>
+    <message>
+        <source>Azimuth</source>
+        <translation>Azimute</translation>
+    </message>
+    <message>
+        <source>Segment type</source>
+        <translation>Tipo de trecho</translation>
+    </message>
     <message>
         <source>Elevation bands (analysis)</source>
         <translation>Faixas de cota (análise)</translation>
@@ -20615,6 +21045,58 @@ Area: {Area} m²</source>
     <message>
         <source>Default style of the program</source>
         <translation>Estilo padrão do programa</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Device family</source>
+        <translation>Família do dispositivo</translation>
+    </message>
+    <message>
+        <source>Length in plan</source>
+        <translation>Comprimento em planta</translation>
+    </message>
+    <message>
+        <source>Concrete volume</source>
+        <translation>Volume de concreto</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Contorno</translation>
+    </message>
+    <message>
+        <source>Flow line</source>
+        <translation>Linha de fluxo</translation>
+    </message>
+    <message>
+        <source>Flow arrows</source>
+        <translation>Setas de fluxo</translation>
+    </message>
+    <message>
+        <source>Concrete (solid)</source>
+        <translation>Concreto (sólido)</translation>
+    </message>
+    <message>
+        <source>Riprap stones (solid)</source>
+        <translation>Pedra de mão (sólido)</translation>
+    </message>
+    <message>
+        <source>Lining: grass, soil (solid)</source>
+        <translation>Revestimento: grama, solo (sólido)</translation>
+    </message>
+    <message>
+        <source>Device label</source>
+        <translation>Rótulo do dispositivo</translation>
+    </message>
+    <message>
+        <source>Surface drainage: device</source>
+        <translation>Drenagem superficial: dispositivo</translation>
     </message>
     <message>
         <source>Culvert</source>
@@ -22136,6 +22618,274 @@ Area: {Area} m²</source>
         <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
     </message>
     <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Device Library</source>
+        <translation>Biblioteca de dispositivos</translation>
+    </message>
+    <message>
+        <source>Gutters, ditches, curbs, chutes, inlets and boxes of DNIT IPR-736: choose, draw point by point (SURFACEDRAINAGE)</source>
+        <translation>Sarjetas, valetas, meios-fios, descidas, entradas e caixas do DNIT IPR-736: escolha e desenhe ponto a ponto (SURFACEDRAINAGE)</translation>
+    </message>
+    <message>
+        <source>Library open at: %1</source>
+        <translation>Biblioteca aberta em: %1</translation>
+    </message>
+    <message>
+        <source>Surface Schedule</source>
+        <translation>Nota de serviço</translation>
+    </message>
+    <message>
+        <source>List of the surface drainage devices with lengths and quantities (SURFACEDRAINSCHEDULE)</source>
+        <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades (SURFACEDRAINSCHEDULE)</translation>
+    </message>
+    <message>
+        <source>Edit Device</source>
+        <translation>Editar dispositivo</translation>
+    </message>
+    <message>
+        <source>Edit the selected surface drainage device; double-click does the same (EDITSURFACEDRAIN)</source>
+        <translation>Edita o dispositivo de drenagem superficial selecionado; duplo clique faz o mesmo (EDITSURFACEDRAIN)</translation>
+    </message>
+    <message>
+        <source>Section (cm)</source>
+        <translation>Seção (cm)</translation>
+    </message>
+    <message>
+        <source>Plan (cm)</source>
+        <translation>Planta (cm)</translation>
+    </message>
+    <message>
+        <source>-SURFACEDRAINAGE: type the device code after the command, for example STC 100-20.</source>
+        <translation>-SURFACEDRAINAGE: digite o código do dispositivo depois do comando, por exemplo STC 100-20.</translation>
+    </message>
+    <message>
+        <source>EDITSURFACEDRAIN: select a surface drainage device first.</source>
+        <translation>EDITSURFACEDRAIN: selecione antes um dispositivo de drenagem superficial.</translation>
+    </message>
+    <message>
+        <source>Surface Drainage Schedule</source>
+        <translation>Nota de serviço da drenagem superficial</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINAGE: the DNIT surface drainage library was not found in the program.</source>
+        <translation>SURFACEDRAINAGE: a biblioteca DNIT de drenagem superficial não foi encontrada no programa.</translation>
+    </message>
+    <message>
+        <source>EDITSURFACEDRAIN: the device data was not found in the drawing.</source>
+        <translation>EDITSURFACEDRAIN: os dados do dispositivo não foram encontrados no desenho.</translation>
+    </message>
+    <message>
+        <source>Edit Surface Drainage Device</source>
+        <translation>Editar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Surface Drainage - DNIT IPR-736 Library</source>
+        <translation>Drenagem superficial - Biblioteca DNIT IPR-736</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Desenho</translation>
+    </message>
+    <message>
+        <source>Search (code or name)</source>
+        <translation>Buscar (código ou nome)</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>None (elevation of the points)</source>
+        <translation>Nenhuma (cota dos pontos)</translation>
+    </message>
+    <message>
+        <source>only at the vertices</source>
+        <translation>só nos vértices</translation>
+    </message>
+    <message>
+        <source>Mirror the section (left / right)</source>
+        <translation>Espelhar a seção (esquerda / direita)</translation>
+    </message>
+    <message>
+        <source>Surface for the elevations:</source>
+        <translation>Superfície para as cotas:</translation>
+    </message>
+    <message>
+        <source>Depth below the surface:</source>
+        <translation>Profundidade abaixo da superfície:</translation>
+    </message>
+    <message>
+        <source>Follow the surface every:</source>
+        <translation>Seguir a superfície a cada:</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>Fixed elevation</source>
+        <translation>Cota fixa</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Draw now</source>
+        <translation>Desenhar</translation>
+    </message>
+    <message>
+        <source>From polyline</source>
+        <translation>De uma polilinha</translation>
+    </message>
+    <message>
+        <source>Album drawing</source>
+        <translation>Desenho do álbum</translation>
+    </message>
+    <message>
+        <source>%1 per metre</source>
+        <translation>%1 por metro</translation>
+    </message>
+    <message>
+        <source>%1 per unit</source>
+        <translation>%1 por unidade</translation>
+    </message>
+    <message>
+        <source>Vertex %1 has an invalid number. Nothing was changed.</source>
+        <translation>O vértice %1 tem um número inválido. Nada foi alterado.</translation>
+    </message>
+    <message>
+        <source>%1 placed.</source>
+        <translation>%1 implantado.</translation>
+    </message>
+    <message>
+        <source>%1: L = %2 m, i = %3%</source>
+        <translation>%1: L = %2 m, i = %3%</translation>
+    </message>
+    <message>
+        <source>%1: %2 low point(s) along the way, where the water stops. Check the elevations or place an outlet there.</source>
+        <translation>%1: %2 ponto(s) baixo(s) no caminho, onde a água fica parada. Confira as cotas ou coloque uma saída ali.</translation>
+    </message>
+    <message>
+        <source>Create Surface Drainage Device</source>
+        <translation>Criar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>%1 - specify the position:</source>
+        <translation>%1 - indique a posição:</translation>
+    </message>
+    <message>
+        <source>Specify the flow direction:</source>
+        <translation>Indique o sentido do fluxo:</translation>
+    </message>
+    <message>
+        <source>%1 - specify the start point:</source>
+        <translation>%1 - indique o ponto inicial:</translation>
+    </message>
+    <message>
+        <source>Specify the next point or [Undo]:</source>
+        <translation>Indique o próximo ponto ou [Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify the next point or [Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Desfazer] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Select a line, a polyline or an alignment.</source>
+        <translation>Selecione uma linha, uma polilinha ou um alinhamento.</translation>
+    </message>
+    <message>
+        <source>Select the line, polyline or alignment of the %1:</source>
+        <translation>Selecione a linha, polilinha ou alinhamento do %1:</translation>
+    </message>
+    <message>
+        <source>Against the drawing direction</source>
+        <translation>Contra o sentido do desenho</translation>
+    </message>
+    <message>
+        <source>In the drawing direction</source>
+        <translation>No sentido do desenho</translation>
+    </message>
+    <message>
+        <source>Grass</source>
+        <translation>Grama</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <source>Compacted soil</source>
+        <translation>Solo compactado</translation>
+    </message>
+    <message>
+        <source>Steel</source>
+        <translation>Aço</translation>
+    </message>
+    <message>
+        <source>Surface drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Dimensions (cm)</source>
+        <translation>Dimensões (cm)</translation>
+    </message>
+    <message>
+        <source>Device not found in the library</source>
+        <translation>Dispositivo não encontrado na biblioteca</translation>
+    </message>
+    <message>
+        <source>Length in plan (m)</source>
+        <translation>Comprimento em planta (m)</translation>
+    </message>
+    <message>
+        <source>Start invert</source>
+        <translation>Cota de fundo inicial</translation>
+    </message>
+    <message>
+        <source>End invert</source>
+        <translation>Cota de fundo final</translation>
+    </message>
+    <message>
+        <source>Average slope (%)</source>
+        <translation>Declividade média (%)</translation>
+    </message>
+    <message>
+        <source>Minimum slope (%)</source>
+        <translation>Declividade mínima (%)</translation>
+    </message>
+    <message>
+        <source>Flow</source>
+        <translation>Fluxo</translation>
+    </message>
+    <message>
+        <source>Low points along the way</source>
+        <translation>Pontos baixos no caminho</translation>
+    </message>
+    <message>
+        <source>Direction (°)</source>
+        <translation>Direção (°)</translation>
+    </message>
+    <message>
         <source>Road axis from the inlet (m)</source>
         <translation>Eixo da rodovia a partir da entrada (m)</translation>
     </message>
@@ -22682,6 +23432,10 @@ Area: {Area} m²</source>
 <context>
     <name>layerstd</name>
     <message>
+        <source>Annotation: civil object tables</source>
+        <translation>Anotação: tabelas dos objetos de civil</translation>
+    </message>
+    <message>
         <source>Surface analysis: elevation bands</source>
         <translation>Análise de superfície: faixas de cota</translation>
     </message>
@@ -22692,10 +23446,6 @@ Area: {Area} m²</source>
     <message>
         <source>Surface analysis: slope arrows</source>
         <translation>Análise de superfície: setas de declividade</translation>
-    </message>
-    <message>
-        <source>Surface analysis: legend tables</source>
-        <translation>Análise de superfície: tabelas de legenda</translation>
     </message>
     <message>
         <source>Surface analysis: water drop paths</source>
@@ -22952,6 +23702,26 @@ Area: {Area} m²</source>
     <message>
         <source>Annotation: viewports (not plotted)</source>
         <translation>Anotação: viewports (não imprime)</translation>
+    </message>
+    <message>
+        <source>Surface drainage: flow line and arrows</source>
+        <translation>Drenagem superficial: linha de fluxo e setas</translation>
+    </message>
+    <message>
+        <source>Surface drainage: labels</source>
+        <translation>Drenagem superficial: rótulos</translation>
+    </message>
+    <message>
+        <source>Surface drainage: concrete (3D)</source>
+        <translation>Drenagem superficial: concreto (3D)</translation>
+    </message>
+    <message>
+        <source>Surface drainage: grass and soil (3D)</source>
+        <translation>Drenagem superficial: grama e solo (3D)</translation>
+    </message>
+    <message>
+        <source>Surface drainage: stones (3D)</source>
+        <translation>Drenagem superficial: pedras (3D)</translation>
     </message>
 </context>
 <context>

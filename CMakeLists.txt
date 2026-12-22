@@ -33,6 +33,8 @@ qt_add_executable(AppRoads WIN32
     src/DrainageHydraulics.cpp
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
+    src/SurfaceDrainage.h
+    src/SurfaceDrainage.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
@@ -52,6 +54,7 @@ qt_add_executable(AppRoads WIN32
     src/CivilSections.cpp
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
+    src/CivilAnnotations.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -128,6 +131,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowCivil.cpp
     src/MainWindowGis.cpp
     src/MainWindowDrainage.cpp
+    src/MainWindowSurfaceDrainage.cpp
     src/MainWindowCivilTools.cpp
     src/MainWindowCivilStyles.cpp
     src/MainWindowStationTracker.cpp
@@ -135,6 +139,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowSections.cpp
     src/MainWindowParcels.cpp
     src/MainWindowSurfaceAnalysis.cpp
+    src/MainWindowAnnotations.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -257,6 +262,8 @@ qt_add_executable(tools_test
     src/DrainageHydraulics.cpp
     src/DrainageStudy.cpp
     src/DrainageSections.cpp
+    src/SurfaceDrainage.h
+    src/SurfaceDrainage.cpp
     src/Spreadsheet.h
     src/Spreadsheet.cpp
     src/CivilEntity.h
@@ -271,6 +278,7 @@ qt_add_executable(tools_test
     src/CivilSections.cpp
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
+    src/CivilAnnotations.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -328,7 +336,7 @@ foreach(target AppRoads tools_test)
     qt_add_resources(${target} "drainage_${target}"
         PREFIX "/drainage"
         BASE resources/drainage
-        FILES resources/drainage/dnit_ipr736_oac.json)
+        FILES resources/drainage/dnit_ipr736_oac.json resources/drainage/dnit_ipr736_superficial.json)
 endforeach()
 target_link_libraries(tools_test PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::PrintSupport Qt6::Network Qt6::Xml Qt6::Sql)
 if(MSVC)

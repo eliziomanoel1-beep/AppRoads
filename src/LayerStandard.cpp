@@ -34,7 +34,6 @@ const Spec kSpecs[] = {
     {"IM-TOPO-ELEV", 32, 0, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: elevation bands")},
     {"IM-TOPO-SLOP", 32, 0, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: slope bands")},
     {"IM-TOPO-ARRW", 34, 13, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: slope arrows")},
-    {"IM-TOPO-LGND", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: legend tables")},
     {"IM-TOPO-WDRP", 150, 25, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: water drop paths")},
     {"IM-NODE", 82, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points")},
     {"IM-NODE-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points: number, elevation and description")},
@@ -73,6 +72,11 @@ const Spec kSpecs[] = {
     {"IM-DRAI-SECT-EG", 92, 25, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: existing ground")},
     {"IM-DRAI-SECT-ROAD", 10, 35, QT_TRANSLATE_NOOP("layerstd", "Culvert sections: road platform and fill")},
     {"IM-DRAI-DTCH", 130, 25, QT_TRANSLATE_NOOP("layerstd", "Ditches, gutters and downdrains")},
+    {"IM-DRAI-DTCH-FLOW", 5, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: flow line and arrows")},
+    {"IM-DRAI-DTCH-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: labels")},
+    {"IM-DRAI-DTCH-CONC", 9, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: concrete (3D)")},
+    {"IM-DRAI-DTCH-LINI", 74, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: grass and soil (3D)")},
+    {"IM-DRAI-DTCH-STON", 252, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: stones (3D)")},
     {"IM-DRAI-INLT", 150, 30, QT_TRANSLATE_NOOP("layerstd", "Inlets and catch boxes")},
     {"IM-DRAI-CTCH", 171, 30, QT_TRANSLATE_NOOP("layerstd", "Catchment areas")},
     // Redes
@@ -100,6 +104,7 @@ const Spec kSpecs[] = {
     {"IM-EXST-WATR", 141, 25, QT_TRANSLATE_NOOP("layerstd", "Existing: rivers, streams and lakes")},
     // Anotação
     {"IM-ANNO-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Annotation: texts and notes")},
+    {"IM-ANNO-TABL", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Annotation: civil object tables")},
     {"IM-ANNO-DIMS", 131, 18, QT_TRANSLATE_NOOP("layerstd", "Annotation: dimensions")},
     {"IM-ANNO-SHEET", 7, 35, QT_TRANSLATE_NOOP("layerstd", "Annotation: sheet border and title block")},
     {"IM-ANNO-VPRT", 252, 13, QT_TRANSLATE_NOOP("layerstd", "Annotation: viewports (not plotted)")},
