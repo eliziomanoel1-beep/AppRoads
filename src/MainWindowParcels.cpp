@@ -179,10 +179,12 @@ void MainWindow::civParcelsFromObjects()
                 gone.push_back({id, nullptr});
         }
         m_doc->beginUndoGroup();
-        if (!gone.empty())
+        const bool ok = applyCivil({{civildesign::fileName(QStringLiteral("Parcels"), site), landxml::parcelsXml(site, parcels)}}, tr("Create Parcels"), false);
+        if (ok && !gone.empty())
             m_doc->modifyEntities(gone, {}, tr("Create Parcels"));
-        applyCivil({{civildesign::fileName(QStringLiteral("Parcels"), site), landxml::parcelsXml(site, parcels)}}, tr("Create Parcels"), false);
         m_doc->endUndoGroup();
+        if (!ok)
+            return;
         m_commandLine->print(tr("%n parcel(s) created in site \"%1\".", nullptr, made).arg(site));
     };
     for (quint64 id : m_doc->selection())
@@ -249,7 +251,8 @@ void MainWindow::civParcelByLayout()
         p.pts = *pts;
         p.bulges.assign(p.pts.size(), 0.0);
         parcels.push_back(p);
-        applyCivil({{civildesign::fileName(QStringLiteral("Parcels"), site), landxml::parcelsXml(site, parcels)}}, tr("Create Parcel"), false);
+        if (!applyCivil({{civildesign::fileName(QStringLiteral("Parcels"), site), landxml::parcelsXml(site, parcels)}}, tr("Create Parcel"), false))
+            return;
         m_commandLine->print(tr("Parcel \"%1\" created: area %2 m².").arg(p.name, QString::number(p.area(), 'f', 2)));
     };
     pick.preview = [pts](const WorldPoint& cursor, std::vector<EntityPtr>& out) {
@@ -504,6 +507,7 @@ void MainWindow::civEditParcel()
     }
     if (changes.empty())
         return;
-    applyCivil(changes, tr("Edit Parcels"), false);
+    if (!applyCivil(changes, tr("Edit Parcels"), false))
+        return;
     m_commandLine->print(tr("Parcels updated."));
 }

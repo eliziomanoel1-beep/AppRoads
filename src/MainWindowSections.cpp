@@ -278,7 +278,8 @@ void MainWindow::civCreateSampleLines()
     QStringList taken = civNameList(QStringLiteral("SampleLines"));
     if (taken.contains(g.name, Qt::CaseInsensitive))
         g.name = civildesign::uniqueName(g.name, taken);
-    applyCivil({{sections::groupFile(g.name), sections::toXml(g)}}, tr("Create Sample Lines"), true);
+    if (!applyCivil({{sections::groupFile(g.name), sections::toXml(g)}}, tr("Create Sample Lines"), true))
+        return;
     m_commandLine->print(tr("Sample line group \"%1\" created: %n line(s). Section views: CREATEMULTIPLESECTIONVIEW.", nullptr, int(g.lines.size())).arg(g.name));
 }
 
@@ -305,7 +306,8 @@ void MainWindow::civEditSampleLines()
         changes[file] = QByteArray();
     }
     changes[newFile] = civilstyle::carry(xml, sections::toXml(g));
-    applyCivil(changes, tr("Edit Sample Lines"), false);
+    if (!applyCivil(changes, tr("Edit Sample Lines"), false))
+        return;
     m_commandLine->print(tr("Sample line group \"%1\": %n line(s).", nullptr, int(g.lines.size())).arg(g.name));
 }
 
@@ -377,8 +379,9 @@ void MainWindow::civCreateSectionViews(bool multiple)
     pick.point = [this, file, original, place, multiple](const WorldPoint& p, double) {
         m_tools->endCivilPick();
         const sections::Group t = place(p);
-        applyCivil({{file, civilstyle::carry(original, sections::toXml(t))}}, multiple ? tr("Create Multiple Section Views") : tr("Create Section View"),
-                   true);
+        if (!applyCivil({{file, civilstyle::carry(original, sections::toXml(t))}},
+                        multiple ? tr("Create Multiple Section Views") : tr("Create Section View"), true))
+            return;
         m_commandLine->print(tr("Section views of \"%1\" placed.").arg(t.name));
     };
     pick.preview = [this, place](const WorldPoint& cursor, std::vector<EntityPtr>& out) {

@@ -194,7 +194,8 @@ void MainWindow::civAnalyzeSurface()
             if (changed)
                 changes[civilstyle::kFile] = civilstyle::save(all);
         }
-    applyCivil(changes, tr("Surface Analysis"), false);
+    if (!applyCivil(changes, tr("Surface Analysis"), false))
+        return;
     m_commandLine->print(tr("Surface analysis updated: %1 elevation and %2 slope range(s).").arg(a.elevations.size()).arg(a.slopes.size()));
 }
 

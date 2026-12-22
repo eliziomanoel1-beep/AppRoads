@@ -46,6 +46,8 @@ qt_add_executable(AppRoads WIN32
     src/CivilStyleDialog.h
     src/CivilStyleDialog.cpp
     src/CivilViews.cpp
+    src/LinkedData.h
+    src/LinkedData.cpp
     src/CivilSections.h
     src/CivilSections.cpp
     src/SurfaceAnalysis.h
@@ -129,6 +131,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowCivilTools.cpp
     src/MainWindowCivilStyles.cpp
     src/MainWindowStationTracker.cpp
+    src/MainWindowLinkedData.cpp
     src/MainWindowSections.cpp
     src/MainWindowParcels.cpp
     src/MainWindowSurfaceAnalysis.cpp
@@ -262,6 +265,8 @@ qt_add_executable(tools_test
     src/LayerStandard.cpp
     src/CivilStyles.cpp
     src/CivilViews.cpp
+    src/LinkedData.h
+    src/LinkedData.cpp
     src/CivilSections.h
     src/CivilSections.cpp
     src/SurfaceAnalysis.h

@@ -49,6 +49,9 @@ class QTreeWidgetItem;
 namespace drainage {
 struct Culvert;
 }
+namespace linkeddata {
+struct Shortcut;
+}
 
 class MainWindow : public QMainWindow
 {
@@ -404,7 +407,8 @@ private:
     // Comandos de criação do InfoModel 3D (MainWindowCivilTools.cpp): pontos, superfícies, alinhamentos, perfis.
     bool civilCommand(const QString& name, const QString& args);
     // Troca itens do civil (LandXML vazio = apaga) e refaz os objetos deles (e as vistas de perfil ligadas).
-    void applyCivil(const std::map<QString, QByteArray>& changes, const QString& what, bool zoom);
+    // Falso (com aviso) se algum item é uma referência do Linked Data: só muda no desenho de origem.
+    bool applyCivil(const std::map<QString, QByteArray>& changes, const QString& what, bool zoom);
     std::vector<std::pair<QString, QString>> civItemList(const QString& kind) const; // arquivo, nome
     QStringList civNameList(const QString& kind) const;
     QString selectedCivilFile(const QString& kind) const;
@@ -432,6 +436,25 @@ private:
     void civAlignmentProperties();
     void civObjectStyle(const QString& file, bool editStyle);
     void civEditLabels(const QString& file);
+    // Linked Data (MainWindowLinkedData.cpp): objetos compartilhados pela pasta comum do projeto.
+    std::shared_ptr<struct LinkedDataState> m_linked;
+    void createLinkedData();
+    bool linkedCommand(const QString& name, const QString& args);
+    QStringList linkedFolders() const;
+    void linkedScan(bool wait);
+    void linkedScanned(const QStringList& folders, const QString& project, const std::vector<linkeddata::Shortcut>& list);
+    void linkedTick();
+    void linkedSetFolder(QString path);
+    void linkedAssociate(bool on);
+    void linkedCreate(const QString& args, QStringList files);
+    void linkedPublish(); // ao salvar o desenho
+    void linkedReference(const QString& args, QStringList ids);
+    void linkedSync(const QStringList& ids, bool automatic);
+    void linkedPromote(const QString& file);
+    void fillLinkedTree();
+    bool linkedMenu(QTreeWidgetItem* item, const QPoint& at);
+    void linkedObjectMenu(QMenu& menu, const QString& file);
+    std::set<QString> civilFilesShown() const; // itens do civil com objeto no desenho
     void civStationTracker(const QString& arg);
     // Sample lines e vistas de seção (MainWindowSections.cpp).
     QString civPickSampleGroup(const QString& command);
