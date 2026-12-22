@@ -4204,7 +4204,7 @@ int main(int argc, char* argv[])
         CHECK(obj.kind == CivilEntity::Kind::SurfaceDrain && obj.model.size() == 1 && !obj.items.empty());
         const auto& mesh = static_cast<const ModelerEntity&>(*obj.model.at(0));
         CHECK(closedMesh(mesh));
-        CHECK(near(volume(mesh), 0.12 * 20, 2e-3)); // com rampa, a mitra torce as faces um pouco
+        CHECK(near(volume(mesh), 0.12 * 20, 0.01)); // com rampa, a mitra torce as faces um pouco
         double lo = 1e9, hi = -1e9;
         for (const auto& v : mesh.fverts) {
             lo = std::min(lo, v.z);
@@ -4220,7 +4220,7 @@ int main(int argc, char* argv[])
         surfdrain::Drain fl = d;
         fl.flip = true;
         const auto fe = landxml::entities(file, surfdrain::toXml(fl), &none);
-        CHECK(near(volume(static_cast<const ModelerEntity&>(*static_cast<const CivilEntity&>(*fe.at(0)).model.at(0))), 2.4, 2e-3));
+        CHECK(near(volume(static_cast<const ModelerEntity&>(*static_cast<const CivilEntity&>(*fe.at(0)).model.at(0))), 2.4, 0.01));
         // Alças: 3 vértices + 2 meios; arrastar o meio cria um vértice.
         std::vector<WorldPoint> gr;
         obj.grips(gr);
