@@ -119,6 +119,8 @@ private:
     void attachImageDialog();
     void showCompassMenu(const QPoint& globalPos);
     void showViewportControlMenu(int which, const QPoint& globalPos);
+    bool visualStyleCommand(const QString& name, const QString& args); // VSCURRENT, VISUALSTYLES, HIDE, XRAY
+    void refreshVisualStyleCombo();
     bool rotateViewTo(const QString& value); // "N", "S", "L/E", "O/W" ou graus
     void updateTitle();
     // Layouts (folhas)
