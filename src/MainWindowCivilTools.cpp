@@ -12,6 +12,7 @@
 #include "Drainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
+#include "LayerStandard.h"
 #include "ToolManager.h"
 
 #include <QApplication>
@@ -245,21 +246,15 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
             add.push_back(std::move(e));
         }
     }
-    // Layers do civil, se ainda não existem.
+    // Layers que os objetos usam e que não existem (os apagados pelo usuário não voltam à toa).
     std::vector<Layer> layers = m_doc->layers();
-    bool newLayers = false;
-    for (const landxml::LayerSpec& s : landxml::layers()) {
-        if (std::any_of(layers.begin(), layers.end(), [&](const Layer& l) { return l.name.compare(s.name, Qt::CaseInsensitive) == 0; }))
-            continue;
-        Layer l;
-        l.name = s.name;
-        l.color = Color::fromIndex(s.color);
-        l.on = s.on;
-        layers.push_back(l);
-        newLayers = true;
-    }
+    bool newLayers = layerstd::addMissing(layers, add, &civil) > 0;
+    const auto layerNames = layerstd::names(&civil);
+    std::set<QString> on;
+    for (const QString& n : layersOn)
+        on.insert(layerstd::mapped(n, layerNames).toUpper());
     for (Layer& l : layers)
-        if (layersOn.count(l.name.toUpper()) && (!l.on || l.frozen)) {
+        if (on.count(l.name.toUpper()) && (!l.on || l.frozen)) {
             l.on = true;
             l.frozen = false;
             newLayers = true;

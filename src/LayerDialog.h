@@ -41,6 +41,7 @@ private:
     void onCellClicked(int row, int column);
     void newLayer();
     void deleteLayer();
+    void addStandard();
     void setCurrent();
     void mergeLayer();
     void exportSheet();

@@ -3076,6 +3076,25 @@
 <context>
     <name>LayerDialog</name>
     <message>
+        <source>Standard Layers</source>
+        <translation>Layers padrão</translation>
+    </message>
+    <message>
+        <source>Adds the InfoModel 3D standard layers (IM-...) that are missing in this drawing. The layers already here do not change.</source>
+        <translation>Acrescenta os layers padrão do InfoModel 3D (IM-...) que faltam neste desenho. Os que já existem não mudam.</translation>
+    </message>
+    <message>
+        <source>All the standard layers are already in this drawing.</source>
+        <translation>Todos os layers padrão já estão neste desenho.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n standard layer(s) added.</source>
+        <translation>
+            <numerusform>%n layer padrão acrescentado.</numerusform>
+            <numerusform>%n layers padrão acrescentados.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Layer Properties Manager</source>
         <translation>Gerenciador de propriedades de layers</translation>
     </message>
@@ -22153,6 +22172,261 @@ Area: {Area} m²</source>
     <message>
         <source>Inverts</source>
         <translation>Geratrizes inferiores</translation>
+    </message>
+</context>
+<context>
+    <name>layerstd</name>
+    <message>
+        <source>Surface: border</source>
+        <translation>Superfície: borda</translation>
+    </message>
+    <message>
+        <source>Surface: major contours</source>
+        <translation>Superfície: curvas de nível mestras</translation>
+    </message>
+    <message>
+        <source>Surface: minor contours</source>
+        <translation>Superfície: curvas de nível intermediárias</translation>
+    </message>
+    <message>
+        <source>Surface: triangles</source>
+        <translation>Superfície: triângulos</translation>
+    </message>
+    <message>
+        <source>Surface: contour labels</source>
+        <translation>Superfície: cotas das curvas de nível</translation>
+    </message>
+    <message>
+        <source>Surface: breaklines</source>
+        <translation>Superfície: linhas de quebra (breaklines)</translation>
+    </message>
+    <message>
+        <source>Survey points</source>
+        <translation>Pontos topográficos</translation>
+    </message>
+    <message>
+        <source>Survey points: number, elevation and description</source>
+        <translation>Pontos topográficos: número, cota e descrição</translation>
+    </message>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos (eixos)</translation>
+    </message>
+    <message>
+        <source>Alignments: stations and labels</source>
+        <translation>Alinhamentos: estacas e labels</translation>
+    </message>
+    <message>
+        <source>Edge of pavement</source>
+        <translation>Bordo da pista</translation>
+    </message>
+    <message>
+        <source>Shoulders</source>
+        <translation>Acostamentos</translation>
+    </message>
+    <message>
+        <source>Curbs and gutters</source>
+        <translation>Meio-fio e sarjeta</translation>
+    </message>
+    <message>
+        <source>Sidewalks and islands</source>
+        <translation>Calçadas e ilhas</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Profile: existing ground</source>
+        <translation>Perfil: terreno natural</translation>
+    </message>
+    <message>
+        <source>Profile: design grade</source>
+        <translation>Perfil: greide de projeto</translation>
+    </message>
+    <message>
+        <source>Profile view: frame and grid</source>
+        <translation>Vista de perfil: moldura e grade</translation>
+    </message>
+    <message>
+        <source>Profile view: texts</source>
+        <translation>Vista de perfil: textos</translation>
+    </message>
+    <message>
+        <source>Cross sections: sample lines</source>
+        <translation>Seções transversais: linhas de seção</translation>
+    </message>
+    <message>
+        <source>Cross sections: sample line labels</source>
+        <translation>Seções transversais: labels das linhas de seção</translation>
+    </message>
+    <message>
+        <source>Cross sections: design</source>
+        <translation>Seções transversais: projeto</translation>
+    </message>
+    <message>
+        <source>Cross sections: existing ground</source>
+        <translation>Seções transversais: terreno natural</translation>
+    </message>
+    <message>
+        <source>Cross sections: frame and grid</source>
+        <translation>Seções transversais: moldura e grade</translation>
+    </message>
+    <message>
+        <source>Cross sections: texts</source>
+        <translation>Seções transversais: textos</translation>
+    </message>
+    <message>
+        <source>Feature lines</source>
+        <translation>Linhas de feição (feature lines)</translation>
+    </message>
+    <message>
+        <source>Earthwork: cut slopes</source>
+        <translation>Terraplenagem: taludes de corte</translation>
+    </message>
+    <message>
+        <source>Earthwork: fill slopes</source>
+        <translation>Terraplenagem: taludes de aterro</translation>
+    </message>
+    <message>
+        <source>Earthwork: daylight lines (offsets)</source>
+        <translation>Terraplenagem: offsets</translation>
+    </message>
+    <message>
+        <source>Culverts</source>
+        <translation>Bueiros</translation>
+    </message>
+    <message>
+        <source>Culverts: headwalls and wings</source>
+        <translation>Bueiros: bocas e alas</translation>
+    </message>
+    <message>
+        <source>Culverts: labels</source>
+        <translation>Bueiros: labels</translation>
+    </message>
+    <message>
+        <source>Culverts: sample lines</source>
+        <translation>Bueiros: linhas de seção</translation>
+    </message>
+    <message>
+        <source>Culvert sections: frame and titles</source>
+        <translation>Seções dos bueiros: moldura e títulos</translation>
+    </message>
+    <message>
+        <source>Culvert sections: grid</source>
+        <translation>Seções dos bueiros: grade</translation>
+    </message>
+    <message>
+        <source>Culvert sections: existing ground</source>
+        <translation>Seções dos bueiros: terreno natural</translation>
+    </message>
+    <message>
+        <source>Culvert sections: road platform and fill</source>
+        <translation>Seções dos bueiros: plataforma e aterro</translation>
+    </message>
+    <message>
+        <source>Ditches, gutters and downdrains</source>
+        <translation>Valetas, sarjetas e descidas d&apos;água</translation>
+    </message>
+    <message>
+        <source>Inlets and catch boxes</source>
+        <translation>Bocas de lobo e caixas coletoras</translation>
+    </message>
+    <message>
+        <source>Catchment areas</source>
+        <translation>Bacias de contribuição</translation>
+    </message>
+    <message>
+        <source>Pipe networks: pipes</source>
+        <translation>Redes: tubos</translation>
+    </message>
+    <message>
+        <source>Pipe networks: pipe labels</source>
+        <translation>Redes: labels dos tubos</translation>
+    </message>
+    <message>
+        <source>Pipe networks: manholes and structures</source>
+        <translation>Redes: poços de visita e estruturas</translation>
+    </message>
+    <message>
+        <source>Utilities: water supply</source>
+        <translation>Interferências: água</translation>
+    </message>
+    <message>
+        <source>Utilities: sanitary sewer</source>
+        <translation>Interferências: esgoto</translation>
+    </message>
+    <message>
+        <source>Utilities: power and lighting</source>
+        <translation>Interferências: energia e iluminação</translation>
+    </message>
+    <message>
+        <source>Utilities: telecommunications</source>
+        <translation>Interferências: telecomunicações</translation>
+    </message>
+    <message>
+        <source>Parcels</source>
+        <translation>Lotes</translation>
+    </message>
+    <message>
+        <source>Parcels: labels</source>
+        <translation>Lotes: labels</translation>
+    </message>
+    <message>
+        <source>Right of way</source>
+        <translation>Faixa de domínio</translation>
+    </message>
+    <message>
+        <source>Road signs</source>
+        <translation>Sinalização vertical (placas)</translation>
+    </message>
+    <message>
+        <source>Pavement markings</source>
+        <translation>Sinalização horizontal (pintura)</translation>
+    </message>
+    <message>
+        <source>Guardrails and barriers</source>
+        <translation>Defensas e barreiras</translation>
+    </message>
+    <message>
+        <source>Bridges and overpasses</source>
+        <translation>Pontes e viadutos</translation>
+    </message>
+    <message>
+        <source>Retaining walls</source>
+        <translation>Muros de contenção</translation>
+    </message>
+    <message>
+        <source>Existing: buildings</source>
+        <translation>Cadastro: edificações</translation>
+    </message>
+    <message>
+        <source>Existing: fences</source>
+        <translation>Cadastro: cercas</translation>
+    </message>
+    <message>
+        <source>Existing: vegetation</source>
+        <translation>Cadastro: vegetação</translation>
+    </message>
+    <message>
+        <source>Existing: rivers, streams and lakes</source>
+        <translation>Cadastro: rios, córregos e lagos</translation>
+    </message>
+    <message>
+        <source>Annotation: texts and notes</source>
+        <translation>Anotação: textos e notas</translation>
+    </message>
+    <message>
+        <source>Annotation: dimensions</source>
+        <translation>Anotação: cotas</translation>
+    </message>
+    <message>
+        <source>Annotation: sheet border and title block</source>
+        <translation>Anotação: moldura da folha e carimbo</translation>
+    </message>
+    <message>
+        <source>Annotation: viewports (not plotted)</source>
+        <translation>Anotação: viewports (não imprime)</translation>
     </message>
 </context>
 <context>

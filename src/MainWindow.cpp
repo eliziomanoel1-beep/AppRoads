@@ -33,6 +33,7 @@
 #include "OsnapDialog.h"
 #include "OptionsDialog.h"
 #include "AppOptions.h"
+#include "LayerStandard.h"
 #include "PropertiesPanel.h"
 #include "Ribbon.h"
 #include "TextEditor.h"
@@ -3435,6 +3436,17 @@ void MainWindow::closeEvent(QCloseEvent* event)
     event->accept();
 }
 
+namespace {
+// Desenho vazio com o padrão de layers do programa (layers comuns: dá para apagar e mudar).
+void loadBlank(Document& doc)
+{
+    DocTables tables;
+    layerstd::addAll(tables.layers);
+    doc.load(std::move(tables), {}, 1.0);
+    doc.undoStack()->setClean();
+}
+} // namespace
+
 void MainWindow::newDrawing()
 {
     if (m_tools->isActive())
@@ -3449,8 +3461,11 @@ void MainWindow::newDrawing()
             m_doc->load(std::move(drawing.tables), drawing.entities, drawing.ltscale);
             m_doc->undoStack()->setClean();
             m_view->zoomExtents();
+            m_commandLine->print(tr("New drawing."));
+            return;
         }
     }
+    loadBlank(*m_doc);
     m_commandLine->print(tr("New drawing."));
 }
 
@@ -5714,6 +5729,7 @@ void MainWindow::createFileTabs(QWidget* canvas)
     });
 
     m_docTabs.push_back(DocTab{std::make_unique<Document>(), QString(), tr("Drawing1.dxf"), {}});
+    loadBlank(*m_doc);
     connect(m_fileTabs, &QTabBar::currentChanged, this, [this](int index) {
         if (m_updatingFileTabs || index < 0)
             return;
@@ -5903,7 +5919,7 @@ bool MainWindow::closeDocTab(int index)
     saveThumbnail();
     if (m_docTabs.size() == 1) {
         // Última aba: fica um desenho novo vazio, e mostra a tela Start.
-        m_doc->clear();
+        loadBlank(*m_doc);
         m_doc->drawingUndoStack()->clear();
         m_filePath.clear();
         m_docTabs[0].untitled = tr("Drawing1.dxf");

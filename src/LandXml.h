@@ -31,14 +31,6 @@ QByteArray merge(const std::vector<QByteArray>& items);
 // Tipo e nome do item guardado num LandXML feito por split.
 QString kindOf(const QByteArray& xml, QString* name = nullptr);
 
-struct LayerSpec
-{
-    QString name;
-    int color;
-    bool on;
-};
-const std::vector<LayerSpec>& layers();
-
 // Objetos para mostrar o item no desenho (marcados com xinfo "CV;<arquivo>").
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml);
 // Com o LandXML do desenho (civil): a vista de perfil acha o alinhamento dela.
