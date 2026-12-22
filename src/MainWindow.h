@@ -53,6 +53,10 @@ namespace linkeddata {
 struct Shortcut;
 }
 
+namespace grading {
+struct Grading;
+}
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -477,6 +481,15 @@ private:
     void civAddTables();
     void civInquiry();
     int m_inquiryType = 0;
+    // Feature lines e gradings (MainWindowGrading.cpp).
+    void civCreateFeatureLines();
+    void civEditFeatureLine();
+    void civGradingTools();
+    void civEditGrading();
+    std::vector<std::pair<QString, QString>> civFeatureLines() const; // arquivo, nome
+    bool civSelectedFeatureLine(QString& file, QString& name) const;
+    bool civGradingDialog(grading::Grading& g, bool& makeSurface, const QString& title);
+    void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;

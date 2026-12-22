@@ -4,6 +4,7 @@
 #include "../src/CivilSections.h"
 #include "../src/SurfaceAnalysis.h"
 #include "../src/CivilAnnotations.h"
+#include "../src/CivilGrading.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4646,6 +4647,56 @@ int main(int argc, char* argv[])
                 CHECK(te.rows.size() == 8 && te.colors.size() == 8 && std::abs(pct - 100) < 0.1);
                 const auto tent = an::entities(an::tableFile(QStringLiteral("E")), an::tableXml({QStringLiteral("E"), QStringLiteral("SurfaceElevations"), QStringLiteral("Surface - EG.xml"), QString(), {0, 0}}), &civ);
                 CHECK(tent.size() == 1 && static_cast<const CivilEntity&>(*tent[0]).items.size() == 9); // tabela + 8 cores
+            }
+            {
+                // Feature line e grading: base em z = 2 ao longo de x = 50 no plano z = x/10 (terreno 5 m acima):
+                // corte 1:1 dos dois lados; encontro a 3/0.9 m (direita, +x) e 3/1.1 m (esquerda).
+                grading::FeatureLine fl;
+                fl.name = QStringLiteral("FL1");
+                fl.pts = {{50, 20}, {50, 80}};
+                fl.zs = {2, 2};
+                const QByteArray fx = grading::featureLinesXml(QStringLiteral("Site 1"), {fl});
+                QString fsite;
+                const auto fb = grading::featureLinesOf(fx, &fsite);
+                CHECK(fb.size() == 1 && fsite == QStringLiteral("Site 1") && near(fb[0].zs[1], 2) && near(fb[0].pts[1].y, 80) && grading::isFeatureLines(fx));
+                CHECK(landxml::kindOf(fx) == QStringLiteral("FeatureLines") && civilstyle::kindOfItem(fx) == QStringLiteral("FeatureLine"));
+                grading::FeatureLine fd = fb[0];
+                grading::densify(fd, 10);
+                CHECK(fd.pts.size() == 7);
+                fd.zs[3] = 10;
+                grading::gradeBetween(fd, 0, 6);
+                CHECK(near(fd.zs[3], 2));
+                landxml::Tin gt;
+                CHECK(landxml::tin(sx, gt) && grading::elevationsFromSurface(fd, gt) == 7 && near(fd.zs[0], 5));
+                grading::Grading gg;
+                gg.name = QStringLiteral("G1");
+                gg.featureFile = grading::featureFile(QStringLiteral("Site 1"));
+                gg.featureName = QStringLiteral("FL1");
+                gg.side = grading::Side::Both;
+                gg.surfaceFile = QStringLiteral("Surface - EG.xml");
+                gg.cutSlope = 1;
+                gg.step = 5;
+                grading::Grading gb;
+                CHECK(grading::gradingOf(grading::gradingXml(gg), gb) && gb.side == grading::Side::Both && gb.featureName == QStringLiteral("FL1"));
+                const grading::Result gr = grading::compute(gg, fl, &gt);
+                CHECK(gr.base.size() == 26 && gr.missed == 0);
+                bool leftOk = false, rightOk = false;
+                for (size_t i = 0; i < gr.base.size(); ++i) {
+                    const double d = gr.target[i].x - gr.base[i].x;
+                    rightOk = rightOk || (gr.side[i] == 1 && near(d, 3 / 0.9, 1e-3) && gr.kind[i] == 1);
+                    leftOk = leftOk || (gr.side[i] == 0 && near(d, -3 / 1.1, 1e-3) && gr.kind[i] == 1);
+                }
+                CHECK(leftOk && rightOk);
+                CHECK(std::abs(gr.cut - 60 * (5 + 3 * 3 / 1.1 - 0.55 * (3 / 1.1) * (3 / 1.1))) < 6 && gr.fill < 1);
+                // Objetos: a feature line e o grading (linhas de projeção e do encontro).
+                std::map<QString, QByteArray> gciv = {{QStringLiteral("Surface - EG.xml"), sx}, {gg.featureFile, fx}};
+                CHECK(grading::entities(gg.featureFile, fx, &gciv).size() == 1);
+                gciv[grading::gradingFile(gg.name)] = grading::gradingXml(gg);
+                const auto ge = grading::entities(grading::gradingFile(gg.name), gciv[grading::gradingFile(gg.name)], &gciv);
+                CHECK(ge.size() == 1 && static_cast<const CivilEntity&>(*ge[0]).items.size() == 2 + 26);
+                CHECK(grading::dependsOn(gciv[grading::gradingFile(gg.name)], {gg.featureFile}));
+                Mesh gm;
+                CHECK(surfaceOf(grading::resultSurfaceXml(gg, gr), gm) && gm.tris.size() == 2 * 2 * 12);
             }
         }
         std::vector<WorldPoint> pis;

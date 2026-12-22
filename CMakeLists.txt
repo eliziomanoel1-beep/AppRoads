@@ -53,6 +53,7 @@ qt_add_executable(AppRoads WIN32
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
     src/CivilAnnotations.cpp
+    src/CivilGrading.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -137,6 +138,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowParcels.cpp
     src/MainWindowSurfaceAnalysis.cpp
     src/MainWindowAnnotations.cpp
+    src/MainWindowGrading.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -274,6 +276,7 @@ qt_add_executable(tools_test
     src/SurfaceAnalysis.h
     src/SurfaceAnalysis.cpp
     src/CivilAnnotations.cpp
+    src/CivilGrading.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

@@ -16,6 +16,7 @@
 #include "Icons.h"
 #include "Ribbon.h"
 #include "LandXml.h"
+#include "CivilGrading.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
 
@@ -666,6 +667,18 @@ void MainWindow::refreshCivil()
         return QString();
     };
     std::map<QString, QTreeWidgetItem*> groupItems, siteItems, netItems;
+    // Site: alinhamentos, feature lines, gradings e lotes (como no Civil 3D).
+    auto siteItem = [&](const QString& site) {
+        QTreeWidgetItem*& si = siteItems[site];
+        if (!si) {
+            si = node(sites, site, "civ_parcel");
+            finishCollection(node(si, tr("Alignments"), "civ_alignment"));
+            node(si, tr("Feature Lines"), "civ_featureline");
+            node(si, tr("Grading Groups"), "civ_grading");
+            node(si, tr("Parcels"), "civ_parcel");
+        }
+        return si;
+    };
     for (const auto& [id, cp] : objs) {
         const CivilEntity& c = *cp;
         switch (c.kind) {
@@ -722,15 +735,7 @@ void MainWindow::refreshCivil()
         }
         case CivilEntity::Kind::Parcel: {
             const QString site = infoOf(c, tr("Site")).isEmpty() ? tr("Site 1") : infoOf(c, tr("Site"));
-            QTreeWidgetItem*& si = siteItems[site];
-            if (!si) {
-                si = node(sites, site, "civ_parcel");
-                finishCollection(node(si, tr("Alignments"), "civ_alignment"));
-                finishCollection(node(si, tr("Feature Lines"), "civ_featureline"));
-                finishCollection(node(si, tr("Grading Groups"), "civ_grading"));
-                node(si, tr("Parcels"), "civ_parcel");
-            }
-            QTreeWidgetItem* parcels = si->child(3);
+            QTreeWidgetItem* parcels = siteItem(site)->child(3);
             objectItem(parcels, c, "civ_parcel", tr("Area %1, perimeter %2").arg(infoOf(c, tr("Area")), infoOf(c, tr("Perimeter"))));
             break;
         }
@@ -764,7 +769,23 @@ void MainWindow::refreshCivil()
             objectItem(culvertsNode, c, "civ_culvert", detail);
             break;
         }
-        case CivilEntity::Kind::Other: break;
+        case CivilEntity::Kind::Other: {
+            // Feature lines e gradings: no site da feature line.
+            const QString fl = QStringLiteral("Feature Lines - "), gd = QStringLiteral("Grading - ");
+            if (c.file.startsWith(fl)) {
+                objectItem(siteItem(c.file.mid(fl.size()).chopped(4))->child(1), c, "civ_featureline",
+                           tr("Length %1").arg(c.info.size() > 3 ? c.info[3].value : QString()));
+            } else if (c.file.startsWith(gd)) {
+                QString site = tr("Site 1");
+                if (const auto d = civil.find(c.file); d != civil.end()) {
+                    grading::Grading g;
+                    if (grading::gradingOf(d->second, g) && g.featureFile.startsWith(fl))
+                        site = g.featureFile.mid(fl.size()).chopped(4);
+                }
+                objectItem(siteItem(site)->child(2), c, "civ_grading", c.info.size() > 2 ? c.info[2].value : QString());
+            }
+            break;
+        }
         }
     }
     for (auto& [n, ni] : netItems) {
@@ -772,7 +793,8 @@ void MainWindow::refreshCivil()
         finishCollection(ni->child(1));
     }
     for (auto& [n, si] : siteItems)
-        finishCollection(si->child(3));
+        for (int k = 1; k <= 3; ++k)
+            finishCollection(si->child(k));
     for (QTreeWidgetItem* c : {points, groups, clouds, surfaces, centerline, offsetAl, curbAl, railAl, miscAl, sites, catchments, networks,
                                pressure, culvertsNode, corridors, assemblies, subassemblies, intersections, surveyNode, viewFrames})
         finishCollection(c);
@@ -916,9 +938,9 @@ bool MainWindow::isCivilPending(const QString& name) const
 {
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
-        "CREATEFEATURELINES", "GRADINGTOOLS", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
+        "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
         "SURVEYTOOLS",
-        "EDITFEATURELINE", "EDITGRADING", "EDITNETWORK",
+        "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION",
         "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",
