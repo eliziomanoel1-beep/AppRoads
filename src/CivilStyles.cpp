@@ -78,12 +78,16 @@ std::deque<KindDef>& kindList()
                          comp("triangles", QT_TRANSLATE_NOOP("civilstyle", "Triangles"), "IM-TOPO-TRI", false),
                          comp("majorContour", QT_TRANSLATE_NOOP("civilstyle", "Major contour"), "IM-TOPO-MAJR"),
                          comp("minorContour", QT_TRANSLATE_NOOP("civilstyle", "Minor contour"), "IM-TOPO-MINR"),
+                         comp("elevations", QT_TRANSLATE_NOOP("civilstyle", "Elevation bands (analysis)"), "IM-TOPO-ELEV", false),
+                         comp("slopes", QT_TRANSLATE_NOOP("civilstyle", "Slope bands (analysis)"), "IM-TOPO-SLOP", false),
+                         comp("slopeArrows", QT_TRANSLATE_NOOP("civilstyle", "Slope arrows (analysis)"), "IM-TOPO-ARRW", false),
                          comp("model.triangles", QT_TRANSLATE_NOOP("civilstyle", "Triangles (faces)"), "IM-TOPO-TRI", true, "model"),
                          comp("model.border", QT_TRANSLATE_NOOP("civilstyle", "Border"), "IM-TOPO", true, "model"),
                          comp("model.majorContour", QT_TRANSLATE_NOOP("civilstyle", "Major contour"), "IM-TOPO-MAJR", false, "model"),
                          comp("model.minorContour", QT_TRANSLATE_NOOP("civilstyle", "Minor contour"), "IM-TOPO-MINR", false, "model"),
                          comp("profile.line", QT_TRANSLATE_NOOP("civilstyle", "Surface profile line"), "IM-ROAD-PROF-EG", true, "profile"),
                          comp("section.line", QT_TRANSLATE_NOOP("civilstyle", "Ground line"), "IM-DRAI-SECT-EG", true, "section")};
+        sf.params = {num("arrowLength", QT_TRANSLATE_NOOP("civilstyle", "Slope arrow length (m, 0 = automatic)"), 0, 0, 1000, 2)};
         v.push_back(sf);
 
         KindDef pt;

@@ -31,6 +31,11 @@ const Spec kSpecs[] = {
     {"IM-TOPO-TRI", 8, 13, QT_TRANSLATE_NOOP("layerstd", "Surface: triangles")},
     {"IM-TOPO-TEXT", 31, 18, QT_TRANSLATE_NOOP("layerstd", "Surface: contour labels")},
     {"IM-TOPO-BRKL", 42, 18, QT_TRANSLATE_NOOP("layerstd", "Surface: breaklines")},
+    {"IM-TOPO-ELEV", 32, 0, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: elevation bands")},
+    {"IM-TOPO-SLOP", 32, 0, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: slope bands")},
+    {"IM-TOPO-ARRW", 34, 13, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: slope arrows")},
+    {"IM-TOPO-LGND", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: legend tables")},
+    {"IM-TOPO-WDRP", 150, 25, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: water drop paths")},
     {"IM-NODE", 82, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points")},
     {"IM-NODE-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points: number, elevation and description")},
     // Via: planta

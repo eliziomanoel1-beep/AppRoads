@@ -4089,6 +4089,90 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>ANALYZESURFACE: the drawing has no surfaces.</source>
+        <translation>ANALYZESURFACE: o desenho não tem superfícies.</translation>
+    </message>
+    <message>
+        <source>Number of ranges:</source>
+        <translation>Número de faixas:</translation>
+    </message>
+    <message>
+        <source>Default Ranges</source>
+        <translation>Faixas padrão</translation>
+    </message>
+    <message>
+        <source>Equal Intervals</source>
+        <translation>Intervalos iguais</translation>
+    </message>
+    <message>
+        <source>From (%)</source>
+        <translation>De (%)</translation>
+    </message>
+    <message>
+        <source>From (m)</source>
+        <translation>De (m)</translation>
+    </message>
+    <message>
+        <source>To (%)</source>
+        <translation>Até (%)</translation>
+    </message>
+    <message>
+        <source>To (m)</source>
+        <translation>Até (m)</translation>
+    </message>
+    <message>
+        <source>Show the slope bands (surface style)</source>
+        <translation>Mostrar as faixas de declividade (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Show the elevation bands (surface style)</source>
+        <translation>Mostrar as faixas de cota (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Elevations</source>
+        <translation>Cotas</translation>
+    </message>
+    <message>
+        <source>Slopes</source>
+        <translation>Declividades</translation>
+    </message>
+    <message>
+        <source>Show slope arrows (surface style)</source>
+        <translation>Mostrar setas de declividade (estilo da superfície)</translation>
+    </message>
+    <message>
+        <source>Elevations %1 to %2. The bands are shown by the surface style &quot;%3&quot; (every surface with this style shows them).</source>
+        <translation>Cotas de %1 a %2. As faixas aparecem pelo estilo de superfície &quot;%3&quot; (todas as superfícies com esse estilo as mostram).</translation>
+    </message>
+    <message>
+        <source>Surface analysis updated: %1 elevation and %2 slope range(s).</source>
+        <translation>Análise da superfície atualizada: %1 faixa(s) de cota e %2 de declividade.</translation>
+    </message>
+    <message>
+        <source>WATERDROP: the drawing has no surfaces.</source>
+        <translation>WATERDROP: o desenho não tem superfícies.</translation>
+    </message>
+    <message>
+        <source>WATERDROP: could not read the surface.</source>
+        <translation>WATERDROP: não foi possível ler a superfície.</translation>
+    </message>
+    <message>
+        <source>Water drop: select a start point on the surface (Enter to finish):</source>
+        <translation>Gota d'água: selecione um ponto de partida na superfície (Enter para terminar):</translation>
+    </message>
+    <message>
+        <source>The point is outside the surface.</source>
+        <translation>O ponto está fora da superfície.</translation>
+    </message>
+    <message>
+        <source>The point is already a low point (no slope).</source>
+        <translation>O ponto já é um ponto baixo (sem declividade).</translation>
+    </message>
+    <message>
+        <source>Water drop: length %1 m, from elevation %2 to %3 (drop %4 m).</source>
+        <translation>Gota d'água: comprimento %1 m, da cota %2 até %3 (desnível %4 m).</translation>
+    </message>
+    <message>
         <source>Site:</source>
         <translation>Site:</translation>
     </message>
@@ -19947,6 +20031,22 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>Elevation bands (analysis)</source>
+        <translation>Faixas de cota (análise)</translation>
+    </message>
+    <message>
+        <source>Slope bands (analysis)</source>
+        <translation>Faixas de declividade (análise)</translation>
+    </message>
+    <message>
+        <source>Slope arrows (analysis)</source>
+        <translation>Setas de declividade (análise)</translation>
+    </message>
+    <message>
+        <source>Slope arrow length (m, 0 = automatic)</source>
+        <translation>Comprimento da seta de declividade (m, 0 = automático)</translation>
+    </message>
+    <message>
         <source>Sample Line</source>
         <translation>Linha de amostra</translation>
     </message>
@@ -22585,6 +22685,26 @@ Area: {Area} m²</source>
 </context>
 <context>
     <name>layerstd</name>
+    <message>
+        <source>Surface analysis: elevation bands</source>
+        <translation>Análise de superfície: faixas de cota</translation>
+    </message>
+    <message>
+        <source>Surface analysis: slope bands</source>
+        <translation>Análise de superfície: faixas de declividade</translation>
+    </message>
+    <message>
+        <source>Surface analysis: slope arrows</source>
+        <translation>Análise de superfície: setas de declividade</translation>
+    </message>
+    <message>
+        <source>Surface analysis: legend tables</source>
+        <translation>Análise de superfície: tabelas de legenda</translation>
+    </message>
+    <message>
+        <source>Surface analysis: water drop paths</source>
+        <translation>Análise de superfície: caminhos da gota d'água</translation>
+    </message>
     <message>
         <source>Surface: border</source>
         <translation>Superfície: borda</translation>

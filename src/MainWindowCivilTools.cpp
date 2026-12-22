@@ -13,8 +13,8 @@
 #include "Drainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
-#include "LinkedData.h"
 #include "LayerStandard.h"
+#include "LinkedData.h"
 #include "ToolManager.h"
 
 #include <QApplication>
@@ -356,6 +356,10 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civParcelByLayout();
     else if (is({"EDITPARCEL", "EDITARLOTE"}))
         civEditParcel();
+    else if (is({"ANALYZESURFACE", "ANALISARSUPERFICIE"}))
+        civAnalyzeSurface();
+    else if (is({"WATERDROP", "GOTADAGUA"}))
+        civWaterDrop();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))
