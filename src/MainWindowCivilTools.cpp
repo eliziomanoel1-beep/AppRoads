@@ -182,6 +182,11 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         for (const civilstyle::KindDef& k : civilstyle::kinds())
             if (civilstyle::save(civilstyle::ofKind(before, k.kind)) != civilstyle::save(civilstyle::ofKind(after, k.kind)))
                 kinds.insert(k.kind);
+        // Estilo de label mudou: refaz os objetos dos tipos que têm esse label.
+        for (const civilstyle::KindDef& k : civilstyle::kinds())
+            for (const civilstyle::LabelSlot& sl : k.labelSlots)
+                if (kinds.count(sl.labelKind))
+                    kinds.insert(k.kind);
         for (const auto& [file, xml] : civil)
             if (!civilstyle::isStylesFile(file) && kinds.count(civilstyle::kindOfItem(xml)))
                 files.insert(file);

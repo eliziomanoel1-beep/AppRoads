@@ -14,7 +14,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTimer>
 #include <QScrollArea>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -76,7 +78,8 @@ Color colorOfButton(const QPushButton* b)
 
 // ---------------------------------------------------------------- um estilo
 
-CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers, const QStringList& takenNames, QWidget* parent)
+CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers, const QStringList& takenNames,
+                                   const std::map<QString, QStringList>& labelStyles, QWidget* parent)
     : QDialog(parent), m_style(style), m_taken(takenNames)
 {
     const KindDef* kd = kindDef(style.kind);
@@ -97,6 +100,84 @@ CivilStyleDialog::CivilStyleDialog(const Style& style, const QStringList& layers
     form->addRow(tr("Description:"), m_desc);
     form->addRow(tr("Object type:"), new QLabel(kd ? civilstyle::tr(kd->label) : style.kind, info));
     tabs->addTab(info, tr("Information"));
+
+    // ---- Estilo de label: o texto, com campos.
+    if (kd && kd->isLabel) {
+        auto* content = new QWidget(tabs);
+        auto* cl = new QVBoxLayout(content);
+        cl->addWidget(new QLabel(tr("Label text. Fields between braces are replaced by the object's values; "
+                                    "a line whose fields are all empty is left out."),
+                                 content));
+        m_content = new QPlainTextEdit(style.content, content);
+        m_content->setMinimumHeight(110);
+        cl->addWidget(m_content);
+        auto* fr = new QHBoxLayout;
+        fr->addWidget(new QLabel(tr("Field:"), content));
+        auto* fields = new QComboBox(content);
+        for (const QString& f : kd->fields)
+            fields->addItem(QStringLiteral("%1   {%2}").arg(fieldLabel(f), f), f);
+        fr->addWidget(fields, 1);
+        auto* insert = new QPushButton(tr("Insert"), content);
+        fr->addWidget(insert);
+        cl->addLayout(fr);
+        connect(insert, &QPushButton::clicked, this, [this, fields] {
+            m_content->insertPlainText(QLatin1Char('{') + fields->currentData().toString() + QLatin1Char('}'));
+            m_content->setFocus();
+        });
+        auto* preview = new QLabel(content);
+        preview->setWordWrap(true);
+        cl->addWidget(preview);
+        auto update = [this, preview, kd] {
+            // Prévia com valores de exemplo.
+            FieldValues sample;
+            for (const QString& f : kd->fields) {
+                if (f == QLatin1String("Station") || f == QLatin1String("StartStation"))
+                    sample[f] = QStringLiteral("200+10.00");
+                else if (f == QLatin1String("EndStation"))
+                    sample[f] = QStringLiteral("250+0.00");
+                else if (f == QLatin1String("StationNumber") || f == QLatin1String("Number"))
+                    sample[f] = QStringLiteral("200");
+                else if (f == QLatin1String("Name") || f == QLatin1String("Alignment") || f == QLatin1String("Surface")
+                         || f == QLatin1String("Group") || f == QLatin1String("Site") || f == QLatin1String("Network")
+                         || f == QLatin1String("Profile") || f == QLatin1String("Description"))
+                    sample[f] = fieldLabel(f);
+                else
+                    sample[f] = QVariant(123.456789);
+            }
+            Style s = this->style();
+            preview->setText(tr("Example:") + QStringLiteral("<br><b>") + labelText(s, sample).toHtmlEscaped().replace(QLatin1String("\n"), QLatin1String("<br>"))
+                             + QStringLiteral("</b>"));
+        };
+        connect(m_content, &QPlainTextEdit::textChanged, this, update);
+        cl->addStretch();
+        tabs->addTab(content, tr("Text"));
+        QTimer::singleShot(0, this, update);
+    }
+
+    // ---- Estilo de objeto: os estilos de label de cada lugar.
+    if (kd && !kd->labelSlots.empty()) {
+        auto* lab = new QWidget(tabs);
+        auto* lf = new QFormLayout(lab);
+        lf->addRow(new QLabel(tr("Label style of each label of the object (<none> = no label):"), lab));
+        for (const LabelSlot& sl : kd->labelSlots) {
+            auto* combo = new QComboBox(lab);
+            combo->addItem(tr("<none>"), kNoLabel);
+            const auto names = labelStyles.find(sl.labelKind);
+            for (const QString& n : names == labelStyles.end() ? QStringList{kStandard} : names->second)
+                combo->addItem(n, n);
+            const auto cur = style.labels.find(sl.key);
+            const QString value = cur == style.labels.end() ? kStandard : cur->second;
+            int i = combo->findData(value.isEmpty() ? kNoLabel : value);
+            if (i < 0) {
+                combo->addItem(value, value);
+                i = combo->count() - 1;
+            }
+            combo->setCurrentIndex(i);
+            lf->addRow(civilstyle::tr(sl.label) + QLatin1Char(':'), combo);
+            m_slots[sl.key] = combo;
+        }
+        tabs->addTab(lab, tr("Labels"));
+    }
 
     // ---- Display: um componente por linha.
     auto* display = new QWidget(tabs);
@@ -234,6 +315,10 @@ Style CivilStyleDialog::style() const
     }
     for (const auto& [k, get] : m_paramGetters)
         s.params[k] = get();
+    if (m_content)
+        s.content = m_content->toPlainText();
+    for (const auto& [k, combo] : m_slots)
+        s.labels[k] = combo->currentData().toString();
     return s;
 }
 
@@ -338,8 +423,17 @@ void CivilStylesDialog::rebuild(const QString& kind, const QString& name)
 {
     m_tree->clear();
     QTreeWidgetItem* select = nullptr;
+    QTreeWidgetItem* labelsRoot = nullptr;
     for (const KindDef& k : kinds()) {
-        auto* group = new QTreeWidgetItem(m_tree, {civilstyle::tr(k.label)});
+        if (k.isLabel && !labelsRoot) {
+            labelsRoot = new QTreeWidgetItem(m_tree, {tr("Label Styles")});
+            labelsRoot->setIcon(0, Icons::get(QStringLiteral("text")));
+            QFont f = labelsRoot->font(0);
+            f.setBold(true);
+            labelsRoot->setFont(0, f);
+            labelsRoot->setExpanded(isLabelKind(kind));
+        }
+        auto* group = k.isLabel ? new QTreeWidgetItem(labelsRoot, {civilstyle::tr(k.label)}) : new QTreeWidgetItem(m_tree, {civilstyle::tr(k.label)});
         group->setIcon(0, Icons::get(QString::fromLatin1(k.icon)));
         group->setData(0, Qt::UserRole + 1, k.kind);
         QFont f = group->font(0);
@@ -350,7 +444,7 @@ void CivilStylesDialog::rebuild(const QString& kind, const QString& name)
             if (s.kind != k.kind)
                 continue;
             const int n = m_usage ? m_usage(s.kind, original(s.kind, s.name)) : 0;
-            auto* it = new QTreeWidgetItem(group, {s.name, n ? tr("%n object(s)", nullptr, n) : QString()});
+            auto* it = new QTreeWidgetItem(group, {s.name, n ? (k.isLabel ? tr("%n style(s)", nullptr, n) : tr("%n object(s)", nullptr, n)) : QString()});
             it->setData(0, Qt::UserRole, i);
             it->setData(0, Qt::UserRole + 1, k.kind);
             it->setToolTip(0, s.desc);
@@ -404,13 +498,20 @@ bool CivilStylesDialog::editAt(int index)
     for (int i = 0; i < int(m_styles.size()); ++i)
         if (i != index && m_styles[size_t(i)].kind == s.kind)
             taken << m_styles[size_t(i)].name;
-    CivilStyleDialog dlg(s, m_layers, taken, this);
+    CivilStyleDialog dlg(s, m_layers, taken, labelNames(m_styles), this);
     if (dlg.exec() != QDialog::Accepted)
         return false;
     const Style edited = dlg.style();
     if (edited.name != s.name) {
         // Renomeado: os objetos que usavam o nome antigo passam para o novo.
         m_renamed[{s.kind, original(s.kind, s.name)}] = edited.name;
+        // Estilo de label renomeado: os estilos de objeto que o usam passam para o nome novo.
+        if (isLabelKind(s.kind))
+            for (Style& o : m_styles)
+                if (const KindDef* k = kindDef(o.kind))
+                    for (const LabelSlot& sl : k->labelSlots)
+                        if (sl.labelKind == s.kind && o.labels.count(sl.key) && o.labels[sl.key] == s.name)
+                            o.labels[sl.key] = edited.name;
     }
     m_styles[size_t(index)] = edited;
     rebuild(edited.kind, edited.name);
@@ -433,7 +534,7 @@ void CivilStylesDialog::create(bool copy)
     base.name = name;
     if (!copy)
         base.desc.clear();
-    CivilStyleDialog dlg(base, m_layers, taken, this);
+    CivilStyleDialog dlg(base, m_layers, taken, labelNames(m_styles), this);
     if (dlg.exec() != QDialog::Accepted)
         return;
     const Style s = dlg.style();
