@@ -4805,6 +4805,20 @@ int main(int argc, char* argv[])
             const auto ce = landxml::entities(drainage::catchmentsFile(cs), cx);
             CHECK(ce.size() == 1 && static_cast<const CivilEntity&>(*ce[0]).name == QStringLiteral("B-01"));
             CHECK(!landxml::merge({cx}).contains("InfoModelCatchments"));
+            // Talvegue sem cotas desenhado do exutório (no contorno) para a cabeceira: a setinha fica no exutório.
+            drainage::CatchmentSet cs2;
+            cs2.name = QStringLiteral("SemZ");
+            drainage::Catchment b2 = b;
+            b2.talweg = {{500, 0}, {500, 900}};
+            cs2.basins = {b2};
+            const auto ce2 = drainage::catchmentEntities(drainage::catchmentsFile(cs2), drainage::catchmentsToXml(cs2), nullptr);
+            bool arrowAtOutlet = false;
+            for (const auto& e : ce2)
+                if (const auto* c = dynamic_cast<const CivilEntity*>(e.get()))
+                    for (const auto& it : c->items)
+                        if (const auto* p = dynamic_cast<const PolylineEntity*>(it.get()); p && p->points.size() == 3 && !p->closed)
+                            arrowAtOutlet = near(p->points[1].x, 500) && near(p->points[1].y, 0);
+            CHECK(arrowAtOutlet);
         }
         // Área entre o terreno (cota 102) e um canal de 100 a 101 em 10 m: 1,5 m de média -> 15 m².
         {

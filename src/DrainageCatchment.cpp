@@ -193,6 +193,38 @@ void assignTalwegs(std::vector<Catchment>& basins, const std::vector<std::vector
     }
 }
 
+// Sentido do talvegue para o desenho (setinha no exutório): cotas do arquivo, senão a superfície,
+// senão a ponta mais perto do contorno da bacia (o exutório fica no contorno, a cabeceira por dentro).
+static std::vector<WorldPoint> orientedTalweg(const Catchment& b, const landxml::Tin* tin)
+{
+    std::vector<WorldPoint> t = b.talweg;
+    if (t.size() < 2)
+        return t;
+    double z0 = 0, z1 = 0;
+    if (b.talwegZ.size() == t.size() && (b.talwegZ.front() != 0 || b.talwegZ.back() != 0)) {
+        z0 = b.talwegZ.front();
+        z1 = b.talwegZ.back();
+    } else if (!(tin && tin->elevation(t.front().x, t.front().y, z0) && tin->elevation(t.back().x, t.back().y, z1))) {
+        auto edgeDist = [&](const WorldPoint& p) {
+            double best = 1e300;
+            for (size_t i = 0, j = b.boundary.size() - 1; i < b.boundary.size(); j = i++) {
+                const WorldPoint& a = b.boundary[j];
+                const WorldPoint& c = b.boundary[i];
+                const double dx = c.x - a.x, dy = c.y - a.y, l2 = dx * dx + dy * dy;
+                const double u = l2 > 0 ? std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0.0, 1.0) : 0.0;
+                best = std::min(best, std::hypot(p.x - a.x - u * dx, p.y - a.y - u * dy));
+            }
+            return best;
+        };
+        if (b.boundary.size() >= 3 && edgeDist(t.front()) < edgeDist(t.back()))
+            std::reverse(t.begin(), t.end());
+        return t;
+    }
+    if (z0 < z1)
+        std::reverse(t.begin(), t.end());
+    return t;
+}
+
 std::vector<EntityPtr> catchmentEntities(const QString& file, const QByteArray& xml, const std::map<QString, QByteArray>* civil)
 {
     std::vector<EntityPtr> out;
@@ -215,9 +247,10 @@ std::vector<EntityPtr> catchmentEntities(const QString& file, const QByteArray& 
         obj->items.push_back(pl(b.boundary, true, kLayerCatchment));
         const CatchmentData d = catchmentData(b, tin);
         if (b.talweg.size() >= 2) {
-            obj->items.push_back(pl(b.talweg, false, kLayerTalweg));
+            const std::vector<WorldPoint> tw = orientedTalweg(b, tin);
+            obj->items.push_back(pl(tw, false, kLayerTalweg));
             // Setinha no exutório.
-            const WorldPoint a = b.talweg[b.talweg.size() - 2], e = b.talweg.back();
+            const WorldPoint a = tw[tw.size() - 2], e = tw.back();
             const double ang = std::atan2(e.y - a.y, e.x - a.x), h = std::clamp(d.talwegLength / 60.0, 2.0, 25.0);
             obj->items.push_back(pl({{e.x - h * std::cos(ang - 0.4), e.y - h * std::sin(ang - 0.4)}, e,
                                      {e.x - h * std::cos(ang + 0.4), e.y - h * std::sin(ang + 0.4)}},
