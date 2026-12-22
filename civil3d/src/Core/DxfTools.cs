@@ -12,6 +12,11 @@ namespace InfoModel3D.Core
         public const string XDataApp = "APPROADS_DYN";
         const string Mark = "X;CV;";
 
+        /// <summary>Começo do nome dos blocos que o plugin cria para os bueiros.</summary>
+        public const string CulvertBlock = "InfoModel Culvert - ";
+
+        public static string TagOf(string file, string name) { return Mark + file + "|" + name; }
+
         public static string FileOfTag(string xdata)
         {
             if (xdata == null || !xdata.StartsWith(Mark, StringComparison.Ordinal))
@@ -26,7 +31,7 @@ namespace InfoModel3D.Core
                 || type == "ACAD_PROXY_ENTITY";
         }
 
-        /// <summary>Copia o DXF sem os objetos do Civil 3D; devolve quantos de cada tipo saíram.</summary>
+        /// <summary>Copia o DXF sem os objetos do Civil 3D e sem os sólidos dos bueiros (o InfoModel refaz os dele); devolve quantos de cada tipo saíram.</summary>
         public static byte[] StripCivil(Stream dxf, IDictionary<string, int> removed)
         {
             // Latin-1 vai e volta byte a byte: os textos em UTF-8 passam intactos.
@@ -36,7 +41,7 @@ namespace InfoModel3D.Core
             {
                 using (var w = new StreamWriter(m, latin, 1 << 16, true) { NewLine = "\r\n" })
                 {
-                    bool section = false, skip = false, inEntities = false;
+                    bool section = false, skip = false, inEntities = false, blockStart = false, inCulvert = false;
                     string code;
                     while ((code = r.ReadLine()) != null)
                     {
@@ -47,14 +52,20 @@ namespace InfoModel3D.Core
                         if (section && c == "2")
                             inEntities = value.Trim() == "ENTITIES" || value.Trim() == "BLOCKS";
                         section = false;
+                        if (blockStart && c == "2")
+                            inCulvert = value.StartsWith(CulvertBlock, StringComparison.OrdinalIgnoreCase);
                         if (c == "0")
                         {
                             string type = value.Trim();
                             section = type == "SECTION";
                             if (type == "ENDSEC")
                                 inEntities = false;
-                            skip = inEntities && IsCivil(type);
-                            if (skip)
+                            if (type == "BLOCK" || type == "ENDSEC")
+                                inCulvert = false;
+                            blockStart = type == "BLOCK";
+                            bool civil = inEntities && IsCivil(type);
+                            skip = civil || (inCulvert && type != "ENDBLK");
+                            if (civil)
                             {
                                 int n;
                                 removed.TryGetValue(type, out n);

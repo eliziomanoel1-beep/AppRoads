@@ -18,6 +18,7 @@ static class CoreTests
     static int Main(string[] args)
     {
         Generated();
+        Culverts();
         if (args.Length > 0)
             Sample(args[0], args.Length > 1 ? args[1] : Path.GetTempFileName());
         Console.WriteLine(s_failed == 0 ? "TUDO CERTO" : s_failed + " FALHA(S)");
@@ -65,7 +66,76 @@ static class CoreTests
         var gone = new Dictionary<string, int>();
         string left = Encoding.UTF8.GetString(DxfTools.StripCivil(new MemoryStream(Encoding.UTF8.GetBytes(dxf)), gone));
         Check(left == dxf.Replace("  0\r\nAECC_ALIGNMENT\r\n  1\r\nLINE\r\n", "") && gone["AECC_ALIGNMENT"] == 1, "DXF sem os objetos do Civil 3D, resto igual");
+        string head = "  0\r\nSECTION\r\n  2\r\nBLOCKS\r\n  0\r\nBLOCK\r\n  8\r\n0\r\n  2\r\nInfoModel Culvert - B-01\r\n", solid = "  0\r\n3DSOLID\r\n  8\r\nX\r\n",
+            tail = "  0\r\nENDBLK\r\n  8\r\n0\r\n  0\r\nBLOCK\r\n  2\r\nOutro\r\n" + solid + "  0\r\nENDBLK\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n";
+        gone.Clear();
+        Check(Encoding.UTF8.GetString(DxfTools.StripCivil(new MemoryStream(Encoding.UTF8.GetBytes(head + solid + tail)), gone)) == head + tail && gone.Count == 0, "DXF sem os sólidos dos bueiros, os outros blocos ficam");
+        Check(DxfTools.FileOfTag(DxfTools.TagOf("Culvert - B.xml", "B")) == "Culvert - B.xml", "marca gravada pelo plugin");
         Check(DxfTools.FileOfTag("X;CV;Surface - TN.xml|TN") == "Surface - TN.xml" && DxfTools.FileOfTag("X;outro") == null, "marca do InfoModel");
+    }
+
+    static CivilItem CulvertXml(string attributes, string tag = "PipeCulvert")
+    {
+        string xml = "<LandXML><Units><Metric linearUnit=\"meter\"/></Units><InfoModelDrainage><" + tag + " " + attributes + "/></InfoModelDrainage></LandXML>";
+        return CivilItem.Load("Culvert - B.xml", Encoding.UTF8.GetBytes(xml));
+    }
+
+    const string Place = " station=\"4010\" lengthLeft=\"12\" lengthRight=\"8\" invertLeft=\"101\" invertRight=\"100.6\" axisX=\"500000\" axisY=\"8000000\" axisDirection=\"0.7\" gradeZ=\"105\"";
+
+    static void Culverts()
+    {
+        var it = CulvertXml("name=\"B-01\" lines=\"2\" dn=\"100\" inletHead=\"BNAA\" outletHead=\"BNAR\"" + Place);
+        var c = it.Culvert();
+        Check(it.Kind == CivilKind.Culvert && it.Name == "B-01" && c.Code == "BDTC 100" && c.LeftIsInlet, "bueiro: nome, dispositivo e montante pela cota");
+        Check(Near(c.Origin.Z, 100.76) && Near(c.Slope, 0.02), "bueiro: cota no eixo e declividade");
+        var parts = c.Parts();
+        var tubes = parts.Where(p => p.Outer != null).ToList();
+        Check(tubes.Count == 2 && tubes.All(t => Near(t.Inner.A.Z + c.Origin.Z, 101.5) && Near(t.Inner.B.Z + c.Origin.Z, 101.1) && Near(t.Outer.Radius, 0.625)), "bueiro: tubos na cota certa");
+        // Esquerda do eixo (olhando no sentido da estaca) é o lado de comprimento 12.
+        var mid = (tubes[0].Inner.A + tubes[1].Inner.A) * 0.5;
+        Check(Near(mid.X, -12 * Math.Sin(0.7), 1e-9) && Near(mid.Y, 12 * Math.Cos(0.7), 1e-9) && Near((tubes[1].Inner.A - tubes[0].Inner.A).Length, 1.55), "bueiro: tubos na posição e no afastamento certos");
+        Check(parts.Count == 2 + 1 + 5 + 5 && parts.Count(p => p.Bores.Count == 2) == 3, "bueiro: berço e duas bocas, com as testas furadas");
+        var f = c.Fields().ToDictionary(x => x.En, x => x.Value);
+        Check((string)f["Station"] == "200 + 10.00" && (string)f["Inlet headwall"] != "-" && (double)f["Slope (percent)"] == 2 && (string)f["Cover at axis (m)"] == "3.12" && ((string)f["Pipe class"]).StartsWith("PA"), "bueiro: dados (classe " + f["Pipe class"] + ")");
+        Check(Culvert.StationText(39.999) == "2 + 0.00" && Culvert.StationText(-30) == "-1 + 10.00", "estaca em texto");
+
+        var box = CulvertXml("name=\"C\" lines=\"2\" width=\"200\" height=\"150\" upstream=\"right\" inletHead=\"BNAA\"" + Place, "BoxCulvert").Culvert();
+        var cells = box.Parts();
+        Check(box.Code == "BDCC 200x150" && !box.LeftIsInlet && cells.Count(p => p.Holes.Count == 1 && p.Holes[0].Count == 8) == 2 && cells.Count == 2 + 6, "bueiro celular pré-moldado: duas aduelas e uma boca");
+        Check(CulvertXml("lines=\"3\" build=\"cast\" width=\"200\" height=\"200\"" + Place, "BoxCulvert").Culvert().Parts().Single().Holes.Count == 3, "bueiro celular moldado: uma peça com três células");
+
+        // Todo o álbum: contornos planos, sem pontos repetidos nem medida faltando.
+        int n = 0;
+        foreach (string head in new[] { "BNAR", "BNAA", "BEAA" })
+            foreach (int lines in new[] { 1, 2, 3 })
+                foreach (int dn in new[] { 60, 80, 100, 120, 150 })
+                    foreach (int skew in new[] { 0, 15, -30, 45 })
+                        foreach (string bed in new[] { "concrete", "granular" })
+                            n += Sound(CulvertXml("lines=\"" + lines + "\" dn=\"" + dn + "\" skew=\"" + skew + "\" bedding=\"" + bed + "\" inletHead=\"" + head + "\" outletHead=\"" + head + "\"" + Place).Culvert());
+        foreach (string build in new[] { "precast", "cast" })
+            foreach (int lines in new[] { 1, 2, 3 })
+                foreach (int w in new[] { 150, 200, 250, 300 })
+                    foreach (int h in new[] { 150, 200, 250, 300 })
+                        n += Sound(CulvertXml("lines=\"" + lines + "\" width=\"" + w + "\" height=\"" + h + "\" build=\"" + build + "\" inletHead=\"BNAA\" outletHead=\"BNAA\"" + Place, "BoxCulvert").Culvert());
+        Check(n > 3000, "álbum inteiro: " + n + " peças bem formadas");
+    }
+
+    static P3 Cross(P3 a, P3 b) { return new P3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X); }
+
+    static int Sound(Culvert c)
+    {
+        var parts = c.Parts();
+        foreach (var p in parts.Where(p => p.Outer == null))
+            foreach (var ring in p.Holes.Concat(new[] { p.Section }))
+            {
+                var normal = new P3();
+                for (int i = 0; i < ring.Count; ++i)
+                    normal += Cross(ring[i], ring[(i + 1) % ring.Count]);
+                double size = normal.Length;
+                if (ring.Count < 3 || !(size > 1e-4) || !(Math.Abs(p.Sweep.Dot(normal * (1 / size))) > 0.01) || ring.Any(q => Math.Abs((q - ring[0]).Dot(normal * (1 / size))) > 1e-9))
+                    Check(false, "peça malformada em " + c.Code + " " + c.InletHead + " " + c.Skew);
+            }
+        return parts.Count;
     }
 
     // Arquivo de verdade: lê tudo, grava como o plugin grava e confere que nada mudou.

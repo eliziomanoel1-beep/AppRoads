@@ -99,7 +99,8 @@ namespace InfoModel3D.Civil3D
         {
             switch (k)
             {
-                case CivilKind.Culvert: case CivilKind.Parcels: case CivilKind.PipeNetwork: return L.T("plain drawing", "só desenho");
+                case CivilKind.Culvert: return L.T("3D object with data", "objeto 3D com dados");
+                case CivilKind.Parcels: case CivilKind.PipeNetwork: return L.T("plain drawing", "só desenho");
                 case CivilKind.Other: return L.T("kept, not shown", "guardado, não aparece");
                 default: return L.T("Civil 3D object", "objeto do Civil 3D");
             }

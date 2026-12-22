@@ -19,7 +19,8 @@ Plugin que roda dentro do Civil 3D (2022 a 2027) e lê e grava o arquivo nativo 
 | Feature lines | objeto | sim |
 | Vista de perfil | objeto (a aparência vem do estilo do Civil 3D) | sim |
 | Redes de tubulação | só desenho, dados guardados no DWG | sim |
-| Lotes, bueiros, seções de bueiro, estilos do InfoModel | só desenho, dados guardados no DWG | voltam os guardados |
+| Bueiros | um objeto por bueiro: bloco com os sólidos (tubos ou células, berço, bocas) e os dados num Property Set | voltam os guardados (mudanças feitas no Civil 3D ainda não) |
+| Lotes, seções de bueiro, estilos do InfoModel | só desenho, dados guardados no DWG | voltam os guardados |
 | Corredores, seções transversais, superelevação, etiquetas | não | não |
 | Desenho 2D | espaço do modelo | tudo, com os layouts |
 

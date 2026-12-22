@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="CoreTests.cs" />
     <Compile Include="../src/Core/*.cs" />
+    <EmbeddedResource Include="../../resources/drainage/dnit_ipr736_oac.json" LogicalName="dnit_ipr736_oac.json" />
   </ItemGroup>
 </Project>

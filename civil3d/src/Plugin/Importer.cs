@@ -89,13 +89,24 @@ namespace InfoModel3D.Civil3D
                         stash[i.File] = i.Xml;
                         break;
                 }
-            Kept(all.Where(i => stash.ContainsKey(i.File)).ToList());
+            var culverts = all.Where(i => i.Kind == CivilKind.Culvert && chosen(i)).ToList();
+            var there = Tagged(culverts);
+            if (opt.SkipExisting)
+                foreach (var i in culverts.Where(i => there.ContainsKey(i.File)).ToList())
+                {
+                    m_replaced.Add(i.File);
+                    stash.Remove(i.File);
+                    culverts.Remove(i);
+                    m_rep.Note(string.Format(L.T("{0}: already in the drawing, skipped.", "{0}: já existe no desenho, foi pulado."), i.Name));
+                }
             foreach (var i in all.Where(i => !chosen(i)))
                 m_replaced.Add(i.File); // não escolhido: nem o desenho dele
 
             if (opt.Drawing && pack.Drawing != null)
                 try { Drawing(pack.Drawing, Path.GetDirectoryName(path)); }
                 catch (Exception e) { m_rep.Fail(L.T("2D drawing", "Desenho 2D"), e); }
+            Culverts(culverts, there);
+            Kept(all.Where(i => stash.ContainsKey(i.File) && !m_created.ContainsKey(i.File)).ToList());
             if (m_styles.Length > 0)
             {
                 byte[] old;
@@ -579,6 +590,103 @@ namespace InfoModel3D.Civil3D
         static double Z(double z) { return double.IsNaN(z) ? 0 : z; }
 
         // ---------------------------------------------------------------- desenho 2D
+
+        // ---------------------------------------------------------------- bueiros
+
+        // O que já está no desenho com a marca de cada item (arquivo -> entidades).
+        Dictionary<string, List<ObjectId>> Tagged(List<CivilItem> items)
+        {
+            var o = new Dictionary<string, List<ObjectId>>(StringComparer.OrdinalIgnoreCase);
+            if (items.Count == 0)
+                return o;
+            var files = new HashSet<string>(items.Select(i => i.File), StringComparer.OrdinalIgnoreCase);
+            using (var tr = m_db.TransactionManager.StartTransaction())
+            {
+                foreach (ObjectId id in (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(m_db), OpenMode.ForRead))
+                {
+                    string tag = Civil.TagOf(tr.GetObject(id, OpenMode.ForRead));
+                    if (tag == null || !files.Contains(tag))
+                        continue;
+                    if (!o.ContainsKey(tag))
+                        o[tag] = new List<ObjectId>();
+                    o[tag].Add(id);
+                }
+                tr.Commit();
+            }
+            return o;
+        }
+
+        // Cada bueiro vira um bloco com os sólidos e os dados. Das linhas dele no desenho 2D ficam o rótulo e a seta do
+        // escoamento; o resto sai, e também o que uma importação anterior deixou deste bueiro (before).
+        void Culverts(List<CivilItem> items, Dictionary<string, List<ObjectId>> before)
+        {
+            var now = Tagged(items);
+            int made = 0, updated = 0;
+            string noData = null;
+            foreach (var i in items)
+                Each(i, () =>
+                {
+                    var c = i.Culvert();
+                    if (c == null)
+                        return;
+                    List<ObjectId> old, drawn;
+                    if (!before.TryGetValue(i.File, out old))
+                        old = new List<ObjectId>();
+                    if (!now.TryGetValue(i.File, out drawn))
+                        drawn = new List<ObjectId>();
+                    ObjectId id;
+                    using (var tr = m_db.TransactionManager.StartTransaction())
+                    {
+                        string body = "IM-DRAI-CULV", head = "IM-DRAI-CULV-HEAD";
+                        foreach (var e in drawn.Select(d => (Autodesk.AutoCAD.DatabaseServices.Entity)tr.GetObject(d, OpenMode.ForWrite)).ToList())
+                        {
+                            bool stale = old.Contains(e.ObjectId), text = e is DBText || e is MText || e.Layer.IndexOf("TEXT", StringComparison.OrdinalIgnoreCase) >= 0;
+                            // Os layers do arquivo valem (o estilo do bueiro pode ter trocado os de costume).
+                            if (!stale && !text && e is Line)
+                                body = e.Layer;
+                            else if (!stale && !text && e.Layer.IndexOf("HEAD", StringComparison.OrdinalIgnoreCase) >= 0)
+                                head = e.Layer;
+                            if (stale || !text)
+                                CulvertDrawer.Erase(tr, e);
+                        }
+                        id = CulvertDrawer.Draw(tr, m_db, i.File, c, Layer(tr, body), Layer(tr, head));
+                        tr.Commit();
+                    }
+                    m_created[i.File] = id;
+                    ++made;
+                    if (old.Count > 0)
+                        ++updated;
+                    if (noData == null)
+                        try
+                        {
+                            using (var tr = m_db.TransactionManager.StartTransaction())
+                            {
+                                CulvertDrawer.SetData(tr, m_db, id, c);
+                                tr.Commit();
+                            }
+                        }
+                        catch (Exception e) { noData = e.Message; } // o sólido fica; os dados continuam guardados no DWG
+                });
+            if (made > 0)
+                m_rep.Ok(string.Format(noData == null ? L.T("Culverts in 3D, with their data in the properties: {0}", "Bueiros em 3D, com os dados nas propriedades: {0}")
+                                                     : L.T("Culverts in 3D: {0}", "Bueiros em 3D: {0}"), made));
+            if (updated > 0)
+                m_rep.Note(string.Format(L.T("{0} culvert(s) were already in the drawing and were updated from the file.", "{0} bueiro(s) já estavam no desenho e foram atualizados pelo arquivo."), updated));
+            if (noData != null)
+                m_rep.Fail(L.T("Culvert data in the properties", "Dados dos bueiros nas propriedades"), new InvalidOperationException(noData));
+        }
+
+        ObjectId Layer(Transaction tr, string name)
+        {
+            var t = (LayerTable)tr.GetObject(m_db.LayerTableId, OpenMode.ForRead);
+            if (t.Has(name))
+                return t[name];
+            t.UpgradeOpen();
+            var l = new LayerTableRecord { Name = name };
+            var id = t.Add(l);
+            tr.AddNewlyCreatedDBObject(l, true);
+            return id;
+        }
 
         void Kept(List<CivilItem> items)
         {

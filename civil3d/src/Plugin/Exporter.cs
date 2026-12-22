@@ -25,6 +25,7 @@ namespace InfoModel3D.Civil3D
         readonly Im3dPackage m_pack = new Im3dPackage();
         readonly CivilWriter m_w = new CivilWriter();
         readonly Dictionary<string, string> m_styles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, Point3d> m_blocks = new Dictionary<string, Point3d>(StringComparer.OrdinalIgnoreCase); // bueiros: arquivo -> inserção
         readonly Dictionary<ObjectId, string> m_alignFiles = new Dictionary<ObjectId, string>();
 
         public Exporter(Database db, Editor ed)
@@ -64,11 +65,17 @@ namespace InfoModel3D.Civil3D
             foreach (var s in stash)
             {
                 // Bueiro ou lote apagado do desenho aqui no Civil 3D não volta.
-                var kind = CivilItem.Load(s.Key, s.Value).Kind;
+                var item = CivilItem.Load(s.Key, s.Value);
+                var kind = item.Kind;
                 bool drawn = kind == CivilKind.Culvert || kind == CivilKind.Parcels || kind == CivilKind.PipeNetwork;
                 if ((drawn && !tags.Contains(s.Key)) || m_pack.Civil.ContainsKey(s.Key))
                     continue;
                 m_pack.Civil[s.Key] = s.Value;
+                Point3d at;
+                var culvert = m_blocks.TryGetValue(s.Key, out at) ? item.Culvert() : null;
+                if (culvert != null && at.DistanceTo(new Point3d(culvert.Origin.X, culvert.Origin.Y, culvert.Origin.Z)) > 0.001)
+                    m_rep.Note(string.Format(L.T("{0}: it was moved here in Civil 3D, but goes back at its original place. Move culverts in InfoModel 3D.",
+                                                 "{0}: foi movido aqui no Civil 3D, mas volta no lugar original. Mova os bueiros no InfoModel 3D."), item.Name));
                 if (drawn)
                     ++back;
             }
@@ -445,9 +452,14 @@ namespace InfoModel3D.Civil3D
             {
                 foreach (ObjectId id in (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(m_db), OpenMode.ForRead))
                 {
-                    string t = Civil.TagOf(tr.GetObject(id, OpenMode.ForRead));
-                    if (t != null)
-                        tags.Add(t);
+                    var o = tr.GetObject(id, OpenMode.ForRead);
+                    string t = Civil.TagOf(o);
+                    if (t == null)
+                        continue;
+                    tags.Add(t);
+                    var block = o as BlockReference;
+                    if (block != null)
+                        m_blocks[t] = block.Position;
                 }
                 tr.Commit();
             }

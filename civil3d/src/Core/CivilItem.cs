@@ -167,7 +167,7 @@ namespace InfoModel3D.Core
                 case "Parcels": it.Kind = CivilKind.Parcels; break;
                 case "PlanFeatures": it.Kind = CivilKind.FeatureLines; break;
                 case "InfoModelProfileViews": it.Kind = CivilKind.ProfileView; break;
-                case "InfoModelDrainage": it.Kind = CivilKind.Culvert; break;
+                case "InfoModelDrainage": it.Kind = CivilKind.Culvert; target = col.Elements().FirstOrDefault(); break;
                 default: it.Kind = CivilKind.Other; break;
             }
             it.Name = target == null ? null : Attr(target, "name");
@@ -198,6 +198,15 @@ namespace InfoModel3D.Core
                 return c != null && (Attr(c, "fileLocation") ?? "").StartsWith("AutoCAD Map Zone Name", StringComparison.Ordinal)
                     ? Attr(c, "horizontalCoordinateSystemName") : null;
             }
+        }
+
+        // ---------------------------------------------------------------- bueiros
+
+        /// <summary>O bueiro deste item; null nos outros itens de drenagem (estudo, seções).</summary>
+        public Culvert Culvert()
+        {
+            var e = m_col == null ? null : m_col.Elements().FirstOrDefault(x => x.Name.LocalName == "PipeCulvert" || x.Name.LocalName == "BoxCulvert");
+            return e == null ? null : Core.Culvert.Load(e);
         }
 
         // ---------------------------------------------------------------- alinhamentos

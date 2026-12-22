@@ -101,6 +101,26 @@ namespace InfoModel3D.Civil3D
                 return DxfTools.FileOfTag(string.Concat(data.AsArray().Where(v => v.TypeCode == 1000).Select(v => (string)v.Value)));
             }
         }
+
+        /// <summary>Marca a entidade como desenho de um item do InfoModel, do mesmo jeito que o DXF dele.</summary>
+        public static void SetTag(Transaction tr, Database db, DBObject o, string file, string name)
+        {
+            var apps = (RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead);
+            if (!apps.Has(DxfTools.XDataApp))
+            {
+                apps.UpgradeOpen();
+                var app = new RegAppTableRecord { Name = DxfTools.XDataApp };
+                apps.Add(app);
+                tr.AddNewlyCreatedDBObject(app, true);
+            }
+            string tag = DxfTools.TagOf(file, name);
+            using (var data = new ResultBuffer(new TypedValue(1001, DxfTools.XDataApp)))
+            {
+                for (int i = 0; i < tag.Length; i += 250)
+                    data.Add(new TypedValue(1000, tag.Substring(i, Math.Min(250, tag.Length - i))));
+                o.XData = data;
+            }
+        }
     }
 
     /// <summary>Guarda dentro do DWG o que só o InfoModel 3D usa (bueiros, seções, estilos, lotes...), para voltar igual ao exportar.</summary>
