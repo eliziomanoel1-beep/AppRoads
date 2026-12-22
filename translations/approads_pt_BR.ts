@@ -514,10 +514,6 @@
         <translation>Informação</translation>
     </message>
     <message>
-        <source>Component display (plan view):</source>
-        <translation>Exibição dos componentes (planta):</translation>
-    </message>
-    <message>
         <source>Component</source>
         <translation>Componente</translation>
     </message>
@@ -886,6 +882,18 @@
     <message>
         <source>Inserts a block</source>
         <translation>Insere um bloco</translation>
+    </message>
+    <message>
+        <source>Imports GIS files with their data: Shapefile, GeoPackage, KML/KMZ, GeoJSON, GPX</source>
+        <translation>Importa arquivos de GIS com os atributos: Shapefile, GeoPackage, KML/KMZ, GeoJSON, GPX</translation>
+    </message>
+    <message>
+        <source>Exports the drawing to GIS: Shapefile, GeoPackage, KML/KMZ, GeoJSON</source>
+        <translation>Exporta o desenho para GIS: Shapefile, GeoPackage, KML/KMZ, GeoJSON</translation>
+    </message>
+    <message>
+        <source>Inserts georeferenced images at their coordinates (GeoTIFF, world file, ECW)</source>
+        <translation>Insere imagens georreferenciadas nas suas coordenadas (GeoTIFF, world file, ECW)</translation>
     </message>
     <message>
         <source>Defines a block attribute</source>
@@ -4167,6 +4175,18 @@
         <translation>&amp;Arquivo</translation>
     </message>
     <message>
+        <source>GIS: Shapefile, GeoPackage, KML, GeoJSON...</source>
+        <translation>GIS: Shapefile, GeoPackage, KML, GeoJSON...</translation>
+    </message>
+    <message>
+        <source>GIS: Shapefile, GeoPackage, KML, GeoJSON, GPX...</source>
+        <translation>GIS: Shapefile, GeoPackage, KML, GeoJSON, GPX...</translation>
+    </message>
+    <message>
+        <source>Georeferenced image: GeoTIFF, ECW, JPG...</source>
+        <translation>Imagem georreferenciada: GeoTIFF, ECW, JPG...</translation>
+    </message>
+    <message>
         <source>E&amp;xit</source>
         <translation>&amp;Sair</translation>
     </message>
@@ -5357,6 +5377,34 @@
     <message>
         <source>Linear</source>
         <translation>Linear</translation>
+    </message>
+    <message>
+        <source>GIS</source>
+        <translation>GIS</translation>
+    </message>
+    <message>
+        <source>Map Import</source>
+        <translation>Importar Mapa</translation>
+    </message>
+    <message>
+        <source>Import Shapefile, GeoPackage, KML/KMZ, GeoJSON and GPX with their data (MAPIMPORT)</source>
+        <translation>Importa Shapefile, GeoPackage, KML/KMZ, GeoJSON e GPX com os atributos (MAPIMPORT)</translation>
+    </message>
+    <message>
+        <source>Map Export</source>
+        <translation>Exportar Mapa</translation>
+    </message>
+    <message>
+        <source>Export to Shapefile, GeoPackage, KML/KMZ or GeoJSON (MAPEXPORT)</source>
+        <translation>Exporta para Shapefile, GeoPackage, KML/KMZ ou GeoJSON (MAPEXPORT)</translation>
+    </message>
+    <message>
+        <source>Map Image</source>
+        <translation>Imagem de Mapa</translation>
+    </message>
+    <message>
+        <source>Insert georeferenced images at their coordinates: GeoTIFF, world file, ECW (MAPIINSERT)</source>
+        <translation>Insere imagens georreferenciadas nas suas coordenadas: GeoTIFF, world file, ECW (MAPIINSERT)</translation>
     </message>
     <message>
         <source>Linear parameter: a distance (BPARAMETER Linear)</source>
@@ -11816,6 +11864,322 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>Edit Profile View</source>
         <translation>Editar vista de perfil</translation>
     </message>
+    <message>
+        <source>%1 does not work inside the Block Editor.</source>
+        <translation>%1 não funciona dentro do Editor de blocos.</translation>
+    </message>
+    <message>
+        <source>Import Location</source>
+        <translation>Arquivo para Importar</translation>
+    </message>
+    <message>
+        <source>Reading %1...</source>
+        <translation>Lendo %1...</translation>
+    </message>
+    <message>
+        <source>the file has no points, lines or polygons</source>
+        <translation>o arquivo não tem pontos, linhas nem polígonos</translation>
+    </message>
+    <message>
+        <source>MAPIMPORT: could not import %1: %2.</source>
+        <translation>MAPIMPORT: não foi possível importar %1: %2.</translation>
+    </message>
+    <message>
+        <source>Could not import %1:
+%2.</source>
+        <translation>Não foi possível importar %1:
+%2.</translation>
+    </message>
+    <message>
+        <source>Import - %1</source>
+        <translation>Importar - %1</translation>
+    </message>
+    <message>
+        <source>Input Layer</source>
+        <translation>Camada do Arquivo</translation>
+    </message>
+    <message>
+        <source>Drawing Layer</source>
+        <translation>Layer do Desenho</translation>
+    </message>
+    <message>
+        <source>Label with</source>
+        <translation>Escrever o Campo</translation>
+    </message>
+    <message>
+        <source>Object Data</source>
+        <translation>Dados do Objeto</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n point(s)</source>
+        <translation><numerusform>%n ponto</numerusform><numerusform>%n pontos</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s)</source>
+        <translation><numerusform>%n linha</numerusform><numerusform>%n linhas</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n polygon(s)</source>
+        <translation><numerusform>%n polígono</numerusform><numerusform>%n polígonos</numerusform></translation>
+    </message>
+    <message>
+        <source>Values of the field: %1</source>
+        <translation>Valores do campo: %1</translation>
+    </message>
+    <message>
+        <source>From the file (Z)</source>
+        <translation>Do arquivo (Z)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n field(s)</source>
+        <translation><numerusform>%n campo</numerusform><numerusform>%n campos</numerusform></translation>
+    </message>
+    <message>
+        <source>Coordinate system</source>
+        <translation>Sistema de coordenadas</translation>
+    </message>
+    <message>
+        <source>Set the coordinate system of the file</source>
+        <translation>Informar o sistema de coordenadas do arquivo</translation>
+    </message>
+    <message>
+        <source>The file does not say its coordinate system (no .prj).</source>
+        <translation>O arquivo não informa o sistema de coordenadas (sem .prj).</translation>
+    </message>
+    <message>
+        <source>Coordinate system of the file not recognized: %1.</source>
+        <translation>Sistema de coordenadas do arquivo não reconhecido: %1.</translation>
+    </message>
+    <message>
+        <source>File: %1</source>
+        <translation>Arquivo: %1</translation>
+    </message>
+    <message>
+        <source>File: each layer has its own coordinate system (%1...)</source>
+        <translation>Arquivo: cada camada tem o seu sistema de coordenadas (%1...)</translation>
+    </message>
+    <message>
+        <source>The coordinates come in as they are in the file, with no conversion.</source>
+        <translation>As coordenadas entram como estão no arquivo, sem conversão.</translation>
+    </message>
+    <message>
+        <source>Drawing: %1 (the same)</source>
+        <translation>Desenho: %1 (o mesmo)</translation>
+    </message>
+    <message>
+        <source>Drawing: %1. The coordinates will be converted.</source>
+        <translation>Desenho: %1. As coordenadas serão convertidas.</translation>
+    </message>
+    <message>
+        <source>The drawing has no coordinate system yet: it will be set to %1.</source>
+        <translation>O desenho ainda não tem sistema de coordenadas: ficará em %1.</translation>
+    </message>
+    <message>
+        <source>Label height:</source>
+        <translation>Altura do texto:</translation>
+    </message>
+    <message>
+        <source>Fill the polygons (solid hatch)</source>
+        <translation>Preencher os polígonos (hachura sólida)</translation>
+    </message>
+    <message>
+        <source>Import only what is inside the current view</source>
+        <translation>Importar só o que está dentro da vista atual</translation>
+    </message>
+    <message>
+        <source>Import GIS</source>
+        <translation>Importar GIS</translation>
+    </message>
+    <message>
+        <source>MAPIMPORT: nothing imported from %1.</source>
+        <translation>MAPIMPORT: nada importado de %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n object(s) outside the current view.</source>
+        <translation><numerusform> %n objeto fora da vista atual.</numerusform><numerusform> %n objetos fora da vista atual.</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported from %1: %n feature(s).</source>
+        <translation><numerusform>Importado de %1: %n objeto.</numerusform><numerusform>Importados de %1: %n objetos.</numerusform></translation>
+    </message>
+    <message>
+        <source>Coordinates in %1.</source>
+        <translation>Coordenadas em %1.</translation>
+    </message>
+    <message>
+        <source>Drawing coordinate system set to %1.</source>
+        <translation>Sistema de coordenadas do desenho: %1.</translation>
+    </message>
+    <message>
+        <source> Coordinate system of the file unknown: coordinates not converted.</source>
+        <translation> Sistema de coordenadas do arquivo desconhecido: coordenadas não convertidas.</translation>
+    </message>
+    <message numerus="yes">
+        <source> %n object(s) could not be read.</source>
+        <translation><numerusform> %n objeto não pôde ser lido.</numerusform><numerusform> %n objetos não puderam ser lidos.</numerusform></translation>
+    </message>
+    <message>
+        <source>Export Location</source>
+        <translation>Arquivo para Exportar</translation>
+    </message>
+    <message>
+        <source>MAPEXPORT: use a .shp, .gpkg, .kml, .kmz or .geojson file.</source>
+        <translation>MAPEXPORT: use um arquivo .shp, .gpkg, .kml, .kmz ou .geojson.</translation>
+    </message>
+    <message>
+        <source>%1 files use latitude and longitude. Choose the datum and the UTM zone of the drawing.</source>
+        <translation>Arquivos %1 usam latitude e longitude. Escolha o datum e o fuso UTM do desenho.</translation>
+    </message>
+    <message>
+        <source>MAPEXPORT: set the coordinate system of the drawing first (COORDSYS).</source>
+        <translation>MAPEXPORT: defina antes o sistema de coordenadas do desenho (COORDSYS).</translation>
+    </message>
+    <message>
+        <source>Export - %1</source>
+        <translation>Exportar - %1</translation>
+    </message>
+    <message>
+        <source>All visible objects of the Model</source>
+        <translation>Todos os objetos visíveis do Model</translation>
+    </message>
+    <message>
+        <source>Selected objects (%1)</source>
+        <translation>Objetos selecionados (%1)</translation>
+    </message>
+    <message>
+        <source>Objects:</source>
+        <translation>Objetos:</translation>
+    </message>
+    <message>
+        <source>All (points, lines and polygons)</source>
+        <translation>Todos (pontos, linhas e polígonos)</translation>
+    </message>
+    <message>
+        <source>Points (points, blocks, texts)</source>
+        <translation>Pontos (pontos, blocos, textos)</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Linhas</translation>
+    </message>
+    <message>
+        <source>Polygons (closed polylines, circles, hatches)</source>
+        <translation>Polígonos (polilinhas fechadas, círculos, hachuras)</translation>
+    </message>
+    <message>
+        <source>Names with * and ?, separated by commas. * = all layers.</source>
+        <translation>Nomes com * e ?, separados por vírgula. * = todos os layers.</translation>
+    </message>
+    <message>
+        <source>Layers:</source>
+        <translation>Layers:</translation>
+    </message>
+    <message>
+        <source>Object data and block attributes</source>
+        <translation>Dados dos objetos e atributos dos blocos</translation>
+    </message>
+    <message>
+        <source>Properties (layer, elevation, text, block name)</source>
+        <translation>Propriedades (layer, cota, texto, nome do bloco)</translation>
+    </message>
+    <message>
+        <source>A Shapefile holds one type of object. With more than one type, one file is written for each: _point, _line and _polygon.</source>
+        <translation>Um Shapefile guarda um tipo de objeto só. Com mais de um tipo, é gravado um arquivo para cada: _point (pontos), _line (linhas) e _polygon (polígonos).</translation>
+    </message>
+    <message>
+        <source>Coordinates: latitude and longitude, WGS 84 (the standard of the format).</source>
+        <translation>Coordenadas: latitude e longitude, WGS 84 (o padrão do formato).</translation>
+    </message>
+    <message>
+        <source>Convert to another coordinate system (drawing: %1)</source>
+        <translation>Converter para outro sistema de coordenadas (desenho: %1)</translation>
+    </message>
+    <message>
+        <source>The drawing has no coordinate system (COORDSYS): the file will not say its own.</source>
+        <translation>O desenho não tem sistema de coordenadas (COORDSYS): o arquivo sairá sem essa informação.</translation>
+    </message>
+    <message>
+        <source>no object matches these options</source>
+        <translation>nenhum objeto atende a estas opções</translation>
+    </message>
+    <message>
+        <source>MAPEXPORT: could not export %1: %2.</source>
+        <translation>MAPEXPORT: não foi possível exportar %1: %2.</translation>
+    </message>
+    <message>
+        <source>Could not export %1:
+%2.</source>
+        <translation>Não foi possível exportar %1:
+%2.</translation>
+    </message>
+    <message>
+        <source>Exported %1 point(s), %2 line(s) and %3 polygon(s) to %4.</source>
+        <translation>Exportados %1 ponto(s), %2 linha(s) e %3 polígono(s) para %4.</translation>
+    </message>
+    <message>
+        <source>Insert Image</source>
+        <translation>Inserir Imagem</translation>
+    </message>
+    <message>
+        <source>Converting %1 to GeoTIFF...</source>
+        <translation>Convertendo %1 para GeoTIFF...</translation>
+    </message>
+    <message>
+        <source>%1: no georeference (GeoTIFF or world file). Use IMAGEATTACH to place it by hand.</source>
+        <translation>%1: sem georreferência (GeoTIFF ou world file). Use IMAGEATTACH para posicionar à mão.</translation>
+    </message>
+    <message>
+        <source>Insert Georeferenced Image</source>
+        <translation>Inserir Imagem Georreferenciada</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Imagem</translation>
+    </message>
+    <message>
+        <source>Size in pixels</source>
+        <translation>Tamanho em pixels</translation>
+    </message>
+    <message>
+        <source>Pixel size</source>
+        <translation>Tamanho do pixel</translation>
+    </message>
+    <message>
+        <source>Georeference</source>
+        <translation>Georreferência</translation>
+    </message>
+    <message>
+        <source>not informed</source>
+        <translation>não informado</translation>
+    </message>
+    <message>
+        <source>Neither the image nor the drawing has a coordinate system: the image goes to its own coordinates.</source>
+        <translation>Nem a imagem nem o desenho têm sistema de coordenadas: a imagem vai para as coordenadas dela.</translation>
+    </message>
+    <message>
+        <source>Drawing: %1. Images in another system are converted; the ones with no system go to their own coordinates.</source>
+        <translation>Desenho: %1. Imagens em outro sistema são convertidas; as que não informam o sistema vão para as coordenadas delas.</translation>
+    </message>
+    <message>
+        <source>Show frame</source>
+        <translation>Mostrar moldura</translation>
+    </message>
+    <message>
+        <source>could not read the pixels of the image</source>
+        <translation>não foi possível ler os pixels da imagem</translation>
+    </message>
+    <message>
+        <source>%1 inserted at E %2, N %3 (%4).</source>
+        <translation>%1 inserida em E %2, N %3 (%4).</translation>
+    </message>
+    <message>
+        <source>coordinate system not informed</source>
+        <translation>sistema de coordenadas não informado</translation>
+    </message>
+    <message>
+        <source> Converted from another projection, with a deviation of up to %1 m.</source>
+        <translation> Convertida de outra projeção, com desvio de até %1 m.</translation>
+    </message>
 </context>
 <context>
     <name>ObjectViewer</name>
@@ -13317,6 +13681,14 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <translation>Vértice anterior</translation>
     </message>
     <message>
+        <source>Object Data</source>
+        <translation>Dados do Objeto</translation>
+    </message>
+    <message>
+        <source>Edit object data</source>
+        <translation>Editar dados do objeto</translation>
+    </message>
+    <message>
         <source>Plot style</source>
         <translation>Estilo de plotagem</translation>
     </message>
@@ -14097,6 +14469,10 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>Direction...</source>
         <translation>Direção...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 <context>
@@ -19177,10 +19553,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <translation>Título</translation>
     </message>
     <message>
-        <source>Surface profile</source>
-        <translation>Perfil do terreno</translation>
-    </message>
-    <message>
         <source>Surface profile name</source>
         <translation>Nome do perfil do terreno</translation>
     </message>
@@ -20737,6 +21109,136 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     <message>
         <source>the STEP module of Open CASCADE is not installed</source>
         <translation>o módulo de STEP do Open CASCADE não está instalado</translation>
+    </message>
+</context>
+<context>
+    <name>gis</name>
+    <message>
+        <source>this is not a GeoPackage with vector layers</source>
+        <translation>este não é um GeoPackage com camadas vetoriais</translation>
+    </message>
+    <message>
+        <source>nothing to export</source>
+        <translation>nada para exportar</translation>
+    </message>
+    <message>
+        <source>%1 is open in another program</source>
+        <translation>%1 está aberto em outro programa</translation>
+    </message>
+    <message>
+        <source>could not write the file</source>
+        <translation>não foi possível gravar o arquivo</translation>
+    </message>
+    <message>
+        <source>the TIFF file is damaged</source>
+        <translation>o arquivo TIFF está danificado</translation>
+    </message>
+    <message>
+        <source>this kind of TIFF compression or color is not supported</source>
+        <translation>este tipo de compressão ou de cor de TIFF não é aceito</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Imagens</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>file not found</source>
+        <translation>arquivo não encontrado</translation>
+    </message>
+    <message>
+        <source>unknown image format</source>
+        <translation>formato de imagem desconhecido</translation>
+    </message>
+    <message>
+        <source>not enough memory for this image</source>
+        <translation>memória insuficiente para esta imagem</translation>
+    </message>
+    <message>
+        <source>could not read the pixels of the image</source>
+        <translation>não foi possível ler os pixels da imagem</translation>
+    </message>
+    <message>
+        <source>canceled</source>
+        <translation>cancelado</translation>
+    </message>
+    <message>
+        <source>the conversion failed</source>
+        <translation>a conversão falhou</translation>
+    </message>
+    <message>
+        <source>%1 images are converted through QGIS, which was not found on this computer. Install QGIS (free) or save the image as GeoTIFF</source>
+        <translation>imagens %1 são convertidas pelo QGIS, que não foi encontrado neste computador. Instale o QGIS (gratuito) ou salve a imagem como GeoTIFF</translation>
+    </message>
+    <message>
+        <source>the Shapefile is empty or damaged</source>
+        <translation>o Shapefile está vazio ou danificado</translation>
+    </message>
+    <message>
+        <source>could not read the file</source>
+        <translation>não foi possível ler o arquivo</translation>
+    </message>
+    <message>
+        <source>this is not a Shapefile (.shp)</source>
+        <translation>este não é um Shapefile (.shp)</translation>
+    </message>
+    <message>
+        <source>too much data for one Shapefile (2 GB limit); use GeoPackage</source>
+        <translation>dados demais para um Shapefile (limite de 2 GB); use GeoPackage</translation>
+    </message>
+    <message>
+        <source>this is not a KML file</source>
+        <translation>este não é um arquivo KML</translation>
+    </message>
+    <message>
+        <source>could not read the KMZ file</source>
+        <translation>não foi possível ler o arquivo KMZ</translation>
+    </message>
+    <message>
+        <source>the KMZ file has no KML inside</source>
+        <translation>o arquivo KMZ não tem um KML dentro</translation>
+    </message>
+    <message>
+        <source>this is not a GeoJSON file</source>
+        <translation>este não é um arquivo GeoJSON</translation>
+    </message>
+    <message>
+        <source>this is not a GPX file</source>
+        <translation>este não é um arquivo GPX</translation>
+    </message>
+    <message>
+        <source>GIS files</source>
+        <translation>Arquivos de GIS</translation>
+    </message>
+    <message>
+        <source>Other formats, with QGIS installed</source>
+        <translation>Outros formatos, com o QGIS instalado</translation>
+    </message>
+    <message>
+        <source>the .shp file is missing</source>
+        <translation>falta o arquivo .shp</translation>
+    </message>
+    <message>
+        <source>this format is read through QGIS, which was not found on this computer. Install QGIS (free) or save the file as Shapefile or GeoPackage</source>
+        <translation>este formato é lido pelo QGIS, que não foi encontrado neste computador. Instale o QGIS (gratuito) ou salve o arquivo como Shapefile ou GeoPackage</translation>
+    </message>
+    <message>
+        <source>unknown file type: .%1</source>
+        <translation>tipo de arquivo desconhecido: .%1</translation>
+    </message>
+</context>
+<context>
+    <name>gis::TiffFile</name>
+    <message>
+        <source>this is not a TIFF image</source>
+        <translation>esta não é uma imagem TIFF</translation>
+    </message>
+    <message>
+        <source>the TIFF file is damaged</source>
+        <translation>o arquivo TIFF está danificado</translation>
     </message>
 </context>
 <context>
