@@ -37,6 +37,8 @@ const Spec kSpecs[] = {
     {"IM-TOPO-WDRP", 150, 25, QT_TRANSLATE_NOOP("layerstd", "Surface analysis: water drop paths")},
     {"IM-NODE", 82, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points")},
     {"IM-NODE-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Survey points: number, elevation and description")},
+    {"IM-SURV-TRAV", 30, 25, QT_TRANSLATE_NOOP("layerstd", "Survey: traverse lines")},
+    {"IM-SURV-STA", 30, 25, QT_TRANSLATE_NOOP("layerstd", "Survey: traverse stations")},
     // Via: planta
     {"IM-ROAD", 10, 35, QT_TRANSLATE_NOOP("layerstd", "Alignments")},
     {"IM-ROAD-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Alignments: stations and labels")},

@@ -15,6 +15,7 @@
 #include "SurfaceFlow.h"
 #include "DrawingView.h"
 #include "CivilAnnotations.h"
+#include "CivilGrading.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -187,6 +188,27 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
         }
         files.insert(file);
     }
+    // Gradings com superfície: a superfície do grading acompanha a feature line (e o terreno).
+    for (const auto& [file, xml] : std::map<QString, QByteArray>(civil)) {
+        grading::Grading g;
+        if (!grading::isGrading(xml) || !grading::gradingOf(xml, g) || g.resultSurface.isEmpty() || changes.count(g.resultSurface)
+            || !(files.count(file) || files.count(g.featureFile) || files.count(g.surfaceFile)))
+            continue;
+        const auto fit = civil.find(g.featureFile);
+        if (fit == civil.end())
+            continue;
+        const auto lines = grading::featureLinesOf(fit->second);
+        const grading::FeatureLine* base = grading::findLine(lines, g.featureName);
+        if (!base)
+            continue;
+        landxml::Tin ground;
+        const auto sit = civil.find(g.surfaceFile);
+        const bool hasGround = sit != civil.end() && landxml::tin(sit->second, ground);
+        const QByteArray sx = grading::resultSurfaceXml(g, grading::compute(g, *base, hasGround ? &ground : nullptr));
+        const auto old = civil.find(g.resultSurface);
+        civil[g.resultSurface] = old != civil.end() ? civilstyle::carry(old->second, sx) : sx;
+        files.insert(g.resultSurface);
+    }
     // Estilos mudaram: refaz os objetos dos tipos cujos estilos mudaram.
     if (const auto st = changes.find(civilstyle::kFile); st != changes.end()) {
         const auto before = civilstyle::load(&m_doc->civilData());
@@ -200,8 +222,11 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
             for (const civilstyle::LabelSlot& sl : k.labelSlots)
                 if (kinds.count(sl.labelKind))
                     kinds.insert(k.kind);
+        bool labelKinds = false;
+        for (const QString& k : kinds)
+            labelKinds = labelKinds || civilstyle::isLabelKind(k);
         for (const auto& [file, xml] : civil)
-            if (!civilstyle::isStylesFile(file) && kinds.count(civilstyle::kindOfItem(xml)))
+            if (!civilstyle::isStylesFile(file) && (kinds.count(civilstyle::kindOfItem(xml)) || (labelKinds && annotations::isLabels(xml))))
                 files.insert(file);
         // Componente que passou a aparecer: liga o layer dele (senão o estilo "não muda nada").
         std::set<QString> turnOn;
@@ -243,7 +268,7 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
     }
     // Rótulos avulsos e tabelas: refeitos quando o objeto a que se referem muda.
     for (const auto& [file, xml] : civil)
-        if (annotations::dependsOn(xml, files))
+        if (annotations::dependsOn(xml, files) || grading::dependsOn(xml, files))
             files.insert(file);
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
@@ -384,6 +409,16 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civAddTables();
     else if (is({"INQUIRYTOOL", "CONSULTAR"}))
         civInquiry();
+    else if (is({"CREATEFEATURELINES", "CRIARFEATURELINES"}))
+        civCreateFeatureLines();
+    else if (is({"EDITFEATURELINE", "EDITARFEATURELINE"}))
+        civEditFeatureLine();
+    else if (is({"GRADINGTOOLS", "TERRAPLENAGEM"}))
+        civGradingTools();
+    else if (is({"EDITGRADING", "EDITARTERRAPLENAGEM"}))
+        civEditGrading();
+    else if (is({"SURVEYTOOLS", "TOPOGRAFIA"}))
+        civSurveyTools();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))
