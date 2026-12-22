@@ -16,6 +16,7 @@
 #include "Icons.h"
 #include "Ribbon.h"
 #include "LandXml.h"
+#include "LinkedData.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -107,7 +108,12 @@ void MainWindow::importLandXml(QString path)
     std::set<QString> files;
     std::vector<EntityPtr> add;
     std::map<QString, int> count;
+    const linkeddata::Index links = linkeddata::load(civil);
     for (const landxml::Item& it : items) {
+        if (links.reference(it.file) && civil.count(it.file)) {
+            m_commandLine->print(tr("%1 not imported: it is a Linked Data reference in this drawing.").arg(it.name));
+            continue;
+        }
         civil[it.file] = it.xml;
         files.insert(it.file);
         ++count[it.kind];
@@ -337,6 +343,8 @@ void MainWindow::createCivil()
     });
     connect(m_prospector, &QWidget::customContextMenuRequested, this, [this](const QPoint& at) {
         QTreeWidgetItem* item = m_prospector->itemAt(at);
+        if (linkedMenu(item, m_prospector->viewport()->mapToGlobal(at)))
+            return;
         const QString key = item ? item->data(0, kKeyRole).toString() : QString();
         const QString file = item ? item->data(0, kFileRole).toString() : QString();
         if (key.isEmpty() && file.isEmpty())
@@ -365,6 +373,7 @@ void MainWindow::createCivil()
                 menu.addAction(tr("Edit Object Style..."), this, [this, file] { civObjectStyle(file, true); });
                 menu.addAction(tr("Edit Labels..."), this, [this, file] { civEditLabels(file); });
             }
+            linkedObjectMenu(menu, file);
             menu.addSeparator();
         }
         if (!file.isEmpty()) {
@@ -392,6 +401,7 @@ void MainWindow::createCivil()
     };
     connect(m_doc, &Document::changed, this, later);
     connect(m_doc, &Document::tablesChanged, this, later);
+    createLinkedData();
     refreshCivil();
 }
 
@@ -779,14 +789,9 @@ void MainWindow::refreshCivil()
                                            + miscAl->childCount()));
     pipeNets->setText(1, QString::number(networks->childCount()));
 
-    // Dados vinculados (Linked Data): objetos compartilhados com outros desenhos (ainda em construção).
-    auto* linked = new QTreeWidgetItem(m_prospector, {tr("Linked Data")});
-    linked->setIcon(0, Icons::get(QStringLiteral("civ_shortcut")));
-    linked->setFont(0, bold);
-    for (QTreeWidgetItem* c : {node(linked, tr("Surfaces"), "civ_surface"), node(linked, tr("Alignments"), "civ_alignment"),
-                               node(linked, tr("Pipe Networks"), "civ_pipes"), node(linked, tr("Pressure Networks"), "civ_pipes"),
-                               node(linked, tr("View Frame Groups"), "civ_profileview")})
-        finishCollection(c);
+    // Linked Data: objetos compartilhados com outros desenhos (MainWindowLinkedData.cpp).
+    fillLinkedTree();
+    QTreeWidgetItem* linked = m_prospector->topLevelItem(m_prospector->topLevelItemCount() - 1);
 
     // Volta o que estava aberto (na primeira vez: o desenho e os grupos com objetos).
     std::function<void(QTreeWidgetItem*, const QString&)> restore = [&](QTreeWidgetItem* it, const QString& path) {
@@ -920,7 +925,7 @@ bool MainWindow::isCivilPending(const QString& name) const
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATEFEATURELINES", "GRADINGTOOLS", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
         "CREATEPARCELBYLAYOUT", "CREATEPARCELFROMOBJECTS", "CREATESAMPLELINES", "CREATESECTIONVIEW", "CREATEMULTIPLESECTIONVIEW",
-        "SURVEYTOOLS", "CREATELINKEDDATA", "ADDLABELS", "ADDTABLES",
+        "SURVEYTOOLS", "ADDLABELS", "ADDTABLES",
         "EDITFEATURELINE", "EDITGRADING", "EDITPARCEL", "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "EDITSAMPLELINES", "EDITSECTIONVIEW", "ANALYZESURFACE",
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
@@ -1018,6 +1023,9 @@ void MainWindow::createCivilRibbon()
     import->addLarge(Icons::get(QStringLiteral("mapiinsert")), tr("Map Image"), tr("Insert georeferenced images at their coordinates: GeoTIFF, world file, ECW (MAPIINSERT)"), run("MAPIINSERT"));
     RibbonPanel* data = m_ribbon->addPanel(insert, tr("Linked Data"));
     data->addSmall(ic("civ_shortcut"), tr("Create Linked Data"), tr("Share objects with other drawings (CREATELINKEDDATA)"), run("CREATELINKEDDATA"));
+    data->addSmall(ic("civ_landxmlin"), tr("Create Reference"), tr("Bring shared objects to this drawing (CREATEREFERENCE)"), run("CREATEREFERENCE"));
+    data->addSmall(ic("civ_toolspace"), tr("Synchronize"), tr("Update the referenced objects (SYNCLINKEDDATA)"), run("SYNCLINKEDDATA"));
+    data->addSmall(ic("civ_folder"), tr("Project Folder"), tr("Folder shared by the team (SETPROJECTFOLDER)"), run("SETPROJECTFOLDER"));
     RibbonPanel* location = m_ribbon->addPanel(insert, tr("Location"));
     location->addLarge(ic("civ_geolocation"), tr("Set Location"), tr("Geographic location and map (GEOGRAPHICLOCATION)"), run("GEOGRAPHICLOCATION"));
     location->addSmall(ic("coordsys"), tr("Coordinate System"), tr("Drawing coordinate system (COORDSYS)"), run("COORDSYS"));

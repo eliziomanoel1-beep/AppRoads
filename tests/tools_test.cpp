@@ -25,6 +25,7 @@
 #include "../src/Im3d.h"
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
+#include "../src/LinkedData.h"
 #include "../src/CivilDesign.h"
 #include "../src/CivilStyles.h"
 #include "../src/Export3D.h"
@@ -4943,6 +4944,135 @@ int main(int argc, char* argv[])
         const QColor redLine = printed.pixelColor(95, 50), beside = printed.pixelColor(115, 50);
         CHECK(redLine.red() > 240 && redLine.green() < 40);
         CHECK(beside.green() > 240);
+        QDir(dir).removeRecursively();
+    }
+
+    // ---- Linked Data: publicar, referenciar, proteger e sincronizar pela pasta do projeto.
+    {
+        using namespace linkeddata;
+        const QString dir = QDir::tempPath() + QStringLiteral("/linkeddata_teste");
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir + QStringLiteral("/desenhos"));
+        QString err;
+        CHECK(!isProject(dir));
+        CHECK(createProject(dir, &err) && isProject(dir));
+        CHECK(QFileInfo(dir + QStringLiteral("/_LinkedData/Pressure Networks")).isDir() && QFileInfo(dir + QStringLiteral("/_LinkedData/View Frame Groups")).isDir());
+        CHECK(projectRoot(dir + QStringLiteral("/_LinkedData/")) == dir);
+        CHECK(!createProject(dir + QStringLiteral("/nada"), &err));
+
+        // Ana faz a superfície e o alinhamento com o greide.
+        const QString surfFile = QStringLiteral("Surface - TN.xml"), alFile = QStringLiteral("Alignment - Eixo.xml");
+        auto surface = [](double z) {
+            return civildesign::surfaceXml(civildesign::buildSurface(QStringLiteral("TN"), {{0, 0, z}, {100, 0, z}, {100, 100, z + 5}, {0, 100, z}}, 0));
+        };
+        civildesign::Alignment axis;
+        axis.name = QStringLiteral("Eixo");
+        axis.elems = civildesign::fromPIs({{0, 0}, {100, 50}}, {0, 0});
+        const QByteArray plain = civildesign::alignmentXml(axis);
+        const QByteArray graded = civildesign::withDesignProfile(plain, QStringLiteral("Greide"), {{0, 10, 0}, {100, 12, 0}});
+        Civil ana{{surfFile, surface(10)}, {alFile, graded}};
+        for (auto& [f, x] : ana)
+            CHECK(!landxml::entities(f, x).empty());
+        Index ia = load(ana);
+        ia.project = dir;
+        ia.publications = {{QStringLiteral("id-s"), surfFile}, {QStringLiteral("id-a"), alFile}};
+        ana[kFile] = save(ia);
+        CHECK(landxml::entities(kFile, ana[kFile], &ana).empty());
+        CHECK(load(ana).drawingId == ia.drawingId && load(ana).publications.size() == 2 && load(ana).project == dir);
+        const QString anaPath = dir + QStringLiteral("/desenhos/ana.im3d");
+        QFile af(anaPath);
+        CHECK(af.open(QIODevice::WriteOnly));
+        af.close();
+        PublishContext ctx{dir, anaPath, QStringLiteral("Ana > QA?>"), QString(), {}, {}};
+        CHECK(publish(ana, ia, ctx).created.isEmpty()); // só cria com Create Linked Data
+        ctx.create = {QStringLiteral("id-s"), QStringLiteral("id-a")};
+        CHECK(publish(ana, ia, ctx).created.size() == 2);
+        ctx.create.clear();
+        const PublishReport idle = publish(ana, ia, ctx); // salvou sem mudar
+        CHECK(idle.updated.isEmpty() && idle.created.isEmpty() && idle.errors.isEmpty());
+        std::vector<Shortcut> list = scan(dir);
+        CHECK(list.size() == 2 && find(list, QStringLiteral("id-s"))->rev == 1 && find(list, QStringLiteral("id-s"))->user == QStringLiteral("Ana > QA?>"));
+        CHECK(isSource(list[0], dir, anaPath) && !isSource(list[0], dir, dir + QStringLiteral("/desenhos/bia.im3d")));
+
+        // Bia referencia os dois, troca o estilo e faz um greide dela.
+        Shortcut sc;
+        QByteArray xml;
+        CHECK(read(find(list, QStringLiteral("id-a"))->path, sc, &xml, &err) && sc.name == QStringLiteral("Eixo"));
+        CHECK(fingerprint(xml) == fingerprint(graded) && fingerprint(xml) == sc.hash);
+        Index ib = load({});
+        ib.references = {{sc.id, sc.item, sc.rev, sc.hash, profileNames(xml)}};
+        Civil bia{{sc.item, xml}, {kFile, save(ib)}};
+        CHECK(load(bia).references[0].profiles == QStringList{QStringLiteral("Greide")});
+        civilstyle::ObjectStyle os;
+        os.style = QStringLiteral("Meu estilo");
+        Civil ch{{alFile, civilstyle::withObjectStyle(xml, os)}};
+        CHECK(guard(bia, ch).isEmpty());
+        ch = {{alFile, civildesign::withDesignProfile(ch[alFile], QStringLiteral("Greide Bia"), {{0, 11, 0}, {100, 11, 0}})}};
+        CHECK(guard(bia, ch).isEmpty());
+        bia[alFile] = ch[alFile];
+        ch = {{alFile, civildesign::withDesignProfile(bia[alFile], QStringLiteral("Greide"), {{0, 99, 0}, {100, 99, 0}})}};
+        CHECK(guard(bia, ch) == QStringList{QStringLiteral("Eixo")}); // o greide da Ana não
+        civildesign::Alignment other = axis;
+        other.staStart = 500;
+        ch = {{alFile, civildesign::alignmentXml(other, bia[alFile])}};
+        CHECK(guard(bia, ch).size() == 1);
+        other.name = QStringLiteral("Outro");
+        ch = {{alFile, QByteArray()}, {QStringLiteral("Alignment - Outro.xml"), civildesign::alignmentXml(other)}};
+        CHECK(guard(bia, ch).size() == 1); // nem mudar o nome
+        ch = {{alFile, QByteArray()}};
+        CHECK(guard(bia, ch).isEmpty() && load(ch).references.empty()); // tirar do desenho pode
+
+        // Ana muda o eixo e o greide e salva; Bia sincroniza e fica com o estilo e o greide dela.
+        axis.elems = civildesign::fromPIs({{0, 0}, {200, 50}}, {0, 0});
+        ana[alFile] = civildesign::withDesignProfile(civildesign::alignmentXml(axis), QStringLiteral("Greide"), {{0, 20, 0}, {200, 22, 0}});
+        CHECK(publish(ana, ia, ctx).updated == QStringList{QStringLiteral("Eixo")});
+        list = scan(dir, list);
+        const Shortcut* a2 = find(list, QStringLiteral("id-a"));
+        CHECK(a2 && a2->rev == 2 && a2->hash != ib.references[0].hash);
+        CHECK(read(a2->path, sc, &xml, &err));
+        const QByteArray synced = merged(bia[alFile], xml, ib.references[0]);
+        civildesign::Alignment got;
+        CHECK(civildesign::alignmentOf(synced, got) && near(got.length(), axis.length(), 1e-3));
+        const civildesign::Profiles pr = civildesign::profilesOf(synced);
+        CHECK(pr.design.size() == 2 && near(pr.design.at(QStringLiteral("Greide"))[0].z, 20) && near(pr.design.at(QStringLiteral("Greide Bia"))[0].z, 11));
+        CHECK(civilstyle::objectStyle(synced).style == QStringLiteral("Meu estilo"));
+        // Perfil com o mesmo nome nos dois lados: o da Bia ganha outro nome.
+        Reference bare = ib.references[0];
+        bare.profiles.clear();
+        QStringList renamed;
+        CHECK(civildesign::profilesOf(merged(graded, xml, bare, &renamed)).design.size() == 2 && renamed.size() == 1);
+
+        // Uma cópia do desenho não publica por cima do original; se o original sumiu, assume.
+        ana[surfFile] = surface(30);
+        PublishContext copy = ctx;
+        copy.drawingPath = dir + QStringLiteral("/desenhos/ana rev02.im3d");
+        CHECK(publish(ana, ia, copy).foreign.size() == 2);
+        CHECK(find(scan(dir), QStringLiteral("id-s"))->rev == 1);
+        QFile::rename(anaPath, dir + QStringLiteral("/desenhos/mudou.im3d"));
+        CHECK(publish(ana, ia, copy).updated.size() == 2);
+        CHECK(isSource(*find(scan(dir), QStringLiteral("id-s")), dir, copy.drawingPath));
+
+        // Mudou de nome no desenho: continua o mesmo objeto, com o arquivo novo.
+        const QString newFile = QStringLiteral("Surface - Terreno.xml");
+        ch = {{surfFile, QByteArray()}, {newFile, surface(30).replace("\"TN\"", "\"Terreno\"")}};
+        CHECK(guard(ana, ch).isEmpty() && ch.count(kFile));
+        ana.erase(surfFile);
+        for (const auto& [f, x] : ch)
+            if (!x.isEmpty())
+                ana[f] = x;
+        CHECK(publish(ana, load(ana), copy).updated == QStringList{QStringLiteral("Terreno")});
+        list = scan(dir);
+        CHECK(list.size() == 2 && find(list, QStringLiteral("id-s"))->item == newFile);
+        // Outro desenho com um objeto de mesmo nome não passa por cima.
+        CHECK(conflict(list, QStringLiteral("Surface"), newFile, QStringLiteral("x")) != nullptr);
+        Index ic = load({});
+        ic.publications = {{QStringLiteral("id-c"), newFile}};
+        PublishContext cc{dir, dir + QStringLiteral("/desenhos/c.im3d"), QStringLiteral("C"), QString(), {QStringLiteral("id-c")}, {}};
+        CHECK(publish({{newFile, surface(1)}}, ic, cc).errors.size() == 1);
+        // Apagado no original: marcado, mas o arquivo continua para quem usa.
+        ana.erase(newFile);
+        CHECK(publish(ana, load(ana), copy).missing.size() == 1);
+        CHECK(find(scan(dir), QStringLiteral("id-s"))->missing && read(find(scan(dir), QStringLiteral("id-s"))->path, sc, &xml, &err));
         QDir(dir).removeRecursively();
     }
 

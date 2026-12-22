@@ -12,6 +12,7 @@
 #include "Drainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
+#include "LinkedData.h"
 #include "ToolManager.h"
 
 #include <QApplication>
@@ -141,8 +142,15 @@ QString MainWindow::selectedCivilFile(const QString& kind) const
     return QString();
 }
 
-void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const QString& what, bool zoom)
+bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const QString& what, bool zoom)
 {
+    // Linked Data: o que é referência só muda no desenho de origem.
+    std::map<QString, QByteArray> changes = wanted;
+    if (const QStringList linked = linkeddata::guard(m_doc->civilData(), changes); !linked.isEmpty()) {
+        m_commandLine->print(tr("%1: not changed. %2 is a Linked Data reference: edit it in the original drawing, or use Promote to make it part of this one.")
+                                 .arg(what, linked.join(QStringLiteral(", "))));
+        return false;
+    }
     showDrawing();
     auto civil = m_doc->civilData();
     std::set<QString> files;
@@ -272,6 +280,7 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
     m_doc->endUndoGroup();
     if (zoom && box.minX <= box.maxX)
         m_view->zoomToBox(box);
+    return true;
 }
 
 bool MainWindow::civilCommand(const QString& name, const QString& args)
@@ -724,7 +733,8 @@ void MainWindow::civEditPoints()
             ++it;
     }
     if (!changes.empty())
-        applyCivil(changes, tr("Edit Points"), false);
+        if (!applyCivil(changes, tr("Edit Points"), false))
+            return;
     m_commandLine->print(tr("Points updated."));
 }
 
@@ -998,8 +1008,10 @@ void MainWindow::civEditSurface()
             changes[oldFile] = QByteArray();
         changes[newFile] = civilstyle::carry(m_doc->civilData().at(oldFile), surfaceXml(m));
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        applyCivil(changes, tr("Edit Surface"), false);
+        const bool done = applyCivil(changes, tr("Edit Surface"), false);
         QApplication::restoreOverrideCursor();
+        if (!done)
+            return;
         m_commandLine->print(tr("Surface \"%1\": %2 points, %3 triangles.").arg(m.name).arg(m.pts.size()).arg(m.tris.size()));
     };
     if (!removeWindow->isChecked()) {
@@ -1380,7 +1392,8 @@ void MainWindow::civEditAlignment()
         }
     }
     changes[newFile] = xml;
-    applyCivil(changes, tr("Edit Alignment"), false);
+    if (!applyCivil(changes, tr("Edit Alignment"), false))
+        return;
     m_commandLine->print(tr("Alignment \"%1\" updated: length %2 m.").arg(a.name, QString::number(a.length(), 'f', 3)));
 }
 
@@ -1447,7 +1460,8 @@ void MainWindow::civSurfaceProfile()
     QApplication::restoreOverrideCursor();
     if (made.isEmpty())
         return;
-    applyCivil({{file, xml}}, tr("Create Surface Profile"), false);
+    if (!applyCivil({{file, xml}}, tr("Create Surface Profile"), false))
+        return;
     m_commandLine->print(tr("Profile(s) created: %1.").arg(made.join(QStringLiteral(", "))));
     // Já existe vista para este alinhamento? Ela foi refeita. Senão, coloca uma nova.
     bool hasView = false;
@@ -1670,7 +1684,8 @@ void MainWindow::civProfileLayout()
         }
         st->pvis.front().len = st->pvis.back().len = 0;
         const QByteArray xml = withDesignProfile(m_doc->civilData().at(st->view.alignmentFile), st->name, st->pvis);
-        applyCivil({{st->view.alignmentFile, xml}}, tr("Create Design Profile"), false);
+        if (!applyCivil({{st->view.alignmentFile, xml}}, tr("Create Design Profile"), false))
+            return;
         m_commandLine->print(tr("Design profile \"%1\" created with %n PVI(s).", nullptr, int(st->pvis.size())).arg(st->name));
     };
     pick.preview = [st](const WorldPoint& cursor, std::vector<EntityPtr>& out) {
@@ -1783,7 +1798,8 @@ void MainWindow::civEditProfile()
     }
     pv.front().len = pv.back().len = 0;
     const QStringList d = which->currentData().toStringList();
-    applyCivil({{d.value(0), withDesignProfile(m_doc->civilData().at(d.value(0)), d.value(1), pv)}}, tr("Edit Profile"), false);
+    if (!applyCivil({{d.value(0), withDesignProfile(m_doc->civilData().at(d.value(0)), d.value(1), pv)}}, tr("Edit Profile"), false))
+        return;
     m_commandLine->print(tr("Profile \"%1\" updated.").arg(d.value(1)));
 }
 
