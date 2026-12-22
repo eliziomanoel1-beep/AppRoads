@@ -14104,7 +14104,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>style %1</source>
-        <translation type="unfinished">estilo %1</translation>
+        <translation>estilo %1</translation>
     </message>
 <message>
         <source>%1 stations</source>
