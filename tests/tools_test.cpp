@@ -9,6 +9,8 @@
 #include "../src/CivilGrading.h"
 #include "../src/CivilSurvey.h"
 #include "../src/CivilCorridor.h"
+#include "../src/CivilPipes.h"
+#include "../src/CivilQuantities.h"
 #include <limits>
 #include "../src/Gis.h"
 #include "../src/Calc.h"
@@ -5157,8 +5159,59 @@ int main(int argc, char* argv[])
                             && civilstyle::objectStyle(x).type == QStringLiteral("Curb Return");
                 }
                 CHECK(radii);
+                {
+                    std::map<QString, QByteArray> chk;
+                    for (const auto& [f, x] : crs)
+                        chk[f] = x;
+                    CHECK(quantities::designChecks(chk, quantities::Criteria()).empty()); // concordâncias: sem raio mínimo
+                }
                 co::Intersection inb;
                 CHECK(co::intersectionOf(co::intersectionXml(in), inb) && near(inb.radius, 10));
+                // Rede de tubulação no plano z = x/10: tampas pela superfície, cotas pelas regras.
+                pipes::Network pn;
+                pn.name = QStringLiteral("R1");
+                pn.surface = QStringLiteral("Surface - EG.xml");
+                for (int k = 0; k < 3; ++k)
+                    pn.structs.push_back({pn.nextStructureName(), {10.0 + 30 * k, 50}, 0, 0, 1.2});
+                pn.pipes.push_back({pn.nextPipeName(), QStringLiteral("MH 1"), QStringLiteral("MH 2")});
+                pn.pipes.push_back({pn.nextPipeName(), QStringLiteral("MH 2"), QStringLiteral("MH 3")});
+                CHECK(pn.structs[2].name == QStringLiteral("MH 3") && pn.pipes[1].name == QStringLiteral("P 2"));
+                CHECK(pipes::design(pn, &ct) == 3 && near(pn.structs[1].rim, 4, 1e-6));
+                CHECK(near(pn.pipes[0].inv0, -0.4, 1e-6) && near(pn.pipes[0].inv1, -0.55, 1e-6) && near(pn.pipes[1].inv0, -0.58, 1e-6)
+                      && near(pn.pipes[1].inv1, -0.73, 1e-6) && near(pn.structs[2].sump, -0.73, 1e-6));
+                CHECK(pipes::check(pn).size() == 1); // MH 3 com 7.73 m de profundidade
+                const QByteArray px = pipes::networkXml(pn);
+                pipes::Network pb;
+                CHECK(pipes::isNetwork(px) && pipes::networkOf(px, pb) && pb.autoDesign && pb.surface == pn.surface && pb.pipes.size() == 2
+                      && near(pb.pipes[1].inv1, -0.73, 1e-6) && near(pb.pipes[0].dia, 0.4, 1e-9) && near(pb.structs[0].c.x, 10, 1e-6));
+                CHECK(landxml::kindOf(px) == QStringLiteral("PipeNetwork") && landxml::entities(pipes::networkFile(pn.name), px).size() == 5);
+                pb.autoDesign = false;
+                pb.pipes[0].inv1 = 2; // digitada: fica, e o tubo passa a subir
+                pipes::design(pb, nullptr);
+                CHECK(near(pb.pipes[0].inv1, 2) && pipes::check(pb).size() == 2); // subindo + profundidade
+                // Quantitativos: dois planos (z = 0 e z = 2) sobre 100 x 100 m.
+                landxml::Tin q0, q2;
+                for (landxml::Tin* t : {&q0, &q2}) {
+                    const double z = t == &q0 ? 0 : 2;
+                    t->v = {{0, 0, z}, {100, 0, z}, {100, 100, z}, {0, 100, z}};
+                    t->t = {{0, 1, 2}, {0, 2, 3}};
+                }
+                const quantities::Volume qv = quantities::surfaceVolume(q0, q2, 1, 1.25);
+                CHECK(near(qv.fill, 25000, 1) && near(qv.cut, 0) && near(qv.area, 10000, 1));
+                CHECK(near(quantities::surfaceVolume(q2, q0).cut, 20000, 1));
+                corridor::Result qr;
+                qr.sections.resize(2);
+                qr.sections[1].sta = 20;
+                qr.sections[0].cut = 10;
+                qr.sections[1].cut = 30;
+                qr.sections[1].fill = 10;
+                const auto mat = quantities::materials(qr, 1.5);
+                CHECK(mat.size() == 2 && near(mat[1].cutVol, 400) && near(mat[1].fillVol, 100) && near(mat[1].mass, 250));
+                CHECK(near(quantities::stoppingSight(80), 139.66, 0.01) && near(quantities::minKCrest(80), 47.34, 0.01));
+                const auto qt = quantities::takeoff({{pipes::networkFile(pn.name), px}});
+                CHECK(qt.size() == 3 && qt[0].category == QStringLiteral("Pipes") && near(qt[0].quantity, 60, 1e-6));
+                quantities::Criteria qc;
+                CHECK(quantities::designChecks({{pipes::networkFile(pn.name), px}}, qc).size() == 1);
             }
         }
         std::vector<WorldPoint> pis;

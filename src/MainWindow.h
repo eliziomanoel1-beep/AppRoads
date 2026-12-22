@@ -28,6 +28,7 @@ class QDoubleSpinBox;
 class QCheckBox;
 class QDockWidget;
 class QLabel;
+class QTableWidget;
 namespace sections {
 struct Group;
 }
@@ -60,6 +61,9 @@ struct Shortcut;
 
 namespace grading {
 struct Grading;
+}
+namespace pipes {
+struct Network;
 }
 namespace corridor {
 struct Assembly;
@@ -526,6 +530,18 @@ private:
     void civApplyIntersection(corridor::Intersection in, const QString& oldFile, const QString& what);
     void civCreateIntersection();
     void civEditIntersection();
+    bool civNetworkDialog(pipes::Network& n, const QString& title, bool full, bool* layout);
+    bool civApplyNetwork(pipes::Network n, const QString& oldFile, const QString& what);
+    void civLayoutNetwork(const pipes::Network& start, const QString& oldFile);
+    void civCreateNetwork();
+    void civEditNetwork();
+    void civExportTable(QTableWidget* t, const QString& suggested);
+    void civShowTable(const QString& title, const QStringList& headers, const std::vector<QStringList>& rows, const QString& note,
+                      const QString& csvName);
+    void civVolumesDashboard();
+    void civComputeMaterials();
+    void civQuantityTakeoff();
+    void civDesignChecks();
     // Poligonal e irradiações (MainWindowSurvey.cpp).
     void civSurveyTools();
     void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);
