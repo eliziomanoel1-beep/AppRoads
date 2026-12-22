@@ -2,6 +2,7 @@
 
 #include "CivilEntity.h"
 #include "Drainage.h"
+#include "DrainageCatchment.h"
 #include "SurfaceDrainage.h"
 #include "CivilDesign.h"
 #include "CivilStyles.h"
@@ -1555,7 +1556,7 @@ QByteArray merge(const std::vector<QByteArray>& items)
             }
             if (kHeader.contains(c.tagName()) || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
                 || c.tagName() == QLatin1String("InfoModelSampleLines") || c.tagName() == QLatin1String("InfoModelLabels")
-                || c.tagName() == QLatin1String("InfoModelTable") || c.tagName() == QLatin1String("InfoModelGrading")
+                || c.tagName() == QLatin1String("InfoModelTable") || c.tagName() == QLatin1String("InfoModelCatchments") || c.tagName() == QLatin1String("InfoModelGrading")
                 || c.tagName() == QLatin1String("InfoModelSurvey") || c.tagName() == QLatin1String("InfoModelAssembly")
                 || c.tagName() == QLatin1String("InfoModelCorridor") || c.tagName() == QLatin1String("InfoModelSuperelevation")
                 || c.tagName() == QLatin1String("InfoModelIntersection"))
@@ -1626,6 +1627,8 @@ static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, 
             out.push_back(c);
         return out;
     }
+    if (drainage::isCatchments(xml))
+        return drainage::catchmentEntities(file, xml, civil);
     if (drainage::isSections(xml))
         return drainage::sectionEntities(file, xml, civil);
     if (sections::isGroup(xml))

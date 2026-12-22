@@ -3,6 +3,7 @@
 
 #include <QDomDocument>
 #include "../src/CivilSections.h"
+#include "../src/DrainageCatchment.h"
 #include "../src/SurfaceAnalysis.h"
 #include "../src/CivilAnnotations.h"
 #include "../src/CivilGrading.h"
@@ -4777,6 +4778,31 @@ int main(int argc, char* argv[])
                     CHECK(hatch && areaInfo);
                 }
             }
+        }
+        // Bacias: quadrado de 1 km (1 km²), talvegue de 1 km de 150 a 100 m (desnível 50 m) -> Kirpich.
+        {
+            drainage::Catchment b;
+            b.name = QStringLiteral("B-01");
+            b.boundary = {{0, 0}, {1000, 0}, {1000, 1000}, {0, 1000}};
+            std::vector<std::vector<WorldPoint>> lines = {{{500, 950}, {500, 50}}, {{5000, 5000}, {5100, 5000}}};
+            std::vector<std::vector<double>> zs = {{100, 150}, {}};
+            std::vector<drainage::Catchment> basins{b};
+            drainage::assignTalwegs(basins, lines, zs);
+            CHECK(basins[0].talweg.size() == 2 && near(basins[0].talwegZ.back(), 100) && near(basins[0].talweg.back().y, 950)); // termina no exutório
+            const drainage::CatchmentData d = drainage::catchmentData(basins[0], nullptr);
+            CHECK(near(d.area, 1e6) && near(d.perimeter, 4000) && near(d.talwegLength, 900) && d.hasDrop && near(d.drop(), 50));
+            CHECK(near(d.tcKirpich(), 57.0 * std::pow(0.9 * 0.9 * 0.9 / 50.0, 0.385), 1e-6) && near(d.compactness(), 0.28 * 4000 / 1000));
+            drainage::CatchmentSet cs;
+            cs.name = QStringLiteral("Bacias");
+            cs.basins = basins;
+            cs.basins[0].attributes[QStringLiteral("NOME")] = QStringLiteral("Bacia 1");
+            const QByteArray cx = drainage::catchmentsToXml(cs);
+            drainage::CatchmentSet back;
+            CHECK(drainage::isCatchments(cx) && drainage::catchmentsFromXml(cx, back) && back.basins.size() == 1 && back.basins[0].talwegZ.size() == 2
+                  && back.basins[0].attributes[QStringLiteral("NOME")] == QStringLiteral("Bacia 1"));
+            const auto ce = landxml::entities(drainage::catchmentsFile(cs), cx);
+            CHECK(ce.size() == 1 && static_cast<const CivilEntity&>(*ce[0]).name == QStringLiteral("B-01"));
+            CHECK(!landxml::merge({cx}).contains("InfoModelCatchments"));
         }
         // Área entre o terreno (cota 102) e um canal de 100 a 101 em 10 m: 1,5 m de média -> 15 m².
         {

@@ -8,6 +8,8 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
+#include "DrainageCatchment.h"
+#include "Gis.h"
 #include "DrawingView.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
@@ -23,6 +25,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -140,6 +143,10 @@ bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
         culvertSections();
         return true;
     }
+    if (name == QLatin1String("CREATECATCHMENT") || name == QLatin1String("BACIAS") || name == QLatin1String("CATCHMENTS")) {
+        importCatchments();
+        return true;
+    }
     if (name == QLatin1String("CULVERTEXCAVATION") || name == QLatin1String("ESCAVACAOBUEIRO")) {
         culvertExcavation();
         return true;
@@ -211,6 +218,10 @@ bool MainWindow::runDrainageCommand(const QString& name, const QString& args)
             return true;
         }
         culvertDialog(nullptr, ids.front(), false);
+    } else if (name == QLatin1String("CULVERTHEADWALL") || name == QLatin1String("BOCABUEIRO")) {
+        culvertParts(true);
+    } else if (name == QLatin1String("CULVERTBEDDING") || name == QLatin1String("BERCOBUEIRO")) {
+        culvertParts(false);
     } else if (name == QLatin1String("CULVERTCHECK") || name == QLatin1String("VERIFICARBUEIROS")) {
         culvertCheck();
     } else if (name == QLatin1String("CULVERTSCHEDULE") || name == QLatin1String("NOTABUEIROS")) {
@@ -1771,5 +1782,227 @@ void MainWindow::culvertExcavation()
         out.push_back(pl);
     };
     m_tools->startCivilPick(std::move(pick));
+}
+
+// Bacias de contribuição: importa as bacias (polígonos) e os talvegues (linhas) de shapefile ou outro
+// vetor do GIS e faz os objetos de bacia (área, talvegue, desnível, declividade, índices, tc).
+void MainWindow::importCatchments()
+{
+    const auto surfaces = civilItems(m_doc->civilData(), QStringLiteral("Surface"));
+    QDialog dlg(this);
+    dlg.setWindowTitle(Dr::tr("Catchments"));
+    auto* form = new QFormLayout;
+    auto* name = new QLineEdit(Dr::tr("Basins"), &dlg);
+    auto fileRow = [&](QLineEdit*& edit) {
+        auto* row = new QHBoxLayout;
+        edit = new QLineEdit(&dlg);
+        auto* browse = new QPushButton(Dr::tr("Browse..."), &dlg);
+        row->addWidget(edit, 1);
+        row->addWidget(browse);
+        connect(browse, &QPushButton::clicked, &dlg, [edit, &dlg] {
+            const QString p = QFileDialog::getOpenFileName(&dlg, Dr::tr("Choose the file"), QSettings().value(QStringLiteral("lastFolder")).toString(), gis::vectorFilter());
+            if (!p.isEmpty())
+                edit->setText(p);
+        });
+        return row;
+    };
+    QLineEdit *basinsPath = nullptr, *talwegPath = nullptr;
+    form->addRow(Dr::tr("Name:"), name);
+    form->addRow(Dr::tr("Basins (polygons):"), fileRow(basinsPath));
+    form->addRow(Dr::tr("Talwegs (lines, optional):"), fileRow(talwegPath));
+    auto* nameField = new QComboBox(&dlg);
+    nameField->addItem(Dr::tr("(numbered: B-01, B-02...)"), -1);
+    form->addRow(Dr::tr("Basin name field:"), nameField);
+    auto* surf = new QComboBox(&dlg);
+    surf->addItem(Dr::tr("(elevations of the talweg file)"), QString());
+    for (const auto& [f, n] : surfaces)
+        surf->addItem(n, f);
+    for (int i = 0; i < surf->count(); ++i)
+        if (surf->itemText(i).contains(QStringLiteral("TN"), Qt::CaseInsensitive))
+            surf->setCurrentIndex(i);
+    form->addRow(Dr::tr("Ground surface (talweg drop):"), surf);
+    auto sets = std::make_shared<std::vector<gis::FeatureSet>>();
+    connect(basinsPath, &QLineEdit::textChanged, &dlg, [sets, nameField](const QString& p) {
+        sets->clear();
+        nameField->clear();
+        nameField->addItem(Dr::tr("(numbered: B-01, B-02...)"), -1);
+        QString err;
+        if (!QFileInfo::exists(p) || !gis::readVector(p, *sets, &err) || sets->empty())
+            return;
+        int guess = -1;
+        for (int i = 0; i < int(sets->front().fields.size()); ++i) {
+            const QString f = sets->front().fields[size_t(i)].name;
+            nameField->addItem(f, i);
+            const QString l = f.toLower();
+            if (guess < 0 && (l.contains(QStringLiteral("nome")) || l.contains(QStringLiteral("name")) || l.contains(QStringLiteral("bacia")) || l == QLatin1String("id")))
+                guess = i + 1;
+        }
+        if (guess > 0)
+            nameField->setCurrentIndex(guess);
+    });
+    auto* note = new QLabel(Dr::tr("Each talweg goes to the basin that contains it (the longest one stays). Files in another coordinate system "
+                                   "are converted to the drawing's."),
+                            &dlg);
+    note->setWordWrap(true);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    auto* lay = new QVBoxLayout(&dlg);
+    lay->addLayout(form);
+    lay->addWidget(note);
+    lay->addWidget(buttons);
+    dlg.resize(560, dlg.sizeHint().height());
+    if (dlg.exec() != QDialog::Accepted || basinsPath->text().isEmpty())
+        return;
+
+    geo::CoordSystem drawingCs;
+    const bool hasCs = geo::CoordSystem::fromKey(m_doc->coordSystem(), drawingCs);
+    auto toDrawing = [&](const gis::FeatureSet& set, const gis::Vertex& v) {
+        if (hasCs && set.crs.kind != gis::Crs::Kind::Unknown)
+            return gis::toDrawing(set.crs, drawingCs, {v.x, v.y});
+        return WorldPoint{v.x, v.y};
+    };
+    QString err;
+    std::vector<gis::FeatureSet> basinSets;
+    if (!gis::readVector(basinsPath->text(), basinSets, &err) || basinSets.empty()) {
+        m_commandLine->print(Dr::tr("Could not read %1: %2").arg(QDir::toNativeSeparators(basinsPath->text()), err));
+        return;
+    }
+    drainage::CatchmentSet cs;
+    cs.name = name->text().trimmed().isEmpty() ? Dr::tr("Basins") : name->text().trimmed();
+    cs.surfaceFile = surf->currentData().toString();
+    const int nf = nameField->currentData().toInt();
+    for (const gis::FeatureSet& set : basinSets)
+        for (const gis::Feature& f : set.features) {
+            if (f.geometry != gis::Geometry::Polygon)
+                continue;
+            for (const gis::Part& part : f.parts) {
+                if (part.hole || part.points.size() < 3)
+                    continue;
+                drainage::Catchment b;
+                for (const gis::Vertex& v : part.points)
+                    b.boundary.push_back(toDrawing(set, v));
+                for (size_t i = 0; i < set.fields.size() && i < f.values.size(); ++i)
+                    b.attributes[set.fields[i].name] = f.values[i];
+                b.name = nf >= 0 && size_t(nf) < f.values.size() && !f.values[size_t(nf)].trimmed().isEmpty()
+                             ? f.values[size_t(nf)].trimmed()
+                             : QStringLiteral("B-%1").arg(cs.basins.size() + 1, 2, 10, QLatin1Char('0'));
+                cs.basins.push_back(std::move(b));
+            }
+        }
+    if (cs.basins.empty()) {
+        m_commandLine->print(Dr::tr("%1 has no polygons (basins).").arg(QDir::toNativeSeparators(basinsPath->text())));
+        return;
+    }
+    int talwegs = 0;
+    if (!talwegPath->text().isEmpty()) {
+        std::vector<gis::FeatureSet> tsets;
+        if (!gis::readVector(talwegPath->text(), tsets, &err)) {
+            m_commandLine->print(Dr::tr("Could not read %1: %2").arg(QDir::toNativeSeparators(talwegPath->text()), err));
+        } else {
+            std::vector<std::vector<WorldPoint>> lines;
+            std::vector<std::vector<double>> zs;
+            for (const gis::FeatureSet& set : tsets)
+                for (const gis::Feature& f : set.features) {
+                    if (f.geometry != gis::Geometry::Line)
+                        continue;
+                    for (const gis::Part& part : f.parts) {
+                        std::vector<WorldPoint> l;
+                        std::vector<double> z;
+                        for (const gis::Vertex& v : part.points) {
+                            l.push_back(toDrawing(set, v));
+                            z.push_back(v.z);
+                        }
+                        if (!set.hasZ)
+                            z.clear();
+                        lines.push_back(std::move(l));
+                        zs.push_back(std::move(z));
+                    }
+                }
+            drainage::assignTalwegs(cs.basins, lines, zs);
+            for (const auto& b : cs.basins)
+                talwegs += b.talweg.size() >= 2;
+        }
+    }
+    applyCivil({{drainage::catchmentsFile(cs), drainage::catchmentsToXml(cs)}}, Dr::tr("Catchments"), false);
+    m_commandLine->print(Dr::tr("Catchments \"%1\": %2 basin(s), %3 with talweg. Select a basin to see its area, talweg and time of concentration.")
+                             .arg(cs.name)
+                             .arg(cs.basins.size())
+                             .arg(talwegs));
+}
+
+// Bocas (BNAR/BNAA/BEAA) ou berço (concreto/granular, aterro/vala) dos bueiros selecionados (ou de um
+// bueiro clicado): troca só essa parte, com as verificações e o desenho refeitos.
+void MainWindow::culvertParts(bool heads)
+{
+    const QString what = heads ? Dr::tr("Headwalls") : Dr::tr("Bedding");
+    auto run = [this, heads, what](const std::vector<quint64>& ids) {
+        std::vector<std::pair<drainage::Culvert, QString>> list;
+        const auto& civil = m_doc->civilData();
+        for (quint64 id : ids) {
+            const Entity* e = m_doc->entity(id).get();
+            if (!e || e->type() != EntityType::Civil || static_cast<const CivilEntity*>(e)->kind != CivilEntity::Kind::Culvert)
+                continue;
+            const QString file = static_cast<const CivilEntity*>(e)->file;
+            drainage::Culvert c;
+            if (const auto it = civil.find(file); it != civil.end() && drainage::fromXml(it->second, c))
+                list.push_back({c, file});
+        }
+        if (list.empty()) {
+            m_commandLine->print(Dr::tr("%1: that is not a culvert.").arg(what));
+            return;
+        }
+        const drainage::Culvert& first = list.front().first;
+        QDialog dlg(this);
+        dlg.setWindowTitle(list.size() == 1 ? QStringLiteral("%1 - %2").arg(what, first.name) : Dr::tr("%1 - %2 culverts").arg(what).arg(list.size()));
+        auto* form = new QFormLayout;
+        auto* a = new QComboBox(&dlg);
+        auto* b = new QComboBox(&dlg);
+        if (heads) {
+            fillHeads(a, first.inletHead);
+            fillHeads(b, first.outletHead);
+            form->addRow(Dr::tr("Inlet headwall (upstream):"), a);
+            form->addRow(Dr::tr("Outlet headwall (downstream):"), b);
+        } else {
+            a->addItem(Dr::tr("Concrete fck 20 MPa"), QStringLiteral("concrete"));
+            a->addItem(Dr::tr("Granular (crushed stone 1 or sand)"), QStringLiteral("granular"));
+            a->setCurrentIndex(std::max(0, a->findData(first.bedding)));
+            b->addItem(Dr::tr("Embankment"), QStringLiteral("embankment"));
+            b->addItem(Dr::tr("Trench"), QStringLiteral("trench"));
+            b->setCurrentIndex(std::max(0, b->findData(first.install)));
+            form->addRow(Dr::tr("Bedding (album drawing 6.1):"), a);
+            form->addRow(Dr::tr("Installation:"), b);
+        }
+        auto* note = new QLabel(heads ? Dr::tr("Skewed culverts fit better with BEAA (headwall parallel to the road). Box culverts use the BNAA of chapter 7.")
+                                      : Dr::tr("Box culverts have no bedding (bottom slab); they keep theirs."),
+                                &dlg);
+        note->setWordWrap(true);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        auto* lay = new QVBoxLayout(&dlg);
+        lay->addLayout(form);
+        lay->addWidget(note);
+        lay->addWidget(buttons);
+        if (dlg.exec() != QDialog::Accepted)
+            return;
+        for (auto& [c, file] : list) {
+            if (heads) {
+                c.inletHead = a->currentData().toString();
+                c.outletHead = b->currentData().toString();
+            } else if (!c.isBox()) {
+                c.bedding = a->currentData().toString();
+                c.install = b->currentData().toString();
+            }
+            saveCulvert(c, file, what);
+        }
+        m_commandLine->print(Dr::tr("%1: %2 culvert(s) updated.").arg(what).arg(list.size()));
+    };
+    const std::vector<quint64> sel = selectedCulverts();
+    if (!sel.empty()) {
+        run(sel);
+        return;
+    }
+    m_tools->startPickObject(Dr::tr("Select a culvert:"), [run](quint64 id) { run({id}); });
 }
 

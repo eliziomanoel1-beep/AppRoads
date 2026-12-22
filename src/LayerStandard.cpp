@@ -84,6 +84,8 @@ const Spec kSpecs[] = {
     {"IM-DRAI-DTCH-STON", 252, 18, QT_TRANSLATE_NOOP("layerstd", "Surface drainage: stones (3D)")},
     {"IM-DRAI-INLT", 150, 30, QT_TRANSLATE_NOOP("layerstd", "Inlets and catch boxes")},
     {"IM-DRAI-CTCH", 171, 30, QT_TRANSLATE_NOOP("layerstd", "Catchment areas")},
+    {"IM-DRAI-CTCH-TALW", 5, 30, QT_TRANSLATE_NOOP("layerstd", "Catchments: talwegs")},
+    {"IM-DRAI-CTCH-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Catchments: labels")},
     // Redes
     {"IM-UTIL-PIPE", 191, 35, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: pipes")},
     {"IM-UTIL-PIPE-TEXT", 7, 18, QT_TRANSLATE_NOOP("layerstd", "Pipe networks: pipe labels")},

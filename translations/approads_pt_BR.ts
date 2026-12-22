@@ -23937,35 +23937,131 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Channel Excavation</source>
-        <translation type="unfinished" />
+        <translation>Escavação do Canal</translation>
     </message>
     <message>
         <source>Draw the grade of the inlet/outlet channel in a culvert section view: the excavation between the ground and that grade is hatched light brown, with its area (CULVERTEXCAVATION)</source>
-        <translation type="unfinished" />
+        <translation>Desenhe o greide do canal de entrada/saída na vista da seção do bueiro: a escavação entre o terreno e esse greide sai hachurada em marrom-claro, com a área (CULVERTEXCAVATION)</translation>
     </message>
     <message>
         <source>CULVERTEXCAVATION: there are no culvert section views. Create them first (CULVERTSECTIONS).</source>
-        <translation type="unfinished" />
+        <translation>CULVERTEXCAVATION: não há vistas de seção de bueiros. Crie-as antes (CULVERTSECTIONS).</translation>
     </message>
     <message>
         <source>Click inside the section view whose channel you want to remove:</source>
-        <translation type="unfinished" />
+        <translation>Clique dentro da vista da seção cujo canal você quer remover:</translation>
     </message>
     <message>
         <source>Click the first point of the channel grade inside a culvert section view, or [Remove]:</source>
-        <translation type="unfinished" />
+        <translation>Clique o primeiro ponto do greide do canal dentro de uma vista de seção de bueiro, ou [Remover]:</translation>
     </message>
     <message>
         <source>Next point of the channel grade (Enter to finish, %1 point(s)):</source>
-        <translation type="unfinished" />
+        <translation>Próximo ponto do greide do canal (Enter para terminar, %1 ponto(s)):</translation>
     </message>
     <message>
         <source>That point is not inside a culvert section view.</source>
-        <translation type="unfinished" />
+        <translation>Esse ponto não está dentro de uma vista de seção de bueiro.</translation>
     </message>
     <message>
         <source>Channel grade saved for %1: the excavation follows the ground and the culvert.</source>
-        <translation type="unfinished" />
+        <translation>Greide do canal gravado para %1: a escavação acompanha o terreno e o bueiro.</translation>
+    </message>
+    <message>
+        <source>Catchments</source>
+        <translation>Bacias</translation>
+    </message>
+    <message>
+        <source>Import basins and talwegs from a shapefile (or other vector file) as catchment objects: area, talweg length, drop, slope, shape indices and time of concentration (CREATECATCHMENT)</source>
+        <translation>Importa bacias e talvegues de shapefile (ou outro vetor) como objetos de bacia: área, comprimento do talvegue, desnível, declividade, índices de forma e tempo de concentração (CREATECATCHMENT)</translation>
+    </message>
+    <message>
+        <source>Basins</source>
+        <translation>Bacias</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Procurar...</translation>
+    </message>
+    <message>
+        <source>Choose the file</source>
+        <translation>Escolha o arquivo</translation>
+    </message>
+    <message>
+        <source>Basins (polygons):</source>
+        <translation>Bacias (polígonos):</translation>
+    </message>
+    <message>
+        <source>Talwegs (lines, optional):</source>
+        <translation>Talvegues (linhas, opcional):</translation>
+    </message>
+    <message>
+        <source>(numbered: B-01, B-02...)</source>
+        <translation>(numeradas: B-01, B-02...)</translation>
+    </message>
+    <message>
+        <source>Basin name field:</source>
+        <translation>Campo do nome da bacia:</translation>
+    </message>
+    <message>
+        <source>(elevations of the talweg file)</source>
+        <translation>(cotas do arquivo dos talvegues)</translation>
+    </message>
+    <message>
+        <source>Ground surface (talweg drop):</source>
+        <translation>Superfície do terreno (desnível do talvegue):</translation>
+    </message>
+    <message>
+        <source>Each talweg goes to the basin that contains it (the longest one stays). Files in another coordinate system are converted to the drawing's.</source>
+        <translation>Cada talvegue vai para a bacia que o contém (fica o mais longo). Arquivos em outro sistema de coordenadas são convertidos para o do desenho.</translation>
+    </message>
+    <message>
+        <source>Could not read %1: %2</source>
+        <translation>Não foi possível ler %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 has no polygons (basins).</source>
+        <translation>%1 não tem polígonos (bacias).</translation>
+    </message>
+    <message>
+        <source>Catchments "%1": %2 basin(s), %3 with talweg. Select a basin to see its area, talweg and time of concentration.</source>
+        <translation>Bacias "%1": %2 bacia(s), %3 com talvegue. Selecione uma bacia para ver a área, o talvegue e o tempo de concentração.</translation>
+    </message>
+    <message>
+        <source>%1: that is not a culvert.</source>
+        <translation>%1: isso não é um bueiro.</translation>
+    </message>
+    <message>
+        <source>%1 - %2 culverts</source>
+        <translation>%1 - %2 bueiros</translation>
+    </message>
+    <message>
+        <source>Inlet headwall (upstream):</source>
+        <translation>Boca de montante:</translation>
+    </message>
+    <message>
+        <source>Outlet headwall (downstream):</source>
+        <translation>Boca de jusante:</translation>
+    </message>
+    <message>
+        <source>Bedding (album drawing 6.1):</source>
+        <translation>Berço (desenho 6.1 do álbum):</translation>
+    </message>
+    <message>
+        <source>Skewed culverts fit better with BEAA (headwall parallel to the road). Box culverts use the BNAA of chapter 7.</source>
+        <translation>Bueiros esconsos ficam melhor com BEAA (testa paralela à rodovia). Celulares usam a BNAA do capítulo 7.</translation>
+    </message>
+    <message>
+        <source>Box culverts have no bedding (bottom slab); they keep theirs.</source>
+        <translation>Bueiros celulares não têm berço (laje de fundo); ficam como estão.</translation>
+    </message>
+    <message>
+        <source>%1: %2 culvert(s) updated.</source>
+        <translation>%1: %2 bueiro(s) atualizado(s).</translation>
+    </message>
+    <message>
+        <source>Select a culvert:</source>
+        <translation>Selecione um bueiro:</translation>
     </message>
 </context>
 <context>
@@ -24918,7 +25014,15 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Culvert sections: channel excavation</source>
-        <translation type="unfinished" />
+        <translation>Seções de bueiros: escavação do canal</translation>
+    </message>
+    <message>
+        <source>Catchments: talwegs</source>
+        <translation>Bacias: talvegues</translation>
+    </message>
+    <message>
+        <source>Catchments: labels</source>
+        <translation>Bacias: rótulos</translation>
     </message>
 </context>
 <context>

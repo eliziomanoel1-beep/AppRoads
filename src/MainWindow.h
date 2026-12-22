@@ -414,6 +414,8 @@ private:
     void culvertStudy();
     void culvertSections();
     void culvertExcavation();
+    void importCatchments();
+    void culvertParts(bool heads);
     std::vector<quint64> selectedCulverts() const;
     std::vector<std::pair<quint64, drainage::Culvert>> culverts(bool selectedOnly) const;
     void culvertCheck();

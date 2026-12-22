@@ -960,9 +960,9 @@ bool MainWindow::isCivilPending(const QString& name) const
 {
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
-        "CREATENETWORK", "EDITNETWORK", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT", "QUANTITYTAKEOFF",
+        "CREATENETWORK", "EDITNETWORK", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "QUANTITYTAKEOFF",
         // Drenagem (DNIT IPR-736)
-        "CULVERTHEADWALL", "CULVERTBEDDING"};
+        };
     return pending.contains(name);
 }
 
@@ -1186,6 +1186,10 @@ void MainWindow::createCivilRibbon()
     drHydro->addLarge(ic("civ_culvertstudy"), DrainageText::tr("Culvert Study"),
                       DrainageText::tr("Study table: one row per outlet station with the basin flow; computes TR (IN DNIT 08/2026), indicates the culvert and places it. Imports/exports XLSX (CULVERTSTUDY)"),
                       run("CULVERTSTUDY"));
+    drHydro->addLarge(ic("civ_hydrology"), DrainageText::tr("Catchments"),
+                      DrainageText::tr("Import basins and talwegs from a shapefile (or other vector file) as catchment objects: area, "
+                                       "talweg length, drop, slope, shape indices and time of concentration (CREATECATCHMENT)"),
+                      run("CREATECATCHMENT"));
     drHydro->addLarge(ic("civ_culvertsize"), DrainageText::tr("Size by Flow"),
                       DrainageText::tr("Places one culvert from the design flow: lists every pipe and box that meets and indicates the lowest one (CULVERTSIZE)"),
                       run("CULVERTSIZE"));
