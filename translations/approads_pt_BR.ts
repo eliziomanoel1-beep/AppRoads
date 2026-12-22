@@ -20619,6 +20619,46 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <source>* No album culvert meets the cover or the freeboard here: the one indicated carries the flow; raise the grade or lower the culvert.</source>
         <translation>* Nenhum bueiro do álbum atende o recobrimento ou a borda livre aqui: o indicado dá a vazão; suba o greide ou rebaixe o bueiro.</translation>
     </message>
+    <message>
+        <source>Road class</source>
+        <translation>Classe da rodovia</translation>
+    </message>
+    <message>
+        <source>Optional. Road class at this station (IN 08/2026): III/IV, II or 0/IA/IB (blank: the one of the study data).</source>
+        <translation>Opcional. Classe da rodovia nesta estaca (IN 08/2026): III/IV, II ou 0/IA/IB (em branco: a dos dados do estudo).</translation>
+    </message>
+    <message>
+        <source>Ground surface</source>
+        <translation>Superfície do terreno</translation>
+    </message>
+    <message>
+        <source>Road surface</source>
+        <translation>Superfície da pista</translation>
+    </message>
+    <message>
+        <source>Calculating the culverts...</source>
+        <translation>Calculando os bueiros...</translation>
+    </message>
+    <message>
+        <source>Calculating station %1 (%2 of %3)...</source>
+        <translation>Calculando a estaca %1 (%2 de %3)...</translation>
+    </message>
+    <message>
+        <source>Optional. Ground surface of this station, by name (several alignments or surveys); blank: the one of the study data.</source>
+        <translation>Opcional. Superfície do terreno desta estaca, pelo nome (vários eixos ou levantamentos); em branco: a dos dados do estudo.</translation>
+    </message>
+    <message>
+        <source>Optional. Road surface (datum or top) of this station, by name; blank: the one of the study data.</source>
+        <translation>Opcional. Superfície da pista (datum ou topo) desta estaca, pelo nome; em branco: a dos dados do estudo.</translation>
+    </message>
+    <message>
+        <source>Placing the culverts...</source>
+        <translation>Implantando os bueiros...</translation>
+    </message>
+    <message>
+        <source>Drawing the culvert at station %1 (%2 of %3)...</source>
+        <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
+    </message>
 </context>
 <context>
     <name>export3d</name>

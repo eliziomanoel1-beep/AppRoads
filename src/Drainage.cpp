@@ -7,6 +7,8 @@
 #include <QDomDocument>
 #include <QFile>
 #include <QHashFunctions>
+
+#include <memory>
 #include <QJsonArray>
 #include <QJsonDocument>
 
@@ -1058,42 +1060,20 @@ CivilProvider& provider()
 // Alinhamento e superfície lidos uma vez por versão do LandXML (a prévia pede a cada movimento).
 const landxml::Path* cachedPath(const QString& file)
 {
-    static std::map<QString, std::pair<size_t, landxml::Path>> cache;
     const auto* civil = provider() ? provider()() : nullptr;
     if (!civil)
         return nullptr;
     const auto it = civil->find(file);
-    if (it == civil->end())
-        return nullptr;
-    const size_t h = qHash(it->second);
-    auto& slot = cache[file];
-    if (slot.first != h || slot.second.pts.empty()) {
-        slot.second = landxml::Path();
-        if (!landxml::path(it->second, slot.second))
-            return nullptr;
-        slot.first = h;
-    }
-    return &slot.second;
+    return it != civil->end() ? pathOf(file, it->second) : nullptr;
 }
 
 const landxml::Tin* cachedTin(const QString& file)
 {
-    static std::map<QString, std::pair<size_t, landxml::Tin>> cache;
     const auto* civil = provider() ? provider()() : nullptr;
     if (!civil || file.isEmpty())
         return nullptr;
     const auto it = civil->find(file);
-    if (it == civil->end())
-        return nullptr;
-    const size_t h = qHash(it->second);
-    auto& slot = cache[file];
-    if (slot.first != h || slot.second.t.empty()) {
-        slot.second = landxml::Tin();
-        if (!landxml::tin(it->second, slot.second))
-            return nullptr;
-        slot.first = h;
-    }
-    return &slot.second;
+    return it != civil->end() ? tinOf(file, it->second) : nullptr;
 }
 
 } // namespace
@@ -1192,6 +1172,35 @@ bool moveGrip(CivilEntity& e, int index, const WorldPoint& p)
         return false;
     e = static_cast<const CivilEntity&>(*ents.front());
     return true;
+}
+
+// Eixo e superfície lidos uma vez (os arquivos são grandes): refeitos só quando o conteúdo muda.
+const landxml::Path* pathOf(const QString& file, const QByteArray& xml)
+{
+    static std::map<QString, std::pair<size_t, std::unique_ptr<landxml::Path>>> cache;
+    const size_t h = qHash(xml);
+    auto& slot = cache[file];
+    if (!slot.second || slot.first != h) {
+        auto p = std::make_unique<landxml::Path>();
+        if (!landxml::path(xml, *p))
+            return nullptr;
+        slot = {h, std::move(p)};
+    }
+    return slot.second.get();
+}
+
+const landxml::Tin* tinOf(const QString& file, const QByteArray& xml)
+{
+    static std::map<QString, std::pair<size_t, std::unique_ptr<landxml::Tin>>> cache;
+    const size_t h = qHash(xml);
+    auto& slot = cache[file];
+    if (!slot.second || slot.first != h) {
+        auto t = std::make_unique<landxml::Tin>();
+        if (!landxml::tin(xml, *t))
+            return nullptr;
+        slot = {h, std::move(t)};
+    }
+    return slot.second.get();
 }
 
 } // namespace drainage

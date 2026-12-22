@@ -88,6 +88,13 @@ struct Tin
     std::vector<ModelerEntity::V3> v;
     std::vector<std::array<int, 3>> t;
     bool elevation(double x, double y, double& z) const;
+
+private:
+    // Índice em grade (feito na primeira consulta): só os triângulos da célula são testados.
+    mutable std::vector<int> m_start, m_list; // célula c: m_list[m_start[c] .. m_start[c + 1])
+    mutable double m_x0 = 0, m_y0 = 0, m_cell = 1;
+    mutable int m_nx = 0, m_ny = 0;
+    void buildIndex() const;
 };
 bool tin(const QByteArray& surfaceXml, Tin& out);
 

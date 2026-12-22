@@ -124,9 +124,9 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
     if (!civil || !sectionsFromXml(xml, s))
         return out;
     const std::vector<Culvert> list = culvertsOn(s.alignmentFile, *civil);
-    landxml::Tin tin;
     const auto st = civil->find(s.surfaceFile);
-    const bool hasTin = st != civil->end() && landxml::tin(st->second, tin);
+    const landxml::Tin* tinp = st != civil->end() ? tinOf(st->first, st->second) : nullptr;
+    const bool hasTin = tinp != nullptr;
     // Plataforma e talude: os do estudo dos bueiros (ou os padrões).
     Study study;
     if (const auto it = civil->find(kStudyFile); it != civil->end())
@@ -173,7 +173,7 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
         const double d = c.direction();
         const WorldPoint dir{std::cos(d), std::sin(d)};
         auto ground = [&](double u, double& z) {
-            return hasTin && tin.elevation(c.axis.x + dir.x * u, c.axis.y + dir.y * u, z);
+            return hasTin && tinp->elevation(c.axis.x + dir.x * u, c.axis.y + dir.y * u, z);
         };
         // Terreno ao longo da linha.
         std::vector<std::pair<double, double>> eg;

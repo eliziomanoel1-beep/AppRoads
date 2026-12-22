@@ -1075,9 +1075,61 @@ bool tin(const QByteArray& xml, Tin& out)
     return !out.t.empty();
 }
 
+void Tin::buildIndex() const
+{
+    m_start.clear();
+    m_list.clear();
+    if (t.empty())
+        return;
+    double x0 = 1e300, y0 = 1e300, x1 = -1e300, y1 = -1e300;
+    for (const auto& p : v) {
+        x0 = std::min(x0, p.x);
+        y0 = std::min(y0, p.y);
+        x1 = std::max(x1, p.x);
+        y1 = std::max(y1, p.y);
+    }
+    // Umas 2 células por triângulo, no máximo 1000 x 1000.
+    const double area = std::max((x1 - x0) * (y1 - y0), 1e-6);
+    m_cell = std::max(std::sqrt(area / (2.0 * double(t.size()))), 1e-3);
+    m_nx = std::clamp(int((x1 - x0) / m_cell) + 1, 1, 1000);
+    m_ny = std::clamp(int((y1 - y0) / m_cell) + 1, 1, 1000);
+    m_cell = std::max((x1 - x0) / m_nx, (y1 - y0) / m_ny) + 1e-9;
+    m_x0 = x0;
+    m_y0 = y0;
+    const size_t n = size_t(m_nx) * size_t(m_ny);
+    std::vector<int> count(n + 1, 0);
+    auto each = [&](size_t k, auto&& f) {
+        const auto &a = v[size_t(t[k][0])], &b = v[size_t(t[k][1])], &c = v[size_t(t[k][2])];
+        const int i0 = std::clamp(int((std::min({a.x, b.x, c.x}) - m_x0) / m_cell), 0, m_nx - 1);
+        const int i1 = std::clamp(int((std::max({a.x, b.x, c.x}) - m_x0) / m_cell), 0, m_nx - 1);
+        const int j0 = std::clamp(int((std::min({a.y, b.y, c.y}) - m_y0) / m_cell), 0, m_ny - 1);
+        const int j1 = std::clamp(int((std::max({a.y, b.y, c.y}) - m_y0) / m_cell), 0, m_ny - 1);
+        for (int j = j0; j <= j1; ++j)
+            for (int i = i0; i <= i1; ++i)
+                f(size_t(j) * size_t(m_nx) + size_t(i));
+    };
+    for (size_t k = 0; k < t.size(); ++k)
+        each(k, [&](size_t c) { ++count[c + 1]; });
+    for (size_t c = 0; c < n; ++c)
+        count[c + 1] += count[c];
+    m_start = count;
+    m_list.assign(size_t(count[n]), 0);
+    for (size_t k = 0; k < t.size(); ++k)
+        each(k, [&](size_t c) { m_list[size_t(count[c]++)] = int(k); });
+}
+
 bool Tin::elevation(double x, double y, double& z) const
 {
-    for (const auto& tri : t) {
+    if (m_start.empty())
+        buildIndex();
+    if (m_start.empty())
+        return false;
+    const int i = int(std::floor((x - m_x0) / m_cell)), j = int(std::floor((y - m_y0) / m_cell));
+    if (i < 0 || j < 0 || i >= m_nx || j >= m_ny)
+        return false;
+    const size_t cell = size_t(j) * size_t(m_nx) + size_t(i);
+    for (int q = m_start[cell]; q < m_start[cell + 1]; ++q) {
+        const auto& tri = t[size_t(m_list[size_t(q)])];
         const ModelerEntity::V3 &a = v[size_t(tri[0])], &b = v[size_t(tri[1])], &c = v[size_t(tri[2])];
         const double d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
         if (std::abs(d) < 1e-12)
