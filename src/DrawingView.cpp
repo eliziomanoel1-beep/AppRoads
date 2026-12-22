@@ -1706,7 +1706,11 @@ void DrawingView::addEntity(std::vector<Vertex>& out, const Entity& e, const Dra
         }
         return;
     }
-    if (const auto* parts = e.parts()) {
+    // Objeto de civil num viewport em 3D: o que o estilo mostra na direção Model.
+    const std::vector<EntityPtr>* parts = e.parts();
+    if (parts && e.type() == EntityType::Civil && (ctx.zView.x != 0.0 || ctx.zView.y != 0.0))
+        parts = &static_cast<const CivilEntity&>(e).model3d();
+    if (parts) {
         // Cota: as partes ficam no layer 0 com cor PorBloco (pegam as da cota).
         DrawContext inner = ctx;
         inner.byBlockLineweight = lw;

@@ -482,6 +482,14 @@
 <context>
     <name>CivilStyleDialog</name>
     <message>
+        <source>View direction:</source>
+        <translation>Direção de vista:</translation>
+    </message>
+    <message>
+        <source>Component display:</source>
+        <translation>Exibição dos componentes:</translation>
+    </message>
+    <message>
         <source>%1 Style - %2</source>
         <translation>Estilo de %1 - %2</translation>
     </message>
@@ -18968,6 +18976,46 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 </context>
 <context>
     <name>civilstyle</name>
+    <message>
+        <source>3D axis (along the design profile)</source>
+        <translation>Eixo 3D (pelo greide)</translation>
+    </message>
+    <message>
+        <source>Triangles (faces)</source>
+        <translation>Triângulos (faces)</translation>
+    </message>
+    <message>
+        <source>Surface profile line</source>
+        <translation>Linha do perfil do terreno</translation>
+    </message>
+    <message>
+        <source>Ground line</source>
+        <translation>Linha do terreno</translation>
+    </message>
+    <message>
+        <source>Pipe (solid)</source>
+        <translation>Tubo (sólido)</translation>
+    </message>
+    <message>
+        <source>Structure (solid)</source>
+        <translation>Estrutura (sólido)</translation>
+    </message>
+    <message>
+        <source>Model (3D)</source>
+        <translation>Modelo (3D)</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>Section</source>
+        <translation>Seção</translation>
+    </message>
+    <message>
+        <source>Plan</source>
+        <translation>Planta</translation>
+    </message>
     <message>
         <source>Alignment</source>
         <translation>Alinhamento</translation>

@@ -46,7 +46,8 @@ public:
     // Partes soltas (EXPLODE), cada uma no seu layer.
     std::vector<EntityPtr> exploded() const;
     // O que vai para a vista 3D: o modelo, ou as partes se não houver modelo.
-    const std::vector<EntityPtr>& model3d() const { return model.empty() ? items : model; }
+    // Com estilo (ownModel), o modelo é o da direção Model do estilo, mesmo vazio.
+    const std::vector<EntityPtr>& model3d() const { return model.empty() && !ownModel ? items : model; }
 
     static QString kindName(Kind k);
 
@@ -61,6 +62,7 @@ public:
     // esconder partes, então a posição delas na lista muda.
     std::vector<size_t> snapItems;
     bool useSnapItems = false;
+    bool ownModel = false;
 
 private:
     template <class F> void transform(F f);

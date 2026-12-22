@@ -279,7 +279,8 @@ void collect(const Document& doc, const Entity& e, const QString& parentLayer, s
         static const QColor terrain(0x9c, 0xa8, 0x6e);
         for (const EntityPtr& part : c.model3d())
             if (part->type() != EntityType::Text)
-                collect(doc, *part, c.props.layer, tris, segs, c.kind == CivilEntity::Kind::Surface ? &terrain : nullptr);
+                collect(doc, *part, c.props.layer, tris, segs,
+                        c.kind == CivilEntity::Kind::Surface && part->props.color.isByLayer() ? &terrain : nullptr); // cor do estilo, se tiver
         return;
     }
     if (const auto* parts = e.parts()) {

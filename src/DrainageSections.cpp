@@ -4,6 +4,7 @@
 // que um bueiro, o alinhamento ou a superfície mudam. Veja Drainage.h.
 #include "Drainage.h"
 
+#include "CivilStyles.h"
 #include "CivilDesign.h"
 
 #include <QCoreApplication>
@@ -239,10 +240,19 @@ std::vector<EntityPtr> sectionEntities(const QString& file, const QByteArray& xm
             std::vector<WorldPoint> pts;
             for (const auto& [u, z] : eg)
                 pts.push_back(P(u, z));
+            // Linha do terreno: estilo da superfície, direção Section (padrão: tracejada).
+            const civilstyle::Style sst = civilstyle::find(civil, QStringLiteral("Surface"),
+                                                           st != civil->end() ? civilstyle::objectStyle(st->second).style : QString());
             auto t = poly(pts, false, kLayerSectionGround);
-            t->props.linetype = QStringLiteral("DASHED");
-            t->props.linetypeScale = 0.5 * k;
-            add(t);
+            if (const civilstyle::Component* comp = sst.component(QStringLiteral("section.line")); comp && comp->visible) {
+                t->props = comp->props;
+                if (t->props.layer.isEmpty())
+                    t->props.layer = kLayerSectionGround;
+                if (t->props.linetype.compare(QLatin1String("ByLayer"), Qt::CaseInsensitive) == 0)
+                    t->props.linetype = QStringLiteral("DASHED");
+                t->props.linetypeScale *= 0.5 * k;
+                add(t);
+            }
         }
         // Plataforma (greide) e saia do aterro até o terreno, ao longo do bueiro (esconso: mais longa).
         if (std::isfinite(c.gradeZ)) {
