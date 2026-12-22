@@ -1149,7 +1149,7 @@ void MainWindow::createCivilRibbon()
     RibbonPanel* exportPanel = m_ribbon->addPanel(output, tr("Export"));
     exportPanel->addLarge(ic("civ_civil3d"), tr("Export to Civil 3D"), tr("DXF + LandXML side by side (EXPORTCIVIL3D)"), run("EXPORTCIVIL3D"));
     exportPanel->addSmall(ic("civ_landxmlout"), tr("LandXML"), tr("Export civil data as LandXML (LANDXMLOUT)"), run("LANDXMLOUT"));
-    exportPanel->addSmall(ic("s3_box"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
+    exportPanel->addSmall(ic("ifc"), tr("IFC"), tr("Export IFC 4 for BIM (IFCEXPORT)"), run("IFCEXPORT"));
     exportPanel->addSmall(ic("s3_extrude"), tr("STEP / STL"), tr("Export 3D solids (STEPOUT / STLOUT)"), run("EXPORT"));
 
     m_ribbon->setTabLabel(home, tr("Home"));

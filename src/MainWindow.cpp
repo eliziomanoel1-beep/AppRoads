@@ -699,7 +699,7 @@ void MainWindow::createMenus()
     exportAll->addAction(tr("DXF..."), this, [this] { runFromMenu(QStringLiteral("DXFOUT")); });
     exportAll->addAction(tr("STEP (3D solids)..."), this, [this] { runFromMenu(QStringLiteral("STEPOUT")); });
     exportAll->addAction(tr("STL (3D solids and surfaces)..."), this, [this] { runFromMenu(QStringLiteral("STLOUT")); });
-    exportAll->addAction(tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
+    exportAll->addAction(Icons::get(QStringLiteral("ifc")), tr("IFC (BIM)..."), this, [this] { runFromMenu(QStringLiteral("IFCEXPORT")); });
     exportAll->addAction(tr("LandXML (civil data)..."), this, [this] { runFromMenu(QStringLiteral("LANDXMLOUT")); });
     exportAll->addAction(tr("GIS: Shapefile, GeoPackage, KML, GeoJSON..."), this, [this] { runFromMenu(QStringLiteral("MAPEXPORT")); });
     exportAll->addSeparator();

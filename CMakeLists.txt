@@ -194,6 +194,7 @@ qt_add_resources(AppRoads "brand"
         resources/brand/arrow-down.png
         resources/brand/arrow-up-off.png
         resources/brand/arrow-down-off.png
+        resources/brand/ifc.png
         resources/brand/fonts/Inter-opsz-wght.ttf
         resources/brand/fonts/SpaceGrotesk-wght.ttf
         resources/brand/fonts/JetBrainsMono-wght.ttf
