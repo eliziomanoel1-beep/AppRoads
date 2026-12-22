@@ -2135,6 +2135,14 @@ void ImageEntity::segments(std::vector<Segment>& out, double) const
     }
 }
 
+Box ImageEntity::bounds(double) const
+{
+    Box box;
+    for (const WorldPoint& p : {origin, origin + u, origin + u + v, origin + v})
+        box.add(p);
+    return box;
+}
+
 void ImageEntity::snapPoints(std::vector<SnapPoint>& out) const
 {
     for (const WorldPoint& p : {origin, origin + u, origin + u + v, origin + v})

@@ -443,7 +443,12 @@ bool writeGeoPackage(const QString& path, const FeatureSet& set, QString* error)
         QFile::remove(temp);
         return fail(error, tr("%1 is open in another program").arg(QFileInfo(path).fileName()));
     }
-    return QFile::rename(temp, path) || fail(error, tr("could not write the file"));
+    if (QFile::rename(temp, path))
+        return true;
+    // Há antivírus que barra a troca de nome: copia.
+    const bool copied = QFile::copy(temp, path);
+    QFile::remove(temp);
+    return copied || fail(error, tr("could not write the file"));
 }
 
 } // namespace gis

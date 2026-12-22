@@ -2350,6 +2350,13 @@ int main(int argc, char* argv[])
         t.input("40");
         const auto* ie2 = lastOf<ImageEntity>(d);
         CHECK(ie2 && near(ie2->origin.x, 10.0) && near(ie2->u.x, 40.0) && near(ie2->v.y, 20.0));
+        // Sem moldura, a imagem continua valendo para o zoom.
+        if (ie2) {
+            ImageEntity bare = *ie2;
+            bare.showFrame = false;
+            const Box box = bare.bounds(1.0);
+            CHECK(box.valid() && near(box.minX, 10.0) && near(box.maxX, 50.0) && near(box.maxY, 40.0));
+        }
         // DXF.
         const QString file = QDir(dir).filePath(QStringLiteral("desenho.dxf"));
         QString err;

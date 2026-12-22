@@ -694,6 +694,8 @@ public:
     QString typeName() const override { return QCoreApplication::translate("Entity", "Raster Image"); }
     std::shared_ptr<Entity> clone() const override { return std::make_shared<ImageEntity>(*this); }
     void segments(std::vector<Segment>& out, double pixelsPerMeter) const override;
+    // Os quatro lados contam no zoom mesmo com a moldura desligada.
+    Box bounds(double pixelsPerMeter) const override;
     void snapPoints(std::vector<SnapPoint>& out) const override;
     double distanceTo(const WorldPoint& p, double pixelsPerMeter) const override;
     void grips(std::vector<WorldPoint>& out) const override;

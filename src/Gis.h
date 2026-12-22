@@ -173,7 +173,7 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
 QString gdalTool(const QString& name); // "ogr2ogr", "gdal_translate"; vazio = não achou
 bool runGdal(const QString& tool, const QStringList& args, const Tick& tick, QString* error);
 bool needsConversion(const QString& imagePath); // ECW, JP2, SID, IMG...
-// Converte para GeoTIFF ao lado do arquivo (reaproveita se já existe e é mais novo). Vazio = erro.
+// Converte para GeoTIFF na pasta de dados do programa (reaproveita a cópia pronta). Vazio = erro.
 QString convertRaster(const QString& path, const Tick& tick, QString* error);
 
 } // namespace gis

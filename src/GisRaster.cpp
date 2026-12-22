@@ -3,6 +3,7 @@
 #include "ToolManager.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -788,8 +789,22 @@ QString convertRaster(const QString& path, const Tick& tick, QString* error)
         fail(error, tr("file not found"));
         return {};
     }
-    const QString out = info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1Char('_') + info.suffix().toLower() + QStringLiteral(".tif");
-    if (const QFileInfo old(out); old.exists() && old.lastModified() >= info.lastModified())
+    // A cópia fica na pasta de dados do programa, e não ao lado da imagem: antivírus e a
+    // proteção do Windows barram a troca de nome de um .tif na Área de Trabalho e nos Documentos.
+    const QString base = info.completeBaseName() + QLatin1Char('_') + info.suffix().toLower();
+    if (const QFileInfo beside(info.absolutePath() + QLatin1Char('/') + base + QStringLiteral(".tif"));
+        beside.exists() && beside.lastModified() >= info.lastModified())
+        return beside.absoluteFilePath();
+    const QDir folder(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/images"));
+    if (!folder.mkpath(QStringLiteral("."))) {
+        fail(error, tr("could not write the file"));
+        return {};
+    }
+    // O código no nome separa imagens de mesmo nome em pastas diferentes e versões da mesma imagem.
+    const QString id = info.absoluteFilePath() + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') + QString::number(info.lastModified().toMSecsSinceEpoch());
+    const QString hash = QString::fromLatin1(QCryptographicHash::hash(id.toUtf8(), QCryptographicHash::Sha1).toHex().left(8));
+    const QString out = folder.filePath(base + QLatin1Char('_') + hash + QStringLiteral(".tif"));
+    if (QFileInfo::exists(out))
         return out;
     const QString tool = gdalTool(QStringLiteral("gdal_translate"));
     if (tool.isEmpty()) {
@@ -806,7 +821,6 @@ QString convertRaster(const QString& path, const Tick& tick, QString* error)
         QFile::remove(temp);
         return {};
     }
-    QFile::remove(out);
     if (!QFile::rename(temp, out)) {
         QFile::remove(temp);
         fail(error, tr("could not write the file"));

@@ -79,8 +79,14 @@ QString sibling(const QString& path, const QString& ext)
 
 bool saveBytes(const QString& path, const QByteArray& data, QString* error)
 {
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit())
+    {
+        QSaveFile f(path);
+        if (f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit())
+            return true;
+    }
+    // Há antivírus que barra a troca de nome no fim da gravação: grava direto.
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.flush())
         return fail(error, QDir::toNativeSeparators(path) + QStringLiteral(": ") + f.errorString());
     return true;
 }
