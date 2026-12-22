@@ -25,14 +25,14 @@ namespace drainage {
 
 // Nome da coleção no LandXML do item (o Civil 3D não conhece: fica fora do "Exportar para o Civil 3D").
 inline const QString kCollection = QStringLiteral("InfoModelDrainage");
-inline const QString kLayer = QStringLiteral("C-DRAI-CULV");
-inline const QString kLayerText = QStringLiteral("C-DRAI-CULV-TEXT");
-inline const QString kLayerHead = QStringLiteral("C-DRAI-CULV-HEAD");
-inline const QString kLayerSample = QStringLiteral("C-DRAI-SAMPLE");         // sample lines dos bueiros
-inline const QString kLayerSection = QStringLiteral("C-DRAI-SECT");          // vistas das seções
-inline const QString kLayerSectionGrid = QStringLiteral("C-DRAI-SECT-GRID");
-inline const QString kLayerSectionGround = QStringLiteral("C-DRAI-SECT-EG"); // terreno (tracejado)
-inline const QString kLayerSectionRoad = QStringLiteral("C-DRAI-SECT-ROAD"); // plataforma e saia do aterro
+inline const QString kLayer = QStringLiteral("IM-DRAI-CULV");
+inline const QString kLayerText = QStringLiteral("IM-DRAI-CULV-TEXT");
+inline const QString kLayerHead = QStringLiteral("IM-DRAI-CULV-HEAD");
+inline const QString kLayerSample = QStringLiteral("IM-DRAI-SAMP");         // sample lines dos bueiros
+inline const QString kLayerSection = QStringLiteral("IM-DRAI-SECT");          // vistas das seções
+inline const QString kLayerSectionGrid = QStringLiteral("IM-DRAI-SECT-GRID");
+inline const QString kLayerSectionGround = QStringLiteral("IM-DRAI-SECT-EG"); // terreno (tracejado)
+inline const QString kLayerSectionRoad = QStringLiteral("IM-DRAI-SECT-ROAD"); // plataforma e saia do aterro
 
 // Catálogo DNIT (lido uma vez do recurso :/drainage/dnit_ipr736_oac.json).
 const QJsonObject& catalog();
@@ -201,9 +201,6 @@ const landxml::Path* pathOf(const QString& file, const QByteArray& xml);
 const landxml::Tin* tinOf(const QString& file, const QByteArray& xml);
 // Memorial de cálculo (HTML) de um bueiro.
 QString reportHtml(const Culvert& c);
-
-// Layers do bueiro (cor, ligado), para criar quando faltar.
-const std::vector<landxml::LayerSpec>& layers();
 
 // ---------------------------------------------------------------- Estudo dos bueiros (tabela)
 // Uma linha por estaca de exutório: local, lado de montante, ocupação a jusante e as vazões; o

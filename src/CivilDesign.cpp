@@ -915,19 +915,9 @@ bool offsetElements(const std::vector<Element>& in, double offset, std::vector<E
     return true;
 }
 
-QByteArray alignmentXml(const Alignment& a)
+void writeCoordGeom(QDomDocument& doc, QDomElement cg, const std::vector<Element>& elems)
 {
-    QDomDocument doc;
-    doc.setContent(emptyItem(QStringLiteral("Alignments")));
-    QDomElement col = collection(doc);
-    QDomElement al = child(doc, col, QStringLiteral("Alignment"));
-    al.setAttribute(QStringLiteral("name"), a.name);
-    if (!a.desc.isEmpty())
-        al.setAttribute(QStringLiteral("desc"), a.desc);
-    al.setAttribute(QStringLiteral("length"), n6(a.length()));
-    al.setAttribute(QStringLiteral("staStart"), n6(a.staStart));
-    QDomElement cg = child(doc, al, QStringLiteral("CoordGeom"));
-    for (const Element& e : a.elems) {
+    for (const Element& e : elems) {
         const double dir0 = std::atan2(e.e.y - e.s.y, e.e.x - e.s.x);
         if (!e.curve) {
             QDomElement l = child(doc, cg, QStringLiteral("Line"));
@@ -948,6 +938,20 @@ QByteArray alignmentXml(const Alignment& a)
             child(doc, c, QStringLiteral("PI"), ne(e.pi()));
         }
     }
+}
+
+QByteArray alignmentXml(const Alignment& a)
+{
+    QDomDocument doc;
+    doc.setContent(emptyItem(QStringLiteral("Alignments")));
+    QDomElement col = collection(doc);
+    QDomElement al = child(doc, col, QStringLiteral("Alignment"));
+    al.setAttribute(QStringLiteral("name"), a.name);
+    if (!a.desc.isEmpty())
+        al.setAttribute(QStringLiteral("desc"), a.desc);
+    al.setAttribute(QStringLiteral("length"), n6(a.length()));
+    al.setAttribute(QStringLiteral("staStart"), n6(a.staStart));
+    writeCoordGeom(doc, child(doc, al, QStringLiteral("CoordGeom")), a.elems);
     return doc.toByteArray(1);
 }
 

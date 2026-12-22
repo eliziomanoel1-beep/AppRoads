@@ -39,6 +39,8 @@ qt_add_executable(AppRoads WIN32
     src/CivilEntity.cpp
     src/CivilDesign.h
     src/CivilDesign.cpp
+    src/LayerStandard.h
+    src/LayerStandard.cpp
     src/CivilStyles.h
     src/CivilStyles.cpp
     src/CivilStyleDialog.h
@@ -129,6 +131,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowStationTracker.cpp
     src/MainWindowLinkedData.cpp
     src/MainWindowSections.cpp
+    src/MainWindowParcels.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -256,6 +259,7 @@ qt_add_executable(tools_test
     src/CivilEntity.h
     src/CivilEntity.cpp
     src/CivilDesign.cpp
+    src/LayerStandard.cpp
     src/CivilStyles.cpp
     src/CivilViews.cpp
     src/LinkedData.h

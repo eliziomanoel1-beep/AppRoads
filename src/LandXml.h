@@ -31,14 +31,6 @@ QByteArray merge(const std::vector<QByteArray>& items);
 // Tipo e nome do item guardado num LandXML feito por split.
 QString kindOf(const QByteArray& xml, QString* name = nullptr);
 
-struct LayerSpec
-{
-    QString name;
-    int color;
-    bool on;
-};
-const std::vector<LayerSpec>& layers();
-
 // Objetos para mostrar o item no desenho (marcados com xinfo "CV;<arquivo>").
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml);
 // Com o LandXML do desenho (civil): a vista de perfil acha o alinhamento dela.
@@ -97,6 +89,18 @@ private:
     void buildIndex() const;
 };
 bool tin(const QByteArray& surfaceXml, Tin& out);
+
+// Lotes (parcels) de um item "Parcels" (um site): contorno fechado com bulges (um por vértice).
+struct ParcelDef
+{
+    QString name, desc;
+    std::vector<WorldPoint> pts;
+    std::vector<double> bulges;
+    double area() const;
+    double perimeter() const;
+};
+std::vector<ParcelDef> parcelsOf(const QByteArray& xml, QString* site = nullptr);
+QByteArray parcelsXml(const QString& site, const std::vector<ParcelDef>& parcels);
 
 // Estaca no formato brasileiro (estacas de 20 m): "12 + 5,00".
 QString estaca(double station);

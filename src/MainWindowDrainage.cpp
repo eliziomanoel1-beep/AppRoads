@@ -10,6 +10,7 @@
 #include "Drainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
+#include "LayerStandard.h"
 #include "Spreadsheet.h"
 #include "ToolManager.h"
 
@@ -775,26 +776,17 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
         if (!f.isEmpty() && (f == file || f == oldFile || sectionFiles.count(f)))
             gone.push_back({id, nullptr});
     }
-    std::vector<Layer> layers = m_doc->layers();
-    bool newLayers = false;
-    for (const landxml::LayerSpec& sp : drainage::layers()) {
-        if (std::any_of(layers.begin(), layers.end(), [&](const Layer& l) { return l.name.compare(sp.name, Qt::CaseInsensitive) == 0; }))
-            continue;
-        Layer l;
-        l.name = sp.name;
-        l.color = Color::fromIndex(sp.color);
-        l.on = sp.on;
-        layers.push_back(l);
-        newLayers = true;
-    }
-    m_doc->beginUndoGroup();
-    if (newLayers)
-        m_doc->setLayers(layers, m_doc->currentLayer(), {}, what);
     std::vector<EntityPtr> fresh = drainage::entities(file, xml);
     const size_t own = fresh.size();
     for (const QString& f : sectionFiles)
         for (EntityPtr& e : drainage::sectionEntities(f, civil[f], &civil))
             fresh.push_back(std::move(e));
+    layerstd::applyNames(fresh, &civil);
+    std::vector<Layer> layers = m_doc->layers();
+    const bool newLayers = layerstd::addMissing(layers, fresh, &civil) > 0;
+    m_doc->beginUndoGroup();
+    if (newLayers)
+        m_doc->setLayers(layers, m_doc->currentLayer(), {}, what);
     std::vector<quint64> ids = m_doc->modifyEntities(gone, fresh, what);
     ids.resize(std::min(ids.size(), own)); // seleciona só o bueiro
     m_doc->setCivilData(std::move(civil), what);

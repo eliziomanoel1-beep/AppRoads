@@ -17,6 +17,7 @@
 #include "Ribbon.h"
 #include "LandXml.h"
 #include "LinkedData.h"
+#include "LayerStandard.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -90,19 +91,8 @@ void MainWindow::importLandXml(QString path)
     }
     showDrawing();
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    // Layers do Civil (como no modelo do Civil 3D), se ainda não existem.
     std::vector<Layer> layers = m_doc->layers();
     bool newLayers = false;
-    for (const landxml::LayerSpec& s : landxml::layers()) {
-        if (std::any_of(layers.begin(), layers.end(), [&](const Layer& l) { return l.name.compare(s.name, Qt::CaseInsensitive) == 0; }))
-            continue;
-        Layer l;
-        l.name = s.name;
-        l.color = Color::fromIndex(s.color);
-        l.on = s.on;
-        layers.push_back(l);
-        newLayers = true;
-    }
     // Importar de novo o mesmo item troca o que já estava.
     auto civil = m_doc->civilData();
     std::set<QString> files;
@@ -120,6 +110,9 @@ void MainWindow::importLandXml(QString path)
         for (EntityPtr& e : landxml::entities(it.file, it.xml, &civil))
             add.push_back(std::move(e));
     }
+    // Só os layers que estes objetos usam: os que o usuário apagou não voltam à toa.
+    if (layerstd::addMissing(layers, add, &civil))
+        newLayers = true;
     std::vector<std::pair<quint64, EntityPtr>> gone;
     for (const auto& [id, e] : m_doc->entities())
         if (files.count(landxml::fileOfTag(e->xinfo)))
@@ -892,7 +885,7 @@ void MainWindow::exportDrawing(const QString& format, QString path)
         m_commandLine->print(n > 0 ? tr("Exported %1: %n solid(s) (STEP AP214, exact shape).", nullptr, n).arg(shown)
                                    : tr("Could not export %1: %2").arg(shown, error));
     } else if (key == QLatin1String("LANDXML")) {
-        if (m_doc->civilData().empty())
+        if (!layerstd::hasCivil(m_doc->civilData()))
             m_commandLine->print(tr("There is no civil data (LandXML) in this drawing."));
         else if (writeBytes(path, landXml()))
             m_commandLine->print(tr("Exported %1 (LandXML).").arg(shown));
@@ -907,7 +900,7 @@ void MainWindow::exportDrawing(const QString& format, QString path)
             m_commandLine->print(tr("Could not export %1: %2").arg(QDir::toNativeSeparators(path), error));
         } else {
             m_commandLine->print(tr("Exported %1 (AutoCAD 2018 DXF).").arg(QDir::toNativeSeparators(path)));
-            if (!m_doc->civilData().empty() && writeBytes(xml, landXml()))
+            if (layerstd::hasCivil(m_doc->civilData()) && writeBytes(xml, landXml()))
                 m_commandLine->print(tr("Exported %1 (LandXML). In Civil 3D: open the DXF, then Insert > LandXML and choose this file "
                                         "to bring the alignments, profiles and surfaces as Civil 3D objects.")
                                          .arg(QDir::toNativeSeparators(xml)));
@@ -924,9 +917,8 @@ bool MainWindow::isCivilPending(const QString& name) const
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATEFEATURELINES", "GRADINGTOOLS", "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
-        "CREATEPARCELBYLAYOUT", "CREATEPARCELFROMOBJECTS",
         "SURVEYTOOLS", "ADDLABELS", "ADDTABLES",
-        "EDITFEATURELINE", "EDITGRADING", "EDITPARCEL", "EDITNETWORK",
+        "EDITFEATURELINE", "EDITGRADING", "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION", "ANALYZESURFACE",
         "INQUIRYTOOL", "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "WATERDROP", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",
