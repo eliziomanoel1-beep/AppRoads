@@ -1,5 +1,6 @@
 // Drenagem (DNIT IPR-736): bueiros tubulares como objetos paramétricos. Veja Drainage.h.
 #include "Drainage.h"
+#include "CivilStyles.h"
 
 #include "Solid3D.h"
 
@@ -573,7 +574,8 @@ QByteArray toXml(const Culvert& c)
     e.setAttribute(QStringLiteral("occupation"), c.occupation);
     setD("manningN", c.manningN);
     col.appendChild(e);
-    return doc.toByteArray(1);
+    const QByteArray out = doc.toByteArray(1);
+    return c.style.isEmpty() ? out : civilstyle::withObjectStyle(out, {c.style, {}});
 }
 
 bool isDrainage(const QByteArray& xml) { return xml.contains("<" + kCollection.toLatin1()); }
@@ -614,6 +616,7 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.roadSurfaceFile = e.attribute(QStringLiteral("roadSurfaceFile"));
     c.station = d("station");
     c.skew = d("skew");
+    c.style = civilstyle::objectStyle(xml).style;
     c.lengthLeft = d("lengthLeft", 10);
     c.lengthRight = d("lengthRight", 10);
     c.invertLeft = d("invertLeft");
@@ -667,7 +670,7 @@ const std::vector<landxml::LayerSpec>& layers()
 
 // ---------------------------------------------------------------- Objeto (planta, sólidos, propriedades)
 
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids)
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids, const std::map<QString, QByteArray>* civil)
 {
     std::vector<EntityPtr> out;
     Culvert c;
@@ -909,10 +912,82 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     const Dir rd = Dir::of(ang);
     const double gapAxis = std::abs(shift(half + th * 0.6)) + 2.0 * th + 1.0;
     const WorldPoint lp{c.axis.x + nv.x * (half + th * 0.6) + rd.x * gapAxis, c.axis.y + nv.y * (half + th * 0.6) + rd.y * gapAxis};
-    auto label = std::make_shared<TextEntity>(lp, th, ang, QStringLiteral("%1 - Est. %2 - L=%3 m - i=%4%")
-                                                             .arg(c.code(), landxml::estaca(c.station), num(c.length(), 2), num(c.slope() * 100, 2)));
-    label->props.layer = kLayerText;
-    obj->items.push_back(label);
+    // Rótulo pelo estilo de label do estilo do bueiro (editável no gerenciador de estilos).
+    const civilstyle::Style sty = civilstyle::find(civil, QStringLiteral("Culvert"), c.style);
+    const civilstyle::Style ls = civilstyle::labelStyle(civil, sty, QStringLiteral("label"));
+    QString headText = headFor(c, c.inletHead).code;
+    if (!headFor(c, c.outletHead).code.isEmpty() && headFor(c, c.outletHead).code != headText)
+        headText += (headText.isEmpty() ? QString() : QStringLiteral(" / ")) + headFor(c, c.outletHead).code;
+    civilstyle::FieldValues fv = {{QStringLiteral("Device"), c.code()},
+                                        {QStringLiteral("Station"), landxml::estaca(c.station)},
+                                        {QStringLiteral("StationMeters"), c.station},
+                                        {QStringLiteral("Alignment"), c.alignment},
+                                        {QStringLiteral("Name"), c.name},
+                                        {QStringLiteral("Length"), c.length()},
+                                        {QStringLiteral("Slope"), c.slope() * 100},
+                                        {QStringLiteral("InletInvert"), c.inletInvert()},
+                                        {QStringLiteral("OutletInvert"), c.outletInvert()},
+                                        {QStringLiteral("Skew"), c.skew},
+                                        {QStringLiteral("Lines"), QString::number(c.lines)},
+                                        {QStringLiteral("Headwalls"), headText}};
+    {
+        // Berço (só tubulares): tipo e volume pela tabela do álbum (desenhos 6.1 a e b).
+        double bedVol = 0;
+        if (!c.isBox()) {
+            if (c.bedding == QLatin1String("granular")) {
+                bedVol = bw * (ba + bb) * c.length(); // seção cheia; o tubo ocupa parte, aproximado
+            } else {
+                const QJsonObject t = bercos.value(QStringLiteral("concreto")).toObject().value(QStringLiteral("tabela")).toObject().value(dnKey).toObject();
+                const QJsonArray rest = t.value(QStringLiteral("consumo_resto_raw")).toArray();
+                double perM = t.value(QStringLiteral("consumo_simples")).toObject().value(QStringLiteral("concreto_m3_m")).toDouble();
+                if (c.lines == 2 && rest.size() >= 2)
+                    perM = rest[1].toString().replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+                if (c.lines == 3 && rest.size() >= 5)
+                    perM = rest[4].toString().replace(QLatin1Char(','), QLatin1Char('.')).toDouble();
+                bedVol = perM * c.length();
+            }
+        }
+        auto& v = fv;
+        v[QStringLiteral("SlopeMM")] = QString::number(c.slope(), 'f', 4);
+        v[QStringLiteral("Bedding")] = c.isBox() ? QString() : beddingLabel(c.bedding);
+        if (bedVol > 0)
+            v[QStringLiteral("BeddingVolume")] = bedVol;
+        else
+            v[QStringLiteral("BeddingVolume")] = QString();
+        v[QStringLiteral("Cover")] = chk.hasGrade ? QVariant(chk.fill) : QVariant(QString());
+        v[QStringLiteral("PipeClass")] = c.isBox() ? (chk.hasGrade ? QString::number(chk.fillType) : QString()) : chk.pipeClass;
+        v[QStringLiteral("Status")] = chk.status();
+    }
+    if (auto label = civilstyle::labelEntity(ls, lp, ang, civilstyle::labelText(ls, fv), th))
+        obj->items.push_back(label);
+
+    // Componentes do estilo: esconde o que o estilo esconde; layer e cor do componente
+    // (o tipo de linha de cada parte, como o tracejado do berço, fica).
+    auto styled = [&](std::vector<EntityPtr>& parts, const QString& prefix) {
+        std::vector<EntityPtr> kept;
+        for (auto& p : parts) {
+            const bool head = p->props.layer == kLayerHead, body = p->props.layer == kLayer;
+            if (!head && !body) {
+                kept.push_back(p);
+                continue;
+            }
+            const civilstyle::Component* comp = sty.component(prefix + (head ? QStringLiteral("headwalls") : QStringLiteral("body")));
+            if (comp && !comp->visible)
+                continue;
+            if (comp && (!comp->props.layer.isEmpty() || !(comp->props.color == p->props.color))) {
+                auto q = p->clone();
+                if (!comp->props.layer.isEmpty())
+                    q->props.layer = comp->props.layer;
+                q->props.color = comp->props.color;
+                kept.push_back(q);
+                continue;
+            }
+            kept.push_back(p);
+        }
+        parts = std::move(kept);
+    };
+    styled(obj->items, QString());
+    styled(obj->model, QStringLiteral("model."));
 
     // Propriedades (painel, nota de serviço).
     auto info = [&](const QString& cat, const QString& l, const QString& v) { obj->info.push_back({cat, l, v}); };

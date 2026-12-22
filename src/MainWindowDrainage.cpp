@@ -790,7 +790,7 @@ void MainWindow::saveCulvert(const drainage::Culvert& c, const QString& oldFile,
     m_doc->beginUndoGroup();
     if (newLayers)
         m_doc->setLayers(layers, m_doc->currentLayer(), {}, what);
-    std::vector<EntityPtr> fresh = drainage::entities(file, xml);
+    std::vector<EntityPtr> fresh = drainage::entities(file, xml, true, &civil);
     const size_t own = fresh.size();
     for (const QString& f : sectionFiles)
         for (EntityPtr& e : drainage::sectionEntities(f, civil[f], &civil))

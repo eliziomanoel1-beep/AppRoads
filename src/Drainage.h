@@ -68,6 +68,7 @@ struct Culvert
     int roadClassWeight = 0;               // IN 08/2026, tabela 1: III e IV = 0, II = 1, 0/IA/IB = 3
     int occupation = 0;                    // ocupação a jusante: 0 inexistente, 1 esparsa (rural), 2 urbana
     double manningN = 0.015;               // concreto (IPR-724)
+    QString style;                         // estilo do objeto (vazio = Standard)
 
     bool isBox() const { return shape == QLatin1String("box"); }
     QString family() const;                // BSTC / BDTC / BTTC / BSCC / BDCC / BTCC
@@ -190,7 +191,8 @@ QString fileName(const Culvert& c);
 
 // O objeto no desenho (planta + sólidos + propriedades).
 // solids = false: só a planta (prévia das alças, rápida).
-std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids = true);
+std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids = true,
+                                const std::map<QString, QByteArray>* civil = nullptr);
 landxml::Node summary(const QString& file, const QByteArray& xml);
 // Recalcula cotas do greide e da superfície (quando há) pelo alinhamento: eixo, direção e greide.
 bool locate(Culvert& c, const landxml::Path& path, QString* error = nullptr);

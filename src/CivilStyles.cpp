@@ -141,6 +141,17 @@ const std::vector<KindDef>& kinds()
         pn.labelSlots = {{L("structure"), QT_TRANSLATE_NOOP("civilstyle", "Structure label"), L("Label.Structure")}};
         v.push_back(pn);
 
+        KindDef cv;
+        cv.kind = L("Culvert");
+        cv.label = QT_TRANSLATE_NOOP("civilstyle", "Culvert");
+        cv.icon = "culvertpipe";
+        cv.components = {comp("body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells and axis"), "C-DRAI-CULV"),
+                         comp("headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding"), "C-DRAI-CULV-HEAD"),
+                         comp("model.body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells (solid)"), "C-DRAI-CULV", true, "model"),
+                         comp("model.headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding (solid)"), "C-DRAI-CULV-HEAD", true, "model")};
+        cv.labelSlots = {{L("label"), QT_TRANSLATE_NOOP("civilstyle", "Culvert label"), L("Label.Culvert")}};
+        v.push_back(cv);
+
         // ---- Estilos de label.
         const QStringList sta = {L("Station"), L("StationNumber"), L("StationMeters"), L("Alignment")};
         v.push_back(labelKind("Label.AlignmentMajorStation", QT_TRANSLATE_NOOP("civilstyle", "Alignment: major station"), "C-ROAD-TEXT", 1.8, 2,
@@ -170,6 +181,11 @@ const std::vector<KindDef>& kinds()
                               QT_TRANSLATE_NOOP("civilstyle", "{Name}\nArea: {Area} m²")));
         v.push_back(labelKind("Label.Structure", QT_TRANSLATE_NOOP("civilstyle", "Pipe network: structure"), "C-UTIL-STRC", 1.0, 3,
                               {L("Name"), L("Rim"), L("Sump"), L("Depth"), L("Diameter"), L("Network")}, "{Name}"));
+        v.push_back(labelKind("Label.Culvert", QT_TRANSLATE_NOOP("civilstyle", "Culvert"), "C-DRAI-CULV-TEXT", 0, 2,
+                              {L("Device"), L("Station"), L("StationMeters"), L("Alignment"), L("Name"), L("Length"), L("Slope"),
+                               L("SlopeMM"), L("InletInvert"), L("OutletInvert"), L("Skew"), L("Lines"), L("Headwalls"),
+                               L("Bedding"), L("BeddingVolume"), L("Cover"), L("PipeClass"), L("Status")},
+                              "{Device} - Est. {Station} - L={Length} m - i={Slope}%"));
         return v;
     }();
     return list;
@@ -206,7 +222,20 @@ QString fieldLabel(const QString& field)
         {L("Sump"), QT_TRANSLATE_NOOP("civilstyle", "Sump elevation")},
         {L("Depth"), QT_TRANSLATE_NOOP("civilstyle", "Depth")},
         {L("Diameter"), QT_TRANSLATE_NOOP("civilstyle", "Diameter")},
-        {L("Network"), QT_TRANSLATE_NOOP("civilstyle", "Network")}};
+        {L("Network"), QT_TRANSLATE_NOOP("civilstyle", "Network")},
+        {L("Device"), QT_TRANSLATE_NOOP("civilstyle", "Device (BSTC 100...)")},
+        {L("Slope"), QT_TRANSLATE_NOOP("civilstyle", "Slope (%)")},
+        {L("InletInvert"), QT_TRANSLATE_NOOP("civilstyle", "Inlet invert")},
+        {L("OutletInvert"), QT_TRANSLATE_NOOP("civilstyle", "Outlet invert")},
+        {L("Skew"), QT_TRANSLATE_NOOP("civilstyle", "Skew (degrees)")},
+        {L("Lines"), QT_TRANSLATE_NOOP("civilstyle", "Number of lines")},
+        {L("Headwalls"), QT_TRANSLATE_NOOP("civilstyle", "Headwalls")},
+        {L("SlopeMM"), QT_TRANSLATE_NOOP("civilstyle", "Slope (m/m)")},
+        {L("Bedding"), QT_TRANSLATE_NOOP("civilstyle", "Bedding (type; empty if none)")},
+        {L("BeddingVolume"), QT_TRANSLATE_NOOP("civilstyle", "Bedding volume (m³)")},
+        {L("Cover"), QT_TRANSLATE_NOOP("civilstyle", "Fill over the culvert (m)")},
+        {L("PipeClass"), QT_TRANSLATE_NOOP("civilstyle", "Pipe class / fill type")},
+        {L("Status"), QT_TRANSLATE_NOOP("civilstyle", "Check (meets / does not meet)")}};
     const auto it = names.find(field);
     return it == names.end() ? field : tr(it->second);
 }
@@ -714,7 +743,7 @@ QString kindOfItem(const QByteArray& xml)
         return QString();
     static const std::pair<const char*, const char*> tags[] = {{"<Alignments", "Alignment"}, {"<Surfaces", "Surface"},
                                                                {"<CgPoints", "Point"},       {"<Parcels", "Parcel"},
-                                                               {"<PipeNetworks", "PipeNetwork"}};
+                                                               {"<PipeNetworks", "PipeNetwork"}, {"<InfoModelDrainage ", "Culvert"}};
     qsizetype best = -1;
     QString kind;
     for (const auto& [tag, k] : tags) {

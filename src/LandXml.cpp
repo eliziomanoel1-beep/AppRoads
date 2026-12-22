@@ -1452,7 +1452,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
             pipeEntities(file, n, out, st, civil);
     }
     else if (t == drainage::kCollection)
-        return drainage::entities(file, xml);
+        return drainage::entities(file, xml, true, civil);
     return out;
 }
 
