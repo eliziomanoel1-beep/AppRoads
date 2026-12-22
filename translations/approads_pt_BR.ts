@@ -4026,6 +4026,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Station Tracker</source>
+        <translation>Station Tracker</translation>
+    </message>
+    <message>
+        <source>Shows station, offset and elevation of the cursor on alignments, surfaces and profile views (STATIONTRACKER)</source>
+        <translation>Mostra estaca, afastamento e cota do cursor nos alinhamentos, superfícies e vistas de perfil (STATIONTRACKER)</translation>
+    </message>
+    <message>
+        <source>STATIONTRACKER: select an alignment first, or use the option All.</source>
+        <translation>STATIONTRACKER: selecione um alinhamento antes, ou use a opção All.</translation>
+    </message>
+    <message>
+        <source>Station Tracker off.</source>
+        <translation>Station Tracker desligado.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: all alignments. STATIONTRACKER again turns it off; options All, Selected, Off.</source>
+        <translation>Station Tracker ligado: todos os alinhamentos. STATIONTRACKER de novo desliga; opções All, Selected, Off.</translation>
+    </message>
+    <message>
+        <source>Station Tracker on: selected alignment only.</source>
+        <translation>Station Tracker ligado: só o alinhamento selecionado.</translation>
+    </message>
+    <message>
+        <source>Station %1   Elevation %2</source>
+        <translation>Estaca %1   Cota %2</translation>
+    </message>
+    <message>
+        <source>Grade %1   (%2 %3)</source>
+        <translation>Greide %1   (%2 %3)</translation>
+    </message>
+    <message>
+        <source>above</source>
+        <translation>acima</translation>
+    </message>
+    <message>
+        <source>below</source>
+        <translation>abaixo</translation>
+    </message>
+    <message>
+        <source>Station %1   Offset %2 %3</source>
+        <translation>Estaca %1   Afastamento %2 %3</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>   Grade %1</source>
+        <translation>   Greide %1</translation>
+    </message>
+    <message>
+        <source>%1: elevation %2</source>
+        <translation>%1: cota %2</translation>
+    </message>
+    <message>
         <source>&quot;%1&quot; has no labels.</source>
         <translation>&quot;%1&quot; não tem labels.</translation>
     </message>
