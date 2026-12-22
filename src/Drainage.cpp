@@ -953,6 +953,26 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     if (auto label = civilstyle::labelEntity(ls, lp, ang, civilstyle::labelText(ls, fv), th))
         obj->items.push_back(label);
 
+    // Sentido do escoamento (montante -> jusante): setinha discreta do lado oposto ao rótulo.
+    if (const civilstyle::Component* fc = sty.component(QStringLiteral("flowArrow")); !fc || fc->visible) {
+        const Dir flow = c.leftIsInlet() ? u : u.neg();
+        const double len = std::clamp(c.length() / 8.0, 1.0, 3.0), hw = len * 0.18;
+        const double side = -(half + std::max(0.6, len * 0.3));
+        const WorldPoint mid{c.axis.x + nv.x * side + flow.x * c.length() * 0.2, c.axis.y + nv.y * side + flow.y * c.length() * 0.2};
+        const WorldPoint tail{mid.x - flow.x * len / 2, mid.y - flow.y * len / 2}, tip{mid.x + flow.x * len / 2, mid.y + flow.y * len / 2};
+        const Dir fl = flow.left();
+        const WorldPoint b1{tip.x - flow.x * hw * 2.2 + fl.x * hw, tip.y - flow.y * hw * 2.2 + fl.y * hw};
+        const WorldPoint b2{tip.x - flow.x * hw * 2.2 - fl.x * hw, tip.y - flow.y * hw * 2.2 - fl.y * hw};
+        auto shaft = std::make_shared<LineEntity>(tail, tip);
+        auto head = std::make_shared<PolylineEntity>(std::vector<WorldPoint>{b1, tip, b2}, false);
+        for (const std::shared_ptr<Entity>& a : std::initializer_list<std::shared_ptr<Entity>>{shaft, head}) {
+            a->props.layer = fc && !fc->props.layer.isEmpty() ? fc->props.layer : kLayerText;
+            if (fc)
+                a->props.color = fc->props.color;
+            obj->items.push_back(a);
+        }
+    }
+
     // Componentes do estilo: esconde o que o estilo esconde; layer e cor do componente
     // (o tipo de linha de cada parte, como o tracejado do berço, fica).
     auto styled = [&](std::vector<EntityPtr>& parts, const QString& prefix) {
@@ -1008,7 +1028,11 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     info(gcat, QCoreApplication::translate("drainage", "Inlet invert"), num(c.inletInvert(), 3));
     info(gcat, QCoreApplication::translate("drainage", "Outlet invert"), num(c.outletInvert(), 3));
     info(gcat, QCoreApplication::translate("drainage", "Slope (%)"), num(c.slope() * 100, 2));
+    // No eixo da rodovia: onde ele cruza o bueiro (distância da boca de montante), greide, fundo e recobrimento.
+    info(ccat, QCoreApplication::translate("drainage", "Road axis from the inlet (m)"), num(c.leftIsInlet() ? c.lengthLeft : c.lengthRight, 2));
     info(ccat, QCoreApplication::translate("drainage", "Grade at axis"), chk.hasGrade ? num(c.gradeZ, 3) : QStringLiteral("-"));
+    info(ccat, QCoreApplication::translate("drainage", "Invert at road axis"), num(c.invertAtAxis(), 3));
+    info(ccat, QCoreApplication::translate("drainage", "Cover at road axis (m)"), chk.hasGrade ? num(chk.fill, 2) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Fill height (m)"), chk.hasGrade ? num(chk.fill, 2) : QStringLiteral("-"));
     info(ccat, QCoreApplication::translate("drainage", "Minimum cover (m)"), num(chk.minCover, 2));
     info(ccat, QCoreApplication::translate("drainage", "Status"), chk.status());

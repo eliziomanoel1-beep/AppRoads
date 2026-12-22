@@ -526,10 +526,6 @@
         <translation>Atualizar campo</translation>
     </message>
     <message>
-        <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
-        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
-    </message>
-    <message>
         <source>Field:</source>
         <translation>Campo:</translation>
     </message>
@@ -4141,8 +4137,8 @@
         <translation>Mostrar setas de declividade (estilo da superfície)</translation>
     </message>
     <message>
-        <source>Elevations %1 to %2. The bands are shown by the surface style &quot;%3&quot; (every surface with this style shows them).</source>
-        <translation>Cotas de %1 a %2. As faixas aparecem pelo estilo de superfície &quot;%3&quot; (todas as superfícies com esse estilo as mostram).</translation>
+        <source>Elevations %1 to %2. The bands are shown by the surface style "%3" (every surface with this style shows them).</source>
+        <translation>Cotas de %1 a %2. As faixas aparecem pelo estilo de superfície "%3" (todas as superfícies com esse estilo as mostram).</translation>
     </message>
     <message>
         <source>Surface analysis updated: %1 elevation and %2 slope range(s).</source>
@@ -4205,10 +4201,10 @@
         <translation>Criar lotes</translation>
     </message>
     <message numerus="yes">
-        <source>%n parcel(s) created in site &quot;%1&quot;.</source>
+        <source>%n parcel(s) created in site "%1".</source>
         <translation>
-            <numerusform>%n lote criado no site &quot;%1&quot;.</numerusform>
-            <numerusform>%n lotes criados no site &quot;%1&quot;.</numerusform>
+            <numerusform>%n lote criado no site "%1".</numerusform>
+            <numerusform>%n lotes criados no site "%1".</numerusform>
         </translation>
     </message>
     <message>
@@ -4236,8 +4232,8 @@
         <translation>Criar lote</translation>
     </message>
     <message>
-        <source>Parcel &quot;%1&quot; created: area %2 m².</source>
-        <translation>Lote &quot;%1&quot; criado: área %2 m².</translation>
+        <source>Parcel "%1" created: area %2 m².</source>
+        <translation>Lote "%1" criado: área %2 m².</translation>
     </message>
     <message>
         <source>EDITPARCEL: the drawing has no parcels (CREATEPARCELFROMOBJECTS or CREATEPARCELBYLAYOUT).</source>
@@ -4384,17 +4380,17 @@
         <translation>CREATESAMPLELINES: o desenho não tem alinhamentos.</translation>
     </message>
     <message numerus="yes">
-        <source>Sample line group &quot;%1&quot; created: %n line(s). Section views: CREATEMULTIPLESECTIONVIEW.</source>
+        <source>Sample line group "%1" created: %n line(s). Section views: CREATEMULTIPLESECTIONVIEW.</source>
         <translation>
-            <numerusform>Grupo de sample lines &quot;%1&quot; criado: %n linha. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
-            <numerusform>Grupo de sample lines &quot;%1&quot; criado: %n linhas. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+            <numerusform>Grupo de sample lines "%1" criado: %n linha. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+            <numerusform>Grupo de sample lines "%1" criado: %n linhas. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Sample line group &quot;%1&quot;: %n line(s).</source>
+        <source>Sample line group "%1": %n line(s).</source>
         <translation>
-            <numerusform>Grupo de sample lines &quot;%1&quot;: %n linha.</numerusform>
-            <numerusform>Grupo de sample lines &quot;%1&quot;: %n linhas.</numerusform>
+            <numerusform>Grupo de sample lines "%1": %n linha.</numerusform>
+            <numerusform>Grupo de sample lines "%1": %n linhas.</numerusform>
         </translation>
     </message>
     <message>
@@ -4434,8 +4430,8 @@
         <translation>Indique a origem da vista de seção (canto de baixo à esquerda):</translation>
     </message>
     <message>
-        <source>Section views of &quot;%1&quot; placed.</source>
-        <translation>Vistas de seção de &quot;%1&quot; colocadas.</translation>
+        <source>Section views of "%1" placed.</source>
+        <translation>Vistas de seção de "%1" colocadas.</translation>
     </message>
     <message>
         <source>Section View Properties</source>
@@ -4514,12 +4510,12 @@
         <translation>%1: cota %2</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; has no labels.</source>
-        <translation>&quot;%1&quot; não tem rótulos.</translation>
+        <source>"%1" has no labels.</source>
+        <translation>"%1" não tem rótulos.</translation>
     </message>
     <message>
-        <source>Label style of each label of this object. &quot;By object style&quot; follows the object style; another choice applies only to this object.</source>
-        <translation>Estilo de rótulo de cada rótulo deste objeto. &quot;Pelo estilo do objeto&quot; segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
+        <source>Label style of each label of this object. "By object style" follows the object style; another choice applies only to this object.</source>
+        <translation>Estilo de rótulo de cada rótulo deste objeto. "Pelo estilo do objeto" segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
     </message>
     <message>
         <source>Label</source>
@@ -4550,8 +4546,8 @@
         <translation>Editar o estilo do objeto, inclusive os estilos de rótulo, para todos os objetos que o usam</translation>
     </message>
     <message>
-        <source>Labels of &quot;%1&quot; updated.</source>
-        <translation>Rótulos de &quot;%1&quot; atualizados.</translation>
+        <source>Labels of "%1" updated.</source>
+        <translation>Rótulos de "%1" atualizados.</translation>
     </message>
     <message>
         <source>Edit Labels</source>
@@ -9474,42 +9470,6 @@ Use REFCLOSE (ou a aba Editar referência) para salvar ou descartar as alteraç�
         <translation>Orbitar (3DORBIT)</translation>
     </message>
     <message>
-        <source>2D Wireframe</source>
-        <translation>Estrutura de arame 2D</translation>
-    </message>
-    <message>
-        <source>Wireframe</source>
-        <translation>Estrutura de arame</translation>
-    </message>
-    <message>
-        <source>Hidden</source>
-        <translation>Oculto</translation>
-    </message>
-    <message>
-        <source>Realistic</source>
-        <translation>Realista</translation>
-    </message>
-    <message>
-        <source>Conceptual</source>
-        <translation>Conceitual</translation>
-    </message>
-    <message>
-        <source>Shaded</source>
-        <translation>Sombreado</translation>
-    </message>
-    <message>
-        <source>Shaded with edges</source>
-        <translation>Sombreado com arestas</translation>
-    </message>
-    <message>
-        <source>Shades of Gray</source>
-        <translation>Tons de cinza</translation>
-    </message>
-    <message>
-        <source>Sketchy</source>
-        <translation>Esboço</translation>
-    </message>
-    <message>
         <source>X-Ray</source>
         <translation>Raio X</translation>
     </message>
@@ -12844,7 +12804,7 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     </message>
     <message>
         <source>Project Folder</source>
-        <translation>Pasta do Projeto</translation>
+        <translation>Pasta do projeto</translation>
     </message>
     <message>
         <source>Folder shared by the team (SETPROJECTFOLDER)</source>
@@ -12857,6 +12817,10 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
     <message>
         <source>%1 not imported: it is a Linked Data reference in this drawing.</source>
         <translation>%1 não importado: é uma referência do Linked Data neste desenho.</translation>
+    </message>
+    <message>
+        <source>style %1</source>
+        <translation type="unfinished">estilo %1</translation>
     </message>
 </context>
 <context>
@@ -20215,10 +20179,6 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
         <translation>Não</translation>
     </message>
     <message>
-        <source>style %1</source>
-        <translation>estilo %1</translation>
-    </message>
-    <message>
         <source>Structure label</source>
         <translation>Rótulo da estrutura</translation>
     </message>
@@ -20318,7 +20278,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Elevation</source>
-        <translation>Cota</translation>
+        <translation>Elevação</translation>
     </message>
     <message>
         <source>Easting</source>
@@ -20339,14 +20299,6 @@ Area: {Area} m²</source>
     <message>
         <source>Profile name</source>
         <translation>Nome do perfil</translation>
-    </message>
-    <message>
-        <source>Grade (%)</source>
-        <translation>Rampa (%)</translation>
-    </message>
-    <message>
-        <source>Area (m²)</source>
-        <translation>Área (m²)</translation>
     </message>
     <message>
         <source>Area (ha)</source>
@@ -20509,18 +20461,6 @@ Area: {Area} m²</source>
         <translation>Meio comprimento do traço intermediário (m)</translation>
     </message>
     <message>
-        <source>Major label text height (m)</source>
-        <translation>Altura do texto do rótulo principal (m)</translation>
-    </message>
-    <message>
-        <source>Minor label text height (m)</source>
-        <translation>Altura do texto do rótulo intermediário (m)</translation>
-    </message>
-    <message>
-        <source>Name text height (m)</source>
-        <translation>Altura do texto do nome (m)</translation>
-    </message>
-    <message>
         <source>Surface</source>
         <translation>Superfície</translation>
     </message>
@@ -20549,10 +20489,6 @@ Area: {Area} m²</source>
         <translation>Marcador</translation>
     </message>
     <message>
-        <source>Label</source>
-        <translation>Rótulo</translation>
-    </message>
-    <message>
         <source>Marker type</source>
         <translation>Tipo de marcador</translation>
     </message>
@@ -20577,30 +20513,6 @@ Area: {Area} m²</source>
         <translation>Tamanho do marcador (m)</translation>
     </message>
     <message>
-        <source>Label text height (m)</source>
-        <translation>Altura do texto do rótulo (m)</translation>
-    </message>
-    <message>
-        <source>Label shows</source>
-        <translation>O rótulo mostra</translation>
-    </message>
-    <message>
-        <source>Number, elevation and description</source>
-        <translation>Número, cota e descrição</translation>
-    </message>
-    <message>
-        <source>Number and elevation</source>
-        <translation>Número e cota</translation>
-    </message>
-    <message>
-        <source>Number only</source>
-        <translation>Só o número</translation>
-    </message>
-    <message>
-        <source>Elevation only</source>
-        <translation>Só a cota</translation>
-    </message>
-    <message>
         <source>Profile View</source>
         <translation>Vista de perfil</translation>
     </message>
@@ -20611,10 +20523,6 @@ Area: {Area} m²</source>
     <message>
         <source>Grid</source>
         <translation>Grade</translation>
-    </message>
-    <message>
-        <source>Station and elevation text</source>
-        <translation>Textos de estacas e cotas</translation>
     </message>
     <message>
         <source>Title</source>
@@ -20685,10 +20593,6 @@ Area: {Area} m²</source>
         <translation>Contorno da estrutura</translation>
     </message>
     <message>
-        <source>Structure name</source>
-        <translation>Nome da estrutura</translation>
-    </message>
-    <message>
         <source>Offset</source>
         <translation>Paralela</translation>
     </message>
@@ -20711,6 +20615,90 @@ Area: {Area} m²</source>
     <message>
         <source>Default style of the program</source>
         <translation>Estilo padrão do programa</translation>
+    </message>
+    <message>
+        <source>Culvert</source>
+        <translation>Bueiro</translation>
+    </message>
+    <message>
+        <source>Pipes or cells and axis</source>
+        <translation>Tubos ou células e eixo</translation>
+    </message>
+    <message>
+        <source>Headwalls and bedding</source>
+        <translation>Bocas e berço</translation>
+    </message>
+    <message>
+        <source>Pipes or cells (solid)</source>
+        <translation>Tubos ou células (sólido)</translation>
+    </message>
+    <message>
+        <source>Headwalls and bedding (solid)</source>
+        <translation>Bocas e berço (sólido)</translation>
+    </message>
+    <message>
+        <source>Flow direction arrow (upstream to downstream)</source>
+        <translation>Seta do escoamento (montante para jusante)</translation>
+    </message>
+    <message>
+        <source>Flow direction arrow</source>
+        <translation>Seta do escoamento</translation>
+    </message>
+    <message>
+        <source>Culvert label</source>
+        <translation>Rótulo do bueiro</translation>
+    </message>
+    <message>
+        <source>Device (BSTC 100...)</source>
+        <translation>Dispositivo (BSTC 100...)</translation>
+    </message>
+    <message>
+        <source>Slope</source>
+        <translation>Declividade</translation>
+    </message>
+    <message>
+        <source>Inlet invert elevation</source>
+        <translation>Cota de fundo a montante</translation>
+    </message>
+    <message>
+        <source>Outlet invert elevation</source>
+        <translation>Cota de fundo a jusante</translation>
+    </message>
+    <message>
+        <source>Skew (degrees)</source>
+        <translation>Esconsidade (graus)</translation>
+    </message>
+    <message>
+        <source>Number of lines</source>
+        <translation>Número de linhas</translation>
+    </message>
+    <message>
+        <source>Headwalls</source>
+        <translation>Bocas</translation>
+    </message>
+    <message>
+        <source>Has bedding</source>
+        <translation>Possui berço</translation>
+    </message>
+    <message>
+        <source>Bedding type</source>
+        <translation>Tipo de berço</translation>
+    </message>
+    <message>
+        <source>Bedding volume</source>
+        <translation>Volume do berço</translation>
+    </message>
+    <message>
+        <source>Fill over the culvert</source>
+        <translation>Recobrimento sobre o bueiro</translation>
+    </message>
+    <message>
+        <source>Pipe class / fill type</source>
+        <translation>Classe do tubo / tipo de aterro</translation>
+    </message>
+    <message>
+        <source>Check (meets / does not meet)</source>
+        <translation>Verificação (atende / não atende)</translation>
     </message>
 </context>
 <context>
@@ -22147,6 +22135,18 @@ Area: {Area} m²</source>
         <source>Drawing the culvert at station %1 (%2 of %3)...</source>
         <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
     </message>
+    <message>
+        <source>Road axis from the inlet (m)</source>
+        <translation>Eixo da rodovia a partir da entrada (m)</translation>
+    </message>
+    <message>
+        <source>Invert at road axis</source>
+        <translation>Cota de fundo no eixo da rodovia</translation>
+    </message>
+    <message>
+        <source>Cover at road axis (m)</source>
+        <translation>Recobrimento no eixo da rodovia (m)</translation>
+    </message>
 </context>
 <context>
     <name>export3d</name>
@@ -22333,10 +22333,6 @@ Area: {Area} m²</source>
     <message>
         <source>Style</source>
         <translation>Estilo</translation>
-    </message>
-    <message>
-        <source>Area: %1 m²</source>
-        <translation>Área: %1 m²</translation>
     </message>
     <message>
         <source>invalid XML (line %1): %2</source>
@@ -22739,7 +22735,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Alignments</source>
-        <translation>Alinhamentos (eixos)</translation>
+        <translation>Alinhamentos</translation>
     </message>
     <message>
         <source>Alignments: stations and labels</source>
@@ -22855,7 +22851,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Ditches, gutters and downdrains</source>
-        <translation>Valetas, sarjetas e descidas d&apos;água</translation>
+        <translation>Valetas, sarjetas e descidas d'água</translation>
     </message>
     <message>
         <source>Inlets and catch boxes</source>
@@ -22956,6 +22952,363 @@ Area: {Area} m²</source>
     <message>
         <source>Annotation: viewports (not plotted)</source>
         <translation>Anotação: viewports (não imprime)</translation>
+    </message>
+</context>
+<context>
+    <name>linkeddata</name>
+    <message>
+        <source>Surfaces</source>
+        <translation>Superfícies</translation>
+    </message>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos</translation>
+    </message>
+    <message>
+        <source>Pipe Networks</source>
+        <translation>Redes de tubulação</translation>
+    </message>
+    <message>
+        <source>Pressure Networks</source>
+        <translation>Redes de pressão</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Sample Line Groups</source>
+        <translation>Grupos de linhas de amostra</translation>
+    </message>
+    <message>
+        <source>View Frame Groups</source>
+        <translation>Grupos de quadros de vista</translation>
+    </message>
+    <message>
+        <source>the folder does not exist</source>
+        <translation>a pasta não existe</translation>
+    </message>
+    <message>
+        <source>no permission to write in the folder</source>
+        <translation>sem permissão para gravar na pasta</translation>
+    </message>
+    <message>
+        <source>this is not a Linked Data file</source>
+        <translation>este não é um arquivo do Linked Data</translation>
+    </message>
+    <message>
+        <source>the file is damaged</source>
+        <translation>o arquivo está danificado</translation>
+    </message>
+    <message>
+        <source>%1: the project already has one with this name, from %2 (%3)</source>
+        <translation>%1: o projeto já tem um com este nome, de %2 (%3)</translation>
+    </message>
+    <message>
+        <source>rev %1, %2, %3</source>
+        <translation>rev %1, %2, %3</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objeto</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Informação</translation>
+    </message>
+    <message>
+        <source>Project folder shared by the team</source>
+        <translation>Pasta do projeto, comum à equipe</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not use %1: %2.</source>
+        <translation>Linked Data: não foi possível usar %1: %2.</translation>
+    </message>
+    <message>
+        <source>Could not use this folder:
+%1
+
+%2</source>
+        <translation>Não foi possível usar esta pasta:
+%1
+
+%2</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder %1.</source>
+        <translation>Linked Data: pasta do projeto %1.</translation>
+    </message>
+    <message>
+        <source>Set Project Folder</source>
+        <translation>Definir Pasta do Projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing shares or references objects of the project, so it stays associated.</source>
+        <translation>Linked Data: este desenho compartilha ou referencia objetos do projeto, por isso continua associado.</translation>
+    </message>
+    <message>
+        <source>Associate Project</source>
+        <translation>Associar Projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing is associated to %1.</source>
+        <translation>Linked Data: este desenho está associado a %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing is no longer associated to a project.</source>
+        <translation>Linked Data: este desenho não está mais associado a um projeto.</translation>
+    </message>
+    <message>
+        <source>Already shared (%1)</source>
+        <translation>Já compartilhado (%1)</translation>
+    </message>
+    <message>
+        <source>Linked Data: this drawing has no surfaces, alignments or pipe networks of its own to share.</source>
+        <translation>Linked Data: este desenho não tem superfícies, alinhamentos ou redes de tubos próprios para compartilhar.</translation>
+    </message>
+    <message>
+        <source>Create Linked Data</source>
+        <translation>Criar Linked Data</translation>
+    </message>
+    <message>
+        <source>Choose the objects to share in %1. The drawing is saved now, and each time you save it the team gets the new version. Profiles go along with their alignment.</source>
+        <translation>Escolha os objetos para compartilhar em %1. O desenho é salvo agora e, cada vez que você salvar, a equipe recebe a versão nova. Os perfis vão junto com o alinhamento.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Compartilhar</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing to share.</source>
+        <translation>Linked Data: nada para compartilhar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: save the drawing as .im3d first.</source>
+        <translation>Linked Data: salve antes o desenho como .im3d.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" was not shared: the project already has one with this name, from %2 (%3). Rename yours first.</source>
+        <translation>Linked Data: "%1" não foi compartilhado: o projeto já tem um com este nome, de %2 (%3). Mude antes o nome do seu.</translation>
+    </message>
+    <message>
+        <source>"%1" is shared from another drawing:
+%2
+
+Share it from this drawing from now on?</source>
+        <translation>"%1" é compartilhado por outro desenho:
+%2
+
+Compartilhar a partir deste desenho de agora em diante?</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder not found (%1). The team did not get this version; save again when the folder is available.</source>
+        <translation>Linked Data: pasta do projeto não encontrada (%1). A equipe não recebeu esta versão; salve de novo quando a pasta estiver disponível.</translation>
+    </message>
+    <message>
+        <source>Linked Data: shared %1.</source>
+        <translation>Linked Data: compartilhado %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: new version for the team: %1.</source>
+        <translation>Linked Data: versão nova para a equipe: %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: no longer in this drawing: %1. Who references them keeps the last version.</source>
+        <translation>Linked Data: não está mais neste desenho: %1. Quem usa a referência fica com a última versão.</translation>
+    </message>
+    <message>
+        <source>Linked Data: %1 still come from the original drawing, not from this copy. To share them from here, use Create Linked Data.</source>
+        <translation>Linked Data: %1 continua vindo do desenho original, não desta cópia. Para compartilhar a partir daqui, use Criar Linked Data.</translation>
+    </message>
+    <message>
+        <source>Linked Data: not shared: %1.</source>
+        <translation>Linked Data: não compartilhado: %1.</translation>
+    </message>
+    <message>
+        <source>Linked Data: go to the Model tab first.</source>
+        <translation>Linked Data: vá antes para a aba Model.</translation>
+    </message>
+    <message>
+        <source>From this drawing</source>
+        <translation>Deste desenho</translation>
+    </message>
+    <message>
+        <source>Already referenced</source>
+        <translation>Já referenciado</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing was shared in %1 yet.</source>
+        <translation>Linked Data: nada foi compartilhado em %1 ainda.</translation>
+    </message>
+    <message>
+        <source>Create Reference</source>
+        <translation>Criar Referência</translation>
+    </message>
+    <message>
+        <source>Choose the objects to bring to this drawing. They are updated when the person who made them saves.</source>
+        <translation>Escolha os objetos para trazer a este desenho. Eles são atualizados quando a pessoa que os fez salvar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: nothing to reference.</source>
+        <translation>Linked Data: nada para referenciar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" comes from this drawing.</source>
+        <translation>Linked Data: "%1" vem deste desenho.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" was not referenced: this drawing already has an object with this name.</source>
+        <translation>Linked Data: "%1" não foi referenciado: este desenho já tem um objeto com este nome.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" is in %2 and this drawing is in %3.</source>
+        <translation>Linked Data: "%1" está em %2 e este desenho está em %3.</translation>
+    </message>
+    <message>
+        <source>"%1" is in %2 and this drawing is in %3.
+The object keeps its own coordinates and may appear in the wrong place. Reference it anyway?</source>
+        <translation>"%1" está em %2 e este desenho está em %3.
+O objeto mantém as coordenadas dele e pode aparecer no lugar errado. Referenciar mesmo assim?</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not read "%1": %2.</source>
+        <translation>Linked Data: não foi possível ler "%1": %2.</translation>
+    </message>
+    <message>
+        <source>Linked Data: referenced %1. They are updated when the person who made them saves.</source>
+        <translation>Linked Data: referenciado %1. Atualiza quando a pessoa que fez salvar.</translation>
+    </message>
+    <message>
+        <source>Linked Data: project folder not found.</source>
+        <translation>Linked Data: pasta do projeto não encontrada.</translation>
+    </message>
+    <message>
+        <source>Linked Data: everything is up to date.</source>
+        <translation>Linked Data: tudo está atualizado.</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" now has a profile with the same name as yours; yours is "%2".</source>
+        <translation>Linked Data: "%1" agora tem um perfil com o mesmo nome do seu; o seu é "%2".</translation>
+    </message>
+    <message>
+        <source>Synchronize Linked Data</source>
+        <translation>Sincronizar Linked Data</translation>
+    </message>
+    <message>
+        <source>Linked Data updated: %1.</source>
+        <translation>Linked Data atualizado: %1.</translation>
+    </message>
+    <message>
+        <source>Promote Reference</source>
+        <translation>Tornar Local</translation>
+    </message>
+    <message>
+        <source>Linked Data: "%1" now belongs to this drawing and no longer follows the original.</source>
+        <translation>Linked Data: "%1" agora é deste desenho e não acompanha mais o original.</translation>
+    </message>
+    <message>
+        <source>Linked Data</source>
+        <translation>Linked Data</translation>
+    </message>
+    <message>
+        <source>%1 (associated)</source>
+        <translation>%1 (associado)</translation>
+    </message>
+    <message>
+        <source>Right-click to set the project folder</source>
+        <translation>Clique com o botão direito para definir a pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Folder not found: %1</source>
+        <translation>Pasta não encontrada: %1</translation>
+    </message>
+    <message>
+        <source>Deleted in the original drawing</source>
+        <translation>Apagado no desenho original</translation>
+    </message>
+    <message>
+        <source>Referenced, update available</source>
+        <translation>Referenciado, há atualização</translation>
+    </message>
+    <message>
+        <source>Referenced, up to date</source>
+        <translation>Referenciado, atualizado</translation>
+    </message>
+    <message>
+        <source>Not referenced</source>
+        <translation>Não referenciado</translation>
+    </message>
+    <message>
+        <source>Original drawing: %1</source>
+        <translation>Desenho original: %1</translation>
+    </message>
+    <message>
+        <source>Not found in the project folder</source>
+        <translation>Não encontrado na pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Linked Data reference: edited only in the original drawing</source>
+        <translation>Referência do Linked Data: só é editada no desenho original</translation>
+    </message>
+    <message>
+        <source>Set Project Folder...</source>
+        <translation>Definir a pasta do projeto...</translation>
+    </message>
+    <message>
+        <source>Associate Project to Current Drawing</source>
+        <translation>Associar Projeto ao Desenho Atual</translation>
+    </message>
+    <message>
+        <source>Create Linked Data...</source>
+        <translation>Criar Linked Data...</translation>
+    </message>
+    <message>
+        <source>Create Reference...</source>
+        <translation>Criar Referência...</translation>
+    </message>
+    <message>
+        <source>Synchronize</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Synchronize Automatically</source>
+        <translation>Sincronizar Automaticamente</translation>
+    </message>
+    <message>
+        <source>Open Project Folder</source>
+        <translation>Abrir a pasta do projeto</translation>
+    </message>
+    <message>
+        <source>Zoom to</source>
+        <translation>Zoom nele</translation>
+    </message>
+    <message>
+        <source>Promote (stop following the original)</source>
+        <translation>Tornar local (deixa de acompanhar o original)</translation>
+    </message>
+    <message>
+        <source>Open Original Drawing</source>
+        <translation>Abrir Desenho Original</translation>
+    </message>
+    <message>
+        <source>Remove from Linked Data...</source>
+        <translation>Tirar do Linked Data...</translation>
+    </message>
+    <message>
+        <source>Stop sharing "%1" (shared by %2) with the whole team?
+
+The object stays in the original drawing and in the drawings that reference it, but these no longer get new versions.</source>
+        <translation>Parar de compartilhar "%1" (compartilhado por %2) com toda a equipe?
+
+O objeto continua no desenho original e nos desenhos que o referenciam, mas estes não recebem mais versões novas.</translation>
+    </message>
+    <message>
+        <source>Linked Data: could not remove "%1".</source>
+        <translation>Linked Data: não foi possível tirar "%1".</translation>
+    </message>
+    <message>
+        <source>Share in Linked Data</source>
+        <translation>Compartilhar no Linked Data</translation>
     </message>
 </context>
 <context>
@@ -23150,363 +23503,6 @@ Area: {Area} m²</source>
     <message>
         <source>Elevation on the centerline: %1</source>
         <translation>Cota no eixo: %1</translation>
-    </message>
-</context>
-<context>
-    <name>linkeddata</name>
-    <message>
-        <source>Surfaces</source>
-        <translation>Superfícies</translation>
-    </message>
-    <message>
-        <source>Alignments</source>
-        <translation>Alinhamentos</translation>
-    </message>
-    <message>
-        <source>Pipe Networks</source>
-        <translation>Redes de Tubos</translation>
-    </message>
-    <message>
-        <source>Pressure Networks</source>
-        <translation>Redes de Pressão</translation>
-    </message>
-    <message>
-        <source>Corridors</source>
-        <translation>Corredores</translation>
-    </message>
-    <message>
-        <source>Sample Line Groups</source>
-        <translation>Grupos de Sample Lines</translation>
-    </message>
-    <message>
-        <source>View Frame Groups</source>
-        <translation>Grupos de View Frames</translation>
-    </message>
-    <message>
-        <source>the folder does not exist</source>
-        <translation>a pasta não existe</translation>
-    </message>
-    <message>
-        <source>no permission to write in the folder</source>
-        <translation>sem permissão para gravar na pasta</translation>
-    </message>
-    <message>
-        <source>this is not a Linked Data file</source>
-        <translation>este não é um arquivo do Linked Data</translation>
-    </message>
-    <message>
-        <source>the file is damaged</source>
-        <translation>o arquivo está danificado</translation>
-    </message>
-    <message>
-        <source>%1: the project already has one with this name, from %2 (%3)</source>
-        <translation>%1: o projeto já tem um com este nome, de %2 (%3)</translation>
-    </message>
-    <message>
-        <source>rev %1, %2, %3</source>
-        <translation>rev %1, %2, %3</translation>
-    </message>
-    <message>
-        <source>Object</source>
-        <translation>Objeto</translation>
-    </message>
-    <message>
-        <source>Information</source>
-        <translation>Informação</translation>
-    </message>
-    <message>
-        <source>Project folder shared by the team</source>
-        <translation>Pasta do projeto, comum à equipe</translation>
-    </message>
-    <message>
-        <source>Linked Data: could not use %1: %2.</source>
-        <translation>Linked Data: não foi possível usar %1: %2.</translation>
-    </message>
-    <message>
-        <source>Could not use this folder:
-%1
-
-%2</source>
-        <translation>Não foi possível usar esta pasta:
-%1
-
-%2</translation>
-    </message>
-    <message>
-        <source>Linked Data: project folder %1.</source>
-        <translation>Linked Data: pasta do projeto %1.</translation>
-    </message>
-    <message>
-        <source>Set Project Folder</source>
-        <translation>Definir Pasta do Projeto</translation>
-    </message>
-    <message>
-        <source>Linked Data: this drawing shares or references objects of the project, so it stays associated.</source>
-        <translation>Linked Data: este desenho compartilha ou referencia objetos do projeto, por isso continua associado.</translation>
-    </message>
-    <message>
-        <source>Associate Project</source>
-        <translation>Associar Projeto</translation>
-    </message>
-    <message>
-        <source>Linked Data: this drawing is associated to %1.</source>
-        <translation>Linked Data: este desenho está associado a %1.</translation>
-    </message>
-    <message>
-        <source>Linked Data: this drawing is no longer associated to a project.</source>
-        <translation>Linked Data: este desenho não está mais associado a um projeto.</translation>
-    </message>
-    <message>
-        <source>Already shared (%1)</source>
-        <translation>Já compartilhado (%1)</translation>
-    </message>
-    <message>
-        <source>Linked Data: this drawing has no surfaces, alignments or pipe networks of its own to share.</source>
-        <translation>Linked Data: este desenho não tem superfícies, alinhamentos ou redes de tubos próprios para compartilhar.</translation>
-    </message>
-    <message>
-        <source>Create Linked Data</source>
-        <translation>Criar Linked Data</translation>
-    </message>
-    <message>
-        <source>Choose the objects to share in %1. The drawing is saved now, and each time you save it the team gets the new version. Profiles go along with their alignment.</source>
-        <translation>Escolha os objetos para compartilhar em %1. O desenho é salvo agora e, cada vez que você salvar, a equipe recebe a versão nova. Os perfis vão junto com o alinhamento.</translation>
-    </message>
-    <message>
-        <source>Share</source>
-        <translation>Compartilhar</translation>
-    </message>
-    <message>
-        <source>Linked Data: nothing to share.</source>
-        <translation>Linked Data: nada para compartilhar.</translation>
-    </message>
-    <message>
-        <source>Linked Data: save the drawing as .im3d first.</source>
-        <translation>Linked Data: salve antes o desenho como .im3d.</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; was not shared: the project already has one with this name, from %2 (%3). Rename yours first.</source>
-        <translation>Linked Data: &quot;%1&quot; não foi compartilhado: o projeto já tem um com este nome, de %2 (%3). Mude antes o nome do seu.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is shared from another drawing:
-%2
-
-Share it from this drawing from now on?</source>
-        <translation>&quot;%1&quot; é compartilhado por outro desenho:
-%2
-
-Compartilhar a partir deste desenho de agora em diante?</translation>
-    </message>
-    <message>
-        <source>Linked Data: project folder not found (%1). The team did not get this version; save again when the folder is available.</source>
-        <translation>Linked Data: pasta do projeto não encontrada (%1). A equipe não recebeu esta versão; salve de novo quando a pasta estiver disponível.</translation>
-    </message>
-    <message>
-        <source>Linked Data: shared %1.</source>
-        <translation>Linked Data: compartilhado %1.</translation>
-    </message>
-    <message>
-        <source>Linked Data: new version for the team: %1.</source>
-        <translation>Linked Data: versão nova para a equipe: %1.</translation>
-    </message>
-    <message>
-        <source>Linked Data: no longer in this drawing: %1. Who references them keeps the last version.</source>
-        <translation>Linked Data: não está mais neste desenho: %1. Quem usa a referência fica com a última versão.</translation>
-    </message>
-    <message>
-        <source>Linked Data: %1 still come from the original drawing, not from this copy. To share them from here, use Create Linked Data.</source>
-        <translation>Linked Data: %1 continua vindo do desenho original, não desta cópia. Para compartilhar a partir daqui, use Criar Linked Data.</translation>
-    </message>
-    <message>
-        <source>Linked Data: not shared: %1.</source>
-        <translation>Linked Data: não compartilhado: %1.</translation>
-    </message>
-    <message>
-        <source>Linked Data: go to the Model tab first.</source>
-        <translation>Linked Data: vá antes para a aba Model.</translation>
-    </message>
-    <message>
-        <source>From this drawing</source>
-        <translation>Deste desenho</translation>
-    </message>
-    <message>
-        <source>Already referenced</source>
-        <translation>Já referenciado</translation>
-    </message>
-    <message>
-        <source>Linked Data: nothing was shared in %1 yet.</source>
-        <translation>Linked Data: nada foi compartilhado em %1 ainda.</translation>
-    </message>
-    <message>
-        <source>Create Reference</source>
-        <translation>Criar Referência</translation>
-    </message>
-    <message>
-        <source>Choose the objects to bring to this drawing. They are updated when the person who made them saves.</source>
-        <translation>Escolha os objetos para trazer a este desenho. Eles são atualizados quando a pessoa que os fez salvar.</translation>
-    </message>
-    <message>
-        <source>Linked Data: nothing to reference.</source>
-        <translation>Linked Data: nada para referenciar.</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; comes from this drawing.</source>
-        <translation>Linked Data: &quot;%1&quot; vem deste desenho.</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; was not referenced: this drawing already has an object with this name.</source>
-        <translation>Linked Data: &quot;%1&quot; não foi referenciado: este desenho já tem um objeto com este nome.</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; is in %2 and this drawing is in %3.</source>
-        <translation>Linked Data: &quot;%1&quot; está em %2 e este desenho está em %3.</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is in %2 and this drawing is in %3.
-The object keeps its own coordinates and may appear in the wrong place. Reference it anyway?</source>
-        <translation>&quot;%1&quot; está em %2 e este desenho está em %3.
-O objeto mantém as coordenadas dele e pode aparecer no lugar errado. Referenciar mesmo assim?</translation>
-    </message>
-    <message>
-        <source>Linked Data: could not read &quot;%1&quot;: %2.</source>
-        <translation>Linked Data: não foi possível ler &quot;%1&quot;: %2.</translation>
-    </message>
-    <message>
-        <source>Linked Data: referenced %1. They are updated when the person who made them saves.</source>
-        <translation>Linked Data: referenciado %1. Atualiza quando a pessoa que fez salvar.</translation>
-    </message>
-    <message>
-        <source>Linked Data: project folder not found.</source>
-        <translation>Linked Data: pasta do projeto não encontrada.</translation>
-    </message>
-    <message>
-        <source>Linked Data: everything is up to date.</source>
-        <translation>Linked Data: tudo está atualizado.</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; now has a profile with the same name as yours; yours is &quot;%2&quot;.</source>
-        <translation>Linked Data: &quot;%1&quot; agora tem um perfil com o mesmo nome do seu; o seu é &quot;%2&quot;.</translation>
-    </message>
-    <message>
-        <source>Synchronize Linked Data</source>
-        <translation>Sincronizar Linked Data</translation>
-    </message>
-    <message>
-        <source>Linked Data updated: %1.</source>
-        <translation>Linked Data atualizado: %1.</translation>
-    </message>
-    <message>
-        <source>Promote Reference</source>
-        <translation>Tornar Local</translation>
-    </message>
-    <message>
-        <source>Linked Data: &quot;%1&quot; now belongs to this drawing and no longer follows the original.</source>
-        <translation>Linked Data: &quot;%1&quot; agora é deste desenho e não acompanha mais o original.</translation>
-    </message>
-    <message>
-        <source>Linked Data</source>
-        <translation>Linked Data</translation>
-    </message>
-    <message>
-        <source>%1 (associated)</source>
-        <translation>%1 (associado)</translation>
-    </message>
-    <message>
-        <source>Right-click to set the project folder</source>
-        <translation>Clique com o botão direito para definir a pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Folder not found: %1</source>
-        <translation>Pasta não encontrada: %1</translation>
-    </message>
-    <message>
-        <source>Deleted in the original drawing</source>
-        <translation>Apagado no desenho original</translation>
-    </message>
-    <message>
-        <source>Referenced, update available</source>
-        <translation>Referenciado, há atualização</translation>
-    </message>
-    <message>
-        <source>Referenced, up to date</source>
-        <translation>Referenciado, atualizado</translation>
-    </message>
-    <message>
-        <source>Not referenced</source>
-        <translation>Não referenciado</translation>
-    </message>
-    <message>
-        <source>Original drawing: %1</source>
-        <translation>Desenho original: %1</translation>
-    </message>
-    <message>
-        <source>Not found in the project folder</source>
-        <translation>Não encontrado na pasta do projeto</translation>
-    </message>
-    <message>
-        <source>Linked Data reference: edited only in the original drawing</source>
-        <translation>Referência do Linked Data: só é editada no desenho original</translation>
-    </message>
-    <message>
-        <source>Set Project Folder...</source>
-        <translation>Definir Pasta do Projeto...</translation>
-    </message>
-    <message>
-        <source>Associate Project to Current Drawing</source>
-        <translation>Associar Projeto ao Desenho Atual</translation>
-    </message>
-    <message>
-        <source>Create Linked Data...</source>
-        <translation>Criar Linked Data...</translation>
-    </message>
-    <message>
-        <source>Create Reference...</source>
-        <translation>Criar Referência...</translation>
-    </message>
-    <message>
-        <source>Synchronize</source>
-        <translation>Sincronizar</translation>
-    </message>
-    <message>
-        <source>Synchronize Automatically</source>
-        <translation>Sincronizar Automaticamente</translation>
-    </message>
-    <message>
-        <source>Open Project Folder</source>
-        <translation>Abrir Pasta do Projeto</translation>
-    </message>
-    <message>
-        <source>Zoom to</source>
-        <translation>Zoom até</translation>
-    </message>
-    <message>
-        <source>Promote (stop following the original)</source>
-        <translation>Tornar local (deixa de acompanhar o original)</translation>
-    </message>
-    <message>
-        <source>Open Original Drawing</source>
-        <translation>Abrir Desenho Original</translation>
-    </message>
-    <message>
-        <source>Remove from Linked Data...</source>
-        <translation>Tirar do Linked Data...</translation>
-    </message>
-    <message>
-        <source>Stop sharing &quot;%1&quot; (shared by %2) with the whole team?
-
-The object stays in the original drawing and in the drawings that reference it, but these no longer get new versions.</source>
-        <translation>Parar de compartilhar &quot;%1&quot; (compartilhado por %2) com toda a equipe?
-
-O objeto continua no desenho original e nos desenhos que o referenciam, mas estes não recebem mais versões novas.</translation>
-    </message>
-    <message>
-        <source>Linked Data: could not remove &quot;%1&quot;.</source>
-        <translation>Linked Data: não foi possível tirar &quot;%1&quot;.</translation>
-    </message>
-    <message>
-        <source>Share in Linked Data</source>
-        <translation>Compartilhar no Linked Data</translation>
     </message>
 </context>
 </TS>

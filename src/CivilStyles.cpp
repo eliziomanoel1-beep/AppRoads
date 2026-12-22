@@ -156,7 +156,9 @@ std::deque<KindDef>& kindList()
         cv.components = {comp("body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells and axis"), "IM-DRAI-CULV"),
                          comp("headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding"), "IM-DRAI-CULV-HEAD"),
                          comp("model.body", QT_TRANSLATE_NOOP("civilstyle", "Pipes or cells (solid)"), "IM-DRAI-CULV", true, "model"),
-                         comp("model.headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding (solid)"), "IM-DRAI-CULV-HEAD", true, "model")};
+                         comp("model.headwalls", QT_TRANSLATE_NOOP("civilstyle", "Headwalls and bedding (solid)"), "IM-DRAI-CULV-HEAD", true, "model"),
+                         comp("flowArrow", QT_TRANSLATE_NOOP("civilstyle", "Flow direction arrow (upstream to downstream)"), "IM-DRAI-CULV-TEXT"),
+                         comp("section.flowArrow", QT_TRANSLATE_NOOP("civilstyle", "Flow direction arrow"), "IM-DRAI-CULV-TEXT", true, "section")};
         cv.labelSlots = {{L("label"), QT_TRANSLATE_NOOP("civilstyle", "Culvert label"), L("Label.Culvert")}};
         v.push_back(cv);
         KindDef sl;
