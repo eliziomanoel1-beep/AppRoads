@@ -46,6 +46,8 @@ qt_add_executable(AppRoads WIN32
     src/CivilViews.cpp
     src/LinkedData.h
     src/LinkedData.cpp
+    src/CivilSections.h
+    src/CivilSections.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -126,6 +128,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowCivilStyles.cpp
     src/MainWindowStationTracker.cpp
     src/MainWindowLinkedData.cpp
+    src/MainWindowSections.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -135,6 +138,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowArray.cpp
     src/DrawingView.h
     src/DrawingView.cpp
+    src/DrawingView3D.cpp
     src/ImageDetail.h
     src/ImageDetail.cpp
     src/CommandLine.h
@@ -256,6 +260,8 @@ qt_add_executable(tools_test
     src/CivilViews.cpp
     src/LinkedData.h
     src/LinkedData.cpp
+    src/CivilSections.h
+    src/CivilSections.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

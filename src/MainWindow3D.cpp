@@ -8,6 +8,7 @@
 #include "Ribbon.h"
 
 #include <QComboBox>
+#include <QCursor>
 #include <QLayout>
 #include <QMenu>
 #include <QSettings>
@@ -40,10 +41,70 @@ bool MainWindow::is3DPending(const QString& name) const
         // modificar em 3D
         "3DMOVE", "3DROTATE", "3DSCALE", "3DALIGN", "3DMIRROR", "MIRROR3D", "3DARRAY", "ROTATE3D", "UCS", "UCSICON",
         // visualizar
-        "VSCURRENT", "VISUALSTYLES", "RENDER", "RPREF", "RENDERPRESETS", "LIGHT", "POINTLIGHT", "SPOTLIGHT",
+        "RENDER", "RPREF", "RENDERPRESETS", "LIGHT", "POINTLIGHT", "SPOTLIGHT",
         "DISTANTLIGHT", "LIGHTLIST", "SUNPROPERTIES", "SUNSTATUS", "MATBROWSEROPEN", "MATEDITOROPEN", "MATERIALATTACH",
-        "MATERIALMAP", "CAMERA", "WALK", "FLY", "ANIPATH", "VIEW", "NAVSWHEEL", "SHADOWS", "VSMATERIALMODE", "XRAY", "GROUP"};
+        "MATERIALMAP", "CAMERA", "WALK", "FLY", "ANIPATH", "VIEW", "NAVSWHEEL", "SHADOWS", "VSMATERIALMODE", "GROUP"};
     return pending.contains(name);
+}
+
+// Estilo visual da janela ativa do Model, como o VSCURRENT do AutoCAD.
+bool MainWindow::visualStyleCommand(const QString& name, const QString& args)
+{
+    using Style = DrawingView::VisualStyle;
+    const bool current = name == QLatin1String("VSCURRENT") || name == QLatin1String("VS") || name == QLatin1String("SHADEMODE")
+                         || name == QLatin1String("ESTILOVISUAL");
+    const bool manager = name == QLatin1String("VISUALSTYLES") || name == QLatin1String("-VISUALSTYLES");
+    if (!current && !manager && name != QLatin1String("HIDE") && name != QLatin1String("XRAY"))
+        return false;
+    if (m_doc->currentSpace() != 0) {
+        m_commandLine->print(tr("Visual styles work in the Model. Open the Model tab first."));
+        return true;
+    }
+    if (manager) {
+        showViewportControlMenu(2, QCursor::pos());
+        return true;
+    }
+    auto apply = [this](Style s) {
+        m_view->setVisualStyle(s);
+        m_commandLine->print(tr("Visual style: %1").arg(DrawingView::visualStyleName(s)));
+    };
+    if (name == QLatin1String("HIDE")) {
+        apply(Style::Hidden);
+        return true;
+    }
+    if (name == QLatin1String("XRAY")) { // liga e desliga
+        apply(m_view->visualStyle() == Style::XRay ? Style::Conceptual : Style::XRay);
+        return true;
+    }
+    static const std::pair<const char*, Style> options[] = {
+        {"2", Style::Wireframe2D},     {"2D", Style::Wireframe2D},  {"2DWIREFRAME", Style::Wireframe2D},
+        {"W", Style::Wireframe},       {"WIREFRAME", Style::Wireframe}, {"3DWIREFRAME", Style::Wireframe},
+        {"H", Style::Hidden},          {"HIDDEN", Style::Hidden},   {"R", Style::Realistic},
+        {"REALISTIC", Style::Realistic}, {"C", Style::Conceptual},  {"CONCEPTUAL", Style::Conceptual},
+        {"CONCEITUAL", Style::Conceptual}, {"S", Style::Shaded},    {"SHADED", Style::Shaded},
+        {"E", Style::ShadedEdges},     {"EDGES", Style::ShadedEdges}, {"G", Style::Gray},
+        {"GRAY", Style::Gray},         {"SK", Style::Sketchy},      {"SKETCHY", Style::Sketchy},
+        {"X", Style::XRay},            {"X-RAY", Style::XRay},      {"XRAY", Style::XRay}};
+    QString a = args.trimmed().toUpper();
+    if (a.startsWith(QLatin1Char('_')))
+        a = a.mid(1);
+    for (const auto& [text, style] : options)
+        if (a == QLatin1String(text)) {
+            apply(style);
+            return true;
+        }
+    if (!a.isEmpty())
+        m_commandLine->print(tr("Invalid option."));
+    m_commandLine->print(tr("Enter an option [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] <%1>:")
+                             .arg(DrawingView::visualStyleName(m_view->visualStyle())));
+    m_pendingCommand = QStringLiteral("VSCURRENT");
+    return true;
+}
+
+void MainWindow::refreshVisualStyleCombo()
+{
+    if (m_visualStyleCombo && m_view)
+        m_visualStyleCombo->setCurrentIndex(int(m_view->visualStyle())); // "activated" só dispara com o usuário
 }
 
 void MainWindow::setWorkspace(int workspace)
@@ -185,13 +246,13 @@ void MainWindow::create3DRibbon()
     RibbonPanel* view = m_ribbon->addPanel(home, tr("View"));
     m_visualStyleCombo = new QComboBox(this);
     m_visualStyleCombo->setToolTip(tr("Visual style (VSCURRENT)"));
-    for (const QString& s : {tr("2D Wireframe"), tr("Wireframe"), tr("Hidden"), tr("Realistic"), tr("Conceptual"), tr("Shaded"),
-                             tr("Shaded with edges"), tr("Shades of Gray"), tr("Sketchy"), tr("X-Ray")})
-        m_visualStyleCombo->addItem(s);
+    for (int i = 0; i < DrawingView::kVisualStyleCount; ++i)
+        m_visualStyleCombo->addItem(DrawingView::visualStyleName(DrawingView::VisualStyle(i)));
     m_visualStyleCombo->setMinimumWidth(150);
     connect(m_visualStyleCombo, &QComboBox::activated, this, [this](int i) {
         static const char* codes[] = {"2", "W", "H", "R", "C", "S", "E", "G", "SK", "X"};
         runFromMenu(QStringLiteral("VSCURRENT ") + QString::fromLatin1(codes[i]));
+        refreshVisualStyleCombo(); // num layout o estilo não muda: a lista volta
     });
     view->addWidget(m_visualStyleCombo);
     auto* viewCombo = new QComboBox(this);

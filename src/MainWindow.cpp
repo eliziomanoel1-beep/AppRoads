@@ -1817,6 +1817,8 @@ void MainWindow::runCommand(const QString& text)
         // GIS: MainWindowGis.cpp
     } else if (runDrainageCommand(name, args)) {
         // Drenagem: MainWindowDrainage.cpp
+    } else if (visualStyleCommand(name, args)) {
+        // Estilos visuais: MainWindow3D.cpp
     } else if (is3DPending(name)) {
         m_commandLine->print(tr("%1: 3D modeling command not available yet. It is being built.").arg(name));
     } else if (linkedCommand(name, args)) {
@@ -2682,6 +2684,15 @@ void MainWindow::createRibbon()
     viewsButton->setMenu(viewsMenu);
     viewsButton->setPopupMode(QToolButton::InstantPopup);
     views->addLarge(icon("orbit"), tr("Orbit"), tr("Orbit in 3D (3DORBIT). Also Shift + middle button"), run("3DORBIT"));
+    QToolButton* stylesButton = views->addLarge(icon("s3_visualstyles"), tr("Visual Styles"),
+                                                tr("How the Model is shown: wireframe, hidden, conceptual, shaded... (VSCURRENT)"), [] {});
+    QObject::disconnect(stylesButton, &QToolButton::clicked, nullptr, nullptr);
+    connect(stylesButton, &QToolButton::clicked, this, [this, stylesButton] {
+        if (m_doc->currentSpace() != 0)
+            runFromMenu(QStringLiteral("VSCURRENT")); // avisa que é no Model
+        else
+            showViewportControlMenu(2, stylesButton->mapToGlobal(QPoint(0, stylesButton->height())));
+    });
     views->addSmall(icon("v3d_top"), tr("Top"), tr("Back to the plan view (PLAN)"), run("PLAN"));
     RibbonPanel* modelVp = m_ribbon->addPanel(viewTab, tr("Model Viewports"));
     QToolButton* vpConfig = modelVp->addLarge(icon("vp_4"), tr("Viewport Configuration"),
@@ -3973,14 +3984,14 @@ void MainWindow::showViewportControlMenu(int which, const QPoint& globalPos)
         menu.addSeparator();
         menu.addAction(Icons::get(QStringLiteral("orbit")), tr("Orbit (3DORBIT)"), this, [this] { runFromMenu(QStringLiteral("3DORBIT")); });
     } else {
-        QAction* wire = menu.addAction(tr("2D Wireframe"));
-        wire->setCheckable(true);
-        wire->setChecked(true);
-        for (const QString& s : {tr("Wireframe"), tr("Hidden"), tr("Realistic"), tr("Conceptual"), tr("Shaded"),
-                                 tr("Shaded with edges"), tr("Shades of Gray"), tr("Sketchy"), tr("X-Ray")})
-            menu.addAction(s)->setEnabled(false);
-        menu.addSeparator();
-        menu.addAction(tr("Only 2D Wireframe is available for now"))->setEnabled(false);
+        const int current = int(m_view->visualStyle());
+        for (int i = 0; i < DrawingView::kVisualStyleCount; ++i) {
+            static const char* codes[] = {"2", "W", "H", "R", "C", "S", "E", "G", "SK", "X"};
+            QAction* a = menu.addAction(DrawingView::visualStyleName(DrawingView::VisualStyle(i)), this,
+                                        [this, i] { runFromMenu(QStringLiteral("VSCURRENT ") + QString::fromLatin1(codes[i])); });
+            a->setCheckable(true);
+            a->setChecked(i == current);
+        }
     }
     menu.exec(globalPos);
     m_view->update();
@@ -5321,6 +5332,7 @@ void MainWindow::connectView(DrawingView* view)
     connect(view, &DrawingView::entityDoubleClicked, this, &MainWindow::editEntity);
     connect(view, &DrawingView::compassMenuRequested, this, &MainWindow::showCompassMenu);
     connect(view, &DrawingView::viewportControlRequested, this, &MainWindow::showViewportControlMenu);
+    connect(view, &DrawingView::visualStyleChanged, this, &MainWindow::refreshVisualStyleCombo);
     connect(view, &DrawingView::message, this, [this](const QString& t) { m_commandLine->print(t); });
     connect(view, &DrawingView::snapMenuRequested, this, [this](const QPoint& pos) {
         if (!m_tools->wantsPoint())
@@ -5354,6 +5366,7 @@ void MainWindow::setActiveView(DrawingView* view)
     for (DrawingView* v : m_views)
         v->setActiveFrame(m_views.size() > 1 && v == m_view);
     updateScaleLabel(view->pixelsPerMeter());
+    refreshVisualStyleCombo();
 }
 
 // Janela do VPORTS: escolher a arrumação com uma prévia grande.
