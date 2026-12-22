@@ -446,6 +446,9 @@ private:
     void civParcelsFromObjects();
     void civParcelByLayout();
     void civEditParcel();
+    // Análise de superfície e gota d'água (MainWindowSurfaceAnalysis.cpp).
+    void civAnalyzeSurface();
+    void civWaterDrop();
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;

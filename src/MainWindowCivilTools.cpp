@@ -347,6 +347,10 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civParcelByLayout();
     else if (is({"EDITPARCEL", "EDITARLOTE"}))
         civEditParcel();
+    else if (is({"ANALYZESURFACE", "ANALISARSUPERFICIE"}))
+        civAnalyzeSurface();
+    else if (is({"WATERDROP", "GOTADAGUA"}))
+        civWaterDrop();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

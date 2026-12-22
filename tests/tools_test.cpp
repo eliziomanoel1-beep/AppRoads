@@ -2,6 +2,7 @@
 // Rode: build\tools_test.exe  (sai com cÃ³digo 0 se tudo passar)
 
 #include "../src/CivilSections.h"
+#include "../src/SurfaceAnalysis.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4522,6 +4523,23 @@ int main(int argc, char* argv[])
         CHECK(m2.elevation(45, 45, z) && near(z, 4.5));
         const auto sobj = landxml::entities(QStringLiteral("Surface - EG.xml"), sx);
         CHECK(sobj.size() == 1 && static_cast<const CivilEntity&>(*sobj[0]).kind == CivilEntity::Kind::Surface);
+        {
+            // Análise: faixas gravadas na superfície; declividade do plano z = x/10 (10 %); gota d'água desce em -x.
+            surfanalysis::Analysis an;
+            an.elevations = surfanalysis::equalRanges(0, 9, 3, false);
+            an.slopes = surfanalysis::defaultSlopeRanges();
+            const QByteArray sxa = surfanalysis::withAnalysis(sx, an);
+            const auto back = surfanalysis::read(sxa);
+            CHECK(back.elevations.size() == 3 && near(back.elevations[1].from, 3) && back.slopes.size() == 8);
+            WorldPoint dn;
+            CHECK(near(surfanalysis::slopePercent({0, 0, 0}, {10, 0, 1}, {0, 10, 0}, &dn), 10) && near(dn.x, -1) && near(dn.y, 0));
+            landxml::Tin tn;
+            CHECK(landxml::tin(sxa, tn));
+            std::vector<WorldPoint> wp;
+            std::vector<double> wz;
+            surfanalysis::waterDrop(tn, {55, 45}, wp, wz);
+            CHECK(wp.size() >= 2 && wp.back().x < 2 && std::abs(wp.back().y - 45) < 1 && wz.back() < wz.front());
+        }
         // Limite de lado: tira os triângulos compridos.
         std::vector<P3> far = sp;
         far.push_back({500, 500, 0});

@@ -5,6 +5,7 @@
 #include "CivilDesign.h"
 #include "CivilStyles.h"
 #include "CivilSections.h"
+#include "SurfaceAnalysis.h"
 #include "LayerStandard.h"
 #include "Modeler.h"
 
@@ -636,6 +637,70 @@ std::shared_ptr<CivilEntity> surfaceEntity(const QString& file, const QDomElemen
             styled(e, isMajor ? QStringLiteral("majorContour") : QStringLiteral("minorContour"), out);
             styled(e, isMajor ? QStringLiteral("model.majorContour") : QStringLiteral("model.minorContour"), c->model);
         }
+    // Análise (faixas de cota e de declividade, setas): só se o estilo mostra.
+    const bool showElev = st.visible(QStringLiteral("elevations")), showSlope = st.visible(QStringLiteral("slopes")),
+               showArrows = st.visible(QStringLiteral("slopeArrows"));
+    const surfanalysis::Analysis analysis = surfanalysis::read(sf);
+    if (showElev || showSlope || showArrows) {
+        std::vector<surfanalysis::V3> vs;
+        vs.reserve(mesh->verts.size());
+        for (const auto& v : mesh->verts)
+            vs.push_back({v.x, v.y, v.z});
+        auto bands = [&](const std::vector<surfanalysis::Range>& ranges, bool bySlope, const QString& key) {
+            const std::vector<int> cls = surfanalysis::classify(vs, mesh->tris, ranges, bySlope);
+            std::vector<std::vector<std::vector<WorldPoint>>> loops(ranges.size());
+            for (size_t i = 0; i < cls.size(); ++i)
+                if (cls[i] >= 0) {
+                    const auto& t = mesh->tris[i];
+                    loops[size_t(cls[i])].push_back({{vs[size_t(t[0])].x, vs[size_t(t[0])].y},
+                                                     {vs[size_t(t[1])].x, vs[size_t(t[1])].y},
+                                                     {vs[size_t(t[2])].x, vs[size_t(t[2])].y}});
+                }
+            for (size_t r = 0; r < ranges.size(); ++r) {
+                if (loops[r].empty())
+                    continue;
+                auto h = std::make_shared<HatchEntity>(std::move(loops[r]), QStringLiteral("SOLID"), 1.0, 0.0);
+                if (auto e = civilstyle::apply(h, st, key)) {
+                    e->props.color = Color::fromIndex(ranges[r].color);
+                    out.push_back(e);
+                }
+            }
+        };
+        const std::vector<surfanalysis::Range> elevRanges = analysis.elevations.empty() ? surfanalysis::equalRanges(lo, hi, 8, false) : analysis.elevations;
+        const std::vector<surfanalysis::Range> slopeRanges = analysis.slopes.empty() ? surfanalysis::defaultSlopeRanges() : analysis.slopes;
+        if (showElev)
+            bands(elevRanges, false, QStringLiteral("elevations"));
+        if (showSlope)
+            bands(slopeRanges, true, QStringLiteral("slopes"));
+        if (showArrows) {
+            // Uma seta por triângulo (no máximo ~20000), no centro, para o lado que desce.
+            const size_t stride = std::max<size_t>(1, mesh->tris.size() / 20000);
+            const double wanted = st.param(QStringLiteral("arrowLength"));
+            const std::vector<int> cls = surfanalysis::classify(vs, mesh->tris, slopeRanges, true);
+            for (size_t i = 0; i < mesh->tris.size(); i += stride) {
+                const auto& t = mesh->tris[i];
+                const auto &a = vs[size_t(t[0])], &b = vs[size_t(t[1])], &cc = vs[size_t(t[2])];
+                WorldPoint d;
+                if (surfanalysis::slopePercent(a, b, cc, &d) < 1e-6)
+                    continue;
+                const double area = std::abs((b.x - a.x) * (cc.y - a.y) - (b.y - a.y) * (cc.x - a.x)) / 2;
+                const double L = wanted > 0 ? wanted : 0.6 * std::sqrt(area);
+                const WorldPoint m{(a.x + b.x + cc.x) / 3, (a.y + b.y + cc.y) / 3};
+                const WorldPoint tail{m.x - d.x * L / 2, m.y - d.y * L / 2}, tip{m.x + d.x * L / 2, m.y + d.y * L / 2};
+                const WorldPoint n{-d.y, d.x};
+                const double hs = L * 0.3;
+                auto arrow = std::make_shared<PolylineEntity>(
+                    std::vector<WorldPoint>{tail, tip, {tip.x - d.x * hs + n.x * hs * 0.5, tip.y - d.y * hs + n.y * hs * 0.5}, tip,
+                                            {tip.x - d.x * hs - n.x * hs * 0.5, tip.y - d.y * hs - n.y * hs * 0.5}},
+                    false);
+                if (auto e = civilstyle::apply(arrow, st, QStringLiteral("slopeArrows"))) {
+                    if (cls[i] >= 0)
+                        e->props.color = Color::fromIndex(slopeRanges[size_t(cls[i])].color);
+                    out.push_back(e);
+                }
+            }
+        }
+    }
     // Áreas 2D e 3D e cota média (pela área).
     double a2 = 0, a3 = 0, zsum = 0;
     for (const auto& t : mesh->tris) {
