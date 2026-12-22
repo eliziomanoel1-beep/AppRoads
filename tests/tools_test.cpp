@@ -4269,6 +4269,9 @@ int main(int argc, char* argv[])
             CHECK(ok);
             if (!ok)
                 continue;
+            // Rótulo: nenhum campo sem valor aparece cru (ex.: extensão numa caixa).
+            for (const EntityPtr& it : static_cast<const CivilEntity&>(*ae[0]).items)
+                CHECK(it->type() != EntityType::Text || !static_cast<const TextEntity&>(*it).text.contains('{'));
             double concrete3d = 0;
             size_t part = 0;
             for (const EntityPtr& b : static_cast<const CivilEntity&>(*ae[0]).model) {

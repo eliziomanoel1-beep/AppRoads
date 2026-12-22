@@ -806,7 +806,7 @@ void registerStyles()
     l.isLabel = true;
     l.fields = QStringList{QStringLiteral("Name"), QStringLiteral("Device"), QStringLiteral("DeviceFamily"), QStringLiteral("Length"), QStringLiteral("PlanLength"),
                            QStringLiteral("Grade"), QStringLiteral("StartInvert"), QStringLiteral("EndInvert"), QStringLiteral("ConcreteVolume")};
-    l.content = "{Device}\nL = {Length}  i = {Grade:%.2}";
+    l.content = "{Device}\nL = {Length}  i = {Grade:%.2}%";
     registerKind(l);
 }
 
@@ -1021,13 +1021,12 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     civilstyle::FieldValues values{{QStringLiteral("Name"), d.name}, {QStringLiteral("Device"), d.code},
                                    {QStringLiteral("DeviceFamily"), dev ? dev->familyName : QString()},
                                    {QStringLiteral("StartInvert"), m.startInvert}, {QStringLiteral("EndInvert"), m.endInvert}};
-    if (concrete > 0)
-        values[QStringLiteral("ConcreteVolume")] = concrete;
-    if (!dev || dev->linear) {
-        values[QStringLiteral("Length")] = m.length;
-        values[QStringLiteral("PlanLength")] = m.planLength;
-        values[QStringLiteral("Grade")] = std::abs(m.grade);
-    }
+    // Peça de ponto não tem extensão nem declividade: campo vazio, e a linha do rótulo sai.
+    const bool along = !dev || dev->linear;
+    values[QStringLiteral("ConcreteVolume")] = concrete > 0 ? QVariant(concrete) : QVariant(QString());
+    values[QStringLiteral("Length")] = along ? QVariant(m.length) : QVariant(QString());
+    values[QStringLiteral("PlanLength")] = along ? QVariant(m.planLength) : QVariant(QString());
+    values[QStringLiteral("Grade")] = along ? QVariant(std::abs(m.grade)) : QVariant(QString());
     if (auto t = civilstyle::labelEntity(ls, labelAt, labelAngle, civilstyle::labelText(ls, values), 0.8))
         obj->items.push_back(t);
 
