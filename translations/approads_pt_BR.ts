@@ -483,7 +483,7 @@
     <name>CivilStyleDialog</name>
     <message>
         <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out. Click inside a field to change its format.</source>
-        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece. Clique dentro de um campo para mudar o formato dele.</translation>
+        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece. Clique dentro de um campo para mudar o formato dele.</translation>
     </message>
     <message>
         <source>Field library</source>
@@ -527,7 +527,7 @@
     </message>
     <message>
         <source>Label text. Fields between braces are replaced by the object's values; a line whose fields are all empty is left out.</source>
-        <translation>Texto do label. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
+        <translation>Texto do rótulo. Os campos entre chaves são trocados pelos valores do objeto; uma linha com todos os campos vazios não aparece.</translation>
     </message>
     <message>
         <source>Field:</source>
@@ -547,7 +547,7 @@
     </message>
     <message>
         <source>Label style of each label of the object (&lt;none&gt; = no label):</source>
-        <translation>Estilo de label de cada label do objeto (&lt;nenhum&gt; = sem label):</translation>
+        <translation>Estilo de rótulo de cada rótulo do objeto (&lt;nenhum&gt; = sem rótulo):</translation>
     </message>
     <message>
         <source>&lt;none&gt;</source>
@@ -555,7 +555,7 @@
     </message>
     <message>
         <source>Labels</source>
-        <translation>Labels</translation>
+        <translation>Rótulos</translation>
     </message>
     <message>
         <source>View direction:</source>
@@ -666,7 +666,7 @@
     <name>CivilStylesDialog</name>
     <message>
         <source>Label Styles</source>
-        <translation>Estilos de label</translation>
+        <translation>Estilos de rótulo</translation>
     </message>
     <message numerus="yes">
         <source>%n style(s)</source>
@@ -4026,6 +4026,172 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Station as 200+10.00 or in meters</source>
+        <translation>Estaca como 200+10.00 ou em metros</translation>
+    </message>
+    <message>
+        <source>%1: the drawing has no sample line groups (CREATESAMPLELINES).</source>
+        <translation>%1: o desenho não tem grupos de sample lines (CREATESAMPLELINES).</translation>
+    </message>
+    <message>
+        <source>Sample Line Group</source>
+        <translation>Grupo de sample lines</translation>
+    </message>
+    <message>
+        <source>Sample line group:</source>
+        <translation>Grupo de sample lines:</translation>
+    </message>
+    <message>
+        <source>Create Sample Lines</source>
+        <translation>Criar sample lines</translation>
+    </message>
+    <message>
+        <source>Edit Sample Lines</source>
+        <translation>Editar sample lines</translation>
+    </message>
+    <message>
+        <source>Group name:</source>
+        <translation>Nome do grupo:</translation>
+    </message>
+    <message>
+        <source>Sampled surfaces:</source>
+        <translation>Superfícies amostradas:</translation>
+    </message>
+    <message>
+        <source>Stations</source>
+        <translation>Estacas</translation>
+    </message>
+    <message>
+        <source>Add or replace lines by station range</source>
+        <translation>Acrescentar ou trocar linhas por intervalo de estacas</translation>
+    </message>
+    <message>
+        <source>20 m = every station; 0 = only the range ends</source>
+        <translation>20 m = toda estaca; 0 = só as pontas do intervalo</translation>
+    </message>
+    <message>
+        <source>Lines at the start and end of the range</source>
+        <translation>Linhas no início e no fim do intervalo</translation>
+    </message>
+    <message>
+        <source>From station:</source>
+        <translation>Da estaca:</translation>
+    </message>
+    <message>
+        <source>To station:</source>
+        <translation>Até a estaca:</translation>
+    </message>
+    <message>
+        <source>Increment:</source>
+        <translation>Incremento:</translation>
+    </message>
+    <message>
+        <source>Swath width left:</source>
+        <translation>Largura à esquerda:</translation>
+    </message>
+    <message>
+        <source>Swath width right:</source>
+        <translation>Largura à direita:</translation>
+    </message>
+    <message>
+        <source>Sample lines</source>
+        <translation>Sample lines</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Left (m)</source>
+        <translation>Esquerda (m)</translation>
+    </message>
+    <message>
+        <source>Right (m)</source>
+        <translation>Direita (m)</translation>
+    </message>
+    <message>
+        <source>Add Range</source>
+        <translation>Acrescentar intervalo</translation>
+    </message>
+    <message>
+        <source>Replace by Range</source>
+        <translation>Trocar pelo intervalo</translation>
+    </message>
+    <message>
+        <source>CREATESAMPLELINES: the drawing has no alignments.</source>
+        <translation>CREATESAMPLELINES: o desenho não tem alinhamentos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sample line group &quot;%1&quot; created: %n line(s). Section views: CREATEMULTIPLESECTIONVIEW.</source>
+        <translation>
+            <numerusform>Grupo de sample lines &quot;%1&quot; criado: %n linha. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+            <numerusform>Grupo de sample lines &quot;%1&quot; criado: %n linhas. Vistas de seção: CREATEMULTIPLESECTIONVIEW.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Sample line group &quot;%1&quot;: %n line(s).</source>
+        <translation>
+            <numerusform>Grupo de sample lines &quot;%1&quot;: %n linha.</numerusform>
+            <numerusform>Grupo de sample lines &quot;%1&quot;: %n linhas.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: the group has no sample lines.</source>
+        <translation>%1: o grupo não tem sample lines.</translation>
+    </message>
+    <message>
+        <source>Create Multiple Section Views</source>
+        <translation>Criar várias vistas de seção</translation>
+    </message>
+    <message>
+        <source>Sample line:</source>
+        <translation>Sample line:</translation>
+    </message>
+    <message>
+        <source>Views per row:</source>
+        <translation>Vistas por linha:</translation>
+    </message>
+    <message>
+        <source>Space between views:</source>
+        <translation>Espaço entre as vistas:</translation>
+    </message>
+    <message>
+        <source>Elevation margin above and below:</source>
+        <translation>Folga de cota acima e abaixo:</translation>
+    </message>
+    <message>
+        <source>Section view style:</source>
+        <translation>Estilo da vista de seção:</translation>
+    </message>
+    <message>
+        <source>Select the upper left corner of the section views:</source>
+        <translation>Indique o canto de cima à esquerda das vistas de seção:</translation>
+    </message>
+    <message>
+        <source>Select the section view origin (lower left corner):</source>
+        <translation>Indique a origem da vista de seção (canto de baixo à esquerda):</translation>
+    </message>
+    <message>
+        <source>Section views of &quot;%1&quot; placed.</source>
+        <translation>Vistas de seção de &quot;%1&quot; colocadas.</translation>
+    </message>
+    <message>
+        <source>Section View Properties</source>
+        <translation>Propriedades da vista de seção</translation>
+    </message>
+    <message>
+        <source>Show the section views</source>
+        <translation>Mostrar as vistas de seção</translation>
+    </message>
+    <message>
+        <source>Put views moved one by one back in the grid</source>
+        <translation>Voltar para a grade as vistas colocadas uma a uma</translation>
+    </message>
+    <message>
+        <source>EDITSECTIONVIEW: the views were not placed yet. Use CREATEMULTIPLESECTIONVIEW.</source>
+        <translation>EDITSECTIONVIEW: as vistas ainda não foram colocadas. Use CREATEMULTIPLESECTIONVIEW.</translation>
+    </message>
+    <message>
         <source>Station Tracker</source>
         <translation>Station Tracker</translation>
     </message>
@@ -4087,11 +4253,11 @@
     </message>
     <message>
         <source>&quot;%1&quot; has no labels.</source>
-        <translation>&quot;%1&quot; não tem labels.</translation>
+        <translation>&quot;%1&quot; não tem rótulos.</translation>
     </message>
     <message>
         <source>Label style of each label of this object. &quot;By object style&quot; follows the object style; another choice applies only to this object.</source>
-        <translation>Estilo de label de cada label deste objeto. &quot;Pelo estilo do objeto&quot; segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
+        <translation>Estilo de rótulo de cada rótulo deste objeto. &quot;Pelo estilo do objeto&quot; segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
     </message>
     <message>
         <source>Label</source>
@@ -4099,7 +4265,7 @@
     </message>
     <message>
         <source>Label style</source>
-        <translation>Estilo de label</translation>
+        <translation>Estilo de rótulo</translation>
     </message>
     <message>
         <source>By object style (%1)</source>
@@ -4111,35 +4277,35 @@
     </message>
     <message>
         <source>Edit the label style (text, fields, format, height, color...)</source>
-        <translation>Editar o estilo de label (texto, campos, formato, altura, cor...)</translation>
+        <translation>Editar o estilo de rótulo (texto, campos, formato, altura, cor...)</translation>
     </message>
     <message>
         <source>Create a new label style from this one and use it on this object</source>
-        <translation>Criar um estilo de label a partir deste e usar neste objeto</translation>
+        <translation>Criar um estilo de rótulo a partir deste e usar neste objeto</translation>
     </message>
     <message>
         <source>Edit the object style, including its label styles for every object that uses it</source>
-        <translation>Editar o estilo do objeto, inclusive os estilos de label, para todos os objetos que o usam</translation>
+        <translation>Editar o estilo do objeto, inclusive os estilos de rótulo, para todos os objetos que o usam</translation>
     </message>
     <message>
         <source>Labels of &quot;%1&quot; updated.</source>
-        <translation>Labels de &quot;%1&quot; atualizados.</translation>
+        <translation>Rótulos de &quot;%1&quot; atualizados.</translation>
     </message>
     <message>
         <source>Edit Labels</source>
-        <translation>Editar labels</translation>
+        <translation>Editar rótulos</translation>
     </message>
     <message>
         <source>Label styles of the selected civil object: change, copy, edit (EDITLABELS)</source>
-        <translation>Estilos de label do objeto civil selecionado: trocar, copiar, editar (EDITLABELS)</translation>
+        <translation>Estilos de rótulo do objeto civil selecionado: trocar, copiar, editar (EDITLABELS)</translation>
     </message>
     <message>
         <source>Edit Labels...</source>
-        <translation>Editar labels...</translation>
+        <translation>Editar rótulos...</translation>
     </message>
     <message>
         <source>Label Styles</source>
-        <translation>Estilos de label</translation>
+        <translation>Estilos de rótulo</translation>
     </message>
     <message numerus="yes">
         <source>%n style(s)</source>
@@ -19563,8 +19729,52 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>Sample Line</source>
+        <translation>Linha de amostra</translation>
+    </message>
+    <message>
+        <source>Sample line</source>
+        <translation>Sample line</translation>
+    </message>
+    <message>
+        <source>Sample line label</source>
+        <translation>Rótulo da sample line</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Design grade marker</source>
+        <translation>Marca do greide</translation>
+    </message>
+    <message>
+        <source>Offset label (axis)</source>
+        <translation>Rótulo do afastamento (eixo)</translation>
+    </message>
+    <message>
+        <source>Sample line: name</source>
+        <translation>Sample line: nome</translation>
+    </message>
+    <message>
+        <source>Section view: offset (axis)</source>
+        <translation>Vista de seção: afastamento (eixo)</translation>
+    </message>
+    <message>
+        <source>Section view: elevation (axis)</source>
+        <translation>Vista de seção: cota (eixo)</translation>
+    </message>
+    <message>
+        <source>Section view: title</source>
+        <translation>Vista de seção: título</translation>
+    </message>
+    <message>
+        <source>Section view: grade</source>
+        <translation>Vista de seção: greide</translation>
+    </message>
+    <message>
         <source>Pipe label</source>
-        <translation>Label do tubo</translation>
+        <translation>Rótulo do tubo</translation>
     </message>
     <message>
         <source>Pipe network: pipe</source>
@@ -19692,7 +19902,7 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
     </message>
     <message>
         <source>Structure label</source>
-        <translation>Label da estrutura</translation>
+        <translation>Rótulo da estrutura</translation>
     </message>
     <message>
         <source>Alignment: major station</source>
@@ -19874,11 +20084,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Alignment name label</source>
-        <translation>Label do nome do alinhamento</translation>
+        <translation>Rótulo do nome do alinhamento</translation>
     </message>
     <message>
         <source>Point label</source>
-        <translation>Label do ponto</translation>
+        <translation>Rótulo do ponto</translation>
     </message>
     <message>
         <source>Automatic text height base (m, 0 = by view size)</source>
@@ -19886,11 +20096,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Station label (axis)</source>
-        <translation>Label da estaca (eixo)</translation>
+        <translation>Rótulo da estaca (eixo)</translation>
     </message>
     <message>
         <source>Elevation label (axis)</source>
-        <translation>Label da cota (eixo)</translation>
+        <translation>Rótulo da cota (eixo)</translation>
     </message>
     <message>
         <source>3D axis (along the design profile)</source>
@@ -19958,11 +20168,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Major station label</source>
-        <translation>Label da estaca principal</translation>
+        <translation>Rótulo da estaca principal</translation>
     </message>
     <message>
         <source>Minor station label</source>
-        <translation>Label da estaca intermediária</translation>
+        <translation>Rótulo da estaca intermediária</translation>
     </message>
     <message>
         <source>Alignment name</source>
@@ -19982,11 +20192,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Major label text height (m)</source>
-        <translation>Altura do texto do label principal (m)</translation>
+        <translation>Altura do texto do rótulo principal (m)</translation>
     </message>
     <message>
         <source>Minor label text height (m)</source>
-        <translation>Altura do texto do label intermediário (m)</translation>
+        <translation>Altura do texto do rótulo intermediário (m)</translation>
     </message>
     <message>
         <source>Name text height (m)</source>
@@ -20050,11 +20260,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Label text height (m)</source>
-        <translation>Altura do texto do label (m)</translation>
+        <translation>Altura do texto do rótulo (m)</translation>
     </message>
     <message>
         <source>Label shows</source>
-        <translation>O label mostra</translation>
+        <translation>O rótulo mostra</translation>
     </message>
     <message>
         <source>Number, elevation and description</source>
@@ -20110,11 +20320,11 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>PVI label</source>
-        <translation>Label do PIV</translation>
+        <translation>Rótulo do PIV</translation>
     </message>
     <message>
         <source>Grade label</source>
-        <translation>Label da rampa</translation>
+        <translation>Rótulo da rampa</translation>
     </message>
     <message>
         <source>Text height (m, 0 = automatic)</source>
@@ -20138,7 +20348,7 @@ Area: {Area} m²</source>
     </message>
     <message>
         <source>Area label</source>
-        <translation>Label de área</translation>
+        <translation>Rótulo de área</translation>
     </message>
     <message>
         <source>Pipe Network</source>
@@ -22276,6 +22486,77 @@ Area: {Area} m²</source>
     <message>
         <source>Only an end segment of an open polyline can be changed. Pick the polyline near one of its ends.</source>
         <translation>Só o trecho da ponta de uma polilinha aberta pode ser mudado. Clique a polilinha perto de uma das pontas.</translation>
+    </message>
+</context>
+<context>
+    <name>sections</name>
+    <message>
+        <source>Sample Line Group</source>
+        <translation>Grupo de sample lines</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Alinhamento</translation>
+    </message>
+    <message>
+        <source> (not found)</source>
+        <translation> (não encontrado)</translation>
+    </message>
+    <message>
+        <source>Sample lines</source>
+        <translation>Sample lines</translation>
+    </message>
+    <message>
+        <source>Sampled surfaces</source>
+        <translation>Superfícies amostradas</translation>
+    </message>
+    <message>
+        <source>Start station</source>
+        <translation>Estaca inicial</translation>
+    </message>
+    <message>
+        <source>End station</source>
+        <translation>Estaca final</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>Estilo</translation>
+    </message>
+    <message>
+        <source>Section View</source>
+        <translation>Vista de seção</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estaca</translation>
+    </message>
+    <message>
+        <source>Width left</source>
+        <translation>Largura à esquerda</translation>
+    </message>
+    <message>
+        <source>Width right</source>
+        <translation>Largura à direita</translation>
+    </message>
+    <message>
+        <source>Minimum elevation</source>
+        <translation>Cota mínima</translation>
+    </message>
+    <message>
+        <source>Maximum elevation</source>
+        <translation>Cota máxima</translation>
+    </message>
+    <message>
+        <source>Grade elevation</source>
+        <translation>Cota do greide</translation>
+    </message>
+    <message>
+        <source>Elevation on the centerline: %1</source>
+        <translation>Cota no eixo: %1</translation>
     </message>
 </context>
 </TS>
