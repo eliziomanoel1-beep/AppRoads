@@ -29,6 +29,8 @@
 #include "../src/CivilStyles.h"
 #include "../src/Export3D.h"
 #include "../src/Drainage.h"
+#include "../src/SurfaceDrainage.h"
+#include "../src/CivilStyles.h"
 #include <QFileInfo>
 #include <QPainter>
 
@@ -4154,6 +4156,118 @@ int main(int argc, char* argv[])
         wt.input(QStringLiteral("0.75"));
         wt.enter();
         CHECK(std::abs(static_cast<const PolylineEntity&>(*wd.entity(pid)).width - 0.75) < 1e-9);
+    }
+
+    // Drenagem superficial: objeto linear (caminho 3D, malha fechada, alças, superfície) e pontual.
+    {
+        const auto keep = surfdrain::catalog();
+        surfdrain::registerStyles();
+        // Dispositivos só do teste (não são do álbum): canal em U de 60 x 40 cm, paredes de 10 cm.
+        surfdrain::setCatalog(surfdrain::parseCatalog(R"J({"familias":[
+          {"codigo":"TL","nome":"Test channel","grupo":"Test","tipo":"linear","desenho":"0","dispositivos":[{"codigo":"TL 01","medidas":[["a",60]],
+            "consumos":[["Concreto (m³)",0.12]],"fundo":[0,-30],
+            "pecas":[{"material":"concrete","secao":[[-30,0],[-30,-40],[30,-40],[30,0],[20,0],[20,-30],[-20,-30],[-20,0]]}]}]},
+          {"codigo":"TP","nome":"Test box","grupo":"Test","tipo":"ponto","desenho":"0","dispositivos":[{"codigo":"TP 01","consumos":[["Concreto (m³)",0.5]],
+            "pecas":[{"planta":[[-50,-50],[50,-50],[50,50],[-50,50]],"furos":[[[-40,-40],[40,-40],[40,40],[-40,40]]],"z":[-100,0]}]}]}]})J"));
+        CHECK(surfdrain::catalog().size() == 2 && surfdrain::device("tl 01") && !surfdrain::device("TP 01")->linear);
+        // Volume de uma malha fechada (positivo = normais para fora).
+        auto volume = [](const ModelerEntity& m) {
+            double v = 0;
+            for (const auto& t : m.tris) {
+                const auto &a = m.fverts[size_t(t[0])], &b = m.fverts[size_t(t[1])], &c = m.fverts[size_t(t[2])];
+                v += (a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) + a.z * (b.x * c.y - b.y * c.x)) / 6;
+            }
+            return v;
+        };
+        auto closedMesh = [](const ModelerEntity& m) {
+            std::map<std::pair<int, int>, int> use;
+            for (const auto& t : m.tris)
+                for (int k = 0; k < 3; ++k)
+                    ++use[{t[size_t(k)], t[size_t((k + 1) % 3)]}];
+            return std::all_of(use.begin(), use.end(), [&](const auto& u) { return u.second == 1 && use.count({u.first.second, u.first.first}); });
+        };
+        surfdrain::Drain d;
+        d.name = "TL 01 - 1";
+        d.code = "TL 01";
+        d.points = {{{0, 0}, 10, false}, {{10, 0}, 9.9, false}, {{10, 10}, 9.8, false}};
+        const QByteArray xml = surfdrain::toXml(d);
+        const QString file = surfdrain::fileName(d);
+        surfdrain::Drain back;
+        CHECK(surfdrain::fromXml(xml, back) && back.points.size() == 3 && near(back.points[1].z, 9.9) && back.code == d.code);
+        QString name;
+        CHECK(landxml::kindOf(xml, &name) == "SurfaceDrain" && name == d.name && civilstyle::kindOfItem(xml) == "SurfaceDrain");
+        CHECK(!landxml::merge({xml}).contains("InfoModelSurfaceDrainage"));
+        const std::map<QString, QByteArray> none;
+        auto ents = landxml::entities(file, xml, &none);
+        CHECK(ents.size() == 1);
+        const auto& obj = static_cast<const CivilEntity&>(*ents.at(0));
+        CHECK(obj.kind == CivilEntity::Kind::SurfaceDrain && obj.model.size() == 1 && !obj.items.empty());
+        const auto& mesh = static_cast<const ModelerEntity&>(*obj.model.at(0));
+        CHECK(closedMesh(mesh));
+        CHECK(near(volume(mesh), 0.12 * 20, 2e-3)); // com rampa, a mitra torce as faces um pouco
+        double lo = 1e9, hi = -1e9;
+        for (const auto& v : mesh.fverts) {
+            lo = std::min(lo, v.z);
+            hi = std::max(hi, v.z);
+        }
+        CHECK(near(lo, 9.4) && near(hi, 10)); // cota real
+        const surfdrain::Measure m = surfdrain::measure(d, nullptr);
+        CHECK(near(m.planLength, 20) && near(m.grade, 1.0) && near(m.startInvert, 9.7) && m.lowPoints == 0);
+        std::vector<TextPlacement> texts;
+        obj.texts(texts);
+        CHECK(!texts.empty());
+        // Espelhado: a mesma malha fechada, com as normais para fora.
+        surfdrain::Drain fl = d;
+        fl.flip = true;
+        const auto fe = landxml::entities(file, surfdrain::toXml(fl), &none);
+        CHECK(near(volume(static_cast<const ModelerEntity&>(*static_cast<const CivilEntity&>(*fe.at(0)).model.at(0))), 2.4, 2e-3));
+        // Alças: 3 vértices + 2 meios; arrastar o meio cria um vértice.
+        std::vector<WorldPoint> gr;
+        obj.grips(gr);
+        CHECK(gr.size() == 5);
+        CivilEntity moved = obj;
+        CHECK(moved.moveGrip(1, {12, 0}) && surfdrain::fromXml(moved.source, back) && near(back.points[1].p.x, 12));
+        moved = obj;
+        CHECK(moved.moveGrip(3, {5, 2}) && surfdrain::fromXml(moved.source, back) && back.points.size() == 4 && near(back.points[1].p.y, 2));
+        // Com superfície (plano z = 100 + x/100): a cota acompanha, 0,20 m abaixo; a digitada não.
+        const QByteArray plane = R"(<?xml version="1.0"?><LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2"><Units><Metric linearUnit="meter"/></Units>
+<Surfaces><Surface name="TN"><Definition surfType="TIN"><Pnts><P id="1">-50 -50 99.5</P><P id="2">-50 50 100.5</P><P id="3">50 50 100.5</P><P id="4">50 -50 99.5</P></Pnts>
+<Faces><F>1 2 3</F><F>1 3 4</F></Faces></Definition></Surface></Surfaces></LandXML>)";
+        surfdrain::Drain g = d;
+        g.surfaceFile = "Surface - TN.xml";
+        g.depth = 0.2;
+        g.points[2].fixedZ = true;
+        const landxml::Tin* tin = drainage::tinOf(g.surfaceFile, plane);
+        const auto path = surfdrain::path3d(g, tin);
+        CHECK(tin && path.size() == 5 && near(path[0].z, 99.8) && near(path[1].z, 99.85) && near(path[2].z, 99.9) && near(path.back().z, 9.8));
+        // Pontual: sólido com furo.
+        surfdrain::Drain p;
+        p.name = "TP 01 - 1";
+        p.code = "TP 01";
+        p.points = {{{5, 5}, 50, false}};
+        const auto pe = landxml::entities(surfdrain::fileName(p), surfdrain::toXml(p), &none);
+        double vol = 0, area = 0;
+        ModelerEntity::V3 cg;
+        CHECK(pe.size() == 1 && static_cast<const CivilEntity&>(*pe[0]).model.size() == 1
+              && solid3d::massProps(static_cast<const ModelerEntity&>(*static_cast<const CivilEntity&>(*pe[0]).model[0]), vol, area, cg) && near(vol, 0.36, 1e-6)
+              && near(cg.z, 49.5, 1e-6));
+        surfdrain::setCatalog(keep);
+        // A biblioteca do álbum: todo dispositivo vira um objeto com corpo 3D e tem consumos.
+        for (const surfdrain::Device& dev : surfdrain::catalog()) {
+            surfdrain::Drain a;
+            a.name = a.code = dev.code;
+            a.points = {{{0, 0}, 10, false}};
+            if (dev.linear)
+                a.points.push_back({{10, 0}, 9.9, false});
+            const auto ae = landxml::entities(surfdrain::fileName(a), surfdrain::toXml(a), &none);
+            const bool ok = ae.size() == 1 && static_cast<const CivilEntity&>(*ae[0]).model.size() == dev.parts.size() && !dev.quantities.empty();
+            if (!ok)
+                qWarning("device %s", qPrintable(dev.code));
+            CHECK(ok);
+            if (ok && dev.linear)
+                for (const EntityPtr& b : static_cast<const CivilEntity&>(*ae[0]).model)
+                    CHECK(closedMesh(static_cast<const ModelerEntity&>(*b)) && volume(static_cast<const ModelerEntity&>(*b)) > 0);
+        }
     }
 
     // Drenagem: bueiro tubular DNIT (BSTC) numa estaca, sólidos, verificação do recobrimento e classe.

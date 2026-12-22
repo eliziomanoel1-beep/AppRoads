@@ -914,7 +914,8 @@ QString kindOfItem(const QByteArray& xml)
         return QString();
     static const std::pair<const char*, const char*> tags[] = {{"<Alignments", "Alignment"}, {"<Surfaces", "Surface"},
                                                                {"<CgPoints", "Point"},       {"<Parcels", "Parcel"},
-                                                               {"<PipeNetworks", "PipeNetwork"}};
+                                                               {"<PipeNetworks", "PipeNetwork"},
+                                                               {"<InfoModelSurfaceDrainage", "SurfaceDrain"}};
     qsizetype best = -1;
     QString kind;
     for (const auto& [tag, k] : tags) {

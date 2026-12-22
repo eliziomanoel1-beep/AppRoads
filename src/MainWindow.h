@@ -40,6 +40,9 @@ class QHBoxLayout;
 class QFileSystemWatcher;
 class QTreeWidget;
 class QTreeWidgetItem;
+namespace surfdrain {
+struct Drain;
+}
 namespace drainage {
 struct Culvert;
 }
@@ -395,6 +398,14 @@ private:
     void culvertCheck();
     void culvertReport();
     void drainageLibrary();
+    // Drenagem superficial (MainWindowSurfaceDrainage.cpp): sarjetas, valetas, descidas, caixas... DNIT IPR-736.
+    bool runSurfaceDrainageCommand(const QString& name, const QString& args);
+    void surfaceDrainLibrary(const QString& start, quint64 editId);
+    void saveSurfaceDrain(const surfdrain::Drain& drain, const QString& oldFile, const QString& what);
+    bool surfaceDrainGripCommit(quint64 id, const EntityPtr& result);
+    void drawSurfaceDrain(const surfdrain::Drain& start);
+    void surfaceDrainFromObject(const surfdrain::Drain& start);
+    std::vector<quint64> selectedSurfaceDrains() const;
     // Comandos de criação do InfoModel 3D (MainWindowCivilTools.cpp): pontos, superfícies, alinhamentos, perfis.
     bool civilCommand(const QString& name, const QString& args);
     // Troca itens do civil (LandXML vazio = apaga) e refaz os objetos deles (e as vistas de perfil ligadas).

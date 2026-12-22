@@ -10,6 +10,7 @@
 #include "CommandLine.h"
 #include "Document.h"
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 #include "DrawingView.h"
 #include "LandXml.h"
 #include "ToolManager.h"
@@ -227,6 +228,12 @@ void MainWindow::applyCivil(const std::map<QString, QByteArray>& changes, const 
         drainage::SectionSet ss;
         if (drainage::isSections(xml) && drainage::sectionsFromXml(xml, ss)
             && (culvertChanged || files.count(ss.alignmentFile) || files.count(ss.surfaceFile)))
+            files.insert(file);
+    }
+    // Drenagem superficial: os dispositivos seguem a superfície deles.
+    for (const auto& [file, xml] : civil) {
+        surfdrain::Drain sd;
+        if (surfaceChanged && surfdrain::isSurfaceDrain(xml) && surfdrain::fromXml(xml, sd) && files.count(sd.surfaceFile))
             files.insert(file);
     }
     std::vector<std::pair<quint64, EntityPtr>> gone;

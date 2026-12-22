@@ -2,6 +2,7 @@
 
 #include "CivilEntity.h"
 #include "Drainage.h"
+#include "SurfaceDrainage.h"
 #include "CivilDesign.h"
 #include "CivilStyles.h"
 #include "Modeler.h"
@@ -1244,6 +1245,7 @@ void regroup(std::vector<EntityPtr>& entities, const std::map<QString, QByteArra
             c->space = e->space;
             using K = CivilEntity::Kind;
             c->kind = file.startsWith(QLatin1String("Culvert"))     ? K::Culvert
+                      : file.startsWith(QLatin1String("SurfaceDrain")) ? K::SurfaceDrain
                       : file.startsWith(QLatin1String("Alignment")) ? K::Alignment
                       : file.startsWith(QLatin1String("Surface")) ? K::Surface
                       : file.startsWith(QLatin1String("Parcels")) ? K::Parcel
@@ -1284,6 +1286,8 @@ const std::vector<LayerSpec>& layers()
     static const std::vector<LayerSpec> all = [] {
         std::vector<LayerSpec> v = list;
         for (const LayerSpec& d : drainage::layers())
+            v.push_back(d);
+        for (const LayerSpec& d : surfdrain::layers())
             v.push_back(d);
         return v;
     }();
@@ -1390,7 +1394,7 @@ QByteArray merge(const std::vector<QByteArray>& items)
                     root.appendChild(out.importNode(h, true));
         }
         for (const QDomElement& c : children(r)) {
-            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews"))
+            if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == surfdrain::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews"))
                 continue; // bueiros e vistas de perfil do InfoModel: o Civil 3D não conhece
             static const QStringList joinable = {QStringLiteral("Alignments"), QStringLiteral("Surfaces"), QStringLiteral("PipeNetworks")};
             QDomElement target;
@@ -1423,11 +1427,12 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("PipeNetworks"), QStringLiteral("PipeNetwork")},
                                                      {QStringLiteral("CgPoints"), QStringLiteral("Points")},
                                                      {QStringLiteral("Parcels"), QStringLiteral("Parcels")},
-                                                     {drainage::kCollection, QStringLiteral("Culvert")}};
+                                                     {drainage::kCollection, QStringLiteral("Culvert")},
+                                                     {surfdrain::kCollection, QStringLiteral("SurfaceDrain")}};
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
-        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert"))
+        *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert") || kind == QLatin1String("SurfaceDrain"))
                     ? col.attribute(QStringLiteral("name"), t)
                     : first.attribute(QStringLiteral("name"));
     return kind;
@@ -1473,6 +1478,8 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     }
     else if (t == drainage::kCollection)
         return drainage::entities(file, xml);
+    else if (t == surfdrain::kCollection)
+        return surfdrain::entities(file, xml, civil);
     return out;
 }
 
@@ -1486,6 +1493,8 @@ Node summary(const QString& file, const QByteArray& xml)
     const QDomElement col = itemOf(doc, &t);
     if (t == drainage::kCollection)
         return drainage::summary(file, xml);
+    if (t == surfdrain::kCollection)
+        return surfdrain::summary(file, xml);
     if (t == QLatin1String("Alignments")) {
         const QDomElement al = col.firstChildElement(QStringLiteral("Alignment"));
         const Geom g = coordGeom(al.firstChildElement(QStringLiteral("CoordGeom")));

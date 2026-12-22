@@ -1622,7 +1622,19 @@
         <source>Hidden lines visual style</source>
         <translation>Estilo visual de linhas ocultas</translation>
     </message>
-</context>
+<message>
+        <source>DNIT library of surface drainage: gutters, ditches, curbs, chutes, inlets and boxes, drawn point by point</source>
+        <translation>Biblioteca DNIT de drenagem superficial: sarjetas, valetas, meios-fios, descidas, entradas e caixas, desenhados ponto a ponto</translation>
+    </message>
+    <message>
+        <source>Edits the selected surface drainage device</source>
+        <translation>Edita o dispositivo de drenagem superficial selecionado</translation>
+    </message>
+    <message>
+        <source>List of the surface drainage devices with lengths and quantities</source>
+        <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades</translation>
+    </message>
+    </context>
 <context>
     <name>CommandLine</name>
     <message>
@@ -2938,7 +2950,11 @@
         <source>Culvert</source>
         <translation>Bueiro</translation>
     </message>
-</context>
+<message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    </context>
 <context>
     <name>FindReplaceDialog</name>
     <message>
@@ -4070,12 +4086,12 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <source>&quot;%1&quot; has no labels.</source>
-        <translation>&quot;%1&quot; não tem labels.</translation>
+        <source>"%1" has no labels.</source>
+        <translation>"%1" não tem labels.</translation>
     </message>
     <message>
-        <source>Label style of each label of this object. &quot;By object style&quot; follows the object style; another choice applies only to this object.</source>
-        <translation>Estilo de label de cada label deste objeto. &quot;Pelo estilo do objeto&quot; segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
+        <source>Label style of each label of this object. "By object style" follows the object style; another choice applies only to this object.</source>
+        <translation>Estilo de label de cada label deste objeto. "Pelo estilo do objeto" segue o estilo do objeto; outra escolha vale só para este objeto.</translation>
     </message>
     <message>
         <source>Label</source>
@@ -4106,8 +4122,8 @@
         <translation>Editar o estilo do objeto, inclusive os estilos de label, para todos os objetos que o usam</translation>
     </message>
     <message>
-        <source>Labels of &quot;%1&quot; updated.</source>
-        <translation>Labels de &quot;%1&quot; atualizados.</translation>
+        <source>Labels of "%1" updated.</source>
+        <translation>Labels de "%1" atualizados.</translation>
     </message>
     <message>
         <source>Edit Labels</source>
@@ -12386,7 +12402,15 @@ Salvar em .im3d (InfoModel 3D) para guardar tudo?</translation>
         <source>Enter an option [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</source>
         <translation>Digite uma opção [2dwireframe/Wireframe/Hidden/Realistic/Conceptual/Shaded/shaded with Edges/shades of Gray/SKetchy/X-ray] &lt;%1&gt;:</translation>
     </message>
-</context>
+<message>
+        <source>Surface Drainage Schedule</source>
+        <translation>Nota de serviço da drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    </context>
 <context>
     <name>ObjectViewer</name>
     <message>
@@ -20180,6 +20204,54 @@ Area: {Area} m²</source>
         <source>Default style of the program</source>
         <translation>Estilo padrão do programa</translation>
     </message>
+<message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Device family</source>
+        <translation>Família do dispositivo</translation>
+    </message>
+    <message>
+        <source>Length in plan</source>
+        <translation>Comprimento em planta</translation>
+    </message>
+    <message>
+        <source>Concrete volume</source>
+        <translation>Volume de concreto</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Outline</source>
+        <translation>Contorno</translation>
+    </message>
+    <message>
+        <source>Flow line</source>
+        <translation>Linha de fluxo</translation>
+    </message>
+    <message>
+        <source>Flow arrows</source>
+        <translation>Setas de fluxo</translation>
+    </message>
+    <message>
+        <source>Concrete (solid)</source>
+        <translation>Concreto (sólido)</translation>
+    </message>
+    <message>
+        <source>Lining: grass, soil, stone (solid)</source>
+        <translation>Revestimento: grama, solo, pedra (sólido)</translation>
+    </message>
+    <message>
+        <source>Device label</source>
+        <translation>Rótulo do dispositivo</translation>
+    </message>
+    <message>
+        <source>Surface drainage: device</source>
+        <translation>Drenagem superficial: dispositivo</translation>
+    </message>
 </context>
 <context>
     <name>drainage</name>
@@ -21614,6 +21686,202 @@ Area: {Area} m²</source>
     <message>
         <source>Drawing the culvert at station %1 (%2 of %3)...</source>
         <translation>Desenhando o bueiro da estaca %1 (%2 de %3)...</translation>
+    </message>
+<message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>Surface Drainage</source>
+        <translation>Drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Device Library</source>
+        <translation>Biblioteca de dispositivos</translation>
+    </message>
+    <message>
+        <source>Gutters, ditches, curbs, chutes, inlets and boxes of DNIT IPR-736: choose, draw point by point (SURFACEDRAINAGE)</source>
+        <translation>Sarjetas, valetas, meios-fios, descidas, entradas e caixas do DNIT IPR-736: escolha e desenhe ponto a ponto (SURFACEDRAINAGE)</translation>
+    </message>
+    <message>
+        <source>Library open at: %1</source>
+        <translation>Biblioteca aberta em: %1</translation>
+    </message>
+    <message>
+        <source>Surface Schedule</source>
+        <translation>Nota de serviço</translation>
+    </message>
+    <message>
+        <source>List of the surface drainage devices with lengths and quantities (SURFACEDRAINSCHEDULE)</source>
+        <translation>Lista dos dispositivos de drenagem superficial com comprimentos e quantidades (SURFACEDRAINSCHEDULE)</translation>
+    </message>
+    <message>
+        <source>Edit Device</source>
+        <translation>Editar dispositivo</translation>
+    </message>
+    <message>
+        <source>Edit the selected surface drainage device; double-click does the same (EDITSURFACEDRAIN)</source>
+        <translation>Edita o dispositivo de drenagem superficial selecionado; duplo clique faz o mesmo (EDITSURFACEDRAIN)</translation>
+    </message>
+    <message>
+        <source>Section (cm)</source>
+        <translation>Seção (cm)</translation>
+    </message>
+    <message>
+        <source>Plan (cm)</source>
+        <translation>Planta (cm)</translation>
+    </message>
+    <message>
+        <source>EDITSURFACEDRAIN: select a surface drainage device first.</source>
+        <translation>EDITSURFACEDRAIN: selecione antes um dispositivo de drenagem superficial.</translation>
+    </message>
+    <message>
+        <source>Surface Drainage Schedule</source>
+        <translation>Nota de serviço da drenagem superficial</translation>
+    </message>
+    <message>
+        <source>SURFACEDRAINAGE: the DNIT surface drainage library was not found in the program.</source>
+        <translation>SURFACEDRAINAGE: a biblioteca DNIT de drenagem superficial não foi encontrada no programa.</translation>
+    </message>
+    <message>
+        <source>EDITSURFACEDRAIN: the device data was not found in the drawing.</source>
+        <translation>EDITSURFACEDRAIN: os dados do dispositivo não foram encontrados no desenho.</translation>
+    </message>
+    <message>
+        <source>Edit Surface Drainage Device</source>
+        <translation>Editar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>Surface Drainage - DNIT IPR-736 Library</source>
+        <translation>Drenagem superficial - Biblioteca DNIT IPR-736</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Desenho</translation>
+    </message>
+    <message>
+        <source>Search (code or name)</source>
+        <translation>Buscar (código ou nome)</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <source>None (elevation of the points)</source>
+        <translation>Nenhuma (cota dos pontos)</translation>
+    </message>
+    <message>
+        <source>only at the vertices</source>
+        <translation>só nos vértices</translation>
+    </message>
+    <message>
+        <source>Mirror the section (left / right)</source>
+        <translation>Espelhar a seção (esquerda / direita)</translation>
+    </message>
+    <message>
+        <source>Surface for the elevations:</source>
+        <translation>Superfície para as cotas:</translation>
+    </message>
+    <message>
+        <source>Depth below the surface:</source>
+        <translation>Profundidade abaixo da superfície:</translation>
+    </message>
+    <message>
+        <source>Follow the surface every:</source>
+        <translation>Seguir a superfície a cada:</translation>
+    </message>
+    <message>
+        <source>Easting</source>
+        <translation>Leste (E)</translation>
+    </message>
+    <message>
+        <source>Northing</source>
+        <translation>Norte (N)</translation>
+    </message>
+    <message>
+        <source>Elevation</source>
+        <translation>Elevação</translation>
+    </message>
+    <message>
+        <source>Fixed elevation</source>
+        <translation>Cota fixa</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Draw now</source>
+        <translation>Desenhar</translation>
+    </message>
+    <message>
+        <source>From polyline</source>
+        <translation>De uma polilinha</translation>
+    </message>
+    <message>
+        <source>Album drawing</source>
+        <translation>Desenho do álbum</translation>
+    </message>
+    <message>
+        <source>%1 per metre</source>
+        <translation>%1 por metro</translation>
+    </message>
+    <message>
+        <source>%1 per unit</source>
+        <translation>%1 por unidade</translation>
+    </message>
+    <message>
+        <source>Vertex %1 has an invalid number. Nothing was changed.</source>
+        <translation>O vértice %1 tem um número inválido. Nada foi alterado.</translation>
+    </message>
+    <message>
+        <source>%1 placed.</source>
+        <translation>%1 implantado.</translation>
+    </message>
+    <message>
+        <source>%1: L = %2 m, i = %3%</source>
+        <translation>%1: L = %2 m, i = %3%</translation>
+    </message>
+    <message>
+        <source>%1: %2 low point(s) along the way, where the water stops. Check the elevations or place an outlet there.</source>
+        <translation>%1: %2 ponto(s) baixo(s) no caminho, onde a água fica parada. Confira as cotas ou coloque uma saída ali.</translation>
+    </message>
+    <message>
+        <source>Create Surface Drainage Device</source>
+        <translation>Criar dispositivo de drenagem superficial</translation>
+    </message>
+    <message>
+        <source>%1 - specify the position:</source>
+        <translation>%1 - indique a posição:</translation>
+    </message>
+    <message>
+        <source>Specify the flow direction:</source>
+        <translation>Indique o sentido do fluxo:</translation>
+    </message>
+    <message>
+        <source>%1 - specify the start point:</source>
+        <translation>%1 - indique o ponto inicial:</translation>
+    </message>
+    <message>
+        <source>Specify the next point or [Undo]:</source>
+        <translation>Indique o próximo ponto ou [Desfazer]:</translation>
+    </message>
+    <message>
+        <source>Specify the next point or [Undo] (Enter = finish):</source>
+        <translation>Indique o próximo ponto ou [Desfazer] (Enter = terminar):</translation>
+    </message>
+    <message>
+        <source>Select a line, a polyline or an alignment.</source>
+        <translation>Selecione uma linha, uma polilinha ou um alinhamento.</translation>
+    </message>
+    <message>
+        <source>Select the line, polyline or alignment of the %1:</source>
+        <translation>Selecione a linha, polilinha ou alinhamento do %1:</translation>
     </message>
 </context>
 <context>
