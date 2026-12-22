@@ -13,6 +13,7 @@
 #include <QInputDialog>
 #include "Document.h"
 #include "Icons.h"
+#include "LayerStandard.h"
 
 #include <QComboBox>
 #include <QSpinBox>
@@ -63,6 +64,11 @@ LayerDialog::LayerDialog(Document* doc, QWidget* parent)
     auto* statesButton = new QPushButton(Icons::get(QStringLiteral("layers")), tr("Layer States..."), this);
     statesButton->setToolTip(tr("Save and restore layer settings (LAYERSTATE)"));
     tools->addWidget(statesButton);
+    auto* standardButton = new QPushButton(Icons::get(QStringLiteral("layers")), tr("Standard Layers"), this);
+    standardButton->setToolTip(tr("Adds the InfoModel 3D standard layers (IM-...) that are missing in this drawing. "
+                                  "The layers already here do not change."));
+    tools->addWidget(standardButton);
+    connect(standardButton, &QPushButton::clicked, this, &LayerDialog::addStandard);
     connect(mergeButton, &QPushButton::clicked, this, &LayerDialog::mergeLayer);
     connect(statesButton, &QPushButton::clicked, this, [this] {
         if (!apply())
@@ -684,6 +690,20 @@ void LayerDialog::deleteLayer()
     rebuild();
     if (!kept.isEmpty())
         QMessageBox::information(this, windowTitle(), kept.join(QLatin1Char('\n')));
+}
+
+// Os layers do padrão (IM-...) que faltam: desenhos antigos, DXF de fora ou apagados sem querer.
+void LayerDialog::addStandard()
+{
+    std::vector<Layer> layers;
+    for (const Row& r : m_rows)
+        layers.push_back(r.layer);
+    const size_t before = layers.size();
+    const int added = layerstd::addAll(layers);
+    for (size_t i = before; i < layers.size(); ++i)
+        m_rows.push_back({layers[i], QString()});
+    rebuild();
+    m_info->setText(added ? tr("%n standard layer(s) added.", nullptr, added) : tr("All the standard layers are already in this drawing."));
 }
 
 void LayerDialog::mergeLayer()

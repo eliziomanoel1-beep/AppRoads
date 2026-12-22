@@ -19,7 +19,7 @@ namespace landxml {
 namespace {
 QString trv(const char* s) { return QCoreApplication::translate("landxml", s); }
 
-const QString kGrid = QStringLiteral("C-ROAD-PROF-GRID");
+const QString kGrid = QStringLiteral("IM-ROAD-PROF-GRID");
 
 QString fmt(double v, int d) { return QString::number(v, 'f', d); }
 

@@ -26,6 +26,7 @@
 #include "../src/Im3d.h"
 #include "../src/CivilEntity.h"
 #include "../src/LandXml.h"
+#include "../src/LayerStandard.h"
 #include "../src/CivilDesign.h"
 #include "../src/CivilStyles.h"
 #include "../src/Export3D.h"
@@ -4980,6 +4981,89 @@ int main(int argc, char* argv[])
         CHECK(redLine.red() > 240 && redLine.green() < 40);
         CHECK(beside.green() > 240);
         QDir(dir).removeRecursively();
+    }
+
+    // ---- Padrão de layers (IM-...)
+    {
+        namespace ls = layerstd;
+        std::set<QString> unique;
+        for (const Layer& l : ls::layers()) {
+            CHECK(l.name.startsWith(ls::kPrefix) && !l.description.isEmpty() && l.color.kind == Color::Kind::Index);
+            const std::vector<int>& lw = standardLineweights();
+            CHECK(std::find(lw.begin(), lw.end(), l.lineweight) != lw.end());
+            unique.insert(l.name.toUpper());
+        }
+        CHECK(unique.size() == ls::layers().size());
+        // Todo layer que os estilos Standard usam está no padrão.
+        for (const civilstyle::KindDef& k : civilstyle::kinds())
+            for (const civilstyle::ComponentDef& c : k.components)
+                CHECK(ls::find(c.layer));
+        civildesign::Alignment a;
+        a.name = QStringLiteral("Eixo L");
+        a.elems = civildesign::fromPIs({{0, 0}, {100, 0}, {200, 80}}, {0, 50, 0});
+        const QString file = QStringLiteral("Alignment - Eixo L.xml");
+        const QByteArray ax = civildesign::alignmentXml(a);
+        auto uses = [](const std::vector<EntityPtr>& list, const QString& name) {
+            bool found = false;
+            for (const EntityPtr& e : list)
+                ls::forEachLayer(*e, [&](const QString& n) { found = found || n == name; });
+            return found;
+        };
+        auto all = [](const Document& d) {
+            std::vector<EntityPtr> v;
+            for (const auto& [id, e] : d.entities())
+                v.push_back(e);
+            return v;
+        };
+        QUndoStack us;
+        Document d(&us);
+        DocTables t = d.tables();
+        CHECK(ls::addAll(t.layers) == int(ls::layers().size()) && ls::addAll(t.layers) == 0);
+        t.civil[file] = ax;
+        d.load(t, landxml::entities(file, ax, &t.civil), 1.0);
+        CHECK(uses(all(d), QStringLiteral("IM-ROAD")) && uses(all(d), QStringLiteral("IM-ROAD-TEXT")));
+        // Em uso (mesmo só por uma parte do objeto): não é apagado. Livre: pode apagar, e não volta à toa.
+        CHECK(d.isLayerUsed(QStringLiteral("IM-ROAD-TEXT")) && !d.isLayerUsed(QStringLiteral("IM-SIGN-VERT")));
+        d.purge();
+        CHECK(d.layer(QStringLiteral("IM-ROAD")) && d.layer(QStringLiteral("IM-ROAD-TEXT")) && !d.layer(QStringLiteral("IM-SIGN-VERT")));
+        std::vector<Layer> left = d.layers();
+        CHECK(ls::addMissing(left, landxml::entities(file, ax, &d.civilData()), &d.civilData()) == 0);
+        std::vector<Layer> none = {Layer{}};
+        none[0].name = QStringLiteral("0");
+        const int added = ls::addMissing(none, landxml::entities(file, ax));
+        CHECK(added > 0 && added < 5);
+        // Renomear: o objeto e o que for refeito depois seguem o nome novo; desfazer volta.
+        QString error;
+        CHECK(d.renameNamed(Document::NamedKind::Layer, QStringLiteral("IM-ROAD"), QStringLiteral("EIXO"), QStringLiteral("x"), &error));
+        CHECK(uses(all(d), QStringLiteral("EIXO")) && !uses(all(d), QStringLiteral("IM-ROAD")));
+        CHECK(!uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("IM-ROAD")));
+        CHECK(civilstyle::find(&d.civilData(), QStringLiteral("Alignment"), civilstyle::kStandard).component(QStringLiteral("line"))->props.layer == QStringLiteral("EIXO"));
+        CHECK(d.renameNamed(Document::NamedKind::Layer, QStringLiteral("EIXO"), QStringLiteral("Eixo 2"), QStringLiteral("x"), &error));
+        CHECK(uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("Eixo 2")));
+        // Salvar e abrir mantém o nome escolhido.
+        const QString path = QDir::temp().filePath(QStringLiteral("infomodel_layers.im3d"));
+        CHECK(im3d::writeFile(path, d, QString(), &error));
+        DxfDrawing back;
+        CHECK(im3d::readFile(path, back, nullptr, &error) && uses(back.entities, QStringLiteral("Eixo 2")) && !uses(back.entities, QStringLiteral("IM-ROAD")));
+        CHECK(back.tables.layers.size() == d.layers().size());
+        d.undoStack()->undo();
+        d.undoStack()->undo();
+        CHECK(!d.civilData().count(ls::kFile) && uses(landxml::entities(file, ax, &d.civilData()), QStringLiteral("IM-ROAD")) && uses(all(d), QStringLiteral("IM-ROAD")));
+        // Desenho de antes do padrão: continua nos layers C- dele, sem ganhar os novos.
+        std::vector<Layer> old = {none[0]};
+        for (const char* n : {"C-ROAD", "C-ROAD-TEXT"}) {
+            Layer l;
+            l.name = QString::fromLatin1(n);
+            old.push_back(l);
+        }
+        std::map<QString, QByteArray> civil = {{file, ax}};
+        ls::keepOldNames(old, civil);
+        const auto oldEnts = landxml::entities(file, ax, &civil);
+        CHECK(uses(oldEnts, QStringLiteral("C-ROAD")) && uses(oldEnts, QStringLiteral("C-ROAD-TEXT")) && !uses(oldEnts, QStringLiteral("IM-ROAD")));
+        CHECK(ls::addMissing(old, oldEnts, &civil) == 0);
+        // Sem dados de civil, a tabela de nomes não conta como civil.
+        CHECK(ls::hasCivil(civil) && !ls::hasCivil({{ls::kFile, QByteArray()}}));
+        CHECK(!landxml::merge({ax, civil[ls::kFile]}).contains("InfoModelLayers"));
     }
 
     std::printf(g_failures ? "%d FALHA(S)\n" : "Todos os testes passaram.\n", g_failures);

@@ -24,8 +24,8 @@ double num(const QDomElement& e, const char* k, double def)
     return ok ? v : def;
 }
 const QString kTag = QStringLiteral("InfoModelSampleLines");
-const QString kLayerLines = QStringLiteral("C-ROAD-SAMP");
-const QString kLayerViews = QStringLiteral("C-ROAD-SECT-GRID");
+const QString kLayerLines = QStringLiteral("IM-ROAD-SAMP");
+const QString kLayerViews = QStringLiteral("IM-ROAD-SECT-GRID");
 
 double niceStep(double range, int lines)
 {
