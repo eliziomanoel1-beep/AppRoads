@@ -6,6 +6,8 @@
 #include "../src/CivilAnnotations.h"
 #include "../src/CivilGrading.h"
 #include "../src/CivilSurvey.h"
+#include "../src/CivilCorridor.h"
+#include <limits>
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4730,6 +4732,90 @@ int main(int argc, char* argv[])
                       && near(sb.stations[2].distance, 100.1) && sb.closedLoop);
                 const auto sve = survey::entities(survey::surveyFile(QStringLiteral("P1")), survey::surveyXml(sv), nullptr);
                 CHECK(sve.size() == 1 && static_cast<const CivilEntity&>(*sve[0]).items.size() == 5 && landxml::kindOf(survey::surveyXml(sv)) == QStringLiteral("Survey"));
+            }
+            {
+                // Seção-tipo padrão (faixa 3.6 m -2 %, acostamento 2.5 m -5 %, pavimento 0.5 m, aterro 1.5:1)
+                // na estaca 20 (x = 20, terreno em 2) com greide em 3: aterro de 1 m.
+                namespace co = corridor;
+                const co::Assembly asy = co::defaultAssembly();
+                co::Assembly asb;
+                CHECK(co::assemblyOf(co::assemblyXml(asy), asb) && asb.right.size() == 3 && asb.symmetric && near(asb.right[1].slope, -5));
+                landxml::Tin ct;
+                CHECK(landxml::tin(sx, ct));
+                const double nan = std::numeric_limits<double>::quiet_NaN();
+                Alignment ta;
+                ta.elems = fromPIs({{0, 45}, {90, 45}}, {0, 0});
+                const co::Section cs = co::section(ta, 20, 3, asy, nan, nan, &ct);
+                CHECK(cs.pts.size() == 7 && near(cs.pts[3].offset, 0) && near(cs.pts[4].z, 2.928, 1e-9) && near(cs.pts[5].z, 2.803, 1e-9));
+                CHECK(near(cs.pts[6].offset, 6.1 + 0.803 * 1.5, 1e-3) && near(cs.pts[0].offset, -(6.1 + 0.803 * 1.5), 1e-3) && near(cs.pts[6].z, 2, 1e-3));
+                CHECK(near(cs.pavement, 6.1, 1e-9) && near(cs.fill, 2 * (1.6704 + 0.91375 + 0.803 * 0.803 * 1.5 / 2), 1e-2) && cs.cut < 1e-9);
+                // Superelevação DNIT: R = 30 m a 80 km/h -> e max (8 %); curva à esquerda: lado esquerdo interno.
+                CHECK(near(co::fmax(80), 0.14) && near(co::minRadius(80, 8), 6400 / (127 * 0.22), 1e-6) && near(co::superFor(1000, 80, 8), 8 * (2 * 229.05 / 1000 - 229.05 * 229.05 / 1e6), 0.01));
+                const co::Superelevation su = co::computeSuper(a, 80, 8, 2, 3.6);
+                CHECK(su.curves.size() == 1 && near(su.curves[0].e, 8) && !su.curves[0].right && near(su.curves[0].runoff, 60) && near(su.curves[0].runout, 15));
+                double sl = 0, srr = 0;
+                co::slopesAt(su, (su.curves[0].pc + su.curves[0].pt) / 2, sl, srr);
+                CHECK(near(sl, -8) && near(srr, 8));
+                co::slopesAt(su, 0, sl, srr);
+                CHECK(near(sl, -2) && near(srr, -2));
+                co::Superelevation sub;
+                CHECK(co::superOf(co::superXml(su), sub) && sub.curves.size() == 1 && near(sub.curves[0].runoff, 60));
+                // Corredor no alinhamento todo, greide plano em 3.
+                const QByteArray axp = withDesignProfile(ax, QStringLiteral("FG"), {{0, 3, 0}, {200, 3, 0}});
+                std::map<QString, QByteArray> cciv = {{QStringLiteral("Alignment - Eixo 1.xml"), axp},
+                                                      {co::assemblyFile(QStringLiteral("Assembly")), co::assemblyXml(asy)},
+                                                      {QStringLiteral("Surface - EG.xml"), sx}};
+                co::Corridor cr;
+                cr.name = QStringLiteral("C1");
+                cr.alignmentFile = QStringLiteral("Alignment - Eixo 1.xml");
+                cr.profile = QStringLiteral("FG");
+                cr.assemblyFile = co::assemblyFile(QStringLiteral("Assembly"));
+                co::Corridor crb;
+                CHECK(co::corridorOf(co::corridorXml(cr), crb) && crb.profile == QStringLiteral("FG") && crb.useSuper);
+                const co::Result cres = co::compute(cr, cciv);
+                CHECK(cres.ok && cres.sections.size() >= 10 && near(cres.pavement, 6.1 * L, 1));
+                const auto cent = co::entities(co::corridorFile(QStringLiteral("C1")), co::corridorXml(cr), &cciv);
+                CHECK(cent.size() == 1 && static_cast<const CivilEntity&>(*cent[0]).items.size() == 5 && !static_cast<const CivilEntity&>(*cent[0]).model.empty());
+                cr.surfaceFile = QStringLiteral("Surface - EG.xml");
+                CHECK(co::compute(cr, cciv).fill > 0);
+                CHECK(co::dependsOn(co::corridorXml(cr), {cr.assemblyFile}, cciv) && !co::dependsOn(co::corridorXml(cr), {QStringLiteral("x")}, cciv));
+                // Superelevação no corredor: na curva, a pista esquerda desce 8 %.
+                cciv[co::superFile(QStringLiteral("Eixo 1"))] = [&] {
+                    co::Superelevation s2 = su;
+                    s2.alignmentFile = cr.alignmentFile;
+                    return co::superXml(s2);
+                }();
+                const co::Result cres2 = co::compute(cr, cciv);
+                bool tilted = false;
+                for (const auto& s : cres2.sections)
+                    for (size_t k = 1; k < s.pts.size(); ++k)
+                        if (s.pts[k].code == QStringLiteral("CL"))
+                            tilted = tilted || (s.pts[k - 1].z - s.zAxis) / 3.6 * 100 < -4;
+                CHECK(tilted);
+                CHECK(!co::resultSurfaceXml(cr, cres).isEmpty());
+                // Interseção com uma rua em x = 50: quatro curvas de concordância de raio 10.
+                Alignment b2;
+                b2.name = QStringLiteral("Rua");
+                b2.elems = fromPIs({{50, -50}, {50, 50}}, {0, 0});
+                WorldPoint ip;
+                double ia = 0, ib = 0;
+                CHECK(co::intersectionPoint(a, b2, ip, ia, ib) && near(ip.x, 50, 1e-6) && near(ip.y, 0, 1e-6) && near(ia, 50, 1e-3) && near(ib, 50, 1e-3));
+                co::Intersection in;
+                in.name = QStringLiteral("I1");
+                in.primary = cr.alignmentFile;
+                in.secondary = QStringLiteral("Alignment - Rua.xml");
+                in.radius = 10;
+                cciv[in.secondary] = alignmentXml(b2);
+                const auto crs = co::curbReturns(in, cciv);
+                bool radii = crs.size() == 4;
+                for (const auto& [f, x] : crs) {
+                    Alignment ca;
+                    radii = radii && alignmentOf(x, ca) && ca.elems.size() == 3 && ca.elems[1].curve && near(ca.elems[1].r, 10, 1e-6)
+                            && civilstyle::objectStyle(x).type == QStringLiteral("Curb Return");
+                }
+                CHECK(radii);
+                co::Intersection inb;
+                CHECK(co::intersectionOf(co::intersectionXml(in), inb) && near(inb.radius, 10));
             }
         }
         std::vector<WorldPoint> pis;

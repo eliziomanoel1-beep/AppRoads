@@ -55,6 +55,7 @@ qt_add_executable(AppRoads WIN32
     src/CivilAnnotations.cpp
     src/CivilGrading.cpp
     src/CivilSurvey.cpp
+    src/CivilCorridor.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp
@@ -141,6 +142,7 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowAnnotations.cpp
     src/MainWindowGrading.cpp
     src/MainWindowSurvey.cpp
+    src/MainWindowCorridor.cpp
     src/ObjectViewer.h
     src/ObjectViewer.cpp
     src/MainWindowRefEdit.cpp
@@ -280,6 +282,7 @@ qt_add_executable(tools_test
     src/CivilAnnotations.cpp
     src/CivilGrading.cpp
     src/CivilSurvey.cpp
+    src/CivilCorridor.cpp
     src/Export3D.h
     src/Export3D.cpp
     src/StepExport.cpp

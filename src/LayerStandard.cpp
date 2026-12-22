@@ -47,6 +47,8 @@ const Spec kSpecs[] = {
     {"IM-ROAD-CURB", 21, 25, QT_TRANSLATE_NOOP("layerstd", "Curbs and gutters")},
     {"IM-ROAD-WALK", 9, 18, QT_TRANSLATE_NOOP("layerstd", "Sidewalks and islands")},
     {"IM-ROAD-CORR", 52, 18, QT_TRANSLATE_NOOP("layerstd", "Corridors")},
+    {"IM-ROAD-ASSY", 4, 18, QT_TRANSLATE_NOOP("layerstd", "Assemblies (typical sections)")},
+    {"IM-ROAD-INTS", 6, 18, QT_TRANSLATE_NOOP("layerstd", "Intersections")},
     // Via: perfil
     {"IM-ROAD-PROF-EG", 92, 25, QT_TRANSLATE_NOOP("layerstd", "Profile: existing ground")},
     {"IM-ROAD-PROF-FG", 10, 40, QT_TRANSLATE_NOOP("layerstd", "Profile: design grade")},

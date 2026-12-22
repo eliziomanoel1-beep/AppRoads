@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "CivilDesign.h"
 
 #include "BlockDialogs.h"
@@ -55,6 +57,11 @@ struct Shortcut;
 
 namespace grading {
 struct Grading;
+}
+namespace corridor {
+struct Assembly;
+struct Corridor;
+struct Intersection;
 }
 
 class MainWindow : public QMainWindow
@@ -489,6 +496,20 @@ private:
     std::vector<std::pair<QString, QString>> civFeatureLines() const; // arquivo, nome
     bool civSelectedFeatureLine(QString& file, QString& name) const;
     bool civGradingDialog(grading::Grading& g, bool& makeSurface, const QString& title);
+    // Seção-tipo, superelevação, corredor e interseção (MainWindowCorridor.cpp).
+    QString civChooseItem(const QString& title, const std::function<bool(const QByteArray&)>& is);
+    bool civAssemblyDialog(corridor::Assembly& a, const QString& title);
+    void civCreateAssembly();
+    void civEditAssembly();
+    void civSuperelevation();
+    bool civCorridorDialog(corridor::Corridor& c, bool& makeSurface, const QString& title);
+    void civApplyCorridor(const corridor::Corridor& c, bool makeSurface, const QString& oldFile, const QString& what);
+    void civCreateCorridor();
+    void civEditCorridor();
+    bool civIntersectionDialog(corridor::Intersection& in, const QString& title);
+    void civApplyIntersection(corridor::Intersection in, const QString& oldFile, const QString& what);
+    void civCreateIntersection();
+    void civEditIntersection();
     // Poligonal e irradiações (MainWindowSurvey.cpp).
     void civSurveyTools();
     void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);

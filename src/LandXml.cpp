@@ -7,6 +7,7 @@
 #include "CivilAnnotations.h"
 #include "CivilGrading.h"
 #include "CivilSurvey.h"
+#include "CivilCorridor.h"
 #include "CivilSections.h"
 #include "SurfaceAnalysis.h"
 #include "LayerStandard.h"
@@ -1520,7 +1521,9 @@ QByteArray merge(const std::vector<QByteArray>& items)
             if (kHeader.contains(c.tagName()) || c.tagName() == drainage::kCollection || c.tagName() == QLatin1String("InfoModelProfileViews")
                 || c.tagName() == QLatin1String("InfoModelSampleLines") || c.tagName() == QLatin1String("InfoModelLabels")
                 || c.tagName() == QLatin1String("InfoModelTable") || c.tagName() == QLatin1String("InfoModelGrading")
-                || c.tagName() == QLatin1String("InfoModelSurvey"))
+                || c.tagName() == QLatin1String("InfoModelSurvey") || c.tagName() == QLatin1String("InfoModelAssembly")
+                || c.tagName() == QLatin1String("InfoModelCorridor") || c.tagName() == QLatin1String("InfoModelSuperelevation")
+                || c.tagName() == QLatin1String("InfoModelIntersection"))
                 continue; // bueiros e vistas de perfil do InfoModel: o Civil 3D não conhece
             static const QStringList joinable = {QStringLiteral("Alignments"), QStringLiteral("Surfaces"), QStringLiteral("PipeNetworks")};
             QDomElement target;
@@ -1559,13 +1562,19 @@ QString kindOf(const QByteArray& xml, QString* name)
                                                      {QStringLiteral("InfoModelTable"), QStringLiteral("Table")},
                                                      {QStringLiteral("PlanFeatures"), QStringLiteral("FeatureLines")},
                                                      {QStringLiteral("InfoModelGrading"), QStringLiteral("Grading")},
-                                                     {QStringLiteral("InfoModelSurvey"), QStringLiteral("Survey")}};
+                                                     {QStringLiteral("InfoModelSurvey"), QStringLiteral("Survey")},
+                                                     {QStringLiteral("InfoModelAssembly"), QStringLiteral("Assembly")},
+                                                     {QStringLiteral("InfoModelCorridor"), QStringLiteral("Corridor")},
+                                                     {QStringLiteral("InfoModelSuperelevation"), QStringLiteral("Superelevation")},
+                                                     {QStringLiteral("InfoModelIntersection"), QStringLiteral("Intersection")}};
     const auto k = kinds.find(t);
     const QString kind = k == kinds.end() ? QStringLiteral("Other") : k->second;
     if (name)
         *name = (kind == QLatin1String("Points") || kind == QLatin1String("Parcels") || kind == QLatin1String("Other") || kind == QLatin1String("Culvert")
                  || kind == QLatin1String("SampleLines") || kind == QLatin1String("Labels") || kind == QLatin1String("Table")
-                 || kind == QLatin1String("FeatureLines") || kind == QLatin1String("Grading") || kind == QLatin1String("Survey"))
+                 || kind == QLatin1String("FeatureLines") || kind == QLatin1String("Grading") || kind == QLatin1String("Survey")
+                 || kind == QLatin1String("Assembly") || kind == QLatin1String("Corridor") || kind == QLatin1String("Superelevation")
+                 || kind == QLatin1String("Intersection"))
                     ? col.attribute(QStringLiteral("name"), t)
                     : first.attribute(QStringLiteral("name"));
     return kind;
@@ -1585,6 +1594,8 @@ static std::vector<EntityPtr> build(const QString& file, const QByteArray& xml, 
         return drainage::sectionEntities(file, xml, civil);
     if (sections::isGroup(xml))
         return sections::entities(file, xml, civil);
+    if (corridor::isCorridorItem(xml))
+        return corridor::entities(file, xml, civil);
     if (survey::isSurvey(xml))
         return survey::entities(file, xml, civil);
     if (grading::isFeatureLines(xml) || grading::isGrading(xml))

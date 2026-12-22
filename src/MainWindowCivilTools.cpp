@@ -14,6 +14,7 @@
 #include "DrawingView.h"
 #include "CivilAnnotations.h"
 #include "CivilGrading.h"
+#include "CivilCorridor.h"
 #include "LandXml.h"
 #include "LayerStandard.h"
 #include "LinkedData.h"
@@ -207,6 +208,20 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
         civil[g.resultSurface] = old != civil.end() ? civilstyle::carry(old->second, sx) : sx;
         files.insert(g.resultSurface);
     }
+    // Corredores com superfície: a superfície do topo acompanha o corredor.
+    for (const auto& [file, xml] : std::map<QString, QByteArray>(civil)) {
+        corridor::Corridor cd;
+        if (!corridor::isCorridor(xml) || !corridor::corridorOf(xml, cd) || cd.resultSurface.isEmpty() || changes.count(cd.resultSurface)
+            || !(files.count(file) || corridor::dependsOn(xml, files, civil)))
+            continue;
+        const corridor::Result r = corridor::compute(cd, civil);
+        if (!r.ok)
+            continue;
+        const QByteArray sx = corridor::resultSurfaceXml(cd, r);
+        const auto old = civil.find(cd.resultSurface);
+        civil[cd.resultSurface] = old != civil.end() ? civilstyle::carry(old->second, sx) : sx;
+        files.insert(cd.resultSurface);
+    }
     // Estilos mudaram: refaz os objetos dos tipos cujos estilos mudaram.
     if (const auto st = changes.find(civilstyle::kFile); st != changes.end()) {
         const auto before = civilstyle::load(&m_doc->civilData());
@@ -266,7 +281,7 @@ bool MainWindow::applyCivil(const std::map<QString, QByteArray>& wanted, const Q
     }
     // Rótulos avulsos e tabelas: refeitos quando o objeto a que se referem muda.
     for (const auto& [file, xml] : civil)
-        if (annotations::dependsOn(xml, files) || grading::dependsOn(xml, files))
+        if (annotations::dependsOn(xml, files) || grading::dependsOn(xml, files) || corridor::dependsOn(xml, files, civil))
             files.insert(file);
     // Seções dos bueiros (drenagem): refeitas quando o alinhamento, a superfície ou um bueiro mudam.
     bool culvertChanged = false;
@@ -406,6 +421,20 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civEditGrading();
     else if (is({"SURVEYTOOLS", "TOPOGRAFIA"}))
         civSurveyTools();
+    else if (is({"CREATEASSEMBLY", "CRIARSECAOTIPO"}))
+        civCreateAssembly();
+    else if (is({"EDITASSEMBLY", "EDITARSECAOTIPO"}))
+        civEditAssembly();
+    else if (is({"SUPERELEVATION", "SUPERELEVACAO"}))
+        civSuperelevation();
+    else if (is({"CREATECORRIDOR", "CRIARCORREDOR"}))
+        civCreateCorridor();
+    else if (is({"EDITCORRIDOR", "EDITARCORREDOR"}))
+        civEditCorridor();
+    else if (is({"CREATEINTERSECTION", "CRIARINTERSECAO"}))
+        civCreateIntersection();
+    else if (is({"EDITINTERSECTION", "EDITARINTERSECAO"}))
+        civEditIntersection();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))
