@@ -775,6 +775,8 @@ void MainWindow::refreshCivil()
             if (c.file.startsWith(fl)) {
                 objectItem(siteItem(c.file.mid(fl.size()).chopped(4))->child(1), c, "civ_featureline",
                            tr("Length %1").arg(c.info.size() > 3 ? c.info[3].value : QString()));
+            } else if (c.file.startsWith(QLatin1String("Survey - "))) {
+                objectItem(surveyNode, c, "civ_survey", c.info.size() > 1 ? tr("%1 stations").arg(c.info[1].value) : QString());
             } else if (c.file.startsWith(gd)) {
                 QString site = tr("Site 1");
                 if (const auto d = civil.find(c.file); d != civil.end()) {
@@ -939,8 +941,7 @@ bool MainWindow::isCivilPending(const QString& name) const
     static const QStringList pending = {
         // Pontos, superfícies, alinhamentos e perfis já funcionam (MainWindowCivilTools.cpp).
         "CREATECORRIDOR", "CREATEINTERSECTION", "CREATEASSEMBLY", "CREATENETWORK",
-        "SURVEYTOOLS",
-        "EDITNETWORK",
+                "EDITNETWORK",
         "EDITCORRIDOR", "EDITASSEMBLY", "EDITINTERSECTION",
         "DESIGNCHECKS", "VOLUMESDASHBOARD", "COMPUTEMATERIALS", "CREATECATCHMENT",
         "QUANTITYTAKEOFF", "SUPERELEVATION",

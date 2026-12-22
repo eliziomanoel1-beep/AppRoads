@@ -4088,6 +4088,126 @@
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>%1 stations</source>
+        <translation>%1 estações</translation>
+    </message>
+    <message>
+        <source>Survey Tools - Traverse and Shots</source>
+        <translation>Topografia - Poligonal e irradiações</translation>
+    </message>
+    <message>
+        <source>&lt;new traverse&gt;</source>
+        <translation>&lt;nova poligonal&gt;</translation>
+    </message>
+    <message>
+        <source>Survey:</source>
+        <translation>Levantamento:</translation>
+    </message>
+    <message>
+        <source>Known data</source>
+        <translation>Dados conhecidos</translation>
+    </message>
+    <message>
+        <source>Closed loop (returns to the first station)</source>
+        <translation>Fechada (volta à primeira estação)</translation>
+    </message>
+    <message>
+        <source>Open (optionally ending on a known point)</source>
+        <translation>Aberta (ou enquadrada num ponto conhecido)</translation>
+    </message>
+    <message>
+        <source>Known end point (E, N, Z):</source>
+        <translation>Ponto final conhecido (E, N, Z):</translation>
+    </message>
+    <message>
+        <source>Adjust (angles evenly, coordinates by the compass rule)</source>
+        <translation>Ajustar (ângulos por igual, coordenadas por Bowditch)</translation>
+    </message>
+    <message>
+        <source>Traverse:</source>
+        <translation>Poligonal:</translation>
+    </message>
+    <message>
+        <source>First station (E, N, Z):</source>
+        <translation>Primeira estação (E, N, Z):</translation>
+    </message>
+    <message>
+        <source>Azimuth first → second station:</source>
+        <translation>Azimute da primeira para a segunda estação:</translation>
+    </message>
+    <message>
+        <source>Horizontal angle</source>
+        <translation>Ângulo horizontal</translation>
+    </message>
+    <message>
+        <source>Distance to next (m)</source>
+        <translation>Distância à vante (m)</translation>
+    </message>
+    <message>
+        <source>Zenith angle</source>
+        <translation>Ângulo zenital</translation>
+    </message>
+    <message>
+        <source>Instr. height</source>
+        <translation>Alt. instrumento</translation>
+    </message>
+    <message>
+        <source>Target height</source>
+        <translation>Alt. alvo</translation>
+    </message>
+    <message>
+        <source>Backsight</source>
+        <translation>Ré</translation>
+    </message>
+    <message>
+        <source>Distance (m)</source>
+        <translation>Distância (m)</translation>
+    </message>
+    <message>
+        <source>Traverse stations</source>
+        <translation>Estações da poligonal</translation>
+    </message>
+    <message>
+        <source>Shots (radiations)</source>
+        <translation>Irradiações</translation>
+    </message>
+    <message>
+        <source>Angles clockwise from the backsight (the previous station; at the first station of a closed loop, from the last one). Distance is horizontal, or slope when a zenith angle is given. Angles as 123°45'30&quot; or decimal degrees.</source>
+        <translation>Ângulos horários a partir da ré (a estação anterior; na primeira estação da poligonal fechada, a última). Distância horizontal, ou inclinada quando há ângulo zenital. Ângulos como 123°45'30&quot; ou em graus decimais.</translation>
+    </message>
+    <message>
+        <source>Add Row</source>
+        <translation>Inserir linha</translation>
+    </message>
+    <message>
+        <source>Paste from Spreadsheet</source>
+        <translation>Colar da planilha</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation>Calcular</translation>
+    </message>
+    <message>
+        <source>Traverse</source>
+        <translation>Poligonal</translation>
+    </message>
+    <message>
+        <source>SURVEYTOOLS: %1</source>
+        <translation>SURVEYTOOLS: %1</translation>
+    </message>
+    <message>
+        <source>There is already a survey named &quot;%1&quot;.</source>
+        <translation>Já existe um levantamento chamado &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Survey Tools</source>
+        <translation>Topografia</translation>
+    </message>
+    <message>
+        <source>Point group &quot;%1&quot;: %2 point(s).</source>
+        <translation>Grupo de pontos &quot;%1&quot;: %2 ponto(s).</translation>
+    </message>
     <message numerus="yes">
         <source>Table &quot;%1&quot; created: %n row(s). It updates when the object changes.</source>
         <translation>
@@ -20458,6 +20578,18 @@ Selecione objetos ou &lt;selecionar tudo&gt;:</translation>
 <context>
     <name>civilstyle</name>
     <message>
+        <source>Survey Traverse</source>
+        <translation>Poligonal topográfica</translation>
+    </message>
+    <message>
+        <source>Traverse lines</source>
+        <translation>Lados da poligonal</translation>
+    </message>
+    <message>
+        <source>Station markers</source>
+        <translation>Marcos das estações</translation>
+    </message>
+    <message>
         <source>Feature Line</source>
         <translation>Linha característica</translation>
     </message>
@@ -23201,6 +23333,14 @@ Area: {Area} m²</source>
 <context>
     <name>layerstd</name>
     <message>
+        <source>Survey: traverse lines</source>
+        <translation>Topografia: lados da poligonal</translation>
+    </message>
+    <message>
+        <source>Survey: traverse stations</source>
+        <translation>Topografia: estações da poligonal</translation>
+    </message>
+    <message>
         <source>Annotation: civil object tables</source>
         <translation>Anotação: tabelas dos objetos de civil</translation>
     </message>
@@ -24320,6 +24460,109 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     <message>
         <source>Lines without daylight</source>
         <translation>Linhas sem encontro com o terreno</translation>
+    </message>
+</context>
+<context>
+    <name>survey</name>
+    <message>
+        <source>The traverse needs at least 2 stations.</source>
+        <translation>A poligonal precisa de pelo menos 2 estações.</translation>
+    </message>
+    <message>
+        <source>Invalid starting azimuth.</source>
+        <translation>Azimute de partida inválido.</translation>
+    </message>
+    <message>
+        <source>Invalid horizontal angle at station %1.</source>
+        <translation>Ângulo horizontal inválido na estação %1.</translation>
+    </message>
+    <message>
+        <source>Invalid zenith angle at station %1.</source>
+        <translation>Ângulo zenital inválido na estação %1.</translation>
+    </message>
+    <message>
+        <source>Missing distance at station %1.</source>
+        <translation>Falta a distância na estação %1.</translation>
+    </message>
+    <message>
+        <source>Traverse &quot;%1&quot;: %2 stations, %3.</source>
+        <translation>Poligonal &quot;%1&quot;: %2 estações, %3.</translation>
+    </message>
+    <message>
+        <source>closed loop</source>
+        <translation>fechada</translation>
+    </message>
+    <message>
+        <source>open</source>
+        <translation>aberta</translation>
+    </message>
+    <message>
+        <source>Angular closure error: %1 (%2 per angle).</source>
+        <translation>Erro de fechamento angular: %1 (%2 por ângulo).</translation>
+    </message>
+    <message>
+        <source>Linear closure error: %1 m (E %2, N %3), perimeter %4 m, precision 1:%5.</source>
+        <translation>Erro de fechamento linear: %1 m (E %2, N %3), perímetro %4 m, precisão 1:%5.</translation>
+    </message>
+    <message>
+        <source>Vertical closure error: %1 m.</source>
+        <translation>Erro de fechamento vertical: %1 m.</translation>
+    </message>
+    <message>
+        <source>No check: open traverse without a known end point.</source>
+        <translation>Sem verificação: poligonal aberta sem ponto final conhecido.</translation>
+    </message>
+    <message>
+        <source>Station coordinates:</source>
+        <translation>Coordenadas das estações:</translation>
+    </message>
+    <message>
+        <source>Shot %1: unknown station &quot;%2&quot;.</source>
+        <translation>Irradiação %1: estação &quot;%2&quot; desconhecida.</translation>
+    </message>
+    <message>
+        <source>Shot %1: invalid angle.</source>
+        <translation>Irradiação %1: ângulo inválido.</translation>
+    </message>
+    <message>
+        <source>%1 shot point(s) computed.</source>
+        <translation>%1 ponto(s) irradiado(s) calculado(s).</translation>
+    </message>
+    <message>
+        <source>Survey</source>
+        <translation>Levantamento</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Stations</source>
+        <translation>Estações</translation>
+    </message>
+    <message>
+        <source>Shots</source>
+        <translation>Irradiações</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <source>Angular error</source>
+        <translation>Erro angular</translation>
+    </message>
+    <message>
+        <source>Linear error (m)</source>
+        <translation>Erro linear (m)</translation>
+    </message>
+    <message>
+        <source>Precision</source>
+        <translation>Precisão</translation>
+    </message>
+    <message>
+        <source>Perimeter (m)</source>
+        <translation>Perímetro (m)</translation>
     </message>
 </context>
 </TS>

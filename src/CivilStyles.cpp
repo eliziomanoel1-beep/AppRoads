@@ -191,6 +191,14 @@ std::deque<KindDef>& kindList()
                          comp("fill", QT_TRANSLATE_NOOP("civilstyle", "Fill slope projection lines"), "IM-GRAD-FILL")};
         v.push_back(gd);
 
+        KindDef sy;
+        sy.kind = L("Survey");
+        sy.label = QT_TRANSLATE_NOOP("civilstyle", "Survey Traverse");
+        sy.icon = "civ_survey";
+        sy.components = {comp("traverse", QT_TRANSLATE_NOOP("civilstyle", "Traverse lines"), "IM-SURV-TRAV"),
+                         comp("stations", QT_TRANSLATE_NOOP("civilstyle", "Station markers"), "IM-SURV-STA")};
+        v.push_back(sy);
+
         // Tabelas (ADDTABLES): pontos, lotes, trechos do alinhamento, faixas da análise de superfície.
         KindDef tb;
         tb.kind = L("Table");
@@ -1008,6 +1016,8 @@ QString kindOfItem(const QByteArray& xml)
         return QStringLiteral("ProfileView");
     if (head.contains("<InfoModelSampleLines"))
         return QStringLiteral("SampleLine");
+    if (head.contains("<InfoModelSurvey"))
+        return QStringLiteral("Survey");
     if (head.contains("<InfoModelGrading"))
         return QStringLiteral("Grading");
     if (head.contains("<PlanFeatures"))

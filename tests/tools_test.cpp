@@ -5,6 +5,7 @@
 #include "../src/SurfaceAnalysis.h"
 #include "../src/CivilAnnotations.h"
 #include "../src/CivilGrading.h"
+#include "../src/CivilSurvey.h"
 #include "../src/Gis.h"
 #include "../src/Calc.h"
 #include "../src/Document.h"
@@ -4697,6 +4698,38 @@ int main(int argc, char* argv[])
                 CHECK(grading::dependsOn(gciv[grading::gradingFile(gg.name)], {gg.featureFile}));
                 Mesh gm;
                 CHECK(surfaceOf(grading::resultSurfaceXml(gg, gr), gm) && gm.tris.size() == 2 * 2 * 12);
+            }
+            {
+                // Poligonal fechada (quadrado de 100 m, sentido anti-horário, ângulos de 90°) e uma irradiação.
+                double deg = 0;
+                CHECK(survey::parseAngle(QStringLiteral("123°45'30\""), deg) && near(deg, 123.758333, 1e-6));
+                CHECK(survey::parseAngle(QStringLiteral("10 30 00"), deg) && near(deg, 10.5) && survey::parseAngle(QStringLiteral("45.25"), deg) && near(deg, 45.25));
+                CHECK(survey::dms(123.758333333, 0) == QStringLiteral("123°45'30\""));
+                survey::Survey sv;
+                sv.name = QStringLiteral("P1");
+                sv.startE = 1000;
+                sv.startN = 1000;
+                sv.startZ = 50;
+                sv.startAzimuth = QStringLiteral("90");
+                for (int i = 1; i <= 4; ++i)
+                    sv.stations.push_back({QStringLiteral("E%1").arg(i), {}, {}, QStringLiteral("90°00'00\""), 100, {}, 0, 0, {}});
+                sv.shots.push_back({QStringLiteral("100"), QStringLiteral("E1"), {}, QStringLiteral("90"), 50, QStringLiteral("80"), 1.5, 1.5, QStringLiteral("CERCA")});
+                survey::Result sr = survey::compute(sv);
+                CHECK(sr.ok && sr.points.size() == 5 && near(sr.points[2].e, 1100, 1e-6) && near(sr.points[2].n, 1100, 1e-6) && near(sr.linearError, 0, 1e-6)
+                      && near(sr.angularError, 0, 1e-9));
+                // Irradiação: ré em E4 (norte), 90° -> leste; zenital 80°: horizontal 50 sen 80, cota + 50 cos 80.
+                CHECK(near(sr.points[4].e, 1000 + 50 * std::sin(80 * kPi / 180), 1e-6) && near(sr.points[4].n, 1000, 1e-6) && sr.points[4].hasZ && near(sr.points[4].z, 50 + 50 * std::cos(80 * kPi / 180), 1e-6));
+                // Erro de 20" num ângulo e 0.10 m numa distância: distribuídos; o fechamento fica exato.
+                sv.stations[1].angle = QStringLiteral("90°00'20\"");
+                sv.stations[2].distance = 100.1;
+                sr = survey::compute(sv);
+                CHECK(sr.ok && near(sr.angularError * 3600, 20, 1e-6) && sr.linearError > 0.09 && sr.linearError < 0.12);
+                CHECK(near(sr.points[0].e, 1000) && std::abs(sr.points[3].e - 1000) < 0.05 && std::abs(sr.points[3].n - 1100) < 0.05);
+                survey::Survey sb;
+                CHECK(survey::surveyOf(survey::surveyXml(sv), sb) && sb.stations.size() == 4 && sb.shots.size() == 1 && sb.stations[1].angle == sv.stations[1].angle
+                      && near(sb.stations[2].distance, 100.1) && sb.closedLoop);
+                const auto sve = survey::entities(survey::surveyFile(QStringLiteral("P1")), survey::surveyXml(sv), nullptr);
+                CHECK(sve.size() == 1 && static_cast<const CivilEntity&>(*sve[0]).items.size() == 5 && landxml::kindOf(survey::surveyXml(sv)) == QStringLiteral("Survey"));
             }
         }
         std::vector<WorldPoint> pis;

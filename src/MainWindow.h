@@ -489,6 +489,8 @@ private:
     std::vector<std::pair<QString, QString>> civFeatureLines() const; // arquivo, nome
     bool civSelectedFeatureLine(QString& file, QString& name) const;
     bool civGradingDialog(grading::Grading& g, bool& makeSurface, const QString& title);
+    // Poligonal e irradiações (MainWindowSurvey.cpp).
+    void civSurveyTools();
     void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido

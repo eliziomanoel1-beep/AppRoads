@@ -404,6 +404,8 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civGradingTools();
     else if (is({"EDITGRADING", "EDITARTERRAPLENAGEM"}))
         civEditGrading();
+    else if (is({"SURVEYTOOLS", "TOPOGRAFIA"}))
+        civSurveyTools();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))
