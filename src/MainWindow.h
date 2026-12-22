@@ -29,6 +29,9 @@ class QLabel;
 namespace sections {
 struct Group;
 }
+namespace landxml {
+struct ParcelDef;
+}
 class QMenu;
 class QTabBar;
 class QTimer;
@@ -437,6 +440,12 @@ private:
     void civEditSampleLines();
     void civCreateSectionViews(bool multiple);
     void civEditSectionView();
+    // Lotes (MainWindowParcels.cpp).
+    std::vector<landxml::ParcelDef> civSiteParcels(const QString& site) const;
+    bool civParcelNaming(const QString& title, QString& site, QString& prefix, int& start, QString& desc, bool* erase);
+    void civParcelsFromObjects();
+    void civParcelByLayout();
+    void civEditParcel();
     void updateStationTracker(double east, double north);
     int m_stationTracker = 0;            // 0 desligado, 1 todos os alinhamentos, 2 só o escolhido
     QString m_trackerAlignment;

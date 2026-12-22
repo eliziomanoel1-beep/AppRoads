@@ -660,14 +660,6 @@ bool locate(Culvert& c, const landxml::Path& path, QString* error)
     return true;
 }
 
-const std::vector<landxml::LayerSpec>& layers()
-{
-    static const std::vector<landxml::LayerSpec> list = {{kLayer, 4, true}, {kLayerHead, 8, true}, {kLayerText, 7, true}, {kLayerSample, 6, true},
-                                                                {kLayerSection, 7, true}, {kLayerSectionGrid, 8, true}, {kLayerSectionGround, 1, true},
-                                                                {kLayerSectionRoad, 7, true}};
-    return list;
-}
-
 // ---------------------------------------------------------------- Objeto (planta, sólidos, propriedades)
 
 std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool solids, const std::map<QString, QByteArray>* civil)
@@ -1197,6 +1189,18 @@ void setCivilProvider(CivilProvider p) { provider() = std::move(p); }
 std::vector<double> albumSkews() { return {-45, -30, -15, 0, 15, 30, 45}; }
 
 QString autoName(const Culvert& c) { return QStringLiteral("%1 Est %2").arg(c.code(), landxml::estaca(c.station)); }
+
+void gripShapes(const CivilEntity& e, std::vector<Entity::GripShape>& out)
+{
+    Culvert c;
+    if (!fromXml(e.source, c))
+        return;
+    const Dir u = Dir::of(c.direction()), road = Dir::of(c.axisDirection);
+    out.push_back({1, {-u.x, -u.y}});    // ponta esquerda: estica para fora
+    out.push_back({1, {u.x, u.y}});      // ponta direita
+    out.push_back({2, {road.x, road.y}}); // meio: anda ao longo da rodovia
+    out.push_back({3, {u.x, u.y}});      // esconsidade: gira
+}
 
 void grips(const CivilEntity& e, std::vector<WorldPoint>& out)
 {

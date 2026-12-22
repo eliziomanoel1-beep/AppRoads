@@ -3,6 +3,7 @@
 
 #include "Document.h"
 #include "Dxf.h"
+#include "LayerStandard.h"
 #include "Modeler.h"
 #include "Solid3D.h"
 
@@ -31,7 +32,7 @@ bool isIm3dPath(const QString& path)
 QStringList dxfLosses(const Document& doc)
 {
     QStringList out;
-    if (!doc.civilData().empty())
+    if (layerstd::hasCivil(doc.civilData()))
         out << tr("civil data (alignments, profiles, surfaces from LandXML)");
     return out;
 }
@@ -97,7 +98,9 @@ bool readFile(const QString& path, DxfDrawing& out, QString* projectFolder, QStr
     for (const QZipReader::FileInfo& fi : zip.fileInfoList())
         if (fi.isFile && fi.filePath.startsWith(QLatin1String("civil/")))
             out.tables.civil[fi.filePath.mid(6)] = zip.fileData(fi.filePath);
+    layerstd::keepOldNames(out.tables.layers, out.tables.civil);
     landxml::regroup(out.entities, out.tables.civil); // objetos de civil refeitos do LandXML
+    layerstd::addMissing(out.tables.layers, out.entities, &out.tables.civil);
     if (projectFolder)
         *projectFolder = project.value(QStringLiteral("projectFolder")).toString();
     return true;

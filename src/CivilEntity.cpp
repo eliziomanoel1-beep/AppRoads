@@ -125,6 +125,12 @@ void CivilEntity::scale(const WorldPoint& center, double factor)
     transform([&](Entity& e) { e.scale(center, factor); });
 }
 
+void CivilEntity::gripShapes(std::vector<GripShape>& out) const
+{
+    if (kind == Kind::Culvert)
+        drainage::gripShapes(*this, out);
+}
+
 void CivilEntity::grips(std::vector<WorldPoint>& out) const
 {
     if (kind == Kind::Culvert && !source.isEmpty())
