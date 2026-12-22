@@ -363,6 +363,7 @@ void MainWindow::createCivil()
             if (!styleKind.isEmpty()) {
                 menu.addAction(tr("Object Style..."), this, [this, file] { civObjectStyle(file, false); });
                 menu.addAction(tr("Edit Object Style..."), this, [this, file] { civObjectStyle(file, true); });
+                menu.addAction(tr("Edit Labels..."), this, [this, file] { civEditLabels(file); });
             }
             menu.addSeparator();
         }
@@ -1066,6 +1067,8 @@ void MainWindow::createCivilRibbon()
     mStyles->addSmall(ic("properties"), tr("Object Style"), tr("Change the style of the selected civil object (OBJECTSTYLE)"), run("OBJECTSTYLE"));
     mStyles->addSmall(ic("properties"), tr("Edit Object Style"), tr("Edit the style of the selected civil object (EDITOBJECTSTYLE)"),
                       run("EDITOBJECTSTYLE"));
+    mStyles->addSmall(ic("properties"), tr("Edit Labels"), tr("Label styles of the selected civil object: change, copy, edit (EDITLABELS)"),
+                      run("EDITLABELS"));
     RibbonPanel* mModify = m_ribbon->addPanel(modTab, tr("Modify"));
     mModify->addSmall(ic("move"), tr("Move"), tr("Move (MOVE)"), run("MOVE"));
     mModify->addSmall(ic("copy"), tr("Copy"), tr("Copy (COPY)"), run("COPY"));

@@ -425,6 +425,8 @@ private:
     QTreeWidget* m_civilSettings = nullptr;
     void civAlignmentProperties();
     void civObjectStyle(const QString& file, bool editStyle);
+    void civEditLabels(const QString& file);
+    QString civCopyStyle(const QString& kind, const QString& from, std::map<QString, QByteArray>& changes, QWidget* parent);
     QString civSelectedObjectFile() const;
     QStringList civLayerNames() const;
     // Abre o editor do estilo (kind, name); devolve o nome final (ou vazio se cancelou).

@@ -47,7 +47,7 @@ EntityPtr profileViewEntity(const QString& file, const QByteArray& xml, const st
     c->file = file;
     c->props.layer = kGrid;
     c->xinfo = tag(file) + QLatin1Char('|') + v.name;
-    const civilstyle::Style st = civilstyle::find(civil, QStringLiteral("ProfileView"), civilstyle::objectStyle(xml).style);
+    const civilstyle::Style st = civilstyle::styleFor(civil, QStringLiteral("ProfileView"), civilstyle::objectStyle(xml));
     // Cada parte no componente do estilo (escondido = não entra).
     auto on = [&](std::shared_ptr<Entity> e, const char* key) {
         if (auto p = civilstyle::apply(std::move(e), st, QString::fromLatin1(key)))

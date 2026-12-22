@@ -859,6 +859,7 @@ void pipeEntities(const QString& file, const QDomElement& net, std::vector<Entit
                   const std::map<QString, QByteArray>* civilMap)
 {
     const civilstyle::Style structLabel = civilstyle::labelStyle(civilMap, sty, QStringLiteral("structure"));
+    const civilstyle::Style pipeLabel = civilstyle::labelStyle(civilMap, sty, QStringLiteral("pipe"));
     const QString network = net.attribute(QStringLiteral("name"));
     const double unit = diameterFactor(net);
     struct St
@@ -939,6 +940,25 @@ void pipeEntities(const QString& file, const QDomElement& net, std::vector<Entit
                 c->model.push_back(civilstyle::apply(m, sty, QStringLiteral("model.pipe")));
         const double L3 = std::sqrt(L2 * L2 + (inv1 - inv0) * (inv1 - inv0));
         const double slope = L2 > 0 ? (inv0 - inv1) / L2 : 0;
+        {
+            // Label do tubo: no meio, ao longo do tubo, sem ficar de cabeça para baixo.
+            const QString ptext = civilstyle::labelText(
+                pipeLabel, {{QStringLiteral("Name"), name}, {QStringLiteral("Diameter"), QVariant(dia)}, {QStringLiteral("Length"), QVariant(L2)},
+                            {QStringLiteral("Grade"), QVariant(slope * 100)}, {QStringLiteral("StartInvert"), QVariant(inv0)},
+                            {QStringLiteral("EndInvert"), QVariant(inv1)}, {QStringLiteral("StartCover"), QVariant(a->second.rim - (inv0 + dia))},
+                            {QStringLiteral("EndCover"), QVariant(b->second.rim - (inv1 + dia))},
+                            {QStringLiteral("Material"), p.attribute(QStringLiteral("material"))}, {QStringLiteral("Network"), network}});
+            double ang = std::atan2(d.y, d.x);
+            WorldPoint up = nrm;
+            if (std::cos(ang) < -1e-9 || (std::abs(std::cos(ang)) <= 1e-9 && std::sin(ang) < 0)) {
+                ang += 3.14159265358979323846;
+                up = {-nrm.x, -nrm.y};
+            }
+            const double gap = dia / 2 + 0.3;
+            const WorldPoint mid{(s0.x + s1.x) / 2 + up.x * gap, (s0.y + s1.y) / 2 + up.y * gap};
+            if (auto t = civilstyle::labelEntity(pipeLabel, mid, ang, ptext, 0.8))
+                c->items.push_back(t);
+        }
         const QString cat = tr("Pipe");
         info(*c, cat, tr("Name"), name);
         info(*c, cat, tr("Network"), network);
@@ -1431,7 +1451,7 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, cons
     QString t;
     const QDomElement col = itemOf(doc, &t);
     auto style = [&](const char* kind, const QDomElement& item) {
-        return civilstyle::find(civil, QString::fromLatin1(kind), civilstyle::objectStyleOf(item).style);
+        return civilstyle::styleFor(civil, QString::fromLatin1(kind), civilstyle::objectStyleOf(item));
     };
     if (t == QLatin1String("Alignments")) {
         for (const QDomElement& a : children(col, QStringLiteral("Alignment")))

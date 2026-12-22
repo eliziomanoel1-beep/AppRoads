@@ -45,10 +45,11 @@ KindDef labelKind(const char* kind, const char* label, const char* layer, double
 }
 } // namespace
 
-const std::vector<KindDef>& kinds()
+namespace {
+std::deque<KindDef>& kindList()
 {
-    static const std::vector<KindDef> list = [] {
-        std::vector<KindDef> v;
+    static std::deque<KindDef> list = [] {
+        std::deque<KindDef> v;
         KindDef al;
         al.kind = L("Alignment");
         al.label = QT_TRANSLATE_NOOP("civilstyle", "Alignment");
@@ -138,7 +139,8 @@ const std::vector<KindDef>& kinds()
                          comp("structure", QT_TRANSLATE_NOOP("civilstyle", "Structure outline"), "C-UTIL-STRC"),
                          comp("model.pipe", QT_TRANSLATE_NOOP("civilstyle", "Pipe (solid)"), "C-UTIL-PIPE", true, "model"),
                          comp("model.structure", QT_TRANSLATE_NOOP("civilstyle", "Structure (solid)"), "C-UTIL-STRC", true, "model")};
-        pn.labelSlots = {{L("structure"), QT_TRANSLATE_NOOP("civilstyle", "Structure label"), L("Label.Structure")}};
+        pn.labelSlots = {{L("structure"), QT_TRANSLATE_NOOP("civilstyle", "Structure label"), L("Label.Structure")},
+                         {L("pipe"), QT_TRANSLATE_NOOP("civilstyle", "Pipe label"), L("Label.Pipe")}};
         v.push_back(pn);
 
         // ---- Estilos de label.
@@ -170,45 +172,232 @@ const std::vector<KindDef>& kinds()
                               QT_TRANSLATE_NOOP("civilstyle", "{Name}\nArea: {Area} m²")));
         v.push_back(labelKind("Label.Structure", QT_TRANSLATE_NOOP("civilstyle", "Pipe network: structure"), "C-UTIL-STRC", 1.0, 3,
                               {L("Name"), L("Rim"), L("Sump"), L("Depth"), L("Diameter"), L("Network")}, "{Name}"));
+        v.push_back(labelKind("Label.Pipe", QT_TRANSLATE_NOOP("civilstyle", "Pipe network: pipe"), "C-UTIL-PIPE-TEXT", 0.8, 2,
+                              {L("Name"), L("Diameter"), L("Length"), L("Grade"), L("StartInvert"), L("EndInvert"), L("StartCover"),
+                               L("EndCover"), L("Material"), L("Network")},
+                              "{Name}  Ø{Diameter:mm.0}\nL = {Length}  i = {Grade:m/m.4}"));
         return v;
     }();
     return list;
 }
+} // namespace
+
+const std::deque<KindDef>& kinds() { return kindList(); }
+
+void registerKind(const KindDef& kind)
+{
+    for (KindDef& k : kindList())
+        if (k.kind == kind.kind) {
+            k = kind;
+            return;
+        }
+    kindList().push_back(kind);
+}
 
 bool isLabelKind(const QString& kind) { return kind.startsWith(QLatin1String("Label.")); }
 
+namespace {
+std::map<QString, FieldDef>& fieldList()
+{
+    using T = FieldType;
+    static std::map<QString, FieldDef> list = [] {
+        std::map<QString, FieldDef> m;
+        auto add = [&](const char* key, const char* label, T type) { m[L(key)] = {L(key), label, type}; };
+        add("Station", QT_TRANSLATE_NOOP("civilstyle", "Station (200+10.00)"), T::Station);
+        add("StationNumber", QT_TRANSLATE_NOOP("civilstyle", "Station number (200)"), T::Text);
+        add("StationMeters", QT_TRANSLATE_NOOP("civilstyle", "Station in meters"), T::Length);
+        add("Alignment", QT_TRANSLATE_NOOP("civilstyle", "Alignment name"), T::Text);
+        add("Name", QT_TRANSLATE_NOOP("civilstyle", "Name"), T::Text);
+        add("Description", QT_TRANSLATE_NOOP("civilstyle", "Description"), T::Text);
+        add("Length", QT_TRANSLATE_NOOP("civilstyle", "Length"), T::Length);
+        add("StartStation", QT_TRANSLATE_NOOP("civilstyle", "Start station"), T::Station);
+        add("EndStation", QT_TRANSLATE_NOOP("civilstyle", "End station"), T::Station);
+        add("Number", QT_TRANSLATE_NOOP("civilstyle", "Number"), T::Text);
+        add("Elevation", QT_TRANSLATE_NOOP("civilstyle", "Elevation"), T::Elevation);
+        add("Easting", QT_TRANSLATE_NOOP("civilstyle", "Easting"), T::Length);
+        add("Northing", QT_TRANSLATE_NOOP("civilstyle", "Northing"), T::Length);
+        add("Group", QT_TRANSLATE_NOOP("civilstyle", "Point group"), T::Text);
+        add("Surface", QT_TRANSLATE_NOOP("civilstyle", "Surface"), T::Text);
+        add("CurveLength", QT_TRANSLATE_NOOP("civilstyle", "Vertical curve length"), T::Length);
+        add("Profile", QT_TRANSLATE_NOOP("civilstyle", "Profile name"), T::Text);
+        add("Grade", QT_TRANSLATE_NOOP("civilstyle", "Grade"), T::Grade);
+        add("Area", QT_TRANSLATE_NOOP("civilstyle", "Area"), T::Area);
+        add("AreaHa", QT_TRANSLATE_NOOP("civilstyle", "Area (ha)"), T::Number);
+        add("Perimeter", QT_TRANSLATE_NOOP("civilstyle", "Perimeter"), T::Length);
+        add("Site", QT_TRANSLATE_NOOP("civilstyle", "Site"), T::Text);
+        add("Rim", QT_TRANSLATE_NOOP("civilstyle", "Rim elevation"), T::Elevation);
+        add("Sump", QT_TRANSLATE_NOOP("civilstyle", "Sump elevation"), T::Elevation);
+        add("Depth", QT_TRANSLATE_NOOP("civilstyle", "Depth"), T::Length);
+        add("Diameter", QT_TRANSLATE_NOOP("civilstyle", "Diameter"), T::Length);
+        add("Network", QT_TRANSLATE_NOOP("civilstyle", "Network"), T::Text);
+        add("StartInvert", QT_TRANSLATE_NOOP("civilstyle", "Start invert elevation"), T::Elevation);
+        add("EndInvert", QT_TRANSLATE_NOOP("civilstyle", "End invert elevation"), T::Elevation);
+        add("StartCover", QT_TRANSLATE_NOOP("civilstyle", "Start cover"), T::Length);
+        add("EndCover", QT_TRANSLATE_NOOP("civilstyle", "End cover"), T::Length);
+        add("Material", QT_TRANSLATE_NOOP("civilstyle", "Material"), T::Text);
+        return m;
+    }();
+    return list;
+}
+} // namespace
+
+void registerField(const FieldDef& field) { fieldList()[field.key] = field; }
+
+const FieldDef* fieldDef(const QString& field)
+{
+    const auto it = fieldList().find(field);
+    return it == fieldList().end() ? nullptr : &it->second;
+}
+
 QString fieldLabel(const QString& field)
 {
-    static const std::map<QString, const char*> names = {
-        {L("Station"), QT_TRANSLATE_NOOP("civilstyle", "Station (200+10.00)")},
-        {L("StationNumber"), QT_TRANSLATE_NOOP("civilstyle", "Station number (200)")},
-        {L("StationMeters"), QT_TRANSLATE_NOOP("civilstyle", "Station in meters")},
-        {L("Alignment"), QT_TRANSLATE_NOOP("civilstyle", "Alignment name")},
-        {L("Name"), QT_TRANSLATE_NOOP("civilstyle", "Name")},
-        {L("Description"), QT_TRANSLATE_NOOP("civilstyle", "Description")},
-        {L("Length"), QT_TRANSLATE_NOOP("civilstyle", "Length")},
-        {L("StartStation"), QT_TRANSLATE_NOOP("civilstyle", "Start station")},
-        {L("EndStation"), QT_TRANSLATE_NOOP("civilstyle", "End station")},
-        {L("Number"), QT_TRANSLATE_NOOP("civilstyle", "Number")},
-        {L("Elevation"), QT_TRANSLATE_NOOP("civilstyle", "Elevation")},
-        {L("Easting"), QT_TRANSLATE_NOOP("civilstyle", "Easting")},
-        {L("Northing"), QT_TRANSLATE_NOOP("civilstyle", "Northing")},
-        {L("Group"), QT_TRANSLATE_NOOP("civilstyle", "Point group")},
-        {L("Surface"), QT_TRANSLATE_NOOP("civilstyle", "Surface")},
-        {L("CurveLength"), QT_TRANSLATE_NOOP("civilstyle", "Vertical curve length")},
-        {L("Profile"), QT_TRANSLATE_NOOP("civilstyle", "Profile name")},
-        {L("Grade"), QT_TRANSLATE_NOOP("civilstyle", "Grade (%)")},
-        {L("Area"), QT_TRANSLATE_NOOP("civilstyle", "Area (m²)")},
-        {L("AreaHa"), QT_TRANSLATE_NOOP("civilstyle", "Area (ha)")},
-        {L("Perimeter"), QT_TRANSLATE_NOOP("civilstyle", "Perimeter")},
-        {L("Site"), QT_TRANSLATE_NOOP("civilstyle", "Site")},
-        {L("Rim"), QT_TRANSLATE_NOOP("civilstyle", "Rim elevation")},
-        {L("Sump"), QT_TRANSLATE_NOOP("civilstyle", "Sump elevation")},
-        {L("Depth"), QT_TRANSLATE_NOOP("civilstyle", "Depth")},
-        {L("Diameter"), QT_TRANSLATE_NOOP("civilstyle", "Diameter")},
-        {L("Network"), QT_TRANSLATE_NOOP("civilstyle", "Network")}};
-    const auto it = names.find(field);
-    return it == names.end() ? field : tr(it->second);
+    const FieldDef* f = fieldDef(field);
+    return f && f->label ? tr(f->label) : field;
+}
+
+FieldType fieldType(const QString& field)
+{
+    const FieldDef* f = fieldDef(field);
+    return f ? f->type : FieldType::Text;
+}
+
+std::vector<std::pair<QString, QString>> fieldFormats(FieldType type)
+{
+    switch (type) {
+    case FieldType::Length:
+        return {{QString(), tr("meters (m)")}, {L("cm"), tr("centimeters (cm)")}, {L("mm"), tr("millimeters (mm)")}, {L("km"), tr("kilometers (km)")}};
+    case FieldType::Grade:
+        return {{QString(), tr("percent (2.50)")}, {L("m/m"), tr("meter per meter (0.0250)")}, {L("1:x"), tr("ratio 1:x (1:40.0)")},
+                {L("x:1"), tr("ratio x:1 (40.0:1)")}, {L("permil"), tr("per mil (25.0)")}};
+    case FieldType::Area:
+        return {{QString(), tr("square meters (m²)")}, {L("ha"), tr("hectares (ha)")}, {L("km2"), tr("square kilometers (km²)")}};
+    case FieldType::Volume:
+        return {{QString(), tr("cubic meters (m³)")}, {L("l"), tr("liters (L)")}};
+    case FieldType::Bool:
+        return {{QString(), tr("Yes / No")}, {tr("With/Without"), tr("With / Without")}, {L("X/-"), tr("X / -")}};
+    case FieldType::Station:
+        return {{QString(), tr("as shown (200+10.00)")}};
+    default:
+        return {{QString(), tr("as is")}};
+    }
+}
+
+bool fieldHasDecimals(FieldType type)
+{
+    switch (type) {
+    case FieldType::Number:
+    case FieldType::Length:
+    case FieldType::Elevation:
+    case FieldType::Grade:
+    case FieldType::Area:
+    case FieldType::Volume:
+        return true;
+    default:
+        return false;
+    }
+}
+
+QString formatField(const QVariant& value, FieldType type, const QString& formatArg, int precision)
+{
+    if (!value.isValid() || value.isNull())
+        return QString();
+    QString format = formatArg;
+    if (type == FieldType::Bool) {
+        const bool yes = value.typeId() == QMetaType::QString ? !value.toString().isEmpty() && value.toString() != QLatin1String("0") &&
+                                                                    value.toString().compare(QLatin1String("false"), Qt::CaseInsensitive) != 0
+                                                              : value.toBool();
+        const qsizetype slash = format.indexOf(QLatin1Char('/'));
+        if (slash < 0)
+            return yes ? tr("Yes") : tr("No");
+        return yes ? format.left(slash) : format.mid(slash + 1);
+    }
+    // Texto pronto (estacas, nomes, ou um número já formatado por quem chamou): como veio.
+    const int id = value.typeId();
+    const bool numeric = id == QMetaType::Double || id == QMetaType::Float || id == QMetaType::Int || id == QMetaType::LongLong ||
+                         id == QMetaType::UInt || id == QMetaType::ULongLong;
+    if (!numeric)
+        return value.toString();
+    bool sign = false;
+    if (format.startsWith(QLatin1Char('+'))) {
+        sign = true;
+        format.remove(0, 1);
+    }
+    static const QRegularExpression dec(QStringLiteral("\\.(\\d)$"));
+    if (const auto m = dec.match(format); m.hasMatch()) {
+        precision = m.captured(1).toInt();
+        format.chop(2);
+    }
+    double v = value.toDouble();
+    if (type == FieldType::Length || type == FieldType::Elevation || type == FieldType::Number) {
+        if (format == QLatin1String("cm"))
+            v *= 100;
+        else if (format == QLatin1String("mm"))
+            v *= 1000;
+        else if (format == QLatin1String("km"))
+            v /= 1000;
+    } else if (type == FieldType::Grade) {
+        if (format == QLatin1String("m/m"))
+            v /= 100;
+        else if (format == QLatin1String("permil"))
+            v *= 10;
+        else if (format == QLatin1String("1:x") || format == QLatin1String("x:1")) {
+            if (std::abs(v) < 1e-12)
+                return QStringLiteral("-");
+            const double x = 100.0 / std::abs(v);
+            const QString n = QString::number(x, 'f', precision);
+            const QString s = sign || v < 0 ? (v < 0 ? QStringLiteral("-") : QStringLiteral("+")) : QString();
+            return format == QLatin1String("1:x") ? s + QStringLiteral("1:") + n : s + n + QStringLiteral(":1");
+        }
+    } else if (type == FieldType::Area) {
+        if (format == QLatin1String("ha"))
+            v /= 10000;
+        else if (format == QLatin1String("km2"))
+            v /= 1e6;
+    } else if (type == FieldType::Volume) {
+        if (format == QLatin1String("l"))
+            v *= 1000;
+    } else if (type == FieldType::Integer) {
+        precision = 0;
+    }
+    QString out = QString::number(v, 'f', std::clamp(precision, 0, 10));
+    if (out.startsWith(QLatin1Char('-')) && out.count(QRegularExpression(QStringLiteral("[1-9]"))) == 0)
+        out.remove(0, 1); // -0.00
+    if (sign && !out.startsWith(QLatin1Char('-')))
+        out.prepend(QLatin1Char('+'));
+    return out;
+}
+
+QVariant sampleValue(const QString& field)
+{
+    if (field == QLatin1String("Station"))
+        return QStringLiteral("200+10.00");
+    if (field == QLatin1String("EndStation"))
+        return QStringLiteral("250+0.00");
+    if (field == QLatin1String("StartStation"))
+        return QStringLiteral("0+0.00");
+    if (field == QLatin1String("StationNumber") || field == QLatin1String("Number"))
+        return QStringLiteral("200");
+    if (field == QLatin1String("Diameter"))
+        return QVariant(0.6);
+    switch (fieldType(field)) {
+    case FieldType::Grade:
+        return QVariant(-2.5);
+    case FieldType::Bool:
+        return QVariant(true);
+    case FieldType::Elevation:
+        return QVariant(123.456789);
+    case FieldType::Length:
+    case FieldType::Number:
+        return QVariant(45.6789);
+    case FieldType::Area:
+        return QVariant(12345.678);
+    case FieldType::Volume:
+        return QVariant(3.4567);
+    case FieldType::Integer:
+        return QVariant(3);
+    default:
+        return fieldLabel(field);
+    }
 }
 
 QStringList viewsOf(const QString& kind)
@@ -525,6 +714,16 @@ std::shared_ptr<Entity> apply(std::shared_ptr<Entity> part, const Style& style, 
 
 // ---------------------------------------------------------------- labels
 
+Style styleFor(const std::map<QString, QByteArray>* civil, const QString& kind, const ObjectStyle& os)
+{
+    Style s = find(civil, kind, os.style);
+    if (const KindDef* k = kindDef(kind))
+        for (const auto& [slot, name] : os.labels)
+            if (!name.isEmpty() && std::any_of(k->labelSlots.begin(), k->labelSlots.end(), [&](const LabelSlot& l) { return l.key == slot; }))
+                s.labels[slot] = name;
+    return s;
+}
+
 Style labelStyle(const std::map<QString, QByteArray>* civil, const Style& objectStyle, const QString& slot)
 {
     const KindDef* k = kindDef(objectStyle.kind);
@@ -546,7 +745,7 @@ QString labelText(const Style& label, const FieldValues& values)
     if (label.name.isEmpty())
         return QString();
     const int precision = int(std::llround(label.param(QStringLiteral("precision"))));
-    static const QRegularExpression field(QStringLiteral("\\{([A-Za-z]+)\\}"));
+    static const QRegularExpression field(QStringLiteral("\\{([A-Za-z][A-Za-z0-9_]*)(?::([^}]*))?\\}"));
     QStringList out;
     const QString content = QString(label.content).replace(QLatin1String("\\n"), QLatin1String("\n"));
     for (const QString& line : content.split(QLatin1Char('\n'))) {
@@ -561,10 +760,7 @@ QString labelText(const Style& label, const FieldValues& values)
             const auto v = values.find(m.captured(1));
             QString value;
             if (v != values.end()) {
-                if (v->second.typeId() == QMetaType::Double)
-                    value = QString::number(v->second.toDouble(), 'f', precision);
-                else
-                    value = v->second.toString();
+                value = formatField(v->second, fieldType(m.captured(1)), m.captured(2), precision);
             } else {
                 value = m.captured(0); // campo desconhecido: fica como foi digitado
             }
@@ -662,6 +858,8 @@ ObjectStyle featureValues(const QDomElement& f)
             s.style = p.attribute(QStringLiteral("value"));
         else if (p.attribute(QStringLiteral("label")) == QLatin1String("type"))
             s.type = p.attribute(QStringLiteral("value"));
+        else if (p.attribute(QStringLiteral("label")).startsWith(QLatin1String("label.")))
+            s.labels[p.attribute(QStringLiteral("label")).mid(6)] = p.attribute(QStringLiteral("value"));
     }
     return s;
 }
@@ -677,7 +875,7 @@ QByteArray withObjectStyle(const QByteArray& xml, const ObjectStyle& s)
     QDomElement f = featureOf(t);
     if (!f.isNull())
         t.removeChild(f);
-    if (s.style.isEmpty() && s.type.isEmpty())
+    if (s.style.isEmpty() && s.type.isEmpty() && s.labels.empty())
         return doc.toByteArray(1);
     f = doc.createElement(QStringLiteral("Feature"));
     f.setAttribute(QStringLiteral("code"), kFeature);
@@ -691,6 +889,8 @@ QByteArray withObjectStyle(const QByteArray& xml, const ObjectStyle& s)
     };
     prop(QStringLiteral("style"), s.style);
     prop(QStringLiteral("type"), s.type);
+    for (const auto& [slot, name] : s.labels)
+        prop(QStringLiteral("label.") + slot, name);
     // LandXML: Feature vem depois da geometria (fim do elemento).
     t.appendChild(f);
     return doc.toByteArray(1);
@@ -699,7 +899,7 @@ QByteArray withObjectStyle(const QByteArray& xml, const ObjectStyle& s)
 QByteArray carry(const QByteArray& from, const QByteArray& to)
 {
     const ObjectStyle s = objectStyle(from);
-    if (s.style.isEmpty() && s.type.isEmpty())
+    if (s.style.isEmpty() && s.type.isEmpty() && s.labels.empty())
         return to;
     return withObjectStyle(to, s);
 }

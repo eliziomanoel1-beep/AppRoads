@@ -1072,6 +1072,7 @@ void MainWindow::showDrawingContextMenu(const QPoint& globalPos)
                 menu.addAction(Icons::get(QStringLiteral("civ_alignment")), tr("Alignment Properties..."), this, run("ALIGNMENTPROPERTIES"));
             menu.addAction(tr("Object Style..."), this, run("OBJECTSTYLE"));
             menu.addAction(tr("Edit Object Style..."), this, run("EDITOBJECTSTYLE"));
+            menu.addAction(tr("Edit Labels..."), this, run("EDITLABELS"));
         }
         menu.addSeparator();
         menu.addAction(Icons::get(QStringLiteral("erase")), tr("Erase"), this, run("ERASE"));

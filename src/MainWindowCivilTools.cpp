@@ -324,6 +324,8 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civObjectStyle(QString(), false);
     else if (is({"EDITOBJECTSTYLE", "EDITARESTILOOBJETO"}))
         civObjectStyle(QString(), true);
+    else if (is({"EDITLABELS", "EDITARLABELS"}))
+        civEditLabels(QString());
     else
         return false;
     return true;
