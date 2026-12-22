@@ -4546,6 +4546,78 @@ int main(int argc, char* argv[])
                   && std::abs(along[1]) < 0.05 && along[0] * along[2] < 0 && std::abs(along[0]) > 0.3);
         }
 
+        // Bocas BNAA e BEAA (todas as esconsidades, simples a triplo, DN 60 a 150): as alas ficam dentro do piso
+        // (soleira) e o piso tem a largura L do álbum. Com dissipador, o DEB encaixa no fim da soleira de jusante.
+        {
+            auto inPoly = [](const std::vector<WorldPoint>& poly, const WorldPoint& p, double tol) {
+                bool in = false;
+                for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+                    if ((poly[i].y > p.y) != (poly[j].y > p.y) && p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+                        in = !in;
+                if (in)
+                    return true;
+                for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+                    const double dx = poly[i].x - poly[j].x, dy = poly[i].y - poly[j].y, l2 = dx * dx + dy * dy;
+                    const double u = l2 > 0 ? std::clamp(((p.x - poly[j].x) * dx + (p.y - poly[j].y) * dy) / l2, 0.0, 1.0) : 0.0;
+                    if (std::hypot(p.x - poly[j].x - u * dx, p.y - poly[j].y - u * dy) < tol)
+                        return true;
+                }
+                return false;
+            };
+            auto area = [](const std::vector<WorldPoint>& p) {
+                double a = 0;
+                for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++)
+                    a += p[j].x * p[i].y - p[i].x * p[j].y;
+                return std::abs(a) / 2;
+            };
+            bool wingsIn = true, debOk = true;
+            for (int lines : {1, 3})
+                for (int dn : {60, 100, 150})
+                    for (double sk : {0.0, 15.0, -30.0, 45.0}) {
+                        drainage::Culvert hc = c;
+                        hc.lines = lines;
+                        hc.dn = dn;
+                        hc.skew = sk;
+                        hc.inletHead = hc.outletHead = sk == 0 ? QStringLiteral("BNAA") : QStringLiteral("BEAA");
+                        if (drainage::headFor(hc, hc.outletHead).code.isEmpty())
+                            continue; // o álbum não tem essa boca (BTTC 60)
+                        const auto he = drainage::entities(file, drainage::toXml(hc), false);
+                        if (he.size() != 1) {
+                            wingsIn = false;
+                            continue;
+                        }
+                        std::vector<std::vector<WorldPoint>> polys;
+                        for (const auto& it : static_cast<const CivilEntity&>(*he[0]).items)
+                            if (it->props.layer == drainage::kLayerHead && it->props.linetype != QStringLiteral("HIDDEN")) // sem o berço
+                                if (const auto* pl = dynamic_cast<const PolylineEntity*>(it.get()))
+                                    polys.push_back(pl->points);
+                        std::sort(polys.begin(), polys.end(), [&](const auto& a, const auto& b) { return area(a) > area(b); });
+                        if (polys.size() < 4) {
+                            wingsIn = false;
+                            continue;
+                        }
+                        for (size_t q = 2; q < polys.size(); ++q)
+                            for (const WorldPoint& p : polys[q])
+                                if (!inPoly(polys[0], p, 0.011) && !inPoly(polys[1], p, 0.011)) {
+                                    wingsIn = false;
+                                }
+                        // Dissipador: mais um contorno, com a largura do DEB.
+                        hc.dissipator = true;
+                        const auto de = drainage::entities(file, drainage::toXml(hc), false);
+                        const surfdrain::Device* deb = drainage::dissipatorFor(hc);
+                        size_t n2 = 0;
+                        if (de.size() == 1)
+                            for (const auto& it : static_cast<const CivilEntity&>(*de[0]).items)
+                                n2 += it->props.layer == drainage::kLayerHead && dynamic_cast<const PolylineEntity*>(it.get());
+                        if (!deb || n2 <= polys.size())
+                            debOk = false;
+                    }
+            CHECK(wingsIn);
+            CHECK(debOk);
+            drainage::Culvert rt;
+            CHECK(drainage::fromXml(drainage::toXml([&] { drainage::Culvert x = c; x.dissipator = true; return x; }()), rt) && rt.dissipator);
+        }
+
         // Celular (Emenda 4): tipo de aterro pela altura, espessura da tabela e boca BNAA 12..41.
         drainage::Culvert box = c;
         box.shape = QStringLiteral("box");

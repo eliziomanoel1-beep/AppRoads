@@ -3,6 +3,7 @@
 #include "CivilStyles.h"
 
 #include "Solid3D.h"
+#include "SurfaceDrainage.h"
 
 #include <QCoreApplication>
 #include <QDomDocument>
@@ -119,44 +120,108 @@ Piece slabPiece(const Frame& f, const std::vector<std::pair<double, double>>& on
 
 double val(const QJsonObject& d, const char* k) { return cm(d.value(QLatin1String(k))); }
 
+// Faces externas dos tubos de fora no plano da testa (o = 0), em n: a ala nunca entra na abertura
+// dos tubos (na esconsa, o furo na testa é mais largo: raio / cos).
+void pipeEdges(const Frame& f, const std::vector<solid3d::CutCylinder>& cuts, double& left, double& right)
+{
+    left = -1e9;
+    right = 1e9;
+    for (const solid3d::CutCylinder& cc : cuts) {
+        const double dx = cc.b.x - cc.a.x, dy = cc.b.y - cc.a.y, dl = std::hypot(dx, dy);
+        if (dl < 1e-9)
+            continue;
+        const double dO = (dx * f.o.x + dy * f.o.y) / dl, dN = (dx * f.n.x + dy * f.n.y) / dl;
+        if (std::abs(dO) < 1e-6)
+            continue;
+        const double ao = (cc.a.x - f.origin.x) * f.o.x + (cc.a.y - f.origin.y) * f.o.y;
+        const double an = (cc.a.x - f.origin.x) * f.n.x + (cc.a.y - f.origin.y) * f.n.y;
+        const double nAt = an + dN * (-ao / dO), half = cc.radius / std::abs(dO);
+        left = std::max(left, nAt + half);
+        right = std::min(right, nAt - half);
+    }
+}
+
 // Boca de alas retas (BNAR, desenho 6.4): testa, duas alas, soleira e dente.
 void bnar(const Frame& f, const QJsonObject& d, const std::vector<solid3d::CutCylinder>& cuts, std::vector<Piece>& out)
 {
     const double a = val(d, "a"), b = val(d, "b"), c = val(d, "c"), e = val(d, "e"), fw = val(d, "f"), h = val(d, "h"),
                  k = val(d, "k"), m = val(d, "m"), n = val(d, "n"), p = val(d, "p"), L = val(d, "L");
     out.push_back(boxPiece(f, -b, 0, -a / 2, a / 2, 0, h, kLayerHead, cuts));                     // testa
-    out.push_back(wingPiece(f, 0, a / 2, 1, 0, c, h, e, fw, -1, kLayerHead));                      // ala esquerda
-    out.push_back(wingPiece(f, 0, -a / 2, 1, 0, c, h, e, fw, 1, kLayerHead));                      // ala direita
-    out.push_back(boxPiece(f, -b, c + k, -L / 2, L / 2, -p, 0, kLayerHead));                       // soleira
+    // Alas rentes à borda da testa, mas nunca dentro da abertura dos tubos de fora.
+    double pl = 0, pr = 0;
+    pipeEdges(f, cuts, pl, pr);
+    const double wl = std::max(a / 2, pl + fw), wr = std::min(-a / 2, pr - fw);
+    out.push_back(wingPiece(f, 0, wl, 1, 0, c, h, e, fw, -1, kLayerHead));                         // ala esquerda
+    out.push_back(wingPiece(f, 0, wr, 1, 0, c, h, e, fw, 1, kLayerHead));                          // ala direita
+    const double hw = std::max(L / 2, std::max(wl, -wr) + k);
+    out.push_back(boxPiece(f, -b, c + k, -hw, hw, -p, 0, kLayerHead));                             // soleira
     if (m > 0 && n > 0)
-        out.push_back(boxPiece(f, c + k - m, c + k, -L / 2, L / 2, -p - n, -p, kLayerHead));      // dente
+        out.push_back(boxPiece(f, c + k - m, c + k, -hw, hw, -p - n, -p, kLayerHead));            // dente
 }
 
-// Boca de alas abertas (BNAA, desenho 6.5) e esconsa (BEAA, 6.6 a 6.8): alas abertas para fora,
-// com as projeções x (esquerda) e y (direita) e os comprimentos i e j da tabela.
-// swap: a ala maior (x, i) vai para a direita (o tubo sai desviado para a direita da testa).
-void bnaa(const Frame& f, const QJsonObject& d, const std::vector<solid3d::CutCylinder>& cuts, std::vector<Piece>& out, bool swap)
+// Boca de alas abertas (BNAA, desenho 6.5) e esconsa (BEAA, 6.6 a 6.8), como na planta do álbum:
+// a face interna de cada ala nasce na testa a d1/d2 da borda e chega ao fim (c) afastada x / y
+// para fora; a espessura f fica do lado de fora e a soleira (largura L) vai até c + k.
+// swap: a ala maior (x) vai para a direita (o tubo sai desviado para a direita da testa).
+void bnaa(const Frame& f, const QJsonObject& d, const std::vector<solid3d::CutCylinder>& cuts, std::vector<Piece>& out, bool swap,
+          WorldPoint* apronEnd = nullptr)
 {
     const double a = val(d, "a"), b = val(d, "b"), c = val(d, "c"), e = val(d, "e"), fw = val(d, "f"), h = val(d, "h"),
                  k = val(d, "k"), m = val(d, "m"), n = val(d, "n"), p = val(d, "p"), L = val(d, "L");
-    double i = val(d, "i") > 0 ? val(d, "i") : c, j = val(d, "j") > 0 ? val(d, "j") : c;
     double x = val(d, "x"), y = val(d, "y");
+    double d1 = val(d, "d1") > 0 ? val(d, "d1") : val(d, "d"), d2 = val(d, "d2") > 0 ? val(d, "d2") : d1;
     if (swap) {
-        std::swap(i, j);
         std::swap(x, y);
+        std::swap(d1, d2);
     }
     out.push_back(boxPiece(f, -b, 0, -a / 2, a / 2, 0, h, kLayerHead, cuts)); // testa
-    // Ala esquerda (n > 0) e direita: ângulo pela projeção lateral (x, y) sobre o comprimento.
-    const double sl = std::clamp(x / std::max(i, 1e-6), -0.95, 0.95), sr = std::clamp(y / std::max(j, 1e-6), -0.95, 0.95);
-    out.push_back(wingPiece(f, 0, a / 2, std::sqrt(1 - sl * sl), sl, i, h, e, fw, -1, kLayerHead));
-    out.push_back(wingPiece(f, 0, -a / 2, std::sqrt(1 - sr * sr), -sr, j, h, e, fw, 1, kLayerHead));
-    // Soleira: da testa (largura a + 2k) até o fim (largura L), puxada para o lado da ala maior.
-    const double end = std::max(c, std::max(i * std::sqrt(1 - sl * sl), j * std::sqrt(1 - sr * sr))) + k;
-    const double shift = (x - y) / 2;
-    const double nl = shift + L / 2, nr = shift - L / 2;
-    out.push_back(slabPiece(f, {{-b, a / 2 + k}, {-b, -a / 2 - k}, {end, nr}, {end, nl}}, -p, 0, kLayerHead));
+    // Ala esquerda (n > 0): de (0, a/2 - d1) até (c, a/2 - d1 + x); direita espelhada com d2 e y.
+    double pipeLeft = 0, pipeRight = 0;
+    pipeEdges(f, cuts, pipeLeft, pipeRight);
+    const double nl0 = std::max(a / 2 - d1, pipeLeft), nr0 = std::min(-(a / 2 - d2), pipeRight);
+    const double lenL = std::hypot(c, x), lenR = std::hypot(c, y);
+    out.push_back(wingPiece(f, 0, nl0, c, x, lenL, h, e, fw, 1, kLayerHead));
+    out.push_back(wingPiece(f, 0, nr0, c, -y, lenR, h, e, fw, -1, kLayerHead));
+    // Pontas externas das alas (a espessura vai para fora, perpendicular à ala).
+    const double nlOut = nl0 + x + fw * c / std::max(lenL, 1e-9), nrOut = nr0 - y - fw * c / std::max(lenR, 1e-9);
+    // Soleira: largura L do álbum, centrada entre as pontas; nunca mais estreita que as alas.
+    const double extra = std::max(0.0, (L - (nlOut - nrOut)) / 2);
+    const double nl = std::max(nlOut + extra, a / 2 + k), nr = std::min(nrOut - extra, -a / 2 - k);
+    const double end = c + k;
+    // Borda da soleira de um lado (s = +1 esquerda, -1 direita): reta da testa ao fim, ou, quando a ala
+    // abre mais que essa reta, rente à face externa da ala (como na planta do álbum).
+    auto edge = [&](double sgn, double n0, double open, double len, double nEnd) {
+        std::vector<std::pair<double, double>> pts{{0, sgn * (a / 2 + k)}};
+        const double so = c / std::max(len, 1e-9), sn = open / std::max(len, 1e-9);         // direção da ala (o, |n|)
+        const double tipO = c - fw * sn, tipN = std::abs(n0) + open + fw * so;              // ponta externa
+        const double baseN = std::abs(n0) + fw * so, baseO = -fw * sn;                     // início da face externa
+        const double lineAtTip = (a / 2 + k) + (nEnd - (a / 2 + k)) * tipO / end;
+        if (tipN > lineAtTip - 1e-9 && open > 1e-9) {
+            // Onde a face externa da ala cruza a largura da testa (a/2 + k).
+            const double t = std::clamp(((a / 2 + k) - baseN) / (tipN - baseN), 0.0, 1.0);
+            pts.push_back({std::max(0.0, baseO + (tipO - baseO) * t), sgn * (a / 2 + k)});
+            pts.push_back({tipO, sgn * tipN});
+        }
+        // Faixa do fim com a largura toda, onde fica o dente (m).
+        const double oFull = end - std::max(m, k);
+        if (pts.size() > 1 && pts.back().first > oFull)
+            pts.pop_back(); // a ponta da ala fica dentro da faixa do fim
+        pts.push_back({oFull, sgn * nEnd});
+        pts.push_back({end, sgn * nEnd});
+        return pts;
+    };
+    std::vector<std::pair<double, double>> apron{{-b, -a / 2 - k}, {-b, a / 2 + k}};
+    for (const auto& q : edge(1, nl0, x, lenL, nl))
+        apron.push_back(q);
+    auto right = edge(-1, nr0, y, lenR, -nr);
+    std::reverse(right.begin(), right.end());
+    for (const auto& q : right)
+        apron.push_back(q);
+    out.push_back(slabPiece(f, apron, -p, 0, kLayerHead));
     if (m > 0 && n > 0)
         out.push_back(slabPiece(f, {{end - m, nl}, {end - m, nr}, {end, nr}, {end, nl}}, -p - n, -p, kLayerHead));
+    if (apronEnd)
+        *apronEnd = f.plan(end, (nl + nr) / 2); // meio do fim da soleira: onde encaixa o dissipador
 }
 
 // Boca normal com alas abertas a 30° para bueiros celulares (BNAA 12 a 41, desenhos 7.99 a 7.114):
@@ -174,14 +239,32 @@ void bnaaBox(const Frame& f, const QJsonObject& d, std::vector<Piece>& out)
     out.push_back(wingPiece(f, 0, a / 2, co, sn, wl, h, 0.05, e, 1, kLayerHead));   // ala esquerda (abre para fora)
     out.push_back(wingPiece(f, 0, -a / 2, co, -sn, wl, h, 0.05, e, -1, kLayerHead)); // ala direita
     // Laje de fundo: da testa (largura d) abrindo com as alas até o fim (largura L), com a faixa de 20 cm.
-    const double nEnd = std::max(dd / 2 + depth * t30, L / 2 - 0.32);
-    out.push_back(slabPiece(f, {{0, dd / 2}, {depth, nEnd}, {depth, L / 2}, {depth + 0.20, L / 2}, {depth + 0.20, -L / 2},
-                                {depth, -L / 2}, {depth, -nEnd}, {0, -dd / 2}},
+    // A borda acompanha a face externa das alas (espessura e), para a ala nunca sair da laje.
+    const double n0 = std::max(dd / 2, a / 2 + e / std::cos(30.0 * kPiD / 180.0));
+    const double nEnd = std::max(n0 + depth * t30, L / 2 - 0.32);
+    const double half = std::max(L / 2, nEnd);
+    out.push_back(slabPiece(f, {{0, n0}, {depth, nEnd}, {depth, half}, {depth + 0.20, half}, {depth + 0.20, -half},
+                                {depth, -half}, {depth, -nEnd}, {0, -n0}},
                             -g, 0, kLayerHead));
     out.push_back(boxPiece(f, 0, 0.20, -dd / 2, dd / 2, -0.80, -g, kLayerHead));                // viga de fundação na testa
     out.push_back(boxPiece(f, depth, depth + 0.20, -L / 2, L / 2, -0.80, -g, kLayerHead));      // viga de fundação no fim
 }
 
+} // namespace
+
+// DEB do álbum para o bueiro ("Adaptável em: BTTC 100"); nulo quando não há (celulares).
+const surfdrain::Device* dissipatorFor(const Culvert& c)
+{
+    if (c.isBox())
+        return nullptr;
+    const QString key = QStringLiteral("Adaptável em: %1 %2.").arg(c.family()).arg(c.dn);
+    for (const surfdrain::Device& d : surfdrain::catalog())
+        if (d.family == QLatin1String("DEB") && d.note.contains(key))
+            return &d;
+    return nullptr;
+}
+
+namespace {
 std::shared_ptr<CivilEntity> civilOf(const QString& file, const QString& name)
 {
     auto c = std::make_shared<CivilEntity>();
@@ -545,6 +628,8 @@ QByteArray toXml(const Culvert& c)
         e.setAttribute(QStringLiteral("dn"), c.dn);
     }
     set("bedding", c.bedding);
+    if (c.dissipator)
+        set("dissipator", QStringLiteral("DEB"));
     set("install", c.install);
     e.setAttribute(QStringLiteral("soil"), c.soil);
     set("upstream", c.upstream);
@@ -606,6 +691,7 @@ bool fromXml(const QByteArray& xml, Culvert& c)
     c.height = e.attribute(QStringLiteral("height"), QStringLiteral("200")).toInt();
     c.build = e.attribute(QStringLiteral("build"), c.build);
     c.bedding = e.attribute(QStringLiteral("bedding"), c.bedding);
+    c.dissipator = e.attribute(QStringLiteral("dissipator")) == QLatin1String("DEB");
     c.install = e.attribute(QStringLiteral("install"), c.install);
     c.soil = e.attribute(QStringLiteral("soil"), QStringLiteral("19")).toInt();
     c.inletHead = e.attribute(QStringLiteral("inletHead"));
@@ -881,8 +967,33 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
             bnaaBox(f, h.dims, pieces);
         else if (h.family == QLatin1String("BNAR"))
             bnar(f, h.dims, pipeCuts, pieces);
-        else
-            bnaa(f, h.dims, pipeCuts, pieces, swap);
+        else {
+            WorldPoint apronEnd;
+            bnaa(f, h.dims, pipeCuts, pieces, swap, &apronEnd);
+            // Dissipador de energia (DEB, desenho 1.20) encaixado no fim da soleira da boca de jusante.
+            if (!inlet && c.dissipator && !c.isBox())
+                if (const surfdrain::Device* deb = dissipatorFor(c)) {
+                    surfdrain::Drain dd;
+                    dd.name = c.name + QStringLiteral(" DEB");
+                    dd.code = deb->code;
+                    dd.points.push_back({apronEnd, f.origin.z, true});
+                    dd.direction = std::atan2(f.o.y, f.o.x);
+                    for (const EntityPtr& e : surfdrain::entities(surfdrain::fileName(dd), surfdrain::toXml(dd), nullptr, t_solids))
+                        if (const auto* ce = dynamic_cast<const CivilEntity*>(e.get())) {
+                            for (const EntityPtr& it : ce->items)
+                                if (dynamic_cast<const PolylineEntity*>(it.get())) {
+                                    auto q = it->clone();
+                                    q->props.layer = kLayerHead;
+                                    obj->items.push_back(q);
+                                }
+                            for (const EntityPtr& m : ce->model) {
+                                auto q = m->clone();
+                                q->props.layer = kLayerHead;
+                                obj->model.push_back(q);
+                            }
+                        }
+                }
+        }
         for (Piece& p : pieces) {
             auto pl = std::make_shared<PolylineEntity>(p.plan, true);
             pl->props.layer = p.layer;
@@ -1022,6 +1133,12 @@ std::vector<EntityPtr> entities(const QString& file, const QByteArray& xml, bool
     }
     info(gcat, QCoreApplication::translate("drainage", "Inlet headwall"), headFor(c, c.inletHead).code.isEmpty() ? headLabel(QString()) : headFor(c, c.inletHead).code);
     info(gcat, QCoreApplication::translate("drainage", "Outlet headwall"), headFor(c, c.outletHead).code.isEmpty() ? headLabel(QString()) : headFor(c, c.outletHead).code);
+    {
+        const surfdrain::Device* deb = c.dissipator ? dissipatorFor(c) : nullptr;
+        const bool fits = deb && c.outletHead != QLatin1String("BNAR") && !c.outletHead.isEmpty();
+        info(gcat, QCoreApplication::translate("drainage", "Energy dissipator (outlet)"),
+             fits ? deb->code : (c.dissipator ? QCoreApplication::translate("drainage", "needs a BNAA or BEAA outlet headwall") : QCoreApplication::translate("drainage", "No")));
+    }
     info(gcat, QCoreApplication::translate("drainage", "Skew (°)"), num(c.skew, 1));
     info(gcat, QCoreApplication::translate("drainage", "Length (m)"), num(c.length(), 2));
     info(gcat, QCoreApplication::translate("drainage", "Upstream side"), upstreamLabel(c.upstream));

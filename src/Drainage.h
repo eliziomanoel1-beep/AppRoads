@@ -21,6 +21,8 @@
 #include <limits>
 #include <vector>
 
+namespace surfdrain { struct Device; }
+
 namespace drainage {
 
 // Nome da coleção no LandXML do item (o Civil 3D não conhece: fica fora do "Exportar para o Civil 3D").
@@ -52,6 +54,7 @@ struct Culvert
     int soil = 19;                         // peso específico do solo (kN/m³): 19 ou 21
     QString inletHead = QStringLiteral("BNAR");  // boca de montante: BNAR, BNAA, BEAA ou vazio
     QString outletHead = QStringLiteral("BNAR"); // boca de jusante
+    bool dissipator = false;               // dissipador de energia (DEB) encaixado na boca de jusante (BNAA/BEAA)
     QString alignmentFile, alignment;      // alinhamento (item do desenho) e nome
     double station = 0.0;                  // estaca do cruzamento (m)
     double skew = 0.0;                     // esconsidade (graus; 0 = perpendicular ao eixo)
@@ -185,6 +188,8 @@ struct Head
 Head headFor(const Culvert& c, const QString& kind);
 
 // Item no desenho (LandXML com a coleção InfoModelDrainage).
+// Dissipador de energia DEB (desenho 1.20) que encaixa no bueiro; nulo para celulares.
+const surfdrain::Device* dissipatorFor(const Culvert& c);
 QByteArray toXml(const Culvert& c);
 bool fromXml(const QByteArray& xml, Culvert& c);
 bool isDrainage(const QByteArray& xml);

@@ -24417,6 +24417,26 @@ Area: {Area} m²</source>
         <source>Select a culvert:</source>
         <translation>Selecione um bueiro:</translation>
     </message>
+    <message>
+        <source>Energy dissipator (outlet)</source>
+        <translation>Dissipador de energia (jusante)</translation>
+    </message>
+    <message>
+        <source>needs a BNAA or BEAA outlet headwall</source>
+        <translation>precisa de boca de jusante BNAA ou BEAA</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <source>Energy dissipator at the outlet (DEB, drawing 1.20)</source>
+        <translation>Dissipador de energia na boca de jusante (DEB, desenho 1.20)</translation>
+    </message>
+    <message>
+        <source>Drawn and fitted at the end of the outlet headwall apron. Only for pipe culverts with BNAA or BEAA outlet headwalls.</source>
+        <translation>Desenhado e encaixado no fim do piso da boca de jusante. Só para bueiros tubulares com boca de jusante BNAA ou BEAA.</translation>
+    </message>
 </context>
 <context>
     <name>export3d</name>

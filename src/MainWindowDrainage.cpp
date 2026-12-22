@@ -394,6 +394,10 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
     df->addRow(Dr::tr("Soil:"), soilBox);
     df->addRow(Dr::tr("Inlet headwall:"), inBox);
     df->addRow(Dr::tr("Outlet headwall:"), outBox);
+    auto* debCheck = new QCheckBox(Dr::tr("Energy dissipator at the outlet (DEB, drawing 1.20)"));
+    debCheck->setChecked(c.dissipator);
+    debCheck->setToolTip(Dr::tr("Drawn and fitted at the end of the outlet headwall apron. Only for pipe culverts with BNAA or BEAA outlet headwalls."));
+    df->addRow(QString(), debCheck);
     left->addWidget(dev);
     // Listas que dependem do tipo (tubular x celular).
     auto fillDevice = [&](bool box, int lines, const QString& size, const QString& inHead, const QString& outHead) {
@@ -547,6 +551,7 @@ void MainWindow::culvertDialog(const drainage::Culvert* preset, quint64 editId, 
         r.soil = soilBox->currentData().toInt();
         r.inletHead = inBox->currentData().toString();
         r.outletHead = outBox->currentData().toString();
+        r.dissipator = debCheck->isChecked();
         r.surfaceFile = surfBox->currentData().toString();
         r.invertLeft = invL->value();
         r.invertRight = invR->value();
@@ -1976,11 +1981,14 @@ void MainWindow::culvertParts(bool heads)
         auto* form = new QFormLayout;
         auto* a = new QComboBox(&dlg);
         auto* b = new QComboBox(&dlg);
+        auto* debBox = new QCheckBox(Dr::tr("Energy dissipator at the outlet (DEB, drawing 1.20)"), &dlg);
         if (heads) {
             fillHeads(a, first.inletHead);
             fillHeads(b, first.outletHead);
             form->addRow(Dr::tr("Inlet headwall (upstream):"), a);
             form->addRow(Dr::tr("Outlet headwall (downstream):"), b);
+            debBox->setChecked(first.dissipator);
+            form->addRow(QString(), debBox);
         } else {
             a->addItem(Dr::tr("Concrete fck 20 MPa"), QStringLiteral("concrete"));
             a->addItem(Dr::tr("Granular (crushed stone 1 or sand)"), QStringLiteral("granular"));
@@ -2008,6 +2016,7 @@ void MainWindow::culvertParts(bool heads)
             if (heads) {
                 c.inletHead = a->currentData().toString();
                 c.outletHead = b->currentData().toString();
+                c.dissipator = debBox->isChecked();
             } else if (!c.isBox()) {
                 c.bedding = a->currentData().toString();
                 c.install = b->currentData().toString();
