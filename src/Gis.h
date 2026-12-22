@@ -4,6 +4,7 @@
 #include "Geodesy.h"
 
 #include <QImage>
+#include <QRectF>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -167,6 +168,9 @@ struct Placement
 Placement place(const RasterInfo& info, const std::optional<geo::CoordSystem>& drawing);
 // TIFF lido pelo próprio programa, reduzido para caber em maxSide pixels. original: tamanho no arquivo.
 QImage readTiff(const QString& path, int maxSide, QSize* original, QString* error);
+// Só um pedaço da imagem (part, de 0 a 1 a partir do canto de cima à esquerda), com o detalhe que ela
+// teria se o lado maior fosse side. part volta com o pedaço lido de fato. Pode rodar em outra thread.
+QImage readImagePart(const QString& path, QRectF& part, double side);
 
 // ---------------------------------------------------------------- GDAL do QGIS (GisRaster.cpp)
 

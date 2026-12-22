@@ -12,6 +12,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QtEndian>
@@ -390,24 +392,25 @@ double sampleAt(const char* row, qsizetype i, const Layout& l)
     }
 }
 
-// Percorre a imagem por faixas de blocos: f(primeira linha, linhas, amostras por banda).
-template <class F> bool eachRow(TiffFile& file, const Ifd& d, const Layout& l, F f)
+// Percorre as linhas de uma parte da imagem, lendo só os blocos dela: f(linha, amostra(x, banda)).
+template <class F> bool eachRow(TiffFile& file, const Ifd& d, const Layout& l, const QRect& part, F f)
 {
     const int across = (l.w + l.blockW - 1) / l.blockW, down = (l.h + l.blockH - 1) / l.blockH;
     const int bands = l.planar ? l.spp : 1;
     bool any = false;
     std::vector<QByteArray> blocks(static_cast<size_t>(across * bands));
-    for (int by = 0; by < down; ++by) {
+    const int endX = part.x() + part.width(), endY = part.y() + part.height();
+    for (int by = part.y() / l.blockH; by <= (endY - 1) / l.blockH; ++by) {
         const int rows = l.tiled ? l.blockH : std::min(l.blockH, l.h - by * l.blockH);
         for (int b = 0; b < bands; ++b)
-            for (int bx = 0; bx < across; ++bx) {
+            for (int bx = part.x() / l.blockW; bx <= (endX - 1) / l.blockW; ++bx) {
                 QByteArray& block = blocks[size_t(b * across + bx)];
                 block = decodeBlock(file, d, l, size_t(b) * size_t(across) * size_t(down) + size_t(by) * size_t(across) + size_t(bx), rows);
                 any |= !block.isEmpty();
             }
         const int samples = l.planar ? 1 : l.spp;
         const qsizetype rowBytes = (qsizetype(l.blockW) * samples * l.bits + 7) / 8;
-        for (int y = 0; y < std::min(rows, l.h - by * l.blockH); ++y) {
+        for (int y = std::max(0, part.y() - by * l.blockH); y < std::min(rows, endY - by * l.blockH); ++y) {
             // sample(x, banda): NaN onde o bloco não existe.
             f(by * l.blockH + y, [&](int x, int band) {
                 const QByteArray& block = blocks[size_t((l.planar ? band * across : 0) + x / l.blockW)];
@@ -560,7 +563,15 @@ Placement place(const RasterInfo& info, const std::optional<geo::CoordSystem>& d
     return out;
 }
 
-QImage readTiff(const QString& path, int maxSide, QSize* original, QString* error)
+namespace {
+// Imagens com mais de 8 bits: a faixa de valores que vira 0 a 255. Guardada para que os
+// pedaços lidos depois saiam com o mesmo contraste da imagem inteira.
+QMutex s_stretchLock;
+std::map<QString, std::pair<double, double>> s_stretch;
+
+// Lê uma parte da imagem (part, de 0 a 1 a partir do canto de cima à esquerda; volta com o
+// que foi lido de fato). side: lado maior que a imagem INTEIRA teria na resolução pedida.
+QImage readTiffPart(const QString& path, QRectF& part, double side, QSize* original, QString* error)
 {
     TiffFile t;
     if (!t.open(path, error))
@@ -569,12 +580,12 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
     if (original)
         *original = {first.width(), first.height()};
     // Pirâmide (overview): a menor imagem que ainda chega ao tamanho pedido.
-    const int wanted = std::min(maxSide, std::max(first.width(), first.height()));
+    const double wanted = std::min(side, double(std::max(first.width(), first.height())));
     size_t chosen = 0;
     for (size_t i = 1; i < t.ifds.size(); ++i) {
         const Ifd& d = t.ifds[i];
-        const int kind = d.integer(254, 0), side = std::max(d.width(), d.height());
-        if ((kind & 1) && !(kind & 4) && side >= wanted && side < std::max(t.ifds[chosen].width(), t.ifds[chosen].height()))
+        const int kind = d.integer(254, 0), reach = std::max(d.width(), d.height());
+        if ((kind & 1) && !(kind & 4) && reach >= wanted && reach < std::max(t.ifds[chosen].width(), t.ifds[chosen].height()))
             chosen = i;
     }
     const Ifd& d = t.ifds[chosen];
@@ -606,6 +617,12 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
             source = &split;
         }
     }
+    const QRect all(0, 0, l.w, l.h);
+    const QRect box = QRect(QPoint(int(std::floor(part.left() * l.w)), int(std::floor(part.top() * l.h))),
+                            QPoint(int(std::ceil(part.right() * l.w)) - 1, int(std::ceil(part.bottom() * l.h)) - 1)).intersected(all);
+    if (box.isEmpty())
+        return {};
+    part = QRectF(double(box.x()) / l.w, double(box.y()) / l.h, double(box.width()) / l.w, double(box.height()) / l.h);
     bool hasNoData = false;
     double noData = 0;
     if (const auto it = first.texts.find(42113); it != first.texts.end())
@@ -616,34 +633,43 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
     // Mais de 8 bits (ortofoto de 16 bits, modelo de elevação): a faixa de valores vira 0 a 255.
     double lo = 0, hi = l.bits < 8 && l.photometric != 3 ? (1 << l.bits) - 1 : 255;
     if (l.bits > 8) {
-        lo = INFINITY;
-        hi = -INFINITY;
-        const int stepX = std::max(1, l.w / 1000), stepY = std::max(1, l.h / 1000);
-        std::vector<double> sample;
-        eachRow(t, *source, l, [&](int y, auto value) {
-            if (y % stepY)
-                return;
-            for (int x = 0; x < l.w; x += stepX)
-                for (int c = 0; c < colors; ++c)
-                    if (const double v = value(x, c); !isNoData(v))
-                        sample.push_back(v);
-        });
-        if (sample.size() > 10) { // corta 1% de cada ponta: um pixel perdido não estraga o contraste
-            std::sort(sample.begin(), sample.end());
-            lo = sample[sample.size() / 100];
-            hi = sample[sample.size() - 1 - sample.size() / 100];
-        }
-        if (!(hi > lo)) {
-            lo = std::isfinite(lo) ? lo - 1 : 0;
-            hi = lo + 2;
+        const QFileInfo info(path);
+        const QString key = info.absoluteFilePath() + QLatin1Char('|') + QString::number(info.lastModified().toMSecsSinceEpoch());
+        QMutexLocker lock(&s_stretchLock);
+        if (const auto known = s_stretch.find(key); known != s_stretch.end()) {
+            lo = known->second.first;
+            hi = known->second.second;
+        } else {
+            lo = INFINITY;
+            hi = -INFINITY;
+            const int stepX = std::max(1, l.w / 1000), stepY = std::max(1, l.h / 1000);
+            std::vector<double> sample;
+            eachRow(t, *source, l, all, [&](int y, auto value) {
+                if (y % stepY)
+                    return;
+                for (int x = 0; x < l.w; x += stepX)
+                    for (int c = 0; c < colors; ++c)
+                        if (const double v = value(x, c); !isNoData(v))
+                            sample.push_back(v);
+            });
+            if (sample.size() > 10) { // corta 1% de cada ponta: um pixel perdido não estraga o contraste
+                std::sort(sample.begin(), sample.end());
+                lo = sample[sample.size() / 100];
+                hi = sample[sample.size() - 1 - sample.size() / 100];
+            }
+            if (!(hi > lo)) {
+                lo = std::isfinite(lo) ? lo - 1 : 0;
+                hi = lo + 2;
+            }
+            s_stretch[key] = {lo, hi};
         }
     }
     const auto palette = first.numbers.find(320);
     const std::vector<double>* map = l.photometric == 3 && palette != first.numbers.end() ? &palette->second : nullptr;
     const size_t entries = map ? map->size() / 3 : 0;
 
-    const double factor = std::max(1.0, double(std::max(l.w, l.h)) / maxSide);
-    const int outW = std::max(1, int(l.w / factor)), outH = std::max(1, int(l.h / factor));
+    const double factor = std::max(1.0, double(std::max(l.w, l.h)) / side);
+    const int outW = std::max(1, int(box.width() / factor)), outH = std::max(1, int(box.height() / factor));
     auto cell = [](int i, int out, int in) { return int(qint64(i) * out / in); }; // pixel do arquivo -> da tela
     QImage img(outW, outH, l.alpha || hasNoData ? QImage::Format_ARGB32 : QImage::Format_RGB32);
     if (img.isNull()) {
@@ -657,15 +683,16 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
     // Reduzindo muito: a média de alguns pixels de cada quadro basta (o primeiro e um a cada step).
     const int step = std::max(1, int(factor / 2));
     std::vector<std::pair<int, size_t>> columns;
-    for (int x = 0, run = 0; x < l.w; ++x) {
-        run = x && cell(x, outW, l.w) == cell(x - 1, outW, l.w) ? run + 1 : 0;
+    for (int x = 0, run = 0; x < box.width(); ++x) {
+        run = x && cell(x, outW, box.width()) == cell(x - 1, outW, box.width()) ? run + 1 : 0;
         if (run % step == 0)
-            columns.push_back({x, size_t(cell(x, outW, l.w)) * 5});
+            columns.push_back({box.x() + x, size_t(cell(x, outW, box.width())) * 5});
     }
     int rowRun = -1;
-    const bool any = eachRow(t, *source, l, [&](int y, auto value) {
-        const int outY = cell(y, outH, l.h);
-        rowRun = y && outY == cell(y - 1, outH, l.h) ? rowRun + 1 : 0;
+    const bool any = eachRow(t, *source, l, box, [&](int line0, auto value) {
+        const int y = line0 - box.y();
+        const int outY = cell(y, outH, box.height());
+        rowRun = y && outY == cell(y - 1, outH, box.height()) ? rowRun + 1 : 0;
         for (size_t k = 0; k < columns.size() && rowRun % step == 0; ++k) {
             const int x = columns[k].first;
             quint32 rgb[3];
@@ -699,7 +726,7 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
             s[2] += rgb[2];
             ++s[3];
         }
-        if (y == l.h - 1 || cell(y + 1, outH, l.h) != outY) {
+        if (y == box.height() - 1 || cell(y + 1, outH, box.height()) != outY) {
             auto* line = reinterpret_cast<QRgb*>(img.scanLine(outY));
             for (int x = 0; x < outW; ++x)
                 if (quint32* s = &sum[size_t(x) * 5]; s[3])
@@ -712,6 +739,39 @@ QImage readTiff(const QString& path, int maxSide, QSize* original, QString* erro
         return {};
     }
     return img;
+}
+} // namespace
+
+QImage readTiff(const QString& path, int maxSide, QSize* original, QString* error)
+{
+    QRectF whole(0, 0, 1, 1);
+    return readTiffPart(path, whole, maxSide, original, error);
+}
+
+QImage readImagePart(const QString& path, QRectF& part, double side)
+{
+    part = part.intersected(QRectF(0, 0, 1, 1));
+    if (part.isEmpty() || side < 1)
+        return {};
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (ext == QLatin1String("tif") || ext == QLatin1String("tiff"))
+        if (const QImage img = readTiffPart(path, part, side, nullptr, nullptr); !img.isNull())
+            return img;
+    QImageReader reader(path);
+    reader.setDecideFormatFromContent(true);
+    const QSize size = reader.size();
+    if (size.isEmpty())
+        return {};
+    const QRect box = QRect(QPoint(int(part.left() * size.width()), int(part.top() * size.height())),
+                            QPoint(int(std::ceil(part.right() * size.width())) - 1, int(std::ceil(part.bottom() * size.height())) - 1))
+                          .intersected(QRect(QPoint(0, 0), size));
+    if (box.isEmpty())
+        return {};
+    part = QRectF(double(box.x()) / size.width(), double(box.y()) / size.height(), double(box.width()) / size.width(), double(box.height()) / size.height());
+    reader.setClipRect(box);
+    if (const double factor = std::max(size.width(), size.height()) / side; factor > 1)
+        reader.setScaledSize(QSize(std::max(1, int(box.width() / factor)), std::max(1, int(box.height() / factor))));
+    return reader.read();
 }
 
 // ---------------------------------------------------------------- GDAL do QGIS

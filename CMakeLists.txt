@@ -131,6 +131,8 @@ qt_add_executable(AppRoads WIN32
     src/MainWindowArray.cpp
     src/DrawingView.h
     src/DrawingView.cpp
+    src/ImageDetail.h
+    src/ImageDetail.cpp
     src/CommandLine.h
     src/CommandLine.cpp
     src/ColorDialog.h

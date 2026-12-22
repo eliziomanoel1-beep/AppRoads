@@ -4,6 +4,7 @@
 #include <QSettings>
 
 #include "Entity.h"
+#include "Gis.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -324,17 +325,39 @@ private:
         if (e.type() == EntityType::Image) {
             const auto& img = static_cast<const ImageEntity&>(e);
             if (const QImage* image = img.image()) {
-                const double w = image->width(), h = image->height();
                 const WorldPoint s00 = ctx.transform.apply(img.origin + img.v);
                 const WorldPoint s10 = ctx.transform.apply(img.origin + img.u + img.v);
                 const WorldPoint s01 = ctx.transform.apply(img.origin);
-                const QTransform t((s10.x - s00.x) / w, (s10.y - s00.y) / w, (s01.x - s00.x) / h, (s01.y - s00.y) / h,
-                                   s00.x, s00.y);
+                // t leva a imagem (0 a 1, a partir do canto de cima à esquerda) para a folha em mm.
+                const QTransform t(s10.x - s00.x, s10.y - s00.y, s01.x - s00.x, s01.y - s00.y, s00.x, s00.y);
+                // Imagem maior que a da memória: lê do arquivo a parte que sai na folha, a até 300 pontos por polegada.
+                QRectF part(0, 0, 1, 1);
+                QImage detail;
+                const QSize file = img.pixelSize();
+                if (t.isInvertible() && file.width() > image->width()) {
+                    const QTransform device = t * m_p.transform();
+                    const QRectF seen = t.inverted().mapRect(m_p.clipBoundingRect()).intersected(part);
+                    const double dotsPerMm = std::min(m_p.device()->logicalDpiX() / 25.4, 300 / 25.4);
+                    const double perMm = std::hypot(m_p.transform().m11(), m_p.transform().m12()); // pontos do dispositivo por mm
+                    const double lengthMm = std::max(std::hypot(device.m11(), device.m12()), std::hypot(device.m21(), device.m22())) / std::max(perMm, 1e-9);
+                    double side = std::min(double(std::max(file.width(), file.height())), lengthMm * std::min(dotsPerMm, perMm));
+                    if (!seen.isEmpty()) {
+                        side = std::min(side, 10000 / std::max(seen.width(), seen.height()));
+                        if (side > std::max(image->width(), image->height())) {
+                            QRectF got = seen;
+                            detail = gis::readImagePart(img.path, got, side);
+                            if (!detail.isNull()) {
+                                image = &detail;
+                                part = got;
+                            }
+                        }
+                    }
+                }
                 m_p.save();
                 m_p.setRenderHint(QPainter::SmoothPixmapTransform);
                 m_p.setOpacity(1.0 - std::clamp(img.fade, 0, 100) / 100.0);
                 m_p.setTransform(t, true);
-                m_p.drawImage(QPointF(0, 0), *image);
+                m_p.drawImage(part, *image, QRectF(image->rect()));
                 m_p.restore();
             }
             if (!img.showFrame)

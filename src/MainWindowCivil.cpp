@@ -404,9 +404,14 @@ void MainWindow::refreshCivilSettings()
         QTreeWidgetItem* k = m_civilSettings->topLevelItem(0)->child(i);
         if (k->isExpanded())
             open.insert(k->text(0));
-        for (int j = 0; j < k->childCount(); ++j)
-            if (k->child(j)->isExpanded())
-                open.insert(k->text(0) + QLatin1Char('/') + k->child(j)->text(0));
+        for (int j = 0; j < k->childCount(); ++j) {
+            QTreeWidgetItem* c = k->child(j);
+            if (c->isExpanded())
+                open.insert(k->text(0) + QLatin1Char('/') + c->text(0));
+            for (int m = 0; m < c->childCount(); ++m)
+                if (c->child(m)->isExpanded())
+                    open.insert(k->text(0) + QLatin1Char('/') + c->text(0) + QLatin1Char('/') + c->child(m)->text(0));
+        }
     }
     m_civilSettings->clear();
     auto* root = new QTreeWidgetItem(m_civilSettings, {tr("Drawing")});
@@ -414,6 +419,8 @@ void MainWindow::refreshCivilSettings()
     const auto& civil = m_doc->civilData();
     const std::vector<civilstyle::Style> all = civilstyle::load(&civil);
     for (const civilstyle::KindDef& k : civilstyle::kinds()) {
+        if (k.isLabel)
+            continue; // ficam dentro do tipo de objeto que os usa
         auto* item = new QTreeWidgetItem(root, {civilstyle::tr(k.label)});
         item->setIcon(0, Icons::get(QString::fromLatin1(k.icon)));
         item->setData(0, kKeyRole, k.kind);
@@ -427,6 +434,26 @@ void MainWindow::refreshCivilSettings()
             st->setToolTip(0, s.desc);
         }
         styles->setText(1, QString::number(styles->childCount()));
+        // Estilos de label dos labels deste tipo de objeto.
+        if (!k.labelSlots.empty()) {
+            auto* labels = new QTreeWidgetItem(item, {tr("Label Styles")});
+            for (const civilstyle::LabelSlot& sl : k.labelSlots) {
+                const civilstyle::KindDef* lk = civilstyle::kindDef(sl.labelKind);
+                auto* g = new QTreeWidgetItem(labels, {civilstyle::tr(sl.label)});
+                g->setIcon(0, Icons::get(QStringLiteral("text")));
+                g->setData(0, kKeyRole, sl.labelKind);
+                for (const civilstyle::Style& ls : civilstyle::ofKind(all, sl.labelKind)) {
+                    const int n = civilstyle::usage(civil, sl.labelKind, ls.name);
+                    auto* li = new QTreeWidgetItem(g, {ls.name, n ? tr("%n style(s)", nullptr, n) : ls.desc});
+                    li->setData(0, kKeyRole, sl.labelKind);
+                    li->setData(0, kFileRole, ls.name);
+                    li->setToolTip(0, ls.content);
+                }
+                g->setText(1, lk ? QString::number(g->childCount()) : QString());
+                g->setExpanded(open.contains(item->text(0) + QLatin1Char('/') + labels->text(0) + QLatin1Char('/') + g->text(0)));
+            }
+            labels->setExpanded(open.contains(item->text(0) + QLatin1Char('/') + labels->text(0)));
+        }
         item->setExpanded(open.contains(item->text(0)));
         styles->setExpanded(open.contains(item->text(0) + QLatin1Char('/') + styles->text(0)));
     }

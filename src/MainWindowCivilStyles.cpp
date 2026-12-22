@@ -147,12 +147,21 @@ QString MainWindow::civEditStyle(const QString& kind, const QString& name, std::
         all.push_back(civilstyle::find(&civil, kind, name));
         index = int(all.size()) - 1;
     }
-    CivilStyleDialog dlg(all[size_t(index)], civLayerNames(), taken, this);
+    CivilStyleDialog dlg(all[size_t(index)], civLayerNames(), taken, civilstyle::labelNames(all), this);
     if (dlg.exec() != QDialog::Accepted)
         return QString();
     const civilstyle::Style edited = dlg.style();
-    if (edited.name != all[size_t(index)].name)
+    if (edited.name != all[size_t(index)].name) {
         renameInObjects(civil, kind, all[size_t(index)].name, edited.name, changes);
+        if (civilstyle::isLabelKind(kind))
+            for (civilstyle::Style& o : all)
+                for (auto& [slot, name] : o.labels)
+                    if (name == all[size_t(index)].name)
+                        if (const civilstyle::KindDef* k = civilstyle::kindDef(o.kind))
+                            for (const civilstyle::LabelSlot& sl : k->labelSlots)
+                                if (sl.key == slot && sl.labelKind == kind)
+                                    name = edited.name;
+    }
     all[size_t(index)] = edited;
     changes[civilstyle::kFile] = civilstyle::save(all);
     return edited.name;
@@ -244,7 +253,7 @@ void MainWindow::civObjectStyle(const QString& fileArg, bool editStyle)
         for (int n = 2; taken.contains(name, Qt::CaseInsensitive); ++n)
             name = tr("%1 (copy)").arg(base.name) + QStringLiteral(" %1").arg(n);
         base.name = name;
-        CivilStyleDialog sd(base, civLayerNames(), taken, &dlg);
+        CivilStyleDialog sd(base, civLayerNames(), taken, civilstyle::labelNames(all), &dlg);
         if (sd.exec() != QDialog::Accepted)
             return;
         all.push_back(sd.style());

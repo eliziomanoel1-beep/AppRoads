@@ -4627,7 +4627,7 @@ int main(int argc, char* argv[])
             red.name = QStringLiteral("Eixo vermelho");
             red.component(QStringLiteral("curve"))->props.color = Color::fromIndex(1);
             red.component(QStringLiteral("curve"))->props.lineweight = 50;
-            red.component(QStringLiteral("minorLabel"))->visible = false;
+            red.labels[QStringLiteral("minorStation")] = cs::kNoLabel; // sem label nas estacas intermediárias
             red.component(QStringLiteral("minorTick"))->visible = false;
             red.params[QStringLiteral("majorEvery")] = 10;
             std::vector<cs::Style> all = defs;
@@ -4638,7 +4638,7 @@ int main(int argc, char* argv[])
             for (const cs::Style& st : back)
                 if (st.name == red.name)
                     r2 = &st;
-            CHECK(r2 && r2->component(QStringLiteral("curve"))->props.color == Color::fromIndex(1) && !r2->visible(QStringLiteral("minorLabel"))
+            CHECK(r2 && r2->component(QStringLiteral("curve"))->props.color == Color::fromIndex(1) && r2->labels.at(QStringLiteral("minorStation")) == cs::kNoLabel
                   && r2->component(QStringLiteral("curve"))->props.lineweight == 50 && near(r2->param(QStringLiteral("majorEvery")), 10));
             CHECK(landxml::kindOf(sx) == QStringLiteral("Styles") && cs::kindOfItem(sx).isEmpty());
             // Alinhamento com curva (arquivo ax): estilo e tipo no LandXML, mantidos ao refazer a geometria.
@@ -4721,18 +4721,35 @@ int main(int argc, char* argv[])
             cs::Style pst = cs::standard(QStringLiteral("Point"));
             pst.name = QStringLiteral("Círculo");
             pst.params[QStringLiteral("markerType")] = 2;
-            pst.params[QStringLiteral("showNumber")] = 2;
-            const std::map<QString, QByteArray> sc4 = {{cs::kFile, cs::save({pst})}};
+            // Estilo de label "Só número", 2 m de altura, vermelho, deslocado.
+            cs::Style onlyNumber = cs::standard(QStringLiteral("Label.Point"));
+            onlyNumber.name = QStringLiteral("Só número");
+            onlyNumber.content = QStringLiteral("{Number}");
+            onlyNumber.params[QStringLiteral("textHeight")] = 2;
+            onlyNumber.params[QStringLiteral("offsetX")] = 10;
+            onlyNumber.component(QStringLiteral("text"))->props.color = Color::fromIndex(1);
+            pst.labels[QStringLiteral("label")] = onlyNumber.name;
+            const std::map<QString, QByteArray> sc4 = {{cs::kFile, cs::save({pst, onlyNumber})}};
+            CHECK(cs::usage(sc4, QStringLiteral("Label.Point"), onlyNumber.name) == 1);
             const auto pe = landxml::entities(QStringLiteral("Points - Lev.xml"), cs::withObjectStyle(px, {pst.name, {}}), &sc4);
             CHECK(pe.size() == 3);
             const auto& cpt = static_cast<const CivilEntity&>(*pe[0]);
             bool circle = false, numberOnly = false;
             for (const EntityPtr& e : cpt.items) {
                 circle = circle || e->type() == EntityType::Circle;
-                if (e->type() == EntityType::Text)
-                    numberOnly = static_cast<const TextEntity&>(*e).text == cpt.name;
+                if (e->type() == EntityType::Text) {
+                    const auto& t = static_cast<const TextEntity&>(*e);
+                    numberOnly = t.text == cpt.name && near(t.height, 2) && t.props.color == Color::fromIndex(1);
+                }
             }
             CHECK(circle && numberOnly);
+            // Texto do label: campos, precisão, linha com campo vazio sai.
+            cs::Style pl = cs::standard(QStringLiteral("Label.ProfilePvi"));
+            pl.content = QStringLiteral("PVI {Number}\n{Station}  {Elevation}\nL = {CurveLength}");
+            CHECK(cs::labelText(pl, {{QStringLiteral("Number"), QStringLiteral("2")}, {QStringLiteral("Station"), QStringLiteral("6+0.00")},
+                                     {QStringLiteral("Elevation"), QVariant(105.12345)}, {QStringLiteral("CurveLength"), QVariant(QString())}})
+                  == QStringLiteral("PVI 2\n6+0.00  105.123"));
+            CHECK(cs::labelText(cs::Style(), {}).isEmpty());
             // Vista de perfil sem grade: menos partes.
             cs::Style pvs = cs::standard(QStringLiteral("ProfileView"));
             pvs.name = QStringLiteral("Sem grade");
@@ -4921,6 +4938,30 @@ int main(int argc, char* argv[])
         CHECK(near(pl.origin.x, x) && near(pl.origin.y, y) && near(pl.u.x, 2) && near(pl.v.y, 1) && pl.error < 1e-6);
         const QImage pix = readTiff(tiff, 8192, nullptr, &err);
         CHECK(pix.size() == QSize(4, 2) && pix.pixel(2, 1) == qRgb(60, 200, 7));
+        // Um pedaço da imagem, com todos os pixels.
+        QRectF part(0.5, 0.5, 0.5, 0.5);
+        const QImage piece = readImagePart(tiff, part, 4);
+        CHECK(piece.size() == QSize(2, 1) && piece.pixel(0, 0) == pix.pixel(2, 1) && piece.pixel(1, 0) == pix.pixel(3, 1));
+        CHECK(part == QRectF(0.5, 0.5, 0.5, 0.5));
+        // Imagem maior que a da memória (8192): a impressão usa o detalhe do arquivo.
+        QImage wide(20000, 100, QImage::Format_RGB32);
+        wide.fill(Qt::white);
+        for (int py = 0; py < 100; ++py)
+            wide.setPixel(10003, py, qRgb(255, 0, 0));
+        const QString widePath = dir + QStringLiteral("/larga.png");
+        CHECK(wide.save(widePath));
+        Document wd;
+        auto we = std::make_shared<ImageEntity>(widePath, WorldPoint{0, 0}, WorldPoint{20000, 0}, WorldPoint{0, 100});
+        we->showFrame = false;
+        wd.addEntities({we}, QStringLiteral("x"));
+        PlotJob job;
+        job.pageWidth = 20;
+        job.pageHeight = 10;
+        job.toPage.tx = -9994; // 1 pixel = 1 mm: na folha, de 9994 a 10014
+        const QImage printed = plotPreview(wd, job, 200);
+        const QColor redLine = printed.pixelColor(95, 50), beside = printed.pixelColor(115, 50);
+        CHECK(redLine.red() > 240 && redLine.green() < 40);
+        CHECK(beside.green() > 240);
         QDir(dir).removeRecursively();
     }
 
