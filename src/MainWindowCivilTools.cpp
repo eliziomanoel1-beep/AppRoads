@@ -453,6 +453,14 @@ bool MainWindow::civilCommand(const QString& name, const QString& args)
         civCreateNetwork();
     else if (is({"EDITNETWORK", "EDITARREDE"}))
         civEditNetwork();
+    else if (is({"VOLUMESDASHBOARD", "PAINELVOLUMES"}))
+        civVolumesDashboard();
+    else if (is({"COMPUTEMATERIALS", "CALCULARMATERIAIS"}))
+        civComputeMaterials();
+    else if (is({"QUANTITYTAKEOFF", "QUANTITATIVOS"}))
+        civQuantityTakeoff();
+    else if (is({"DESIGNCHECKS", "VERIFICACOESPROJETO"}))
+        civDesignChecks();
     else if (is({"STATIONTRACKER", "RASTREADORESTACAS"}))
         civStationTracker(args);
     else if (is({"EDITLABELS", "EDITARLABELS"}))

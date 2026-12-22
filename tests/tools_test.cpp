@@ -8,6 +8,7 @@
 #include "../src/CivilSurvey.h"
 #include "../src/CivilCorridor.h"
 #include "../src/CivilPipes.h"
+#include "../src/CivilQuantities.h"
 #include <limits>
 #include "../src/Gis.h"
 #include "../src/Calc.h"
@@ -4839,6 +4840,29 @@ int main(int argc, char* argv[])
                 pb.pipes[0].inv1 = 2; // digitada: fica, e o tubo passa a subir
                 pipes::design(pb, nullptr);
                 CHECK(near(pb.pipes[0].inv1, 2) && pipes::check(pb).size() == 2); // subindo + profundidade
+                // Quantitativos: dois planos (z = 0 e z = 2) sobre 100 x 100 m.
+                landxml::Tin q0, q2;
+                for (landxml::Tin* t : {&q0, &q2}) {
+                    const double z = t == &q0 ? 0 : 2;
+                    t->v = {{0, 0, z}, {100, 0, z}, {100, 100, z}, {0, 100, z}};
+                    t->t = {{0, 1, 2}, {0, 2, 3}};
+                }
+                const quantities::Volume qv = quantities::surfaceVolume(q0, q2, 1, 1.25);
+                CHECK(near(qv.fill, 25000, 1) && near(qv.cut, 0) && near(qv.area, 10000, 1));
+                CHECK(near(quantities::surfaceVolume(q2, q0).cut, 20000, 1));
+                corridor::Result qr;
+                qr.sections.resize(2);
+                qr.sections[1].sta = 20;
+                qr.sections[0].cut = 10;
+                qr.sections[1].cut = 30;
+                qr.sections[1].fill = 10;
+                const auto mat = quantities::materials(qr, 1.5);
+                CHECK(mat.size() == 2 && near(mat[1].cutVol, 400) && near(mat[1].fillVol, 100) && near(mat[1].mass, 250));
+                CHECK(near(quantities::stoppingSight(80), 139.66, 0.01) && near(quantities::minKCrest(80), 47.34, 0.01));
+                const auto qt = quantities::takeoff({{pipes::networkFile(pn.name), px}});
+                CHECK(qt.size() == 3 && qt[0].category == QStringLiteral("Pipes") && near(qt[0].quantity, 60, 1e-6));
+                quantities::Criteria qc;
+                CHECK(quantities::designChecks({{pipes::networkFile(pn.name), px}}, qc).size() == 1);
             }
         }
         std::vector<WorldPoint> pis;

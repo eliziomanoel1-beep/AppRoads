@@ -308,8 +308,10 @@ int design(Network& n, const landxml::Tin* ground)
                 const Pipe& in = n.pipes[j];
                 inv0 = std::min({inv0, in.inv1 - n.rules.drop, in.inv1 + in.dia - p.dia - n.rules.drop});
             }
-            p.inv0 = inv0;
-            p.inv1 = std::min(inv0 - n.rules.minSlope / 100 * L, b->rim - n.rules.minCover - p.dia);
+            // Cotas em milímetros, arredondadas para baixo (a declividade não fica abaixo da mínima).
+            auto mm = [](double v) { return std::floor(v * 1000 + 1e-6) / 1000; };
+            p.inv0 = mm(inv0);
+            p.inv1 = mm(std::min(p.inv0 - n.rules.minSlope / 100 * L, b->rim - n.rules.minCover - p.dia));
             arrived[p.end].push_back(pick);
         }
     }
@@ -345,9 +347,9 @@ QStringList check(const Network& n)
             out << tr("%1: cover %2 m is below the minimum %3 m.").arg(p.name, n3(std::min(c0, c1)), n3(n.rules.minCover));
         if (slope < 0)
             out << tr("%1: the pipe flows uphill (slope %2%).").arg(p.name, n3(slope));
-        else if (slope < n.rules.minSlope - 1e-6)
+        else if (slope < n.rules.minSlope - 0.005) // cotas com 3 casas
             out << tr("%1: slope %2% is below the minimum %3%.").arg(p.name, n3(slope), n3(n.rules.minSlope));
-        if (slope > n.rules.maxSlope + 1e-6)
+        if (slope > n.rules.maxSlope + 0.005)
             out << tr("%1: slope %2% is above the maximum %3%.").arg(p.name, n3(slope), n3(n.rules.maxSlope));
     }
     for (const Structure& s : n.structs) {

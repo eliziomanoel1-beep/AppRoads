@@ -28,6 +28,7 @@ class QDoubleSpinBox;
 class QCheckBox;
 class QDockWidget;
 class QLabel;
+class QTableWidget;
 namespace sections {
 struct Group;
 }
@@ -518,6 +519,13 @@ private:
     void civLayoutNetwork(const pipes::Network& start, const QString& oldFile);
     void civCreateNetwork();
     void civEditNetwork();
+    void civExportTable(QTableWidget* t, const QString& suggested);
+    void civShowTable(const QString& title, const QStringList& headers, const std::vector<QStringList>& rows, const QString& note,
+                      const QString& csvName);
+    void civVolumesDashboard();
+    void civComputeMaterials();
+    void civQuantityTakeoff();
+    void civDesignChecks();
     // Poligonal e irradiações (MainWindowSurvey.cpp).
     void civSurveyTools();
     void civApplyGrading(const grading::Grading& g, bool makeSurface, const QString& oldFile, const QString& what);

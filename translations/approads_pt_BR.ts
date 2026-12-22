@@ -4089,6 +4089,216 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Export CSV</source>
+        <translation>Exportar CSV</translation>
+    </message>
+    <message>
+        <source>Export CSV...</source>
+        <translation>Exportar CSV...</translation>
+    </message>
+    <message>
+        <source>VOLUMESDASHBOARD: the drawing needs at least two surfaces (existing ground and design).</source>
+        <translation>VOLUMESDASHBOARD: o desenho precisa de pelo menos duas superfícies (terreno e projeto).</translation>
+    </message>
+    <message>
+        <source>Each row compares two surfaces: below the base is cut, above is fill. Factors multiply the volumes (for example, the fill factor for compaction).</source>
+        <translation>Cada linha compara duas superfícies: abaixo da base é corte, acima é aterro. Os fatores multiplicam os volumes (por exemplo, o fator de homogeneização do aterro).</translation>
+    </message>
+    <message>
+        <source>Base surface</source>
+        <translation>Superfície base</translation>
+    </message>
+    <message>
+        <source>Comparison surface</source>
+        <translation>Superfície de comparação</translation>
+    </message>
+    <message>
+        <source>Cut factor</source>
+        <translation>Fator de corte</translation>
+    </message>
+    <message>
+        <source>Fill factor</source>
+        <translation>Fator de aterro</translation>
+    </message>
+    <message>
+        <source>Cut (m³)</source>
+        <translation>Corte (m³)</translation>
+    </message>
+    <message>
+        <source>Fill (m³)</source>
+        <translation>Aterro (m³)</translation>
+    </message>
+    <message>
+        <source>Net (m³)</source>
+        <translation>Saldo (m³)</translation>
+    </message>
+    <message>
+        <source>Add Comparison</source>
+        <translation>Inserir comparação</translation>
+    </message>
+    <message>
+        <source>choose two different surfaces</source>
+        <translation>escolha duas superfícies diferentes</translation>
+    </message>
+    <message>
+        <source>Volume %1 → %2: cut %3 m³, fill %4 m³, net %5 m³ (grid %6 m).</source>
+        <translation>Volume %1 → %2: corte %3 m³, aterro %4 m³, saldo %5 m³ (malha de %6 m).</translation>
+    </message>
+    <message>
+        <source>Volumes</source>
+        <translation>Volumes</translation>
+    </message>
+    <message>
+        <source>COMPUTEMATERIALS: the drawing has no corridors (CREATECORRIDOR).</source>
+        <translation>COMPUTEMATERIALS: o desenho não tem corredores (CREATECORRIDOR).</translation>
+    </message>
+    <message>
+        <source>Compute Materials - %1</source>
+        <translation>Calcular materiais - %1</translation>
+    </message>
+    <message>
+        <source>Fill factor (cut volume per m³ of compacted fill):</source>
+        <translation>Fator de homogeneização (m³ de corte por m³ de aterro compactado):</translation>
+    </message>
+    <message>
+        <source>COMPUTEMATERIALS: %1</source>
+        <translation>COMPUTEMATERIALS: %1</translation>
+    </message>
+    <message>
+        <source>Corridor &quot;%1&quot;: cut %2 m³, fill %3 m³ (× %4 = %5 m³ of cut needed), pavement %6 m³. Final mass ordinate %7 m³ (%8).</source>
+        <translation>Corredor &quot;%1&quot;: corte %2 m³, aterro %3 m³ (× %4 = %5 m³ de corte necessários), pavimento %6 m³. Ordenada final de Brückner %7 m³ (%8).</translation>
+    </message>
+    <message>
+        <source>surplus: borrow not needed, spoil the excess</source>
+        <translation>sobra: não precisa de empréstimo, o excesso vai para bota-fora</translation>
+    </message>
+    <message>
+        <source>deficit: borrow needed</source>
+        <translation>falta: precisa de empréstimo</translation>
+    </message>
+    <message>
+        <source>Cut area (m²)</source>
+        <translation>Área de corte (m²)</translation>
+    </message>
+    <message>
+        <source>Fill area (m²)</source>
+        <translation>Área de aterro (m²)</translation>
+    </message>
+    <message>
+        <source>Pavement area (m²)</source>
+        <translation>Área de pavimento (m²)</translation>
+    </message>
+    <message>
+        <source>Cut vol. (m³)</source>
+        <translation>Vol. de corte (m³)</translation>
+    </message>
+    <message>
+        <source>Fill vol. (m³)</source>
+        <translation>Vol. de aterro (m³)</translation>
+    </message>
+    <message>
+        <source>Pavement vol. (m³)</source>
+        <translation>Vol. de pavimento (m³)</translation>
+    </message>
+    <message>
+        <source>Cumulative cut (m³)</source>
+        <translation>Corte acumulado (m³)</translation>
+    </message>
+    <message>
+        <source>Cumulative fill (m³)</source>
+        <translation>Aterro acumulado (m³)</translation>
+    </message>
+    <message>
+        <source>Mass ordinate (m³)</source>
+        <translation>Ordenada de Brückner (m³)</translation>
+    </message>
+    <message>
+        <source>Materials - %1</source>
+        <translation>Materiais - %1</translation>
+    </message>
+    <message>
+        <source>QUANTITYTAKEOFF: the drawing has no civil objects with quantities.</source>
+        <translation>QUANTITYTAKEOFF: o desenho não tem objetos civis com quantidades.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Quantity takeoff: %n item(s).</source>
+        <translation>
+            <numerusform>Quantitativos: %n item.</numerusform>
+            <numerusform>Quantitativos: %n itens.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Category</source>
+        <translation>Categoria</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>Quantity</source>
+        <translation>Quantidade</translation>
+    </message>
+    <message>
+        <source>Unit</source>
+        <translation>Unidade</translation>
+    </message>
+    <message>
+        <source>Lengths are horizontal; volumes by the average end area of the corridor sections.</source>
+        <translation>Comprimentos na horizontal; volumes pela média das áreas das seções do corredor.</translation>
+    </message>
+    <message>
+        <source>Quantities</source>
+        <translation>Quantitativos</translation>
+    </message>
+    <message>
+        <source>Check the corridor sections (slower)</source>
+        <translation>Verificar as seções dos corredores (mais lento)</translation>
+    </message>
+    <message>
+        <source>Design speed (alignments without superelevation):</source>
+        <translation>Velocidade de projeto (alinhamentos sem superelevação):</translation>
+    </message>
+    <message>
+        <source>Maximum grade:</source>
+        <translation>Rampa máxima:</translation>
+    </message>
+    <message>
+        <source>Minimum grade (0 = do not check):</source>
+        <translation>Rampa mínima (0 = não verifica):</translation>
+    </message>
+    <message>
+        <source>Minimum radius by DNIT (e max and f max); minimum K of vertical curves by the stopping sight distance (0.7 V + V² / 255 f): crest S² / 412, sag S² / (120 + 3.5 S). Pipe networks by their own rules.</source>
+        <translation>Raio mínimo pelo DNIT (e máx. e f máx.); K mínimo das curvas verticais pela distância de visibilidade de parada (0.7 V + V² / 255 f): convexa S² / 412, côncava S² / (120 + 3.5 S). Redes de tubulação pelas regras de cada rede.</translation>
+    </message>
+    <message>
+        <source>Design checks: no problems found.</source>
+        <translation>Verificações de projeto: nenhum problema encontrado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Design checks: %n problem(s) found.</source>
+        <translation>
+            <numerusform>Verificações de projeto: %n problema encontrado.</numerusform>
+            <numerusform>Verificações de projeto: %n problemas encontrados.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Onde</translation>
+    </message>
+    <message>
+        <source>Problem</source>
+        <translation>Problema</translation>
+    </message>
+    <message>
+        <source>Minimum radius for %1 km/h with e max %2%: %3 m. Minimum K: crest %4, sag %5.</source>
+        <translation>Raio mínimo para %1 km/h com e máx. %2%: %3 m. K mínimo: convexa %4, côncava %5.</translation>
+    </message>
+    <message>
+        <source>Design checks</source>
+        <translation>Verificações de projeto</translation>
+    </message>
+    <message>
         <source>&lt;none: type the rim elevations&gt;</source>
         <translation>&lt;nenhuma: digitar as cotas das tampas&gt;</translation>
     </message>
@@ -25228,6 +25438,93 @@ O objeto continua no desenho original e nos desenhos que o referenciam, mas este
     <message>
         <source>%1: %2 pipes leave this structure (a network drains to one outlet).</source>
         <translation>%1: %2 tubos saem desta estrutura (a rede escoa para um só deságue).</translation>
+    </message>
+</context>
+<context>
+    <name>quantities</name>
+    <message>
+        <source>Alignments</source>
+        <translation>Alinhamentos</translation>
+    </message>
+    <message>
+        <source>Pipes</source>
+        <translation>Tubos</translation>
+    </message>
+    <message>
+        <source>%1 Ø%2 mm</source>
+        <translation>%1 Ø%2 mm</translation>
+    </message>
+    <message>
+        <source>Structures</source>
+        <translation>Estruturas</translation>
+    </message>
+    <message>
+        <source>Manhole Ø%1 m</source>
+        <translation>Poço de visita Ø%1 m</translation>
+    </message>
+    <message>
+        <source>un</source>
+        <translation>un</translation>
+    </message>
+    <message>
+        <source>Manhole Ø%1 m - total depth</source>
+        <translation>Poço de visita Ø%1 m - profundidade total</translation>
+    </message>
+    <message>
+        <source>Earthwork</source>
+        <translation>Terraplenagem</translation>
+    </message>
+    <message>
+        <source>Cut - %1</source>
+        <translation>Corte - %1</translation>
+    </message>
+    <message>
+        <source>Fill - %1</source>
+        <translation>Aterro - %1</translation>
+    </message>
+    <message>
+        <source>Pavement</source>
+        <translation>Pavimento</translation>
+    </message>
+    <message>
+        <source>Pavement - %1</source>
+        <translation>Pavimento - %1</translation>
+    </message>
+    <message>
+        <source>Corridors</source>
+        <translation>Corredores</translation>
+    </message>
+    <message>
+        <source>Parcels</source>
+        <translation>Lotes</translation>
+    </message>
+    <message>
+        <source>Points</source>
+        <translation>Pontos</translation>
+    </message>
+    <message>
+        <source>curve radius %1 m is below the minimum %2 m for %3 km/h (e max %4%).</source>
+        <translation>raio da curva de %1 m abaixo do mínimo de %2 m para %3 km/h (e máx. %4%).</translation>
+    </message>
+    <message>
+        <source>grade %1% is above the maximum %2%.</source>
+        <translation>rampa de %1% acima da máxima de %2%.</translation>
+    </message>
+    <message>
+        <source>grade %1% is below the minimum %2% (drainage).</source>
+        <translation>rampa de %1% abaixo da mínima de %2% (drenagem).</translation>
+    </message>
+    <message>
+        <source>crest curve K %1 is below the minimum %2 (L = %3 m, needs %4 m).</source>
+        <translation>curva convexa com K %1 abaixo do mínimo %2 (L = %3 m, precisa de %4 m).</translation>
+    </message>
+    <message>
+        <source>sag curve K %1 is below the minimum %2 (L = %3 m, needs %4 m).</source>
+        <translation>curva côncava com K %1 abaixo do mínimo %2 (L = %3 m, precisa de %4 m).</translation>
+    </message>
+    <message>
+        <source>the slope does not reach the target surface.</source>
+        <translation>o talude não encontra a superfície alvo.</translation>
     </message>
 </context>
 </TS>
