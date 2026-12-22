@@ -4540,6 +4540,21 @@ int main(int argc, char* argv[])
             std::vector<double> wz;
             surfanalysis::waterDrop(tn, {55, 45}, wp, wz);
             CHECK(wp.size() >= 2 && wp.back().x < 2 && std::abs(wp.back().y - 45) < 1 && wz.back() < wz.front());
+            // Estilo com as faixas de cota e as setas ligadas: 3 hachuras (uma por faixa) e setas.
+            std::vector<civilstyle::Style> sts = civilstyle::load(static_cast<const std::map<QString, QByteArray>*>(nullptr));
+            for (auto& s : sts)
+                if (s.kind == QLatin1String("Surface"))
+                    for (const char* k : {"elevations", "slopeArrows"})
+                        if (civilstyle::Component* cp = s.component(QString::fromLatin1(k)))
+                            cp->visible = true;
+            const std::map<QString, QByteArray> sciv = {{QStringLiteral("Surface - EG.xml"), sxa}, {civilstyle::kFile, civilstyle::save(sts)}};
+            const auto sent = landxml::entities(QStringLiteral("Surface - EG.xml"), sxa, &sciv);
+            int hatches = 0, arrowsN = 0;
+            for (const auto& it : static_cast<const CivilEntity&>(*sent[0]).items) {
+                hatches += it->props.layer == QLatin1String("IM-TOPO-ELEV") && dynamic_cast<const HatchEntity*>(it.get());
+                arrowsN += it->props.layer == QLatin1String("IM-TOPO-ARRW");
+            }
+            CHECK(hatches == 3 && arrowsN > 0);
         }
         // Limite de lado: tira os triângulos compridos.
         std::vector<P3> far = sp;
